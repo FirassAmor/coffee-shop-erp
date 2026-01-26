@@ -1,0 +1,213 @@
+# GolangCI-Lint configuration
+# Documentation: https://golangci-lint.run/usage/configuration/
+
+run:
+  # Timeout for analysis
+  timeout: 5m
+
+  # Number of CPUs to use
+  concurrency: 4
+
+  # Exit code when issues are found
+  issues-exit-code: 1
+
+  # Include test files
+  tests: true
+
+  # Skip directories
+  skip-dirs:
+    - vendor
+    - tmp
+    - bin
+    - testdata
+
+  # Skip files
+  skip-files:
+    - ".*_test\\.go$"
+
+  # Go version
+  go: "1.21"
+
+output:
+  # Output format
+  format: colored-line-number
+
+  # Print lines with issues
+  print-issued-lines: true
+
+  # Print linter name
+  print-linter-name: true
+
+  # Sort results by file, line, and column
+  sort-results: true
+
+linters:
+  # Disable all linters by default
+  disable-all: true
+
+  # Enable specific linters
+  enable:
+    # Bugs
+    - errcheck          # Check for unchecked errors
+    - gosec             # Security issues
+    - govet             # Go vet checks
+    - staticcheck       # Static analysis
+    - typecheck         # Type checking
+
+    # Performance
+    - prealloc          # Slice preallocation
+
+    # Style
+    - gofmt             # Gofmt formatting
+    - goimports         # Goimports check
+    - goconst           # Find repeated strings
+    - misspell          # Spelling mistakes
+    - unconvert         # Unnecessary type conversions
+
+    # Complexity
+    - gocyclo           # Cyclomatic complexity
+    - gocognit          # Cognitive complexity
+
+    # Code quality
+    - unused            # Unused code
+    - ineffassign       # Ineffective assignments
+    - gocritic          # Various checks
+    - revive            # Fast, configurable linter
+
+    # Error handling
+    - errorlint         # Error wrapping
+    - nilerr            # Nil error returns
+
+    # SQL
+    - sqlclosecheck     # SQL close checks
+    - rowserrcheck      # SQL rows error checks
+
+linters-settings:
+  errcheck:
+    # Check type assertions
+    check-type-assertions: true
+    # Check blank identifier assignments
+    check-blank: true
+
+  govet:
+    # Enable all analyzers
+    check-shadowing: true
+
+  gocyclo:
+    # Minimum cyclomatic complexity to report
+    min-complexity: 15
+
+  gocognit:
+    # Minimum cognitive complexity to report
+    min-complexity: 20
+
+  goconst:
+    # Minimum string length
+    min-len: 3
+    # Minimum occurrences
+    min-occurrences: 3
+
+  gocritic:
+    enabled-tags:
+      - diagnostic
+      - experimental
+      - opinionated
+      - performance
+      - style
+
+    disabled-checks:
+      - dupImport
+      - ifElseChain
+      - octalLiteral
+      - whyNoLint
+      - wrapperFunc
+
+  goimports:
+    # Put local imports after 3rd party packages
+    local-prefixes: github.com/coffee-shop-erp/backend
+
+  gosec:
+    # Exclude generated files
+    excludes:
+      - G104  # Audit errors not checked (we use errcheck)
+
+  misspell:
+    # Locale for spelling
+    locale: US
+
+  revive:
+    # Confidence threshold
+    confidence: 0.8
+    rules:
+      - name: blank-imports
+      - name: context-as-argument
+      - name: context-keys-type
+      - name: dot-imports
+      - name: error-return
+      - name: error-strings
+      - name: error-naming
+      - name: exported
+      - name: if-return
+      - name: increment-decrement
+      - name: var-naming
+      - name: var-declaration
+      - name: package-comments
+      - name: range
+      - name: receiver-naming
+      - name: time-naming
+      - name: unexported-return
+      - name: indent-error-flow
+      - name: errorf
+      - name: empty-block
+      - name: superfluous-else
+      - name: unused-parameter
+      - name: unreachable-code
+      - name: redefines-builtin-id
+
+  staticcheck:
+    # SA1019: Using deprecated functions
+    # SA4006: Value of variable is never read
+    checks: ["all"]
+
+issues:
+  # Maximum issues per linter
+  max-issues-per-linter: 50
+
+  # Maximum same issues
+  max-same-issues: 10
+
+  # Exclude certain issues
+  exclude-rules:
+    # Exclude some linters from running on tests files
+    - path: _test\.go
+      linters:
+        - gocyclo
+        - errcheck
+        - gosec
+        - gocognit
+
+    # Exclude certain gosec rules in specific files
+    - path: internal/config/
+      linters:
+        - gosec
+      text: "G101:"
+
+    # Allow fmt.Println in main
+    - path: cmd/
+      linters:
+        - forbidigo
+
+  # Include issues in new code only
+  new: false
+
+severity:
+  # Default severity
+  default-severity: warning
+
+  # Per-linter severity
+  rules:
+    - linters:
+        - errcheck
+        - govet
+        - staticcheck
+      severity: error

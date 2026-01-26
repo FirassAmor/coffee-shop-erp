@@ -1,0 +1,26 @@
+// Package handler contains HTTP handlers for the REST API.
+package handler
+
+import "go.uber.org/zap"
+
+// Handlers groups all HTTP handlers.
+type Handlers struct {
+	Health     *HealthHandler
+	Auth       *AuthHandler
+	User       *UserHandler
+	Restaurant *RestaurantHandler
+	Menu       *MenuHandler
+	Order      *OrderHandler
+	Table      *TableHandler
+	WebSocket  *WebSocketHandler
+}
+
+// baseHandler provides common functionality for all handlers.
+type baseHandler struct {
+	log *zap.Logger
+}
+
+// newBaseHandler creates a new baseHandler.
+func newBaseHandler(log *zap.Logger) baseHandler {
+	return baseHandler{log: log}
+}

@@ -1,0 +1,79 @@
+# Air configuration for hot reloading during development
+# Documentation: https://github.com/cosmtrek/air
+
+root = "."
+tmp_dir = "tmp"
+
+[build]
+# Command to build the binary
+cmd = "go build -o ./tmp/main ./cmd/api"
+
+# Binary file to run
+bin = "./tmp/main"
+
+# Watch these file extensions
+include_ext = ["go", "tpl", "tmpl", "html", "yaml", "yml", "toml", "json"]
+
+# Exclude these directories
+exclude_dir = ["assets", "tmp", "vendor", "testdata", "node_modules", "bin", "scripts"]
+
+# Exclude these files
+exclude_file = []
+
+# Exclude files matching these regex patterns
+exclude_regex = ["_test\\.go$", "\\.git", "\\.DS_Store"]
+
+# Exclude unchanged files
+exclude_unchanged = false
+
+# Follow symbolic links
+follow_symlink = true
+
+# Delay before rebuilding (milliseconds)
+delay = 500
+
+# Stop running old binary when build error occurs
+stop_on_error = true
+
+# Send interrupt signal before killing process
+send_interrupt = true
+
+# Delay after sending interrupt signal (milliseconds)
+kill_delay = 500
+
+# Arguments to pass to the binary
+args_bin = []
+
+# Enable full binary path logging
+full_bin = ""
+
+# Rerun binary or not when the binary changes
+rerun = false
+
+# Delay before rerunning (milliseconds)
+rerun_delay = 500
+
+[log]
+# Enable log output
+time = false
+
+# Show log in color
+main_only = false
+
+[color]
+# Color settings for different log types
+main = "magenta"
+watcher = "cyan"
+build = "yellow"
+runner = "green"
+
+[misc]
+# Delete tmp directory on exit
+clean_on_exit = true
+
+[screen]
+# Keep scroll position when rebuilding
+clear_on_rebuild = true
+
+# Keep scroll position when clearing screen
+keep_scroll = true

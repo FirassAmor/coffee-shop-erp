@@ -1,0 +1,226 @@
+# =============================================================================
+# Coffee Shop ERP - Git Ignore Configuration
+# =============================================================================
+
+# =============================================================================
+# Environment & Secrets
+# =============================================================================
+.env
+.env.local
+.env.*.local
+.env.development
+.env.staging
+.env.production
+*.pem
+*.key
+secrets/
+credentials.json
+service-account.json
+
+# =============================================================================
+# Go Backend
+# =============================================================================
+# Binaries
+backend/bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binary, built with `go test -c`
+*.test
+
+# Output of the go coverage tool
+*.out
+coverage.html
+coverage.txt
+
+# Go workspace file
+go.work
+
+# Vendor directory (if using vendoring)
+# vendor/
+
+# Air hot reload temp directory
+backend/tmp/
+
+# Go build cache
+backend/.cache/
+
+# =============================================================================
+# Node/Frontend
+# =============================================================================
+# Dependencies
+frontend/node_modules/
+node_modules/
+
+# Build output
+frontend/dist/
+frontend/build/
+
+# Vite
+frontend/.vite/
+
+# Next.js (if ever migrated)
+.next/
+out/
+
+# Nuxt.js (if ever migrated)
+.nuxt/
+
+# Parcel
+.cache/
+.parcel-cache/
+
+# TypeScript
+*.tsbuildinfo
+
+# npm
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+.npm
+
+# =============================================================================
+# Testing
+# =============================================================================
+# Coverage
+coverage/
+*.lcov
+.nyc_output/
+
+# Playwright
+/test-results/
+/playwright-report/
+/playwright/.cache/
+
+# Cypress
+cypress/videos/
+cypress/screenshots/
+
+# =============================================================================
+# IDE & Editors
+# =============================================================================
+# VSCode
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+
+# JetBrains IDEs
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# Vim
+*.swp
+*.swo
+*~
+
+# Emacs
+*~
+\#*\#
+/.emacs.desktop
+/.emacs.desktop.lock
+*.elc
+auto-save-list
+tramp
+.\#*
+
+# Sublime Text
+*.sublime-workspace
+*.sublime-project
+
+# =============================================================================
+# Operating System
+# =============================================================================
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+*.stackdump
+[Dd]esktop.ini
+$RECYCLE.BIN/
+
+# Linux
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+.nfs*
+
+# =============================================================================
+# Docker
+# =============================================================================
+# Docker volumes (local)
+docker-data/
+.docker/
+
+# =============================================================================
+# Database
+# =============================================================================
+*.sql.backup
+*.dump
+pgdata/
+
+# =============================================================================
+# Logs
+# =============================================================================
+logs/
+*.log
+log/
+
+# =============================================================================
+# Temporary Files
+# =============================================================================
+tmp/
+temp/
+*.tmp
+*.temp
+*.bak
+*.backup
+
+# =============================================================================
+# Documentation
+# =============================================================================
+# Swagger generated docs (regenerate with make swagger)
+# backend/docs/swagger.json
+# backend/docs/swagger.yaml
+
+# =============================================================================
+# Miscellaneous
+# =============================================================================
+# Local Netlify folder
+.netlify
+
+# Vercel
+.vercel
+
+# Serverless
+.serverless/
+
+# FuseBox cache
+.fusebox/
+
+# DynamoDB Local files
+.dynamodb/
+
+# TernJS port file
+.tern-port
+
+# Stores VSCode versions used for testing VSCode extensions
+.vscode-test

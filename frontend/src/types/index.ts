@@ -1,0 +1,398 @@
+// ============================================================================
+// User Types
+// ============================================================================
+
+export type UserRole = 'SUPER_ADMIN' | 'OWNER' | 'MANAGER' | 'STAFF' | 'CUSTOMER';
+
+export interface User {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: UserRole;
+  restaurantId?: string;
+  phone?: string;
+  isActive: boolean;
+  isEmailVerified: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ============================================================================
+// Auth Types
+// ============================================================================
+
+export interface LoginCredentials {
+  email: string;
+  password: string;
+}
+
+export interface RegisterData {
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  role?: UserRole;
+  restaurantId?: string;
+  phone?: string;
+}
+
+export interface UpdateProfileData {
+  firstName?: string;
+  lastName?: string;
+  phone?: string;
+}
+
+export interface TokenResponse {
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: number;
+  tokenType: string;
+}
+
+export interface AuthResponse {
+  user: User;
+  tokens: TokenResponse;
+}
+
+// ============================================================================
+// Restaurant Types
+// ============================================================================
+
+export type RestaurantStatus = 'ACTIVE' | 'INACTIVE' | 'SUSPENDED' | 'CLOSED';
+
+export interface Restaurant {
+  id: string;
+  ownerId: string;
+  name: string;
+  slug: string;
+  description?: string;
+  address: string;
+  city: string;
+  state: string;
+  zipCode: string;
+  country: string;
+  phone: string;
+  email?: string;
+  website?: string;
+  logoUrl?: string;
+  coverImageUrl?: string;
+  currency: string;
+  timezone: string;
+  status: RestaurantStatus;
+  settings: RestaurantSettings;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RestaurantSettings {
+  orderPrefix: string;
+  taxRate: number;
+  serviceChargeRate: number;
+  enableTips: boolean;
+  defaultTipPercentages: number[];
+  enableOnlineOrdering: boolean;
+  enableTableOrdering: boolean;
+  autoAcceptOrders: boolean;
+  preparationTimeMinutes: number;
+}
+
+export interface OperatingHours {
+  dayOfWeek: number;
+  openTime: string;
+  closeTime: string;
+  isClosed: boolean;
+}
+
+// ============================================================================
+// Menu Types
+// ============================================================================
+
+export interface MenuCategory {
+  id: string;
+  restaurantId: string;
+  name: string;
+  description?: string;
+  imageUrl?: string;
+  displayOrder: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MenuItem {
+  id: string;
+  categoryId: string;
+  restaurantId: string;
+  name: string;
+  description?: string;
+  price: number; // In cents
+  imageUrl?: string;
+  displayOrder: number;
+  isActive: boolean;
+  isAvailable: boolean;
+  preparationTime: number;
+  allergens: string[];
+  tags: string[];
+  variants?: MenuItemVariant[];
+  options?: MenuItemOption[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MenuItemVariant {
+  id: string;
+  menuItemId: string;
+  name: string;
+  priceModifier: number; // In cents
+  isDefault: boolean;
+  isAvailable: boolean;
+}
+
+export interface MenuItemOption {
+  id: string;
+  menuItemId: string;
+  name: string;
+  priceModifier: number; // In cents
+  isRequired: boolean;
+  maxSelections: number;
+  isAvailable: boolean;
+}
+
+// ============================================================================
+// Order Types
+// ============================================================================
+
+export type OrderStatus = 
+  | 'PENDING'
+  | 'CONFIRMED'
+  | 'PREPARING'
+  | 'READY'
+  | 'SERVED'
+  | 'COMPLETED'
+  | 'CANCELLED';
+
+export type OrderType = 'DINE_IN' | 'TAKEOUT' | 'DELIVERY';
+
+export type PaymentStatus = 'PENDING' | 'PAID' | 'REFUNDED' | 'FAILED';
+
+export type PaymentMethod = 'CASH' | 'CARD' | 'DIGITAL_WALLET' | 'OTHER';
+
+export type OrderItemStatus = 'PENDING' | 'PREPARING' | 'READY' | 'SERVED' | 'CANCELLED';
+
+export interface Order {
+  id: string;
+  orderNumber: string;
+  restaurantId: string;
+  tableId?: string;
+  customerId?: string;
+  status: OrderStatus;
+  type: OrderType;
+  items: OrderItem[];
+  subtotal: number;
+  tax: number;
+  serviceCharge: number;
+  tip: number;
+  total: number;
+  paymentStatus: PaymentStatus;
+  paymentMethod?: PaymentMethod;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+  completedAt?: string;
+}
+
+export interface OrderItem {
+  id: string;
+  orderId: string;
+  menuItemId: string;
+  menuItemName: string;
+  variantId?: string;
+  variantName?: string;
+  quantity: number;
+  unitPrice: number;
+  totalPrice: number;
+  status: OrderItemStatus;
+  notes?: string;
+  options?: OrderItemOption[];
+}
+
+export interface OrderItemOption {
+  id: string;
+  orderItemId: string;
+  optionId: string;
+  optionName: string;
+  priceModifier: number;
+}
+
+// ============================================================================
+// Table Types
+// ============================================================================
+
+export type TableStatus = 'AVAILABLE' | 'OCCUPIED' | 'RESERVED' | 'CLEANING';
+
+export interface Table {
+  id: string;
+  restaurantId: string;
+  number: string;
+  capacity: number;
+  qrCode: string;
+  status: TableStatus;
+  section?: string;
+  notes?: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TableSession {
+  id: string;
+  tableId: string;
+  startedAt: string;
+  endedAt?: string;
+  guestCount?: number;
+  notes?: string;
+}
+
+// ============================================================================
+// Cart Types
+// ============================================================================
+
+export interface CartItem {
+  menuItem: MenuItem;
+  quantity: number;
+  selectedVariant?: MenuItemVariant;
+  selectedOptions: MenuItemOption[];
+  notes?: string;
+}
+
+export interface Cart {
+  restaurantId: string;
+  tableId?: string;
+  items: CartItem[];
+}
+
+// ============================================================================
+// API Types
+// ============================================================================
+
+export interface ApiError {
+  code: string;
+  message: string;
+  details?: unknown;
+}
+
+export interface ApiResponse<T> {
+  data?: T;
+  error?: ApiError;
+}
+
+export interface PaginatedResponse<T> {
+  data: T[];
+  pagination: Pagination;
+}
+
+export interface Pagination {
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  totalPages: number;
+  hasNext: boolean;
+  hasPrev: boolean;
+}
+
+export interface SortOption {
+  field: string;
+  direction: 'asc' | 'desc';
+}
+
+export interface FilterOption {
+  field: string;
+  operator: 'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte' | 'like' | 'in';
+  value: string | number | boolean | string[];
+}
+
+// ============================================================================
+// WebSocket Types
+// ============================================================================
+
+export type WebSocketMessageType =
+  | 'ORDER_CREATED'
+  | 'ORDER_UPDATED'
+  | 'ORDER_STATUS_CHANGED'
+  | 'TABLE_STATUS_CHANGED'
+  | 'MENU_ITEM_UPDATED'
+  | 'NOTIFICATION';
+
+export interface WebSocketMessage<T = unknown> {
+  type: WebSocketMessageType;
+  payload: T;
+  restaurantId: string;
+  timestamp: string;
+}
+
+export interface OrderNotification {
+  orderId: string;
+  orderNumber: string;
+  tableNumber?: string;
+  status: OrderStatus;
+  message: string;
+}
+
+// ============================================================================
+// Stats Types
+// ============================================================================
+
+export interface DashboardStats {
+  todayRevenue: number;
+  activeOrders: number;
+  tablesOccupied: number;
+  averageOrderValue: number;
+  revenueChange: number;
+  ordersChange: number;
+}
+
+export interface OrderStats {
+  totalOrders: number;
+  completedOrders: number;
+  cancelledOrders: number;
+  averagePreparationTime: number;
+  totalRevenue: number;
+}
+
+// ============================================================================
+// Form Types
+// ============================================================================
+
+export interface MenuItemFormData {
+  name: string;
+  description?: string;
+  price: number;
+  categoryId: string;
+  isAvailable: boolean;
+  preparationTime: number;
+  allergens: string[];
+  tags: string[];
+}
+
+export interface TableFormData {
+  number: string;
+  capacity: number;
+  section?: string;
+  notes?: string;
+}
+
+export interface RestaurantFormData {
+  name: string;
+  description?: string;
+  address: string;
+  city: string;
+  state: string;
+  zipCode: string;
+  country: string;
+  phone: string;
+  email?: string;
+  website?: string;
+  currency: string;
+  timezone: string;
+}

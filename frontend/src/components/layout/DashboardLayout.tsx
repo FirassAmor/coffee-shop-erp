@@ -1,0 +1,159 @@
+import { useState } from 'react';
+import { Outlet, NavLink, useNavigate } from 'react-router-dom';
+import {
+  Coffee,
+  LayoutDashboard,
+  UtensilsCrossed,
+  ClipboardList,
+  Grid3X3,
+  ChefHat,
+  LogOut,
+  Menu,
+  X,
+  User,
+} from 'lucide-react';
+import { clsx } from 'clsx';
+
+import { useAuthStore } from '@/store/authStore';
+import { Button } from '@/components/ui/Button';
+
+const navigation = [
+  { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
+  { name: 'Menu', href: '/menu', icon: UtensilsCrossed },
+  { name: 'Orders', href: '/orders', icon: ClipboardList },
+  { name: 'Tables', href: '/tables', icon: Grid3X3 },
+  { name: 'Kitchen', href: '/kitchen', icon: ChefHat },
+];
+
+export function DashboardLayout() {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { user, logout } = useAuthStore();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Mobile sidebar backdrop */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-gray-600 bg-opacity-75 lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      {/* Mobile sidebar */}
+      <div
+        className={clsx(
+          'fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-xl transform transition-transform duration-300 ease-in-out lg:hidden',
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        )}
+      >
+        <div className="flex items-center justify-between h-16 px-4 border-b">
+          <div className="flex items-center gap-2">
+            <Coffee className="h-8 w-8 text-primary-600" />
+            <span className="font-bold text-gray-900">Coffee Shop</span>
+          </div>
+          <button onClick={() => setSidebarOpen(false)} className="p-2 text-gray-500">
+            <X className="h-6 w-6" />
+          </button>
+        </div>
+        <nav className="px-2 py-4 space-y-1">
+          {navigation.map((item) => (
+            <NavLink
+              key={item.name}
+              to={item.href}
+              onClick={() => setSidebarOpen(false)}
+              className={({ isActive }) =>
+                clsx(
+                  'flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors',
+                  isActive
+                    ? 'bg-primary-50 text-primary-700'
+                    : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                )
+              }
+            >
+              <item.icon className="h-5 w-5" />
+              {item.name}
+            </NavLink>
+          ))}
+        </nav>
+      </div>
+
+      {/* Desktop sidebar */}
+      <div className="hidden lg:fixed lg:inset-y-0 lg:flex lg:w-64 lg:flex-col">
+        <div className="flex flex-col flex-1 bg-white border-r border-gray-200">
+          <div className="flex items-center h-16 px-4 border-b">
+            <div className="flex items-center gap-2">
+              <Coffee className="h-8 w-8 text-primary-600" />
+              <span className="font-bold text-gray-900">Coffee Shop ERP</span>
+            </div>
+          </div>
+          <nav className="flex-1 px-2 py-4 space-y-1 overflow-y-auto">
+            {navigation.map((item) => (
+              <NavLink
+                key={item.name}
+                to={item.href}
+                className={({ isActive }) =>
+                  clsx(
+                    'flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors',
+                    isActive
+                      ? 'bg-primary-50 text-primary-700'
+                      : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                  )
+                }
+              >
+                <item.icon className="h-5 w-5" />
+                {item.name}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="p-4 border-t">
+            <div className="flex items-center gap-3 mb-3">
+              <div className="h-10 w-10 rounded-full bg-primary-100 flex items-center justify-center">
+                <User className="h-5 w-5 text-primary-600" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-gray-900 truncate">
+                  {user?.firstName} {user?.lastName}
+                </p>
+                <p className="text-xs text-gray-500 truncate">{user?.email}</p>
+              </div>
+            </div>
+            <Button variant="ghost" size="sm" className="w-full" onClick={handleLogout}>
+              <LogOut className="h-4 w-4" />
+              Logout
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* Main content */}
+      <div className="lg:pl-64">
+        {/* Top bar */}
+        <div className="sticky top-0 z-30 flex items-center h-16 bg-white border-b border-gray-200 px-4 lg:px-8">
+          <button
+            onClick={() => setSidebarOpen(true)}
+            className="p-2 text-gray-500 lg:hidden"
+          >
+            <Menu className="h-6 w-6" />
+          </button>
+          <div className="flex-1" />
+          <div className="flex items-center gap-4">
+            <span className="text-sm text-gray-500">
+              {user?.firstName} {user?.lastName}
+            </span>
+          </div>
+        </div>
+
+        {/* Page content */}
+        <main className="p-4 lg:p-8">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}

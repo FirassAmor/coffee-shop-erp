@@ -1,0 +1,189 @@
+// Package main is the entry point for the Coffee Shop ERP API server.
+// It initializes all dependencies, sets up the HTTP server, and handles graceful shutdown.
+package main
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/coffee-shop-erp/backend/internal/config"
+	"github.com/coffee-shop-erp/backend/internal/delivery/http/handler"
+	"github.com/coffee-shop-erp/backend/internal/delivery/http/router"
+	"github.com/coffee-shop-erp/backend/internal/delivery/websocket"
+	"github.com/coffee-shop-erp/backend/internal/middleware"
+	"github.com/coffee-shop-erp/backend/internal/repository/postgres"
+	"github.com/coffee-shop-erp/backend/internal/repository/redis"
+	"github.com/coffee-shop-erp/backend/internal/usecase"
+	"github.com/coffee-shop-erp/backend/pkg/logger"
+	"github.com/coffee-shop-erp/backend/pkg/security"
+	"go.uber.org/zap"
+)
+
+// Build information (set via ldflags during build)
+var (
+	Version   = "dev"
+	BuildTime = "unknown"
+	GitCommit = "unknown"
+)
+
+func main() {
+	// Initialize logger first
+	log, err := logger.New(os.Getenv("LOG_LEVEL"), os.Getenv("LOG_FORMAT"))
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "failed to initialize logger: %v\n", err)
+		os.Exit(1)
+	}
+	defer func() {
+		_ = log.Sync()
+	}()
+
+	// Log startup information
+	log.Info("starting Coffee Shop ERP API",
+		zap.String("version", Version),
+		zap.String("build_time", BuildTime),
+		zap.String("git_commit", GitCommit),
+	)
+
+	// Load configuration
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatal("failed to load configuration", zap.Error(err))
+	}
+
+	log.Info("configuration loaded",
+		zap.String("environment", cfg.App.Env),
+		zap.Int("port", cfg.App.Port),
+	)
+
+	// Initialize database connection
+	db, err := postgres.NewConnection(cfg.Database)
+	if err != nil {
+		log.Fatal("failed to connect to database", zap.Error(err))
+	}
+	defer func() {
+		if err := db.Close(); err != nil {
+			log.Error("error closing database connection", zap.Error(err))
+		}
+	}()
+	log.Info("database connection established")
+
+	// Initialize Redis connection
+	redisClient, err := redis.NewClient(cfg.Redis)
+	if err != nil {
+		log.Fatal("failed to connect to redis", zap.Error(err))
+	}
+	defer func() {
+		if err := redisClient.Close(); err != nil {
+			log.Error("error closing redis connection", zap.Error(err))
+		}
+	}()
+	log.Info("redis connection established")
+
+	// Initialize repositories
+	userRepo := postgres.NewUserRepository(db)
+	restaurantRepo := postgres.NewRestaurantRepository(db)
+	menuRepo := postgres.NewMenuRepository(db)
+	orderRepo := postgres.NewOrderRepository(db)
+	tableRepo := postgres.NewTableRepository(db)
+
+	// Initialize auth-related repositories
+	refreshTokenRepo := postgres.NewRefreshTokenRepository(db)
+	loginAttemptRepo := postgres.NewLoginAttemptRepository(db)
+	passwordResetRepo := postgres.NewPasswordResetRepository(db)
+	emailVerifyRepo := postgres.NewEmailVerificationRepository(db)
+	userSessionRepo := postgres.NewUserSessionRepository(db)
+
+	// Initialize cache repository
+	cacheRepo := redis.NewCacheRepository(redisClient)
+
+	// Initialize JWT service
+	accessTokenExpiry := time.Duration(cfg.JWT.ExpiryHours) * time.Hour
+	refreshTokenExpiry := time.Duration(cfg.JWT.RefreshExpiryDays) * 24 * time.Hour
+	jwtService, err := security.NewJWTService(cfg.JWT.Secret, accessTokenExpiry, refreshTokenExpiry)
+	if err != nil {
+		log.Fatal("failed to create JWT service", zap.Error(err))
+	}
+
+	// Initialize WebSocket hub
+	wsHub := websocket.NewHub(log)
+	go wsHub.Run()
+
+	// Initialize use cases
+	authUseCase := usecase.NewAuthUseCase(
+		userRepo,
+		refreshTokenRepo,
+		loginAttemptRepo,
+		passwordResetRepo,
+		emailVerifyRepo,
+		userSessionRepo,
+		jwtService,
+		nil, // Use default auth config
+		log,
+	)
+	userUseCase := usecase.NewUserUseCase(userRepo, log)
+	restaurantUseCase := usecase.NewRestaurantUseCase(restaurantRepo, userRepo, log)
+	menuUseCase := usecase.NewMenuUseCase(menuRepo, cacheRepo, log)
+	orderUseCase := usecase.NewOrderUseCase(orderRepo, menuRepo, tableRepo, wsHub, log)
+	tableUseCase := usecase.NewTableUseCase(tableRepo, log)
+
+	// Initialize handlers
+	handlers := &handler.Handlers{
+		Health:     handler.NewHealthHandler(db, redisClient, log),
+		Auth:       handler.NewAuthHandler(authUseCase, log),
+		User:       handler.NewUserHandler(userUseCase, log),
+		Restaurant: handler.NewRestaurantHandler(restaurantUseCase, log),
+		Menu:       handler.NewMenuHandler(menuUseCase, log),
+		Order:      handler.NewOrderHandler(orderUseCase, log),
+		Table:      handler.NewTableHandler(tableUseCase, log),
+		WebSocket:  handler.NewWebSocketHandler(wsHub, authUseCase, log),
+	}
+
+	// Initialize middleware
+	mw := middleware.New(cfg, log, authUseCase)
+
+	// Setup router
+	r := router.New(cfg, handlers, mw, log)
+
+	// Create HTTP server
+	srv := &http.Server{
+		Addr:         fmt.Sprintf(":%d", cfg.App.Port),
+		Handler:      r,
+		ReadTimeout:  15 * time.Second,
+		WriteTimeout: 15 * time.Second,
+		IdleTimeout:  60 * time.Second,
+	}
+
+	// Start server in goroutine
+	go func() {
+		log.Info("starting HTTP server", zap.String("addr", srv.Addr))
+		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Fatal("failed to start server", zap.Error(err))
+		}
+	}()
+
+	// Graceful shutdown
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+	<-quit
+
+	log.Info("shutting down server...")
+
+	// Create shutdown context with timeout
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	// Stop accepting new WebSocket connections and close existing ones
+	wsHub.Shutdown()
+
+	// Shutdown HTTP server
+	if err := srv.Shutdown(ctx); err != nil {
+		log.Error("server forced to shutdown", zap.Error(err))
+	}
+
+	log.Info("server stopped gracefully")
+}
