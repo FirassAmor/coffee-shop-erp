@@ -3,11 +3,15 @@
 package usecase
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"fmt"
 
 	"github.com/coffee-shop-erp/backend/internal/delivery/websocket"
 	"github.com/coffee-shop-erp/backend/internal/domain"
+	"github.com/coffee-shop-erp/backend/pkg/errors"
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
@@ -80,4 +84,146 @@ type TableUseCase struct {
 // NewTableUseCase creates a new TableUseCase.
 func NewTableUseCase(tableRepo domain.TableRepository, log *zap.Logger) *TableUseCase {
 	return &TableUseCase{tableRepo: tableRepo, log: log}
+}
+
+// CreateTableInput represents the input for creating a table.
+type CreateTableInput struct {
+	RestaurantID uuid.UUID
+	TableNumber  int
+	Name         string
+	Capacity     int
+	Section      string
+	Notes        string
+}
+
+// UpdateTableInput represents input for updating a table.
+type UpdateTableInput struct {
+	TableNumber *int
+	Name        *string
+	Capacity    *int
+	Section     *string
+	Notes       *string
+}
+
+// Create creates a new table.
+func (uc *TableUseCase) Create(ctx context.Context, input *CreateTableInput) (*domain.Table, error) {
+	// Check if table number already exists in this restaurant
+	exists, err := uc.tableRepo.TableNumberExists(input.RestaurantID, input.TableNumber, nil)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to check table number")
+	}
+	if exists {
+		return nil, errors.Conflict("table", "tableNumber", fmt.Sprintf("%d", input.TableNumber))
+	}
+
+	// Generate QR code
+	qrCode := uuid.New().String()
+
+	table := &domain.Table{
+		ID:           uuid.New(),
+		RestaurantID: input.RestaurantID,
+		TableNumber:  input.TableNumber,
+		QRCode:       qrCode,
+		Capacity:     input.Capacity,
+		Status:       domain.TableStatusAvailable,
+	}
+
+	if input.Name != "" {
+		table.Name = &input.Name
+	}
+	if input.Section != "" {
+		table.Section = &input.Section
+	}
+	if input.Notes != "" {
+		table.Notes = &input.Notes
+	}
+
+	if err := uc.tableRepo.Create(table); err != nil {
+		return nil, errors.Wrap(err, "failed to create table")
+	}
+
+	uc.log.Info("table created", zap.String("tableId", table.ID.String()), zap.Int("tableNumber", table.TableNumber))
+
+	return table, nil
+}
+
+// GetByID retrieves a table by ID.
+func (uc *TableUseCase) GetByID(ctx context.Context, id uuid.UUID) (*domain.Table, error) {
+	table, err := uc.tableRepo.GetByID(id)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to get table")
+	}
+	return table, nil
+}
+
+// List retrieves tables based on filter.
+func (uc *TableUseCase) List(ctx context.Context, filter domain.TableFilter) ([]*domain.Table, error) {
+	tables, err := uc.tableRepo.List(filter)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to list tables")
+	}
+	return tables, nil
+}
+
+// Update updates a table.
+func (uc *TableUseCase) Update(ctx context.Context, id uuid.UUID, input *UpdateTableInput) (*domain.Table, error) {
+	table, err := uc.tableRepo.GetByID(id)
+	if err != nil {
+		return nil, errors.Wrap(err, "table not found")
+	}
+
+	if input.TableNumber != nil && *input.TableNumber != table.TableNumber {
+		exists, err := uc.tableRepo.TableNumberExists(table.RestaurantID, *input.TableNumber, &id)
+		if err != nil {
+			return nil, errors.Wrap(err, "failed to check table number")
+		}
+		if exists {
+			return nil, errors.Conflict("table", "tableNumber", fmt.Sprintf("%d", *input.TableNumber))
+		}
+		table.TableNumber = *input.TableNumber
+	}
+
+	if input.Name != nil {
+		table.Name = input.Name
+	}
+	if input.Capacity != nil {
+		table.Capacity = *input.Capacity
+	}
+	if input.Section != nil {
+		table.Section = input.Section
+	}
+	if input.Notes != nil {
+		table.Notes = input.Notes
+	}
+
+	if err := uc.tableRepo.Update(table); err != nil {
+		return nil, errors.Wrap(err, "failed to update table")
+	}
+
+	return table, nil
+}
+
+// UpdateStatus updates the status of a table.
+func (uc *TableUseCase) UpdateStatus(ctx context.Context, id uuid.UUID, status domain.TableStatus) (*domain.Table, error) {
+	if err := uc.tableRepo.UpdateStatus(id, status); err != nil {
+		return nil, errors.Wrap(err, "failed to update table status")
+	}
+	return uc.tableRepo.GetByID(id)
+}
+
+// Delete deletes a table.
+func (uc *TableUseCase) Delete(ctx context.Context, id uuid.UUID) error {
+	if err := uc.tableRepo.Delete(id); err != nil {
+		return errors.Wrap(err, "failed to delete table")
+	}
+	return nil
+}
+
+// GetByQRCode retrieves a table by QR code.
+func (uc *TableUseCase) GetByQRCode(ctx context.Context, qrCode string) (*domain.Table, error) {
+	table, err := uc.tableRepo.GetByQRCode(qrCode)
+	if err != nil {
+		return nil, errors.Wrap(err, "table not found")
+	}
+	return table, nil
 }

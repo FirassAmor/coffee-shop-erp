@@ -176,7 +176,7 @@ func (h *AuthHandler) Register(c *gin.Context) {
 		Password:     req.Password,
 		FirstName:    req.FirstName,
 		LastName:     req.LastName,
-		Role:         domain.UserRole(req.Role),
+		Role:         domain.UserRole(strings.ToLower(req.Role)),
 		RestaurantID: restaurantID,
 		Phone:        req.Phone,
 	}

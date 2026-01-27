@@ -32,14 +32,14 @@ func (r *RestaurantRepository) Create(ctx context.Context, restaurant *domain.Re
 	query := `
 		INSERT INTO restaurants (
 			id, owner_id, name, slug, description, logo_url, cover_image_url,
-			email, phone, website, address_line1, address_line2, city, state, zip_code, country,
+			email, phone, website, address, address_line1, address_line2, city, state, zip_code, country,
 			latitude, longitude, timezone, currency, tax_rate, service_charge_rate,
 			subscription_tier, subscription_status, subscription_expires_at, trial_ends_at,
 			table_count, max_staff_count, is_active, onboarding_completed, onboarding_step,
 			features_enabled, created_at, updated_at
 		) VALUES (
-			$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16,
-			$17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34
+			$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17,
+			$18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35
 		)
 	`
 
@@ -65,6 +65,21 @@ func (r *RestaurantRepository) Create(ctx context.Context, restaurant *domain.Re
 
 	featuresJSON, _ := json.Marshal(restaurant.FeaturesEnabled)
 
+	// Build full address string for the legacy 'address' column
+	fullAddress := restaurant.Address.Line1
+	if restaurant.Address.Line2 != "" {
+		fullAddress += ", " + restaurant.Address.Line2
+	}
+	if restaurant.Address.City != "" {
+		fullAddress += ", " + restaurant.Address.City
+	}
+	if restaurant.Address.State != "" {
+		fullAddress += ", " + restaurant.Address.State
+	}
+	if restaurant.Address.ZipCode != "" {
+		fullAddress += " " + restaurant.Address.ZipCode
+	}
+
 	_, err := r.db.ExecContext(ctx, query,
 		restaurant.ID,
 		restaurant.OwnerID,
@@ -76,6 +91,7 @@ func (r *RestaurantRepository) Create(ctx context.Context, restaurant *domain.Re
 		restaurant.Email,
 		restaurant.Phone,
 		NullStringVal(restaurant.Website),
+		fullAddress, // address column (required)
 		restaurant.Address.Line1,
 		NullStringVal(restaurant.Address.Line2),
 		restaurant.Address.City,
@@ -879,13 +895,13 @@ func (r *RestaurantRepository) scanRestaurantFromRow(row *sql.Row) (*domain.Rest
 	var restaurant domain.Restaurant
 	var latitude, longitude sql.NullFloat64
 	var featuresJSON []byte
-	var description, logoURL, coverImageURL, website, addressLine2 sql.NullString
+	var description, logoURL, coverImageURL, email, website, addressLine1, addressLine2, city, state, zipCode sql.NullString
 
 	err := row.Scan(
 		&restaurant.ID, &restaurant.OwnerID, &restaurant.Name, &restaurant.Slug,
-		&description, &logoURL, &coverImageURL, &restaurant.Email, &restaurant.Phone,
-		&website, &restaurant.Address.Line1, &addressLine2, &restaurant.Address.City,
-		&restaurant.Address.State, &restaurant.Address.ZipCode, &restaurant.Address.Country,
+		&description, &logoURL, &coverImageURL, &email, &restaurant.Phone,
+		&website, &addressLine1, &addressLine2, &city,
+		&state, &zipCode, &restaurant.Address.Country,
 		&latitude, &longitude, &restaurant.Timezone, &restaurant.Currency,
 		&restaurant.TaxRate, &restaurant.ServiceChargeRate, &restaurant.SubscriptionTier,
 		&restaurant.SubscriptionStatus, &restaurant.SubscriptionExpiresAt, &restaurant.TrialEndsAt,
@@ -900,8 +916,13 @@ func (r *RestaurantRepository) scanRestaurantFromRow(row *sql.Row) (*domain.Rest
 	restaurant.Description = description.String
 	restaurant.LogoURL = logoURL.String
 	restaurant.CoverImageURL = coverImageURL.String
+	restaurant.Email = email.String
 	restaurant.Website = website.String
+	restaurant.Address.Line1 = addressLine1.String
 	restaurant.Address.Line2 = addressLine2.String
+	restaurant.Address.City = city.String
+	restaurant.Address.State = state.String
+	restaurant.Address.ZipCode = zipCode.String
 
 	if latitude.Valid && longitude.Valid {
 		restaurant.Location = &domain.Location{
@@ -921,13 +942,13 @@ func (r *RestaurantRepository) scanRestaurantFromRows(rows *sql.Rows) (*domain.R
 	var restaurant domain.Restaurant
 	var latitude, longitude sql.NullFloat64
 	var featuresJSON []byte
-	var description, logoURL, coverImageURL, website, addressLine2 sql.NullString
+	var description, logoURL, coverImageURL, email, website, addressLine1, addressLine2, city, state, zipCode sql.NullString
 
 	err := rows.Scan(
 		&restaurant.ID, &restaurant.OwnerID, &restaurant.Name, &restaurant.Slug,
-		&description, &logoURL, &coverImageURL, &restaurant.Email, &restaurant.Phone,
-		&website, &restaurant.Address.Line1, &addressLine2, &restaurant.Address.City,
-		&restaurant.Address.State, &restaurant.Address.ZipCode, &restaurant.Address.Country,
+		&description, &logoURL, &coverImageURL, &email, &restaurant.Phone,
+		&website, &addressLine1, &addressLine2, &city,
+		&state, &zipCode, &restaurant.Address.Country,
 		&latitude, &longitude, &restaurant.Timezone, &restaurant.Currency,
 		&restaurant.TaxRate, &restaurant.ServiceChargeRate, &restaurant.SubscriptionTier,
 		&restaurant.SubscriptionStatus, &restaurant.SubscriptionExpiresAt, &restaurant.TrialEndsAt,
@@ -942,8 +963,13 @@ func (r *RestaurantRepository) scanRestaurantFromRows(rows *sql.Rows) (*domain.R
 	restaurant.Description = description.String
 	restaurant.LogoURL = logoURL.String
 	restaurant.CoverImageURL = coverImageURL.String
+	restaurant.Email = email.String
 	restaurant.Website = website.String
+	restaurant.Address.Line1 = addressLine1.String
 	restaurant.Address.Line2 = addressLine2.String
+	restaurant.Address.City = city.String
+	restaurant.Address.State = state.String
+	restaurant.Address.ZipCode = zipCode.String
 
 	if latitude.Valid && longitude.Valid {
 		restaurant.Location = &domain.Location{
@@ -964,13 +990,13 @@ func (r *RestaurantRepository) scanRestaurantFromSqlxRows(rows *sqlx.Rows) (*dom
 	var restaurant domain.Restaurant
 	var latitude, longitude sql.NullFloat64
 	var featuresJSON []byte
-	var description, logoURL, coverImageURL, website, addressLine2 sql.NullString
+	var description, logoURL, coverImageURL, email, website, addressLine1, addressLine2, city, state, zipCode sql.NullString
 
 	err := rows.Scan(
 		&restaurant.ID, &restaurant.OwnerID, &restaurant.Name, &restaurant.Slug,
-		&description, &logoURL, &coverImageURL, &restaurant.Email, &restaurant.Phone,
-		&website, &restaurant.Address.Line1, &addressLine2, &restaurant.Address.City,
-		&restaurant.Address.State, &restaurant.Address.ZipCode, &restaurant.Address.Country,
+		&description, &logoURL, &coverImageURL, &email, &restaurant.Phone,
+		&website, &addressLine1, &addressLine2, &city,
+		&state, &zipCode, &restaurant.Address.Country,
 		&latitude, &longitude, &restaurant.Timezone, &restaurant.Currency,
 		&restaurant.TaxRate, &restaurant.ServiceChargeRate, &restaurant.SubscriptionTier,
 		&restaurant.SubscriptionStatus, &restaurant.SubscriptionExpiresAt, &restaurant.TrialEndsAt,
@@ -985,8 +1011,13 @@ func (r *RestaurantRepository) scanRestaurantFromSqlxRows(rows *sqlx.Rows) (*dom
 	restaurant.Description = description.String
 	restaurant.LogoURL = logoURL.String
 	restaurant.CoverImageURL = coverImageURL.String
+	restaurant.Email = email.String
 	restaurant.Website = website.String
+	restaurant.Address.Line1 = addressLine1.String
 	restaurant.Address.Line2 = addressLine2.String
+	restaurant.Address.City = city.String
+	restaurant.Address.State = state.String
+	restaurant.Address.ZipCode = zipCode.String
 
 	if latitude.Valid && longitude.Valid {
 		restaurant.Location = &domain.Location{
