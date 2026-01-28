@@ -62,7 +62,7 @@ export const restaurantService = {
    * Get current user's restaurants
    */
   async getMyRestaurants(): Promise<{ restaurants: Restaurant[] }> {
-    const response = await api.get<{ restaurants: Restaurant[] }>('/me/restaurants');
+    const response = await api.get<{ restaurants: Restaurant[] }>('/restaurants');
     return response.data;
   },
 

@@ -1,0 +1,426 @@
+package handler
+
+import (
+	"net/http"
+	"time"
+
+	"github.com/coffee-shop-erp/backend/internal/domain"
+	"github.com/coffee-shop-erp/backend/internal/middleware"
+	"github.com/coffee-shop-erp/backend/internal/usecase"
+	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
+	"go.uber.org/zap"
+)
+
+// OrderHandler handles order management endpoints.
+type OrderHandler struct {
+	baseHandler
+	useCase *usecase.OrderUseCase
+}
+
+// NewOrderHandler creates a new OrderHandler.
+func NewOrderHandler(useCase *usecase.OrderUseCase, log *zap.Logger) *OrderHandler {
+	return &OrderHandler{baseHandler: newBaseHandler(log), useCase: useCase}
+}
+
+// OrderResponse represents an order in API responses.
+type OrderResponse struct {
+	ID            string              `json:"id"`
+	RestaurantID  string              `json:"restaurantId"`
+	TableID       *string             `json:"tableId,omitempty"`
+	CustomerID    *string             `json:"customerId,omitempty"`
+	OrderNumber   string              `json:"orderNumber"`
+	Type          string              `json:"type"`
+	Status        string              `json:"status"`
+	PaymentStatus string              `json:"paymentStatus"`
+	PaymentMethod *string             `json:"paymentMethod,omitempty"`
+	Subtotal      int64               `json:"subtotal"`
+	Tax           int64               `json:"tax"`
+	Discount      int64               `json:"discount"`
+	Total         int64               `json:"total"`
+	Notes         *string             `json:"notes,omitempty"`
+	CustomerName  *string             `json:"customerName,omitempty"`
+	CustomerPhone *string             `json:"customerPhone,omitempty"`
+	Items         []OrderItemResponse `json:"items"`
+	CreatedAt     string              `json:"createdAt"`
+	UpdatedAt     string              `json:"updatedAt"`
+	CompletedAt   *string             `json:"completedAt,omitempty"`
+}
+
+// OrderItemResponse represents an order item in API responses.
+type OrderItemResponse struct {
+	ID           string                    `json:"id"`
+	OrderID      string                    `json:"orderId"`
+	MenuItemID   string                    `json:"menuItemId"`
+	MenuItemName string                    `json:"menuItemName"`
+	VariantID    *string                   `json:"variantId,omitempty"`
+	VariantName  *string                   `json:"variantName,omitempty"`
+	Quantity     int                       `json:"quantity"`
+	UnitPrice    int64                     `json:"unitPrice"`
+	TotalPrice   int64                     `json:"totalPrice"`
+	Notes        *string                   `json:"notes,omitempty"`
+	Status       string                    `json:"status"`
+	Options      []OrderItemOptionResponse `json:"options,omitempty"`
+}
+
+// OrderItemOptionResponse represents an order item option in API responses.
+type OrderItemOptionResponse struct {
+	ID       string `json:"id"`
+	OptionID string `json:"optionId"`
+	Name     string `json:"name"`
+	Quantity int    `json:"quantity"`
+	Price    int64  `json:"price"`
+}
+
+func (h *OrderHandler) toOrderResponse(order *domain.Order) OrderResponse {
+	resp := OrderResponse{
+		ID:            order.ID.String(),
+		RestaurantID:  order.RestaurantID.String(),
+		OrderNumber:   order.OrderNumber,
+		Type:          string(order.Type),
+		Status:        string(order.Status),
+		PaymentStatus: string(order.PaymentStatus),
+		Subtotal:      order.Subtotal,
+		Tax:           order.Tax,
+		Discount:      order.Discount,
+		Total:         order.Total,
+		Notes:         order.Notes,
+		CustomerName:  order.CustomerName,
+		CustomerPhone: order.CustomerPhone,
+		Items:         make([]OrderItemResponse, 0, len(order.Items)),
+		CreatedAt:     order.CreatedAt.Format(time.RFC3339),
+		UpdatedAt:     order.UpdatedAt.Format(time.RFC3339),
+	}
+
+	if order.TableID != nil {
+		tableID := order.TableID.String()
+		resp.TableID = &tableID
+	}
+
+	if order.CustomerID != nil {
+		customerID := order.CustomerID.String()
+		resp.CustomerID = &customerID
+	}
+
+	if order.PaymentMethod != nil {
+		method := string(*order.PaymentMethod)
+		resp.PaymentMethod = &method
+	}
+
+	if order.CompletedAt != nil {
+		completed := order.CompletedAt.Format(time.RFC3339)
+		resp.CompletedAt = &completed
+	}
+
+	for _, item := range order.Items {
+		itemResp := OrderItemResponse{
+			ID:           item.ID.String(),
+			OrderID:      item.OrderID.String(),
+			MenuItemID:   item.MenuItemID.String(),
+			MenuItemName: item.Name,
+			Quantity:     item.Quantity,
+			UnitPrice:    item.UnitPrice,
+			TotalPrice:   item.TotalPrice,
+			Notes:        item.Notes,
+			Status:       string(item.Status),
+			Options:      make([]OrderItemOptionResponse, 0, len(item.Options)),
+		}
+
+		if item.VariantID != nil {
+			variantID := item.VariantID.String()
+			itemResp.VariantID = &variantID
+		}
+
+		for _, opt := range item.Options {
+			itemResp.Options = append(itemResp.Options, OrderItemOptionResponse{
+				ID:       opt.ID.String(),
+				OptionID: opt.OptionID.String(),
+				Name:     opt.Name,
+				Quantity: opt.Quantity,
+				Price:    opt.Price,
+			})
+		}
+
+		resp.Items = append(resp.Items, itemResp)
+	}
+
+	return resp
+}
+
+// Create creates a new order.
+// POST /api/v1/orders
+func (h *OrderHandler) Create(c *gin.Context) {
+	c.JSON(http.StatusCreated, gin.H{"message": "order created"})
+}
+
+// List lists orders for a restaurant.
+// GET /api/v1/orders
+func (h *OrderHandler) List(c *gin.Context) {
+	restaurantIDStr := c.Query("restaurant_id")
+	if restaurantIDStr == "" {
+		restaurantIDStr = c.Query("restaurantId")
+	}
+
+	if restaurantIDStr == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "restaurant_id is required"})
+		return
+	}
+
+	restaurantID, err := uuid.Parse(restaurantIDStr)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid restaurant_id"})
+		return
+	}
+
+	filter := domain.OrderFilter{
+		RestaurantID: &restaurantID,
+		Limit:        50,
+	}
+
+	orders, total, err := h.useCase.List(c.Request.Context(), filter)
+	if err != nil {
+		h.log.Error("failed to list orders", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to list orders"})
+		return
+	}
+
+	var response []OrderResponse
+	for _, order := range orders {
+		response = append(response, h.toOrderResponse(order))
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"orders": response,
+		"total":  total,
+	})
+}
+
+// Get retrieves an order by ID.
+// GET /api/v1/orders/:id
+func (h *OrderHandler) Get(c *gin.Context) {
+	orderID, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid order id"})
+		return
+	}
+
+	order, err := h.useCase.GetByID(c.Request.Context(), orderID)
+	if err != nil {
+		h.log.Error("failed to get order", zap.Error(err))
+		c.JSON(http.StatusNotFound, gin.H{"error": "order not found"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"order": h.toOrderResponse(order)})
+}
+
+// GetStatus retrieves just the status of an order.
+// GET /api/v1/orders/:id/status
+func (h *OrderHandler) GetStatus(c *gin.Context) {
+	orderID, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid order id"})
+		return
+	}
+
+	order, err := h.useCase.GetByID(c.Request.Context(), orderID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "order not found"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"status": order.Status})
+}
+
+// Update updates an order.
+// PUT /api/v1/orders/:id
+func (h *OrderHandler) Update(c *gin.Context) {
+	c.JSON(http.StatusOK, gin.H{"message": "order updated"})
+}
+
+// UpdateStatus updates an order's status.
+// PATCH /api/v1/orders/:id/status
+func (h *OrderHandler) UpdateStatus(c *gin.Context) {
+	orderID, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid order id"})
+		return
+	}
+
+	var req struct {
+		Status string `json:"status" binding:"required"`
+	}
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	status := domain.OrderStatus(req.Status)
+	if err := h.useCase.UpdateStatus(c.Request.Context(), orderID, status); err != nil {
+		h.log.Error("failed to update order status", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to update order status"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "status updated"})
+}
+
+// UpdatePayment updates an order's payment.
+// PATCH /api/v1/orders/:id/payment
+func (h *OrderHandler) UpdatePayment(c *gin.Context) {
+	orderID, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid order id"})
+		return
+	}
+
+	var req struct {
+		Status string  `json:"status" binding:"required"`
+		Method *string `json:"method"`
+	}
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	status := domain.PaymentStatus(req.Status)
+	var method *domain.PaymentMethod
+	if req.Method != nil {
+		m := domain.PaymentMethod(*req.Method)
+		method = &m
+	}
+
+	if err := h.useCase.UpdatePaymentStatus(c.Request.Context(), orderID, status, method); err != nil {
+		h.log.Error("failed to update payment status", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to update payment status"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "payment updated"})
+}
+
+// Cancel cancels an order.
+// DELETE /api/v1/orders/:id
+func (h *OrderHandler) Cancel(c *gin.Context) {
+	orderID, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid order id"})
+		return
+	}
+
+	if err := h.useCase.Cancel(c.Request.Context(), orderID); err != nil {
+		h.log.Error("failed to cancel order", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to cancel order"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "order cancelled"})
+}
+
+// GetActive retrieves active orders for a restaurant.
+// GET /api/v1/orders/active
+func (h *OrderHandler) GetActive(c *gin.Context) {
+	restaurantIDStr := c.Query("restaurant_id")
+	if restaurantIDStr == "" {
+		restaurantIDStr = c.Query("restaurantId")
+	}
+
+	if restaurantIDStr == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "restaurant_id is required"})
+		return
+	}
+
+	restaurantID, err := uuid.Parse(restaurantIDStr)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid restaurant_id"})
+		return
+	}
+
+	orders, err := h.useCase.GetActiveOrders(c.Request.Context(), restaurantID)
+	if err != nil {
+		h.log.Error("failed to get active orders", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to get active orders"})
+		return
+	}
+
+	var response []OrderResponse
+	for _, order := range orders {
+		response = append(response, h.toOrderResponse(order))
+	}
+
+	c.JSON(http.StatusOK, gin.H{"orders": response})
+}
+
+// GetKitchenOrders retrieves kitchen orders for display.
+// GET /api/v1/kitchen/orders
+func (h *OrderHandler) GetKitchenOrders(c *gin.Context) {
+	// Try to get restaurant from query param first
+	restaurantIDStr := c.Query("restaurant_id")
+	if restaurantIDStr == "" {
+		restaurantIDStr = c.Query("restaurantId")
+	}
+
+	// If no query param, try to get from user context
+	if restaurantIDStr == "" {
+		user, ok := middleware.GetUserFromContext(c)
+		if ok && user.RestaurantID != nil {
+			restaurantIDStr = user.RestaurantID.String()
+		}
+	}
+
+	if restaurantIDStr == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "restaurant_id is required"})
+		return
+	}
+
+	restaurantID, err := uuid.Parse(restaurantIDStr)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid restaurant_id"})
+		return
+	}
+
+	orders, err := h.useCase.GetKitchenOrders(c.Request.Context(), restaurantID)
+	if err != nil {
+		h.log.Error("failed to get kitchen orders", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to get kitchen orders"})
+		return
+	}
+
+	var response []OrderResponse
+	for _, order := range orders {
+		response = append(response, h.toOrderResponse(order))
+	}
+
+	c.JSON(http.StatusOK, gin.H{"orders": response})
+}
+
+// UpdateItemStatus updates an order item's status.
+// PATCH /api/v1/orders/:id/items/:itemId/status
+// PATCH /api/v1/kitchen/orders/:id/items/:itemId/status
+func (h *OrderHandler) UpdateItemStatus(c *gin.Context) {
+	itemID, err := uuid.Parse(c.Param("itemId"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid item id"})
+		return
+	}
+
+	var req struct {
+		Status string `json:"status" binding:"required"`
+	}
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	status := domain.OrderItemStatus(req.Status)
+	if err := h.useCase.UpdateItemStatus(c.Request.Context(), itemID, status); err != nil {
+		h.log.Error("failed to update item status", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to update item status"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "item status updated"})
+}

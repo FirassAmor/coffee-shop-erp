@@ -1,9 +1,16 @@
 package domain
 
 import (
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
+)
+
+// Order errors
+var (
+	ErrOrderNotFound          = errors.New("order not found")
+	ErrOrderCannotBeCancelled = errors.New("order cannot be cancelled in current status")
 )
 
 // OrderStatus represents the current status of an order.

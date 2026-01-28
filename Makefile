@@ -207,6 +207,11 @@ seed: ## Seed the database with sample data
 	@cd $(BACKEND_DIR) && go run cmd/seed/main.go
 	@echo "${GREEN}Database seeded!${NC}"
 
+seed-orders: ## Seed sample orders data
+	@echo "${CYAN}Seeding sample orders...${NC}"
+	$(DOCKER_COMPOSE) exec -T postgres psql -U coffee_admin -d coffee_shop_erp -f /scripts/seed-data.sql
+	@echo "${GREEN}Sample orders seeded!${NC}"
+
 db-reset: ## Reset database (drop, recreate, migrate, seed)
 	@echo "${RED}Resetting database...${NC}"
 	$(DOCKER_COMPOSE) exec postgres psql -U coffee_admin -c "DROP DATABASE IF EXISTS coffee_shop_erp;"

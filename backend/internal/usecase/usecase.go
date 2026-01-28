@@ -75,6 +75,60 @@ func NewOrderUseCase(
 	}
 }
 
+// GetKitchenOrders retrieves active orders for kitchen display.
+func (uc *OrderUseCase) GetKitchenOrders(ctx context.Context, restaurantID uuid.UUID) ([]*domain.Order, error) {
+	orders, err := uc.orderRepo.GetActiveOrders(restaurantID)
+	if err != nil {
+		uc.log.Error("failed to get kitchen orders", zap.Error(err))
+		return nil, err
+	}
+	return orders, nil
+}
+
+// GetActiveOrders retrieves all active orders for a restaurant.
+func (uc *OrderUseCase) GetActiveOrders(ctx context.Context, restaurantID uuid.UUID) ([]*domain.Order, error) {
+	return uc.orderRepo.GetActiveOrders(restaurantID)
+}
+
+// GetByID retrieves an order by ID.
+func (uc *OrderUseCase) GetByID(ctx context.Context, id uuid.UUID) (*domain.Order, error) {
+	return uc.orderRepo.GetByID(id)
+}
+
+// List retrieves orders with filters.
+func (uc *OrderUseCase) List(ctx context.Context, filter domain.OrderFilter) ([]*domain.Order, int, error) {
+	return uc.orderRepo.List(filter)
+}
+
+// UpdateStatus updates an order's status.
+func (uc *OrderUseCase) UpdateStatus(ctx context.Context, id uuid.UUID, status domain.OrderStatus) error {
+	return uc.orderRepo.UpdateStatus(id, status)
+}
+
+// UpdateItemStatus updates an order item's status.
+func (uc *OrderUseCase) UpdateItemStatus(ctx context.Context, itemID uuid.UUID, status domain.OrderItemStatus) error {
+	return uc.orderRepo.UpdateItemStatus(itemID, status)
+}
+
+// UpdatePaymentStatus updates an order's payment status.
+func (uc *OrderUseCase) UpdatePaymentStatus(ctx context.Context, id uuid.UUID, status domain.PaymentStatus, method *domain.PaymentMethod) error {
+	return uc.orderRepo.UpdatePaymentStatus(id, status, method)
+}
+
+// Cancel cancels an order.
+func (uc *OrderUseCase) Cancel(ctx context.Context, id uuid.UUID) error {
+	order, err := uc.orderRepo.GetByID(id)
+	if err != nil {
+		return err
+	}
+
+	if !order.CanBeCancelled() {
+		return errors.New("ORDER_CANNOT_CANCEL", "order cannot be cancelled in current status")
+	}
+
+	return uc.orderRepo.UpdateStatus(id, domain.OrderStatusCancelled)
+}
+
 // TableUseCase handles table business logic.
 type TableUseCase struct {
 	tableRepo domain.TableRepository

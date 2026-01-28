@@ -14,6 +14,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./backend/scripts/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+      - ./backend/scripts:/scripts:ro
     ports:
       - "${DB_PORT:-5436}:5432"
     healthcheck:

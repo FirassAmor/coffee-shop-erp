@@ -1,7 +1,8 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 
 import { useAuthStore } from '@/store/authStore';
+import { useRestaurantStore } from '@/store/restaurantStore';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { ProtectedRoute } from '@/components/layout/ProtectedRoute';
 import { AuthLayout } from '@/components/layout/AuthLayout';
@@ -21,7 +22,40 @@ const NotFoundPage = lazy(() => import('@/components/pages/NotFoundPage'));
 const PublicMenuPage = lazy(() => import('@/features/menu/pages/PublicMenuPage'));
 
 function App() {
+  const [isInitialized, setIsInitialized] = useState(false);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const initialize = useAuthStore((state) => state.initialize);
+  const fetchMyRestaurants = useRestaurantStore((state) => state.fetchMyRestaurants);
+
+  // Initialize auth state on app startup
+  useEffect(() => {
+    const initApp = async () => {
+      try {
+        await initialize();
+      } catch (error) {
+        console.error('Failed to initialize auth:', error);
+      } finally {
+        setIsInitialized(true);
+      }
+    };
+    initApp();
+  }, [initialize]);
+
+  // Fetch restaurants when authenticated
+  useEffect(() => {
+    if (isAuthenticated && isInitialized) {
+      fetchMyRestaurants();
+    }
+  }, [isAuthenticated, isInitialized, fetchMyRestaurants]);
+
+  // Show loading while initializing
+  if (!isInitialized) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <LoadingSpinner size="lg" />
+      </div>
+    );
+  }
 
   return (
     <Suspense

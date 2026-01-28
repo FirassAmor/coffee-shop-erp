@@ -54,29 +54,6 @@ func (h *MenuHandler) UpdateItem(c *gin.Context)         { c.JSON(http.StatusOK,
 func (h *MenuHandler) DeleteItem(c *gin.Context)         { c.JSON(http.StatusOK, gin.H{"message": "item deleted"}) }
 func (h *MenuHandler) SetItemAvailability(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"message": "availability updated"}) }
 
-// OrderHandler handles order management endpoints.
-type OrderHandler struct {
-	baseHandler
-	useCase interface{}
-}
-
-// NewOrderHandler creates a new OrderHandler.
-func NewOrderHandler(useCase interface{}, log *zap.Logger) *OrderHandler {
-	return &OrderHandler{baseHandler: newBaseHandler(log), useCase: useCase}
-}
-
-func (h *OrderHandler) Create(c *gin.Context)           { c.JSON(http.StatusCreated, gin.H{"message": "order created"}) }
-func (h *OrderHandler) List(c *gin.Context)             { c.JSON(http.StatusOK, gin.H{"orders": []interface{}{}}) }
-func (h *OrderHandler) Get(c *gin.Context)              { c.JSON(http.StatusOK, gin.H{"order": nil}) }
-func (h *OrderHandler) GetStatus(c *gin.Context)        { c.JSON(http.StatusOK, gin.H{"status": "pending"}) }
-func (h *OrderHandler) Update(c *gin.Context)           { c.JSON(http.StatusOK, gin.H{"message": "order updated"}) }
-func (h *OrderHandler) UpdateStatus(c *gin.Context)     { c.JSON(http.StatusOK, gin.H{"message": "status updated"}) }
-func (h *OrderHandler) UpdatePayment(c *gin.Context)    { c.JSON(http.StatusOK, gin.H{"message": "payment updated"}) }
-func (h *OrderHandler) Cancel(c *gin.Context)           { c.JSON(http.StatusOK, gin.H{"message": "order cancelled"}) }
-func (h *OrderHandler) GetActive(c *gin.Context)        { c.JSON(http.StatusOK, gin.H{"orders": []interface{}{}}) }
-func (h *OrderHandler) GetKitchenOrders(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"orders": []interface{}{}}) }
-func (h *OrderHandler) UpdateItemStatus(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"message": "item status updated"}) }
-
 // TableHandler handles table management endpoints.
 type TableHandler struct {
 	baseHandler

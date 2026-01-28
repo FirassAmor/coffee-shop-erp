@@ -87,7 +87,7 @@ export const authService = {
    * Update user profile
    */
   async updateProfile(data: UpdateProfileData): Promise<ProfileUpdateResponse> {
-    const response = await api.put<ProfileUpdateResponse>('/auth/profile', data);
+    const response = await api.put<ProfileUpdateResponse>('/auth/me', data);
     return response.data;
   },
 
@@ -95,7 +95,7 @@ export const authService = {
    * Change password
    */
   async changePassword(currentPassword: string, newPassword: string): Promise<MessageResponse> {
-    const response = await api.post<MessageResponse>('/auth/change-password', {
+    const response = await api.put<MessageResponse>('/auth/password', {
       currentPassword,
       newPassword,
     });
@@ -106,7 +106,7 @@ export const authService = {
    * Request password reset
    */
   async forgotPassword(email: string): Promise<MessageResponse> {
-    const response = await api.post<MessageResponse>('/auth/request-password-reset', { email });
+    const response = await api.post<MessageResponse>('/auth/forgot-password', { email });
     return response.data;
   },
 

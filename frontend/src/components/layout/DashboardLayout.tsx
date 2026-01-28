@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import {
   Coffee,
@@ -11,10 +11,13 @@ import {
   Menu,
   X,
   User,
+  Store,
+  ChevronDown,
 } from 'lucide-react';
 import { clsx } from 'clsx';
 
 import { useAuthStore } from '@/store/authStore';
+import { useRestaurantStore } from '@/store/restaurantStore';
 import { Button } from '@/components/ui/Button';
 
 const navigation = [
@@ -27,12 +30,28 @@ const navigation = [
 
 export function DashboardLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [restaurantSelectorOpen, setRestaurantSelectorOpen] = useState(false);
   const { user, logout } = useAuthStore();
+  const { currentRestaurant, restaurants, setCurrentRestaurant, fetchMyRestaurants, isLoading } = useRestaurantStore();
   const navigate = useNavigate();
+
+  // Fetch restaurants on mount if not already loaded
+  useEffect(() => {
+    if (restaurants.length === 0 && !isLoading) {
+      fetchMyRestaurants();
+    }
+  }, [restaurants.length, isLoading, fetchMyRestaurants]);
 
   const handleLogout = () => {
     logout();
     navigate('/login');
+  };
+
+  const handleSelectRestaurant = (restaurant: typeof currentRestaurant) => {
+    if (restaurant) {
+      setCurrentRestaurant(restaurant);
+    }
+    setRestaurantSelectorOpen(false);
   };
 
   return (
@@ -141,6 +160,44 @@ export function DashboardLayout() {
           >
             <Menu className="h-6 w-6" />
           </button>
+          
+          {/* Restaurant Selector */}
+          <div className="relative ml-4">
+            <button
+              onClick={() => setRestaurantSelectorOpen(!restaurantSelectorOpen)}
+              className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
+            >
+              <Store className="h-4 w-4" />
+              <span className="max-w-[200px] truncate">
+                {currentRestaurant?.name || 'Select Restaurant'}
+              </span>
+              <ChevronDown className={clsx('h-4 w-4 transition-transform', restaurantSelectorOpen && 'rotate-180')} />
+            </button>
+            
+            {restaurantSelectorOpen && (
+              <div className="absolute top-full left-0 mt-1 w-64 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
+                {restaurants.length === 0 ? (
+                  <div className="px-4 py-3 text-sm text-gray-500">
+                    No restaurants found
+                  </div>
+                ) : (
+                  restaurants.map((restaurant) => (
+                    <button
+                      key={restaurant.id}
+                      onClick={() => handleSelectRestaurant(restaurant)}
+                      className={clsx(
+                        'w-full px-4 py-2 text-left text-sm hover:bg-gray-100 transition-colors',
+                        currentRestaurant?.id === restaurant.id && 'bg-primary-50 text-primary-700'
+                      )}
+                    >
+                      {restaurant.name}
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
+          
           <div className="flex-1" />
           <div className="flex items-center gap-4">
             <span className="text-sm text-gray-500">

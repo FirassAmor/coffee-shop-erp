@@ -136,7 +136,7 @@ func main() {
 		Health:     handler.NewHealthHandler(db, redisClient, log),
 		Auth:       handler.NewAuthHandler(authUseCase, log),
 		User:       handler.NewUserHandler(userUseCase, log),
-		Restaurant: handler.NewRestaurantHandler(restaurantUseCase, log),
+		Restaurant: handler.NewRestaurantHandler(restaurantUseCase, orderUseCase, tableUseCase, log),
 		Menu:       handler.NewMenuHandler(menuUseCase, log),
 		Order:      handler.NewOrderHandler(orderUseCase, log),
 		Table:      handler.NewTableHandler(tableUseCase, log),

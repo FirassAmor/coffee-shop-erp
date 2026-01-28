@@ -77,6 +77,19 @@ func New(cfg *config.Config, h *handler.Handlers, mw *middleware.Middleware, log
 				restaurants.PUT("/:id", h.Restaurant.Update)
 				restaurants.DELETE("/:id", mw.RequireRole(domain.RoleOwner), h.Restaurant.Delete)
 				restaurants.GET("/:id/stats", h.Restaurant.GetStats)
+
+				// Restaurant settings
+				restaurants.GET("/:id/settings", h.Restaurant.GetSettings)
+				restaurants.PATCH("/:id/settings", h.Restaurant.UpdateSettings)
+
+				// Business hours
+				restaurants.GET("/:id/business-hours", h.Restaurant.GetBusinessHours)
+				restaurants.PUT("/:id/business-hours", h.Restaurant.UpdateBusinessHours)
+
+				// Staff management
+				restaurants.GET("/:id/staff", h.Restaurant.GetStaff)
+				restaurants.POST("/:id/staff", h.Restaurant.AssignStaff)
+				restaurants.DELETE("/:id/staff/:userId", h.Restaurant.RemoveStaff)
 			}
 
 			// Menu management

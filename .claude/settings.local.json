@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(docker compose:*)",
+      "Bash(curl:*)",
+      "Bash(npm run typecheck:*)",
+      "Bash(grep:*)",
+      "Bash(for file in /Users/firassamor/coffee-shop-erp/frontend/src/features/*/pages/*.tsx)",
+      "Bash(do if grep -l \"mock\\\\|Mock\\\\|const.*=.*\\\\[\" $file)",
+      "Bash(TOKEN=\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiMWU1YTUwZjgtNTg0NC00N2FiLWIxOTgtZGM4OGRhOWFkYzhiIiwiZW1haWwiOiJvd25lckBjb2ZmZWVzaG9wLmNvbSIsInJvbGUiOiJvd25lciIsInNlc3Npb25faWQiOiJlYjU4MDI0MGNkNDEzMjkyYWRiOGZhOWU3MGE5ZDc1NiIsInRva2VuX3R5cGUiOiJhY2Nlc3MiLCJpc3MiOiJjb2ZmZWUtc2hvcC1lcnAiLCJzdWIiOiIxZTVhNTBmOC01ODQ0LTQ3YWItYjE5OC1kYzg4ZGE5YWRjOGIiLCJleHAiOjE3Njk2ODI4OTUsIm5iZiI6MTc2OTU5NjQ5NSwiaWF0IjoxNzY5NTk2NDk1fQ.vS1uYmVYxmTz4VUJK-_qrt34SNbNquCtMgAwisDnvzU\")"
+    ]
+  }
+}

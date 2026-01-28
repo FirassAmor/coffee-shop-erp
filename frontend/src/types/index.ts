@@ -56,53 +56,22 @@ export interface AuthResponse {
 }
 
 // ============================================================================
-// Restaurant Types
+// Restaurant Types - Re-exported from restaurant.ts
 // ============================================================================
 
+export type {
+  Restaurant,
+  RestaurantSettings,
+  BusinessHour as OperatingHours,
+  Address,
+  Location,
+  SubscriptionTier,
+  SubscriptionStatus,
+  StaffRole,
+  RestaurantStaff,
+} from './restaurant';
+
 export type RestaurantStatus = 'ACTIVE' | 'INACTIVE' | 'SUSPENDED' | 'CLOSED';
-
-export interface Restaurant {
-  id: string;
-  ownerId: string;
-  name: string;
-  slug: string;
-  description?: string;
-  address: string;
-  city: string;
-  state: string;
-  zipCode: string;
-  country: string;
-  phone: string;
-  email?: string;
-  website?: string;
-  logoUrl?: string;
-  coverImageUrl?: string;
-  currency: string;
-  timezone: string;
-  status: RestaurantStatus;
-  settings: RestaurantSettings;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface RestaurantSettings {
-  orderPrefix: string;
-  taxRate: number;
-  serviceChargeRate: number;
-  enableTips: boolean;
-  defaultTipPercentages: number[];
-  enableOnlineOrdering: boolean;
-  enableTableOrdering: boolean;
-  autoAcceptOrders: boolean;
-  preparationTimeMinutes: number;
-}
-
-export interface OperatingHours {
-  dayOfWeek: number;
-  openTime: string;
-  closeTime: string;
-  isClosed: boolean;
-}
 
 // ============================================================================
 // Menu Types
@@ -229,18 +198,18 @@ export interface OrderItemOption {
 // Table Types
 // ============================================================================
 
-export type TableStatus = 'AVAILABLE' | 'OCCUPIED' | 'RESERVED' | 'CLEANING';
+export type TableStatus = 'available' | 'occupied' | 'reserved' | 'cleaning';
 
 export interface Table {
   id: string;
   restaurantId: string;
-  number: string;
+  tableNumber: number;
+  name?: string;
   capacity: number;
   qrCode: string;
   status: TableStatus;
   section?: string;
   notes?: string;
-  isActive: boolean;
   createdAt: string;
   updatedAt: string;
 }
