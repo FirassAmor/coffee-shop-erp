@@ -3,6 +3,8 @@
 package usecase
 
 import (
+	"archive/zip"
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/base64"
@@ -10,6 +12,7 @@ import (
 
 	"github.com/coffee-shop-erp/backend/internal/delivery/websocket"
 	"github.com/coffee-shop-erp/backend/internal/domain"
+	"github.com/coffee-shop-erp/backend/internal/service/qrcode"
 	"github.com/coffee-shop-erp/backend/pkg/errors"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -131,13 +134,25 @@ func (uc *OrderUseCase) Cancel(ctx context.Context, id uuid.UUID) error {
 
 // TableUseCase handles table business logic.
 type TableUseCase struct {
-	tableRepo domain.TableRepository
-	log       *zap.Logger
+	tableRepo      domain.TableRepository
+	restaurantRepo domain.RestaurantRepository
+	qrGenerator    *qrcode.Generator
+	log            *zap.Logger
 }
 
 // NewTableUseCase creates a new TableUseCase.
-func NewTableUseCase(tableRepo domain.TableRepository, log *zap.Logger) *TableUseCase {
-	return &TableUseCase{tableRepo: tableRepo, log: log}
+func NewTableUseCase(
+	tableRepo domain.TableRepository,
+	restaurantRepo domain.RestaurantRepository,
+	qrGenerator *qrcode.Generator,
+	log *zap.Logger,
+) *TableUseCase {
+	return &TableUseCase{
+		tableRepo:      tableRepo,
+		restaurantRepo: restaurantRepo,
+		qrGenerator:    qrGenerator,
+		log:            log,
+	}
 }
 
 // CreateTableInput represents the input for creating a table.
@@ -280,4 +295,91 @@ func (uc *TableUseCase) GetByQRCode(ctx context.Context, qrCode string) (*domain
 		return nil, errors.Wrap(err, "table not found")
 	}
 	return table, nil
+}
+
+// GenerateQRCode generates a QR code PNG for a single table.
+// Returns the PNG bytes, filename, and any error.
+func (uc *TableUseCase) GenerateQRCode(ctx context.Context, tableID uuid.UUID, size int) ([]byte, string, error) {
+	// Get the table
+	table, err := uc.tableRepo.GetByID(tableID)
+	if err != nil {
+		return nil, "", errors.Wrap(err, "table not found")
+	}
+
+	// Get the restaurant to get the slug
+	restaurant, err := uc.restaurantRepo.GetByID(ctx, table.RestaurantID)
+	if err != nil {
+		return nil, "", errors.Wrap(err, "restaurant not found")
+	}
+
+	// Generate the QR code
+	png, err := uc.qrGenerator.GenerateTableQRCode(tableID.String(), restaurant.Slug, table.TableNumber, size)
+	if err != nil {
+		return nil, "", errors.Wrap(err, "failed to generate QR code")
+	}
+
+	filename := qrcode.GenerateFilename(table.TableNumber)
+	return png, filename, nil
+}
+
+// GenerateBulkQRCodes generates QR codes for all tables in a restaurant as a ZIP file.
+// Returns the ZIP bytes, filename, and any error.
+func (uc *TableUseCase) GenerateBulkQRCodes(ctx context.Context, restaurantID uuid.UUID, size int) ([]byte, string, error) {
+	// Get the restaurant
+	restaurant, err := uc.restaurantRepo.GetByID(ctx, restaurantID)
+	if err != nil {
+		return nil, "", errors.Wrap(err, "restaurant not found")
+	}
+
+	// Get all tables for this restaurant
+	tables, err := uc.tableRepo.List(domain.TableFilter{RestaurantID: &restaurantID})
+	if err != nil {
+		return nil, "", errors.Wrap(err, "failed to list tables")
+	}
+
+	if len(tables) == 0 {
+		return nil, "", errors.New("NO_TABLES", "no tables found for this restaurant")
+	}
+
+	// Create a ZIP buffer
+	var buf bytes.Buffer
+	zipWriter := zip.NewWriter(&buf)
+
+	// Generate QR code for each table and add to ZIP
+	for _, table := range tables {
+		png, err := uc.qrGenerator.GenerateTableQRCode(table.ID.String(), restaurant.Slug, table.TableNumber, size)
+		if err != nil {
+			uc.log.Warn("failed to generate QR code for table",
+				zap.String("tableId", table.ID.String()),
+				zap.Int("tableNumber", table.TableNumber),
+				zap.Error(err),
+			)
+			continue
+		}
+
+		filename := qrcode.GenerateFilename(table.TableNumber)
+		writer, err := zipWriter.Create(filename)
+		if err != nil {
+			uc.log.Warn("failed to create zip entry",
+				zap.String("filename", filename),
+				zap.Error(err),
+			)
+			continue
+		}
+
+		if _, err := writer.Write(png); err != nil {
+			uc.log.Warn("failed to write QR code to zip",
+				zap.String("filename", filename),
+				zap.Error(err),
+			)
+			continue
+		}
+	}
+
+	if err := zipWriter.Close(); err != nil {
+		return nil, "", errors.Wrap(err, "failed to close ZIP archive")
+	}
+
+	zipFilename := fmt.Sprintf("%s-qr-codes.zip", restaurant.Slug)
+	return buf.Bytes(), zipFilename, nil
 }

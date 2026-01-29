@@ -26,11 +26,12 @@ type Config struct {
 
 // AppConfig holds general application settings.
 type AppConfig struct {
-	Env     string
-	Name    string
-	Port    int
-	Debug   bool
-	BaseURL string
+	Env         string
+	Name        string
+	Port        int
+	Debug       bool
+	BaseURL     string
+	FrontendURL string
 }
 
 // DatabaseConfig holds PostgreSQL connection settings.
@@ -112,11 +113,12 @@ func Load() (*Config, error) {
 
 	cfg := &Config{
 		App: AppConfig{
-			Env:     getEnv("APP_ENV", "development"),
-			Name:    getEnv("APP_NAME", "coffee-shop-erp"),
-			Port:    getEnvInt("APP_PORT", 8080),
-			Debug:   getEnvBool("APP_DEBUG", true),
-			BaseURL: getEnv("API_BASE_URL", "http://localhost:8080"),
+			Env:         getEnv("APP_ENV", "development"),
+			Name:        getEnv("APP_NAME", "coffee-shop-erp"),
+			Port:        getEnvInt("APP_PORT", 8080),
+			Debug:       getEnvBool("APP_DEBUG", true),
+			BaseURL:     getEnv("API_BASE_URL", "http://localhost:8080"),
+			FrontendURL: getEnv("FRONTEND_URL", "http://localhost:3003"),
 		},
 		Database: DatabaseConfig{
 			Host:            getEnv("DB_HOST", "localhost"),

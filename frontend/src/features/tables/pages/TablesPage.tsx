@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { QrCode, Users, Plus, Loader2, AlertCircle, Trash2 } from 'lucide-react';
+import { QrCode, Users, Plus, Loader2, AlertCircle, Trash2, Download } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useTableStore } from '@/store/tableStore';
@@ -116,10 +116,12 @@ interface TableDetailsModalProps {
   onClose: () => void;
   onUpdateStatus: (id: string, status: TableStatus) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
+  onDownloadQRCode: (id: string) => Promise<void>;
   isLoading: boolean;
+  isDownloading: boolean;
 }
 
-function TableDetailsModal({ table, isOpen, onClose, onUpdateStatus, onDelete, isLoading }: TableDetailsModalProps) {
+function TableDetailsModal({ table, isOpen, onClose, onUpdateStatus, onDelete, onDownloadQRCode, isLoading, isDownloading }: TableDetailsModalProps) {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   if (!isOpen || !table) return null;
@@ -132,6 +134,10 @@ function TableDetailsModal({ table, isOpen, onClose, onUpdateStatus, onDelete, i
     await onDelete(table.id);
     setShowDeleteConfirm(false);
     onClose();
+  };
+
+  const handleDownloadQR = async () => {
+    await onDownloadQRCode(table.id);
   };
 
   return (
@@ -172,11 +178,24 @@ function TableDetailsModal({ table, isOpen, onClose, onUpdateStatus, onDelete, i
             </div>
           </div>
 
-          {table.qrCode && (
-            <div className="pt-4 border-t">
-              <p className="text-sm text-gray-500">QR Code: {table.qrCode}</p>
-            </div>
-          )}
+          <div className="pt-4 border-t">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              QR Code
+            </label>
+            <Button
+              variant="outline"
+              onClick={handleDownloadQR}
+              disabled={isDownloading}
+              className="w-full"
+            >
+              {isDownloading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Download className="h-4 w-4" />
+              )}
+              Download QR Code
+            </Button>
+          </div>
 
           <div className="pt-4 border-t flex justify-between">
             {!showDeleteConfirm ? (
@@ -217,7 +236,7 @@ export default function TablesPage() {
   const [selectedTable, setSelectedTable] = useState<Table | null>(null);
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
 
-  const { tables, isLoading, error, fetchTables, createTable, updateStatus, deleteTable } = useTableStore();
+  const { tables, isLoading, isDownloading, error, fetchTables, createTable, updateStatus, deleteTable, downloadQRCode, downloadAllQRCodes } = useTableStore();
   const { currentRestaurant } = useRestaurantStore();
 
   // Fetch tables on mount
@@ -259,30 +278,23 @@ export default function TablesPage() {
     await deleteTable(id);
   };
 
-  const handleDownloadAllQRCodes = () => {
-    // Generate QR codes for all tables
+  const handleDownloadAllQRCodes = async () => {
     if (!currentRestaurant) {
-      alert('No restaurant selected');
       return;
     }
+    try {
+      await downloadAllQRCodes(currentRestaurant.id);
+    } catch (err) {
+      // Error is handled by the store
+    }
+  };
 
-    // For now, create a simple text file with table URLs
-    // In production, you'd use a QR code library to generate actual QR images
-    const content = tables
-      .map((table) => `Table ${table.tableNumber}: ${globalThis.location.origin}/menu/${currentRestaurant.slug}?table=${table.id}`)
-      .join('\n');
-
-    const blob = new Blob([content], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${currentRestaurant.name}-table-qr-codes.txt`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-
-    alert('QR code URLs downloaded! For actual QR images, install a QR code generation library.');
+  const handleDownloadQRCode = async (tableId: string) => {
+    try {
+      await downloadQRCode(tableId);
+    } catch (err) {
+      // Error is handled by the store
+    }
   };
 
   if (!currentRestaurant) {
@@ -392,8 +404,12 @@ export default function TablesPage() {
               <h3 className="font-semibold text-gray-900">QR Codes</h3>
               <p className="text-sm text-gray-500">Download QR codes for all tables</p>
             </div>
-            <Button variant="outline" onClick={handleDownloadAllQRCodes}>
-              <QrCode className="h-4 w-4" />
+            <Button variant="outline" onClick={handleDownloadAllQRCodes} disabled={isDownloading}>
+              {isDownloading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <QrCode className="h-4 w-4" />
+              )}
               Download All QR Codes
             </Button>
           </div>
@@ -418,7 +434,9 @@ export default function TablesPage() {
         }}
         onUpdateStatus={handleUpdateStatus}
         onDelete={handleDeleteTable}
+        onDownloadQRCode={handleDownloadQRCode}
         isLoading={isLoading}
+        isDownloading={isDownloading}
       />
     </div>
   );

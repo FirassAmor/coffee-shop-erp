@@ -77,6 +77,7 @@ func New(cfg *config.Config, h *handler.Handlers, mw *middleware.Middleware, log
 				restaurants.PUT("/:id", h.Restaurant.Update)
 				restaurants.DELETE("/:id", mw.RequireRole(domain.RoleOwner), h.Restaurant.Delete)
 				restaurants.GET("/:id/stats", h.Restaurant.GetStats)
+				restaurants.GET("/:id/qrcodes", h.Table.DownloadAllQRCodes)
 
 				// Restaurant settings
 				restaurants.GET("/:id/settings", h.Restaurant.GetSettings)
@@ -139,6 +140,7 @@ func New(cfg *config.Config, h *handler.Handlers, mw *middleware.Middleware, log
 				tables.PATCH("/:id/status", h.Table.UpdateStatus)
 				tables.POST("/:id/session", h.Table.StartSession)
 				tables.DELETE("/:id/session", h.Table.EndSession)
+				tables.GET("/:id/qrcode", h.Table.DownloadQRCode)
 			}
 
 			// User management (owner only)

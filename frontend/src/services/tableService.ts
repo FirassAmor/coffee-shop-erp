@@ -97,12 +97,68 @@ export const tableService = {
     return response.data;
   },
 
-  // Generate QR code data URL (client-side)
-  generateQRCodeDataURL(tableId: string, restaurantSlug: string): string {
-    // This would use a QR code library like 'qrcode' to generate
-    // For now, return a placeholder - the actual implementation would need a QR library
-    const url = `${window.location.origin}/menu/${restaurantSlug}?table=${tableId}`;
-    return url;
+  // Download QR code PNG for a single table
+  async downloadQRCode(tableId: string, size?: number): Promise<void> {
+    const params = new URLSearchParams();
+    if (size) params.append('size', size.toString());
+
+    const response = await api.get(`/tables/${tableId}/qrcode?${params.toString()}`, {
+      responseType: 'blob',
+    });
+
+    // Create download link
+    const blob = new Blob([response.data], { type: 'image/png' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+
+    // Extract filename from Content-Disposition header if available
+    const contentDisposition = response.headers['content-disposition'];
+    let filename = 'qrcode.png';
+    if (contentDisposition) {
+      const match = contentDisposition.match(/filename=([^;]+)/);
+      if (match) {
+        filename = match[1].trim();
+      }
+    }
+
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  },
+
+  // Download all QR codes as ZIP for a restaurant
+  async downloadAllQRCodes(restaurantId: string, size?: number): Promise<void> {
+    const params = new URLSearchParams();
+    if (size) params.append('size', size.toString());
+
+    const response = await api.get(`/restaurants/${restaurantId}/qrcodes?${params.toString()}`, {
+      responseType: 'blob',
+    });
+
+    // Create download link
+    const blob = new Blob([response.data], { type: 'application/zip' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+
+    // Extract filename from Content-Disposition header if available
+    const contentDisposition = response.headers['content-disposition'];
+    let filename = 'qr-codes.zip';
+    if (contentDisposition) {
+      const match = contentDisposition.match(/filename=([^;]+)/);
+      if (match) {
+        filename = match[1].trim();
+      }
+    }
+
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   },
 };
 

@@ -18,6 +18,7 @@ import (
 	"github.com/coffee-shop-erp/backend/internal/middleware"
 	"github.com/coffee-shop-erp/backend/internal/repository/postgres"
 	"github.com/coffee-shop-erp/backend/internal/repository/redis"
+	"github.com/coffee-shop-erp/backend/internal/service/qrcode"
 	"github.com/coffee-shop-erp/backend/internal/usecase"
 	"github.com/coffee-shop-erp/backend/pkg/logger"
 	"github.com/coffee-shop-erp/backend/pkg/security"
@@ -113,6 +114,11 @@ func main() {
 	wsHub := websocket.NewHub(log)
 	go wsHub.Run()
 
+	// Initialize QR code generator
+	qrGenerator := qrcode.NewGenerator(qrcode.Config{
+		BaseURL: cfg.App.FrontendURL,
+	})
+
 	// Initialize use cases
 	authUseCase := usecase.NewAuthUseCase(
 		userRepo,
@@ -129,7 +135,7 @@ func main() {
 	restaurantUseCase := usecase.NewRestaurantUseCase(restaurantRepo, userRepo, log)
 	menuUseCase := usecase.NewMenuUseCase(menuRepo, cacheRepo, log)
 	orderUseCase := usecase.NewOrderUseCase(orderRepo, menuRepo, tableRepo, wsHub, log)
-	tableUseCase := usecase.NewTableUseCase(tableRepo, log)
+	tableUseCase := usecase.NewTableUseCase(tableRepo, restaurantRepo, qrGenerator, log)
 
 	// Initialize handlers
 	handlers := &handler.Handlers{

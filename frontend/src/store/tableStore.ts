@@ -7,6 +7,7 @@ interface TableState {
   tables: Table[];
   currentTable: Table | null;
   isLoading: boolean;
+  isDownloading: boolean;
   error: string | null;
   total: number;
 
@@ -19,15 +20,18 @@ interface TableState {
   updateStatus: (id: string, status: TableStatus) => Promise<void>;
   startSession: (id: string) => Promise<void>;
   endSession: (id: string) => Promise<void>;
+  downloadQRCode: (tableId: string, size?: number) => Promise<void>;
+  downloadAllQRCodes: (restaurantId: string, size?: number) => Promise<void>;
   clearError: () => void;
   reset: () => void;
 }
 
-export const useTableStore = create<TableState>((set, get) => ({
+export const useTableStore = create<TableState>((set) => ({
   // Initial state
   tables: [],
   currentTable: null,
   isLoading: false,
+  isDownloading: false,
   error: null,
   total: 0,
 
@@ -168,6 +172,32 @@ export const useTableStore = create<TableState>((set, get) => ({
     }
   },
 
+  // Download QR code for a single table
+  downloadQRCode: async (tableId: string, size?: number) => {
+    set({ isDownloading: true, error: null });
+    try {
+      await tableService.downloadQRCode(tableId, size);
+      set({ isDownloading: false });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to download QR code';
+      set({ error: message, isDownloading: false });
+      throw error;
+    }
+  },
+
+  // Download all QR codes for a restaurant
+  downloadAllQRCodes: async (restaurantId: string, size?: number) => {
+    set({ isDownloading: true, error: null });
+    try {
+      await tableService.downloadAllQRCodes(restaurantId, size);
+      set({ isDownloading: false });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to download QR codes';
+      set({ error: message, isDownloading: false });
+      throw error;
+    }
+  },
+
   // Clear error
   clearError: () => set({ error: null }),
 
@@ -177,6 +207,7 @@ export const useTableStore = create<TableState>((set, get) => ({
       tables: [],
       currentTable: null,
       isLoading: false,
+      isDownloading: false,
       error: null,
       total: 0,
     }),
@@ -186,4 +217,5 @@ export const useTableStore = create<TableState>((set, get) => ({
 export const useTables = () => useTableStore((state) => state.tables);
 export const useCurrentTable = () => useTableStore((state) => state.currentTable);
 export const useTableLoading = () => useTableStore((state) => state.isLoading);
+export const useTableDownloading = () => useTableStore((state) => state.isDownloading);
 export const useTableError = () => useTableStore((state) => state.error);

@@ -4,6 +4,7 @@ package handler
 
 import (
 	"net/http"
+	"strconv"
 
 	"github.com/coffee-shop-erp/backend/internal/domain"
 	"github.com/coffee-shop-erp/backend/internal/usecase"
@@ -263,3 +264,55 @@ func (h *TableHandler) UpdateStatus(c *gin.Context) {
 
 func (h *TableHandler) StartSession(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"message": "session started"}) }
 func (h *TableHandler) EndSession(c *gin.Context)   { c.JSON(http.StatusOK, gin.H{"message": "session ended"}) }
+
+// DownloadQRCode generates and downloads a QR code PNG for a single table.
+func (h *TableHandler) DownloadQRCode(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": gin.H{"code": "INVALID_ID", "message": "invalid table ID"}})
+		return
+	}
+
+	// Parse optional size parameter (default 256)
+	size := 256
+	if sizeStr := c.Query("size"); sizeStr != "" {
+		if parsed, err := strconv.Atoi(sizeStr); err == nil {
+			size = parsed
+		}
+	}
+
+	pngData, filename, err := h.useCase.GenerateQRCode(c.Request.Context(), id, size)
+	if err != nil {
+		respondTableError(c, err)
+		return
+	}
+
+	c.Header("Content-Disposition", "attachment; filename="+filename)
+	c.Data(http.StatusOK, "image/png", pngData)
+}
+
+// DownloadAllQRCodes generates and downloads a ZIP file containing QR codes for all tables.
+func (h *TableHandler) DownloadAllQRCodes(c *gin.Context) {
+	restaurantID, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": gin.H{"code": "INVALID_ID", "message": "invalid restaurant ID"}})
+		return
+	}
+
+	// Parse optional size parameter (default 256)
+	size := 256
+	if sizeStr := c.Query("size"); sizeStr != "" {
+		if parsed, err := strconv.Atoi(sizeStr); err == nil {
+			size = parsed
+		}
+	}
+
+	zipData, filename, err := h.useCase.GenerateBulkQRCodes(c.Request.Context(), restaurantID, size)
+	if err != nil {
+		respondTableError(c, err)
+		return
+	}
+
+	c.Header("Content-Disposition", "attachment; filename="+filename)
+	c.Data(http.StatusOK, "application/zip", zipData)
+}
