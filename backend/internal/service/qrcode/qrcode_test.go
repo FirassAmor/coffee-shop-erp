@@ -14,7 +14,7 @@ func TestGenerator_GenerateTableQRCode(t *testing.T) {
 
 	tests := []struct {
 		name        string
-		tableID     string
+		qrCode      string
 		slug        string
 		tableNumber int
 		size        int
@@ -22,7 +22,7 @@ func TestGenerator_GenerateTableQRCode(t *testing.T) {
 	}{
 		{
 			name:        "default size",
-			tableID:     "123e4567-e89b-12d3-a456-426614174000",
+			qrCode:      "ABC123XYZ",
 			slug:        "test-restaurant",
 			tableNumber: 1,
 			size:        0,
@@ -30,7 +30,7 @@ func TestGenerator_GenerateTableQRCode(t *testing.T) {
 		},
 		{
 			name:        "custom size",
-			tableID:     "123e4567-e89b-12d3-a456-426614174000",
+			qrCode:      "DEF456UVW",
 			slug:        "test-restaurant",
 			tableNumber: 5,
 			size:        512,
@@ -38,7 +38,7 @@ func TestGenerator_GenerateTableQRCode(t *testing.T) {
 		},
 		{
 			name:        "size below minimum",
-			tableID:     "123e4567-e89b-12d3-a456-426614174000",
+			qrCode:      "GHI789RST",
 			slug:        "test-restaurant",
 			tableNumber: 3,
 			size:        50,
@@ -46,7 +46,7 @@ func TestGenerator_GenerateTableQRCode(t *testing.T) {
 		},
 		{
 			name:        "size above maximum",
-			tableID:     "123e4567-e89b-12d3-a456-426614174000",
+			qrCode:      "JKL012MNO",
 			slug:        "test-restaurant",
 			tableNumber: 10,
 			size:        2000,
@@ -56,7 +56,7 @@ func TestGenerator_GenerateTableQRCode(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			png, err := generator.GenerateTableQRCode(tt.tableID, tt.slug, tt.tableNumber, tt.size)
+			png, err := generator.GenerateTableQRCode(tt.qrCode, tt.slug, tt.tableNumber, tt.size)
 			require.NoError(t, err)
 			require.NotNil(t, png)
 

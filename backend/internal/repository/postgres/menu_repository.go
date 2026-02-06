@@ -399,10 +399,12 @@ func (r *MenuRepository) ListItems(filter domain.MenuFilter) ([]*domain.MenuItem
 		return nil, 0, errors.Wrap(err, errors.CodeDBQuery, "failed to count menu items")
 	}
 
-	// Get items
+	// Get items (use COALESCE for array fields to avoid NULL scan issues)
 	query := fmt.Sprintf(`
 		SELECT mi.id, mi.category_id, mi.name, mi.description, mi.price, mi.image, mi.sort_order,
-			   mi.is_available, mi.is_featured, mi.prep_time, mi.calories, mi.allergens, mi.tags,
+			   mi.is_available, mi.is_featured, mi.prep_time, mi.calories,
+			   COALESCE(mi.allergens, '{}') as allergens,
+			   COALESCE(mi.tags, '{}') as tags,
 			   mi.created_at, mi.updated_at, mi.deleted_at
 		FROM menu_items mi
 		JOIN menu_categories mc ON mi.category_id = mc.id
@@ -511,6 +513,24 @@ func (r *MenuRepository) GetVariantsByItemID(itemID uuid.UUID) ([]domain.MenuIte
 	return variants, err
 }
 
+func (r *MenuRepository) GetVariantByID(id uuid.UUID) (*domain.MenuItemVariant, error) {
+	ctx, cancel := r.db.QueryContext(context.Background())
+	defer cancel()
+
+	var variant domain.MenuItemVariant
+	err := r.db.GetContext(ctx, &variant, `
+		SELECT id, item_id, name, price_diff, is_default, sort_order, created_at, updated_at
+		FROM menu_item_variants WHERE id = $1
+	`, id)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, errors.New(errors.CodeNotFound, "variant not found")
+		}
+		return nil, err
+	}
+	return &variant, nil
+}
+
 func (r *MenuRepository) CreateOption(option *domain.MenuItemOption) error {
 	ctx, cancel := r.db.QueryContext(context.Background())
 	defer cancel()
@@ -559,6 +579,24 @@ func (r *MenuRepository) GetOptionsByItemID(itemID uuid.UUID) ([]domain.MenuItem
 		FROM menu_item_options WHERE item_id = $1 ORDER BY sort_order
 	`, itemID)
 	return options, err
+}
+
+func (r *MenuRepository) GetOptionByID(id uuid.UUID) (*domain.MenuItemOption, error) {
+	ctx, cancel := r.db.QueryContext(context.Background())
+	defer cancel()
+
+	var option domain.MenuItemOption
+	err := r.db.GetContext(ctx, &option, `
+		SELECT id, item_id, name, price, is_multiple, max_quantity, is_available, sort_order, created_at, updated_at
+		FROM menu_item_options WHERE id = $1
+	`, id)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, errors.New(errors.CodeNotFound, "option not found")
+		}
+		return nil, err
+	}
+	return &option, nil
 }
 
 // GetFullMenu retrieves the complete menu for a restaurant.

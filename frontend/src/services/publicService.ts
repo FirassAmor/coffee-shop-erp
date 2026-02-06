@@ -1,0 +1,97 @@
+import api from './api';
+import type { Table, MenuItem, MenuCategory } from '@/types';
+
+// Response types
+interface TableResponse {
+  table: Table;
+}
+
+interface TableSessionResponse {
+  session: {
+    id: string;
+    tableId: string;
+    customerName?: string;
+    partySize: number;
+    startedAt: string;
+    endedAt?: string;
+  } | null;
+}
+
+interface ClaimTableResponse {
+  table: Table;
+  session: {
+    id: string;
+    tableId: string;
+    customerName?: string;
+    partySize: number;
+    startedAt: string;
+  };
+}
+
+interface WaiterRequestResponse {
+  request: {
+    id: string;
+    tableId: string;
+    restaurantId: string;
+    type: string;
+    status: string;
+    notes?: string;
+    requestedAt: string;
+    acknowledgedAt?: string;
+    completedAt?: string;
+  };
+}
+
+interface PublicMenuResponse {
+  categories: (MenuCategory & { items: MenuItem[] })[];
+}
+
+// Request types
+interface ClaimTableRequest {
+  customerName?: string;
+  partySize?: number;
+}
+
+interface RequestWaiterRequest {
+  type?: 'assistance' | 'bill' | 'order' | 'other';
+  notes?: string;
+}
+
+export const publicService = {
+  // Get table by QR code
+  async getTableByQRCode(qrCode: string): Promise<TableResponse> {
+    const response = await api.get<TableResponse>(`/tables/qr/${qrCode}`);
+    return response.data;
+  },
+
+  // Get public menu for a restaurant
+  async getPublicMenu(slug: string): Promise<PublicMenuResponse> {
+    const response = await api.get<PublicMenuResponse>(`/public/restaurants/${slug}/menu`);
+    return response.data;
+  },
+
+  // Claim a table (start a session)
+  async claimTable(tableId: string, data?: ClaimTableRequest): Promise<ClaimTableResponse> {
+    const response = await api.post<ClaimTableResponse>(`/public/tables/${tableId}/claim`, data || {});
+    return response.data;
+  },
+
+  // Get current session for a table
+  async getTableSession(tableId: string): Promise<TableSessionResponse> {
+    const response = await api.get<TableSessionResponse>(`/public/tables/${tableId}/session`);
+    return response.data;
+  },
+
+  // Request a waiter
+  async requestWaiter(tableId: string, data?: RequestWaiterRequest): Promise<WaiterRequestResponse> {
+    const response = await api.post<WaiterRequestResponse>(`/public/tables/${tableId}/request-waiter`, data || {});
+    return response.data;
+  },
+
+  // Cancel a waiter request
+  async cancelWaiterRequest(tableId: string): Promise<void> {
+    await api.delete(`/public/tables/${tableId}/waiter-request`);
+  },
+};
+
+export default publicService;

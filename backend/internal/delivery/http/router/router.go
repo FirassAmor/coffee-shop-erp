@@ -55,6 +55,12 @@ func New(cfg *config.Config, h *handler.Handlers, mw *middleware.Middleware, log
 			// Public order creation (for customers)
 			public.POST("/orders", mw.OptionalAuth(), h.Order.Create)
 			public.GET("/orders/:id/status", h.Order.GetStatus)
+
+			// Public table operations (for customers)
+			public.POST("/public/tables/:id/claim", h.Table.ClaimTable)
+			public.GET("/public/tables/:id/session", h.Table.GetTableSession)
+			public.POST("/public/tables/:id/request-waiter", h.Table.RequestWaiter)
+			public.DELETE("/public/tables/:id/waiter-request", h.Table.CancelWaiterRequest)
 		}
 
 		// Protected routes (authentication required)
@@ -91,6 +97,17 @@ func New(cfg *config.Config, h *handler.Handlers, mw *middleware.Middleware, log
 				restaurants.GET("/:id/staff", h.Restaurant.GetStaff)
 				restaurants.POST("/:id/staff", h.Restaurant.AssignStaff)
 				restaurants.DELETE("/:id/staff/:userId", h.Restaurant.RemoveStaff)
+
+				// Waiter requests
+				restaurants.GET("/:id/waiter-requests", h.Table.ListWaiterRequests)
+			}
+
+			// Waiter request management (staff)
+			waiterRequests := protected.Group("/waiter-requests")
+			waiterRequests.Use(mw.RequireRole(domain.RoleOwner, domain.RoleManager, domain.RoleStaff))
+			{
+				waiterRequests.PATCH("/:id/acknowledge", h.Table.AcknowledgeWaiterRequest)
+				waiterRequests.PATCH("/:id/complete", h.Table.CompleteWaiterRequest)
 			}
 
 			// Menu management
@@ -162,6 +179,53 @@ func New(cfg *config.Config, h *handler.Handlers, mw *middleware.Middleware, log
 		{
 			kitchen.GET("/orders", h.Order.GetKitchenOrders)
 			kitchen.PATCH("/orders/:id/items/:itemId/status", h.Order.UpdateItemStatus)
+		}
+
+		// Inventory management routes
+		inventory := v1.Group("/inventory")
+		inventory.Use(mw.Auth())
+		{
+			// Dashboard (read access for all authenticated staff)
+			inventory.GET("/dashboard", mw.RequireRole(domain.RoleOwner, domain.RoleManager, domain.RoleStaff), h.InventoryDashboard.Get)
+
+			// Ingredient routes
+			ingredients := inventory.Group("/ingredients")
+			{
+				// Read access for staff
+				ingredients.GET("", mw.RequireRole(domain.RoleOwner, domain.RoleManager, domain.RoleStaff), h.Ingredient.List)
+				ingredients.GET("/alerts", mw.RequireRole(domain.RoleOwner, domain.RoleManager, domain.RoleStaff), h.Ingredient.GetAlerts)
+				ingredients.GET("/:id", mw.RequireRole(domain.RoleOwner, domain.RoleManager, domain.RoleStaff), h.Ingredient.Get)
+
+				// Write access for owner/manager only
+				ingredients.POST("", mw.RequireRole(domain.RoleOwner, domain.RoleManager), h.Ingredient.Create)
+				ingredients.PUT("/:id", mw.RequireRole(domain.RoleOwner, domain.RoleManager), h.Ingredient.Update)
+				ingredients.DELETE("/:id", mw.RequireRole(domain.RoleOwner, domain.RoleManager), h.Ingredient.Delete)
+				ingredients.POST("/:id/add-stock", mw.RequireRole(domain.RoleOwner, domain.RoleManager), h.Ingredient.AddStock)
+				ingredients.POST("/:id/reduce-stock", mw.RequireRole(domain.RoleOwner, domain.RoleManager), h.Ingredient.ReduceStock)
+			}
+
+			// Supply routes
+			supplies := inventory.Group("/supplies")
+			{
+				// Read access for staff
+				supplies.GET("", mw.RequireRole(domain.RoleOwner, domain.RoleManager, domain.RoleStaff), h.Supply.List)
+				supplies.GET("/:id", mw.RequireRole(domain.RoleOwner, domain.RoleManager, domain.RoleStaff), h.Supply.Get)
+
+				// Write access for owner/manager only
+				supplies.POST("", mw.RequireRole(domain.RoleOwner, domain.RoleManager), h.Supply.Create)
+				supplies.PUT("/:id", mw.RequireRole(domain.RoleOwner, domain.RoleManager), h.Supply.Update)
+				supplies.DELETE("/:id", mw.RequireRole(domain.RoleOwner, domain.RoleManager), h.Supply.Delete)
+				supplies.POST("/:id/add-boxes", mw.RequireRole(domain.RoleOwner, domain.RoleManager), h.Supply.AddBoxes)
+				supplies.POST("/:id/use-box", mw.RequireRole(domain.RoleOwner, domain.RoleManager), h.Supply.UseBox)
+			}
+
+			// Stock movement routes
+			movements := inventory.Group("/movements")
+			movements.Use(mw.RequireRole(domain.RoleOwner, domain.RoleManager, domain.RoleStaff))
+			{
+				movements.GET("", h.StockMovement.List)
+				movements.GET("/item/:itemType/:itemId", h.StockMovement.GetByItem)
+			}
 		}
 	}
 

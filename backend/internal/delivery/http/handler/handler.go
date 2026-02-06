@@ -13,6 +13,12 @@ type Handlers struct {
 	Order      *OrderHandler
 	Table      *TableHandler
 	WebSocket  *WebSocketHandler
+
+	// Inventory handlers
+	Ingredient         *IngredientHandler
+	Supply             *SupplyHandler
+	StockMovement      *StockMovementHandler
+	InventoryDashboard *InventoryDashboardHandler
 }
 
 // baseHandler provides common functionality for all handlers.

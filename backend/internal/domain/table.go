@@ -67,6 +67,60 @@ type TableFilter struct {
 	Offset       int
 }
 
+// WaiterRequestStatus represents the status of a waiter request.
+type WaiterRequestStatus string
+
+const (
+	WaiterRequestStatusPending      WaiterRequestStatus = "pending"
+	WaiterRequestStatusAcknowledged WaiterRequestStatus = "acknowledged"
+	WaiterRequestStatusCompleted    WaiterRequestStatus = "completed"
+	WaiterRequestStatusCancelled    WaiterRequestStatus = "cancelled"
+)
+
+// WaiterRequestType represents the type of waiter request.
+type WaiterRequestType string
+
+const (
+	WaiterRequestTypeAssistance WaiterRequestType = "assistance"
+	WaiterRequestTypeBill       WaiterRequestType = "bill"
+	WaiterRequestTypeOrder      WaiterRequestType = "order"
+	WaiterRequestTypeOther      WaiterRequestType = "other"
+)
+
+// WaiterRequest represents a request for waiter assistance from a table.
+type WaiterRequest struct {
+	ID             uuid.UUID           `db:"id" json:"id"`
+	TableID        uuid.UUID           `db:"table_id" json:"tableId"`
+	RestaurantID   uuid.UUID           `db:"restaurant_id" json:"restaurantId"`
+	SessionID      *uuid.UUID          `db:"session_id" json:"sessionId,omitempty"`
+	Type           WaiterRequestType   `db:"type" json:"type"`
+	Status         WaiterRequestStatus `db:"status" json:"status"`
+	Notes          *string             `db:"notes" json:"notes,omitempty"`
+	RequestedAt    time.Time           `db:"requested_at" json:"requestedAt"`
+	AcknowledgedAt *time.Time          `db:"acknowledged_at" json:"acknowledgedAt,omitempty"`
+	AcknowledgedBy *uuid.UUID          `db:"acknowledged_by" json:"acknowledgedBy,omitempty"`
+	CompletedAt    *time.Time          `db:"completed_at" json:"completedAt,omitempty"`
+	CreatedAt      time.Time           `db:"created_at" json:"createdAt"`
+
+	// Loaded via joins
+	Table *Table `db:"-" json:"table,omitempty"`
+}
+
+// IsPending returns true if the request is still pending.
+func (r *WaiterRequest) IsPending() bool {
+	return r.Status == WaiterRequestStatusPending
+}
+
+// WaiterRequestFilter contains filters for querying waiter requests.
+type WaiterRequestFilter struct {
+	RestaurantID *uuid.UUID
+	TableID      *uuid.UUID
+	Status       *WaiterRequestStatus
+	Type         *WaiterRequestType
+	Limit        int
+	Offset       int
+}
+
 // TableRepository defines the interface for table data access.
 type TableRepository interface {
 	// Create inserts a new table.
@@ -106,4 +160,11 @@ type TableRepository interface {
 	CreateSession(session *TableSession) error
 	GetActiveSession(tableID uuid.UUID) (*TableSession, error)
 	EndSession(sessionID uuid.UUID) error
+
+	// Waiter request operations
+	CreateWaiterRequest(request *WaiterRequest) error
+	GetWaiterRequest(id uuid.UUID) (*WaiterRequest, error)
+	ListWaiterRequests(filter WaiterRequestFilter) ([]*WaiterRequest, error)
+	UpdateWaiterRequestStatus(id uuid.UUID, status WaiterRequestStatus, acknowledgedBy *uuid.UUID) error
+	GetPendingWaiterRequest(tableID uuid.UUID) (*WaiterRequest, error)
 }

@@ -373,3 +373,176 @@ func (r *TableRepository) EndSession(sessionID uuid.UUID) error {
 
 	return nil
 }
+
+// Waiter request operations
+
+// CreateWaiterRequest creates a new waiter request.
+func (r *TableRepository) CreateWaiterRequest(request *domain.WaiterRequest) error {
+	ctx, cancel := r.db.QueryContext(context.Background())
+	defer cancel()
+
+	request.ID = uuid.New()
+	request.RequestedAt = time.Now()
+	request.CreatedAt = request.RequestedAt
+	request.Status = domain.WaiterRequestStatusPending
+
+	query := `
+		INSERT INTO waiter_requests (id, table_id, restaurant_id, session_id, type, status, notes, requested_at, created_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+	`
+
+	_, err := r.db.ExecContext(ctx, query,
+		request.ID, request.TableID, request.RestaurantID, request.SessionID,
+		request.Type, request.Status, request.Notes, request.RequestedAt, request.CreatedAt,
+	)
+	if err != nil {
+		return errors.Wrap(err, errors.CodeDBQuery, "failed to create waiter request")
+	}
+
+	return nil
+}
+
+// GetWaiterRequest retrieves a waiter request by ID.
+func (r *TableRepository) GetWaiterRequest(id uuid.UUID) (*domain.WaiterRequest, error) {
+	ctx, cancel := r.db.QueryContext(context.Background())
+	defer cancel()
+
+	query := `
+		SELECT id, table_id, restaurant_id, session_id, type, status, notes,
+			requested_at, acknowledged_at, acknowledged_by, completed_at, created_at
+		FROM waiter_requests
+		WHERE id = $1
+	`
+
+	var request domain.WaiterRequest
+	err := r.db.GetContext(ctx, &request, query, id)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, errors.New(errors.CodeNotFound, "waiter request not found")
+		}
+		return nil, errors.Wrap(err, errors.CodeDBQuery, "failed to get waiter request")
+	}
+
+	return &request, nil
+}
+
+// ListWaiterRequests retrieves waiter requests based on filters.
+func (r *TableRepository) ListWaiterRequests(filter domain.WaiterRequestFilter) ([]*domain.WaiterRequest, error) {
+	ctx, cancel := r.db.QueryContext(context.Background())
+	defer cancel()
+
+	var conditions []string
+	var args []interface{}
+	argNum := 1
+
+	if filter.RestaurantID != nil {
+		conditions = append(conditions, fmt.Sprintf("wr.restaurant_id = $%d", argNum))
+		args = append(args, *filter.RestaurantID)
+		argNum++
+	}
+
+	if filter.TableID != nil {
+		conditions = append(conditions, fmt.Sprintf("wr.table_id = $%d", argNum))
+		args = append(args, *filter.TableID)
+		argNum++
+	}
+
+	if filter.Status != nil {
+		conditions = append(conditions, fmt.Sprintf("wr.status = $%d", argNum))
+		args = append(args, *filter.Status)
+		argNum++
+	}
+
+	if filter.Type != nil {
+		conditions = append(conditions, fmt.Sprintf("wr.type = $%d", argNum))
+		args = append(args, *filter.Type)
+		argNum++
+	}
+
+	whereClause := ""
+	if len(conditions) > 0 {
+		whereClause = "WHERE " + strings.Join(conditions, " AND ")
+	}
+
+	query := fmt.Sprintf(`
+		SELECT wr.id, wr.table_id, wr.restaurant_id, wr.session_id, wr.type, wr.status, wr.notes,
+			wr.requested_at, wr.acknowledged_at, wr.acknowledged_by, wr.completed_at, wr.created_at
+		FROM waiter_requests wr
+		%s
+		ORDER BY wr.requested_at DESC
+	`, whereClause)
+
+	if filter.Limit > 0 {
+		query += fmt.Sprintf(" LIMIT %d", filter.Limit)
+	}
+	if filter.Offset > 0 {
+		query += fmt.Sprintf(" OFFSET %d", filter.Offset)
+	}
+
+	var requests []*domain.WaiterRequest
+	if err := r.db.SelectContext(ctx, &requests, query, args...); err != nil {
+		return nil, errors.Wrap(err, errors.CodeDBQuery, "failed to list waiter requests")
+	}
+
+	return requests, nil
+}
+
+// UpdateWaiterRequestStatus updates the status of a waiter request.
+func (r *TableRepository) UpdateWaiterRequestStatus(id uuid.UUID, status domain.WaiterRequestStatus, acknowledgedBy *uuid.UUID) error {
+	ctx, cancel := r.db.QueryContext(context.Background())
+	defer cancel()
+
+	now := time.Now()
+	var query string
+	var args []interface{}
+
+	switch status {
+	case domain.WaiterRequestStatusAcknowledged:
+		query = `UPDATE waiter_requests SET status = $2, acknowledged_at = $3, acknowledged_by = $4 WHERE id = $1`
+		args = []interface{}{id, status, now, acknowledgedBy}
+	case domain.WaiterRequestStatusCompleted:
+		query = `UPDATE waiter_requests SET status = $2, completed_at = $3 WHERE id = $1`
+		args = []interface{}{id, status, now}
+	default:
+		query = `UPDATE waiter_requests SET status = $2 WHERE id = $1`
+		args = []interface{}{id, status}
+	}
+
+	result, err := r.db.ExecContext(ctx, query, args...)
+	if err != nil {
+		return errors.Wrap(err, errors.CodeDBQuery, "failed to update waiter request status")
+	}
+
+	rows, _ := result.RowsAffected()
+	if rows == 0 {
+		return errors.New(errors.CodeNotFound, "waiter request not found")
+	}
+
+	return nil
+}
+
+// GetPendingWaiterRequest retrieves a pending waiter request for a table.
+func (r *TableRepository) GetPendingWaiterRequest(tableID uuid.UUID) (*domain.WaiterRequest, error) {
+	ctx, cancel := r.db.QueryContext(context.Background())
+	defer cancel()
+
+	query := `
+		SELECT id, table_id, restaurant_id, session_id, type, status, notes,
+			requested_at, acknowledged_at, acknowledged_by, completed_at, created_at
+		FROM waiter_requests
+		WHERE table_id = $1 AND status = $2
+		ORDER BY requested_at DESC
+		LIMIT 1
+	`
+
+	var request domain.WaiterRequest
+	err := r.db.GetContext(ctx, &request, query, tableID, domain.WaiterRequestStatusPending)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, nil
+		}
+		return nil, errors.Wrap(err, errors.CodeDBQuery, "failed to get pending waiter request")
+	}
+
+	return &request, nil
+}

@@ -22,7 +22,38 @@ interface OrderListParams {
   offset?: number;
 }
 
+// Create order types
+interface CreateOrderItemOption {
+  optionId: string;
+  quantity: number;
+}
+
+interface CreateOrderItem {
+  menuItemId: string;
+  variantId?: string;
+  quantity: number;
+  notes?: string;
+  options?: CreateOrderItemOption[];
+}
+
+interface CreateOrderRequest {
+  restaurantId: string;
+  tableId?: string;
+  type: 'dine_in' | 'takeout' | 'delivery';
+  customerName?: string;
+  customerPhone?: string;
+  notes?: string;
+  items: CreateOrderItem[];
+}
+
 export const orderService = {
+  /**
+   * Create a new order
+   */
+  async create(data: CreateOrderRequest): Promise<Order> {
+    const response = await api.post<OrderResponse>('/orders', data);
+    return response.data.order;
+  },
   /**
    * List orders for a restaurant
    */

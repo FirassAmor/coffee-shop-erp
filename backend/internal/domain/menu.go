@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/lib/pq"
 )
 
 // MenuCategory represents a category of menu items (e.g., "Hot Drinks", "Pastries").
@@ -36,8 +37,8 @@ type MenuItem struct {
 	IsFeatured   bool       `db:"is_featured" json:"is_featured"`
 	PrepTime     *int       `db:"prep_time" json:"prep_time,omitempty"` // Preparation time in minutes
 	Calories     *int       `db:"calories" json:"calories,omitempty"`
-	Allergens    []string   `db:"allergens" json:"allergens,omitempty"`
-	Tags         []string   `db:"tags" json:"tags,omitempty"`
+	Allergens    pq.StringArray `db:"allergens" json:"allergens,omitempty"`
+	Tags         pq.StringArray `db:"tags" json:"tags,omitempty"`
 	CreatedAt    time.Time  `db:"created_at" json:"created_at"`
 	UpdatedAt    time.Time  `db:"updated_at" json:"updated_at"`
 	DeletedAt    *time.Time `db:"deleted_at" json:"deleted_at,omitempty"`
@@ -122,12 +123,14 @@ type MenuRepository interface {
 	UpdateVariant(variant *MenuItemVariant) error
 	DeleteVariant(id uuid.UUID) error
 	GetVariantsByItemID(itemID uuid.UUID) ([]MenuItemVariant, error)
+	GetVariantByID(id uuid.UUID) (*MenuItemVariant, error)
 
 	// Option operations
 	CreateOption(option *MenuItemOption) error
 	UpdateOption(option *MenuItemOption) error
 	DeleteOption(id uuid.UUID) error
 	GetOptionsByItemID(itemID uuid.UUID) ([]MenuItemOption, error)
+	GetOptionByID(id uuid.UUID) (*MenuItemOption, error)
 
 	// Full menu retrieval
 	GetFullMenu(restaurantID uuid.UUID) ([]*MenuCategory, error)

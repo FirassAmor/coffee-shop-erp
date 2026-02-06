@@ -147,10 +147,90 @@ func (h *OrderHandler) toOrderResponse(order *domain.Order) OrderResponse {
 	return resp
 }
 
+// CreateOrderRequest represents the request body for creating an order.
+type CreateOrderRequest struct {
+	RestaurantID  string                   `json:"restaurantId" binding:"required,uuid"`
+	TableID       *string                  `json:"tableId,omitempty"`
+	Type          string                   `json:"type" binding:"required"`
+	CustomerName  string                   `json:"customerName,omitempty"`
+	CustomerPhone string                   `json:"customerPhone,omitempty"`
+	Notes         string                   `json:"notes,omitempty"`
+	Items         []CreateOrderItemRequest `json:"items" binding:"required,min=1"`
+}
+
+// CreateOrderItemRequest represents an item in the order creation request.
+type CreateOrderItemRequest struct {
+	MenuItemID string                         `json:"menuItemId" binding:"required,uuid"`
+	VariantID  *string                        `json:"variantId,omitempty"`
+	Quantity   int                            `json:"quantity" binding:"required,min=1"`
+	Notes      string                         `json:"notes,omitempty"`
+	Options    []CreateOrderItemOptionRequest `json:"options,omitempty"`
+}
+
+// CreateOrderItemOptionRequest represents an option in the order item request.
+type CreateOrderItemOptionRequest struct {
+	OptionID string `json:"optionId" binding:"required,uuid"`
+	Quantity int    `json:"quantity" binding:"required,min=1"`
+}
+
 // Create creates a new order.
 // POST /api/v1/orders
 func (h *OrderHandler) Create(c *gin.Context) {
-	c.JSON(http.StatusCreated, gin.H{"message": "order created"})
+	var req CreateOrderRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": gin.H{"code": "VALIDATION_ERROR", "message": err.Error()}})
+		return
+	}
+
+	restaurantID, _ := uuid.Parse(req.RestaurantID)
+
+	input := &usecase.CreateOrderInput{
+		RestaurantID:  restaurantID,
+		Type:          domain.OrderType(req.Type),
+		CustomerName:  req.CustomerName,
+		CustomerPhone: req.CustomerPhone,
+		Notes:         req.Notes,
+	}
+
+	if req.TableID != nil {
+		tableID, _ := uuid.Parse(*req.TableID)
+		input.TableID = &tableID
+	}
+
+	// Convert items
+	for _, itemReq := range req.Items {
+		menuItemID, _ := uuid.Parse(itemReq.MenuItemID)
+
+		item := usecase.CreateOrderItemInput{
+			MenuItemID: menuItemID,
+			Quantity:   itemReq.Quantity,
+			Notes:      itemReq.Notes,
+		}
+
+		if itemReq.VariantID != nil {
+			variantID, _ := uuid.Parse(*itemReq.VariantID)
+			item.VariantID = &variantID
+		}
+
+		for _, optReq := range itemReq.Options {
+			optionID, _ := uuid.Parse(optReq.OptionID)
+			item.Options = append(item.Options, usecase.CreateOrderItemOptionInput{
+				OptionID: optionID,
+				Quantity: optReq.Quantity,
+			})
+		}
+
+		input.Items = append(input.Items, item)
+	}
+
+	order, err := h.useCase.Create(c.Request.Context(), input)
+	if err != nil {
+		h.log.Error("failed to create order", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, gin.H{"error": gin.H{"code": "ORDER_CREATE_FAILED", "message": err.Error()}})
+		return
+	}
+
+	c.JSON(http.StatusCreated, gin.H{"order": h.toOrderResponse(order)})
 }
 
 // List lists orders for a restaurant.

@@ -1,0 +1,167 @@
+import { useState } from 'react';
+import { Edit2, Trash2, MoreVertical, Star, Eye, EyeOff } from 'lucide-react';
+import { useMenuStore } from '@/store/menuStore';
+import { formatPrice } from '@/types/menu';
+import type { MenuItem } from '@/types/menu';
+
+interface MenuItemCardProps {
+  readonly item: MenuItem;
+  readonly onEdit: (item: MenuItem) => void;
+  readonly onView: (item: MenuItem) => void;
+}
+
+export function MenuItemCard({ item, onEdit, onView }: MenuItemCardProps) {
+  const { deleteItem, toggleItemAvailability } = useMenuStore();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [isToggling, setIsToggling] = useState(false);
+
+  const handleDelete = async () => {
+    if (globalThis.confirm(`Delete "${item.name}"? This action cannot be undone.`)) {
+      await deleteItem(item.id);
+    }
+    setMenuOpen(false);
+  };
+
+  const handleToggleAvailability = async () => {
+    setIsToggling(true);
+    try {
+      await toggleItemAvailability(item.id);
+    } finally {
+      setIsToggling(false);
+    }
+  };
+
+  return (
+    <div
+      className={`group relative rounded-xl border bg-white shadow-sm transition-all hover:shadow-md ${
+        item.isAvailable ? 'border-gray-200' : 'border-gray-300 opacity-75'
+      }`}
+    >
+      {/* Image */}
+      <div
+        onClick={() => onView(item)}
+        className="cursor-pointer aspect-video overflow-hidden rounded-t-xl bg-gradient-to-br from-coffee-100 to-coffee-200"
+      >
+        {item.image ? (
+          <img
+            src={item.image}
+            alt={item.name}
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center text-coffee-300">
+            <span className="text-4xl">☕</span>
+          </div>
+        )}
+      </div>
+
+      {/* Featured Badge */}
+      {item.isFeatured && (
+        <div className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-yellow-400 px-2 py-0.5 text-xs font-medium text-yellow-900">
+          <Star className="h-3 w-3" />
+          Featured
+        </div>
+      )}
+
+      {/* Availability Toggle */}
+      <button
+        onClick={handleToggleAvailability}
+        disabled={isToggling}
+        className={`absolute right-2 top-2 rounded-full p-1.5 transition-colors ${
+          item.isAvailable
+            ? 'bg-green-100 text-green-600 hover:bg-green-200'
+            : 'bg-gray-200 text-gray-500 hover:bg-gray-300'
+        }`}
+        title={item.isAvailable ? 'Mark as unavailable' : 'Mark as available'}
+      >
+        {item.isAvailable ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+      </button>
+
+      {/* Content */}
+      <div className="p-4" onClick={() => onView(item)}>
+        <h3 className="font-semibold text-gray-900 cursor-pointer hover:text-primary-600">
+          {item.name}
+        </h3>
+        {item.description && (
+          <p className="mt-1 text-sm text-gray-500 line-clamp-2">{item.description}</p>
+        )}
+
+        {/* Tags */}
+        {item.tags && item.tags.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1">
+            {item.tags.slice(0, 3).map((tag) => (
+              <span
+                key={tag}
+                className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600"
+              >
+                {tag}
+              </span>
+            ))}
+            {item.tags.length > 3 && (
+              <span className="text-xs text-gray-400">+{item.tags.length - 3}</span>
+            )}
+          </div>
+        )}
+
+        {/* Footer */}
+        <div className="mt-3 flex items-center justify-between">
+          <span className="text-lg font-bold text-primary-600">{formatPrice(item.price)}</span>
+          <div className="flex items-center gap-2">
+            {item.prepTime && (
+              <span className="text-xs text-gray-400">{item.prepTime} min</span>
+            )}
+            <span
+              className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                item.isAvailable
+                  ? 'bg-green-50 text-green-600'
+                  : 'bg-gray-100 text-gray-500'
+              }`}
+            >
+              {item.isAvailable ? 'Available' : 'Unavailable'}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Actions Menu */}
+      <div className="absolute bottom-4 right-4">
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            setMenuOpen(!menuOpen);
+          }}
+          className="rounded p-1 text-gray-400 opacity-0 group-hover:opacity-100 hover:bg-gray-100 hover:text-gray-600"
+        >
+          <MoreVertical className="h-4 w-4" />
+        </button>
+
+        {menuOpen && (
+          <>
+            <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
+            <div className="absolute bottom-full right-0 z-20 mb-1 w-32 rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
+              <button
+                onClick={() => {
+                  onEdit(item);
+                  setMenuOpen(false);
+                }}
+                className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100"
+              >
+                <Edit2 className="h-3.5 w-3.5" />
+                Edit
+              </button>
+              <button
+                onClick={handleDelete}
+                className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Delete
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default MenuItemCard;

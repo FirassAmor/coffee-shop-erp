@@ -1,81 +1,295 @@
-import { Plus, Search } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
-import { Card, CardHeader, CardContent } from '@/components/ui/Card';
+import { useState, useEffect, useMemo } from 'react';
+import { Plus, Search, RefreshCw, Coffee, AlertTriangle } from 'lucide-react';
+import { useMenuStore } from '@/store/menuStore';
+import { useRestaurantStore } from '@/store/restaurantStore';
+import { CategorySidebar } from '../components/CategorySidebar';
+import { MenuItemCard } from '../components/MenuItemCard';
+import { CategoryFormModal } from '../components/CategoryFormModal';
+import { MenuItemFormModal } from '../components/MenuItemFormModal';
+import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import type { MenuCategory, MenuItem } from '@/types/menu';
+
+// ============================================================================
+// Main Component
+// ============================================================================
 
 export default function MenuPage() {
+  const { currentRestaurant } = useRestaurantStore();
+  const {
+    categories,
+    categoriesLoading,
+    items,
+    itemsLoading,
+    error,
+    fetchCategories,
+    fetchItems,
+    clearError,
+  } = useMenuStore();
+
+  // Local state
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  // Modal states
+  const [showCategoryModal, setShowCategoryModal] = useState(false);
+  const [editingCategory, setEditingCategory] = useState<MenuCategory | null>(null);
+  const [showItemModal, setShowItemModal] = useState(false);
+  const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
+
+  // Fetch data on mount
+  useEffect(() => {
+    if (currentRestaurant?.id) {
+      fetchCategories(currentRestaurant.id);
+      fetchItems(currentRestaurant.id);
+    }
+  }, [currentRestaurant?.id, fetchCategories, fetchItems]);
+
+  // Filter items based on category and search
+  const filteredItems = useMemo(() => {
+    let result = [...items];
+
+    // Filter by category
+    if (selectedCategoryId) {
+      result = result.filter((item) => item.categoryId === selectedCategoryId);
+    }
+
+    // Filter by search
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      result = result.filter(
+        (item) =>
+          item.name.toLowerCase().includes(query) ||
+          item.description?.toLowerCase().includes(query) ||
+          item.tags?.some((tag) => tag.toLowerCase().includes(query))
+      );
+    }
+
+    return result;
+  }, [items, selectedCategoryId, searchQuery]);
+
+  // Handlers
+  const handleRefresh = async () => {
+    if (!currentRestaurant?.id) return;
+    setIsRefreshing(true);
+    clearError();
+    await Promise.all([
+      fetchCategories(currentRestaurant.id),
+      fetchItems(currentRestaurant.id),
+    ]);
+    setIsRefreshing(false);
+  };
+
+  const handleAddCategory = () => {
+    setEditingCategory(null);
+    setShowCategoryModal(true);
+  };
+
+  const handleEditCategory = (category: MenuCategory) => {
+    setEditingCategory(category);
+    setShowCategoryModal(true);
+  };
+
+  const handleCloseCategoryModal = () => {
+    setShowCategoryModal(false);
+    setEditingCategory(null);
+  };
+
+  const handleAddItem = () => {
+    setEditingItem(null);
+    setShowItemModal(true);
+  };
+
+  const handleEditItem = (item: MenuItem) => {
+    setEditingItem(item);
+    setShowItemModal(true);
+  };
+
+  const handleViewItem = (item: MenuItem) => {
+    // For now, open edit modal for viewing
+    setEditingItem(item);
+    setShowItemModal(true);
+  };
+
+  const handleCloseItemModal = () => {
+    setShowItemModal(false);
+    setEditingItem(null);
+  };
+
+  // Get category name
+  const getCategoryName = (categoryId: string) => {
+    return categories.find((c) => c.id === categoryId)?.name || 'Unknown';
+  };
+
+  // Loading state
+  const isLoading = categoriesLoading && itemsLoading && categories.length === 0;
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-[400px] items-center justify-center">
+        <LoadingSpinner size="lg" />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      {/* Header */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Menu Management</h1>
-          <p className="mt-1 text-gray-500">Manage your menu categories and items</p>
+          <p className="mt-1 text-sm text-gray-500">
+            Manage your menu categories and items
+          </p>
         </div>
-        <Button>
-          <Plus className="h-4 w-4" />
-          Add Item
-        </Button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleRefresh}
+            disabled={isRefreshing}
+            className="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+          >
+            <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+            Refresh
+          </button>
+          <button
+            onClick={handleAddItem}
+            className="flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary-700"
+          >
+            <Plus className="h-4 w-4" />
+            Add Item
+          </button>
+        </div>
       </div>
 
+      {/* Error Alert */}
+      {error && (
+        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-700">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="h-5 w-5" />
+            <span>{error}</span>
+            <button
+              onClick={clearError}
+              className="ml-auto text-sm font-medium text-red-600 hover:text-red-700"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Search */}
       <div className="flex gap-4">
-        <div className="flex-1">
-          <Input placeholder="Search menu items..." leftIcon={<Search className="h-5 w-5" />} />
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
+          <input
+            type="text"
+            placeholder="Search menu items..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full rounded-lg border border-gray-300 py-2 pl-10 pr-4 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+          />
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+      {/* Main Content */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
         {/* Categories Sidebar */}
-        <Card className="lg:col-span-1">
-          <CardHeader title="Categories" />
-          <CardContent>
-            <div className="space-y-2">
-              <button className="w-full text-left px-3 py-2 rounded-lg bg-primary-50 text-primary-700 font-medium">
-                All Items
-              </button>
-              <button className="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-gray-50">
-                Hot Drinks
-              </button>
-              <button className="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-gray-50">
-                Cold Drinks
-              </button>
-              <button className="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-gray-50">
-                Pastries
-              </button>
-              <button className="w-full text-left px-3 py-2 rounded-lg text-gray-600 hover:bg-gray-50">
-                Sandwiches
-              </button>
-            </div>
-            <div className="mt-4 pt-4 border-t">
-              <Button variant="outline" size="sm" className="w-full">
-                <Plus className="h-4 w-4" />
-                Add Category
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+        <div className="lg:col-span-1">
+          <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+            <h2 className="mb-4 font-semibold text-gray-900">Categories</h2>
+            <CategorySidebar
+              categories={categories}
+              selectedCategoryId={selectedCategoryId}
+              onSelectCategory={setSelectedCategoryId}
+              onAddCategory={handleAddCategory}
+              onEditCategory={handleEditCategory}
+              loading={categoriesLoading && categories.length === 0}
+            />
+          </div>
+        </div>
 
         {/* Menu Items Grid */}
         <div className="lg:col-span-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-            {/* Sample menu items */}
-            {['Espresso', 'Cappuccino', 'Latte', 'Mocha', 'Americano', 'Cold Brew'].map((item) => (
-              <Card key={item} className="hover:shadow-md transition-shadow cursor-pointer">
-                <div className="aspect-video bg-gradient-to-br from-coffee-100 to-coffee-200 rounded-t-xl" />
-                <div className="p-4">
-                  <h3 className="font-semibold text-gray-900">{item}</h3>
-                  <p className="text-sm text-gray-500 mt-1">Delicious {item.toLowerCase()}</p>
-                  <div className="flex items-center justify-between mt-3">
-                    <span className="font-bold text-primary-600">$4.50</span>
-                    <span className="text-xs text-green-600 bg-green-50 px-2 py-1 rounded-full">
-                      Available
-                    </span>
+          {/* Category Header */}
+          {selectedCategoryId && (
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-gray-900">
+                {getCategoryName(selectedCategoryId)}
+              </h2>
+              <span className="text-sm text-gray-500">
+                {filteredItems.length} item{filteredItems.length !== 1 ? 's' : ''}
+              </span>
+            </div>
+          )}
+
+          {/* Items */}
+          {itemsLoading && items.length === 0 ? (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="rounded-xl border border-gray-200 bg-white">
+                  <div className="aspect-video animate-pulse bg-gray-200 rounded-t-xl" />
+                  <div className="p-4 space-y-3">
+                    <div className="h-4 w-24 animate-pulse rounded bg-gray-200" />
+                    <div className="h-3 w-full animate-pulse rounded bg-gray-200" />
+                    <div className="flex justify-between">
+                      <div className="h-5 w-16 animate-pulse rounded bg-gray-200" />
+                      <div className="h-5 w-20 animate-pulse rounded-full bg-gray-200" />
+                    </div>
                   </div>
                 </div>
-              </Card>
-            ))}
-          </div>
+              ))}
+            </div>
+          ) : filteredItems.length === 0 ? (
+            <div className="rounded-xl border border-gray-200 bg-white py-16 text-center">
+              <Coffee className="mx-auto h-12 w-12 text-gray-400" />
+              <h3 className="mt-4 text-lg font-medium text-gray-900">
+                {searchQuery ? 'No items found' : 'No menu items yet'}
+              </h3>
+              <p className="mt-2 text-gray-500">
+                {searchQuery
+                  ? 'Try adjusting your search or filters'
+                  : 'Add your first menu item to get started'}
+              </p>
+              {!searchQuery && (
+                <button
+                  onClick={handleAddItem}
+                  className="mt-4 inline-flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
+                >
+                  <Plus className="h-4 w-4" />
+                  Add Item
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {filteredItems.map((item) => (
+                <MenuItemCard
+                  key={item.id}
+                  item={item}
+                  onEdit={handleEditItem}
+                  onView={handleViewItem}
+                />
+              ))}
+            </div>
+          )}
         </div>
       </div>
+
+      {/* Category Modal */}
+      <CategoryFormModal
+        isOpen={showCategoryModal}
+        onClose={handleCloseCategoryModal}
+        category={editingCategory || undefined}
+      />
+
+      {/* Item Modal */}
+      <MenuItemFormModal
+        isOpen={showItemModal}
+        onClose={handleCloseItemModal}
+        item={editingItem || undefined}
+        categories={categories}
+        defaultCategoryId={selectedCategoryId || undefined}
+      />
     </div>
   );
 }

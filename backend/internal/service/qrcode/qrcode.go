@@ -34,12 +34,14 @@ func NewGenerator(config Config) *Generator {
 
 // GenerateTableQRCode generates a PNG QR code for a table.
 // It returns the PNG image bytes and an error if generation fails.
-func (g *Generator) GenerateTableQRCode(tableID, slug string, tableNumber, size int) ([]byte, error) {
+// The qrCode parameter is the table's unique QR code identifier used for lookup.
+func (g *Generator) GenerateTableQRCode(qrCode, slug string, tableNumber, size int) ([]byte, error) {
 	// Clamp size to valid range
 	size = clampSize(size)
 
 	// Construct the URL that the QR code will encode
-	url := fmt.Sprintf("%s/menu/%s?table=%s", g.config.BaseURL, slug, tableID)
+	// Format: /menu/{slug}/{qrCode} to match frontend route
+	url := fmt.Sprintf("%s/menu/%s/%s", g.config.BaseURL, slug, qrCode)
 
 	// Generate the QR code PNG
 	png, err := qrcode.Encode(url, qrcode.Medium, size)

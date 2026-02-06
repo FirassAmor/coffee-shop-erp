@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 
-import type { CartItem, MenuItem, MenuItemVariant, MenuItemOption } from '@/types';
+import type { CartItem, CartItemOption, MenuItem, MenuItemVariant } from '@/types';
 
 interface CartState {
   restaurantId: string | null;
@@ -14,7 +14,7 @@ interface CartState {
     menuItem: MenuItem,
     quantity: number,
     variant?: MenuItemVariant,
-    options?: { option: MenuItemOption; quantity: number }[],
+    options?: CartItemOption[],
     notes?: string
   ) => void;
   updateItemQuantity: (index: number, quantity: number) => void;
@@ -120,12 +120,12 @@ export const useCartStore = create<CartState>()(
 
           // Add variant price difference
           if (item.variant) {
-            itemPrice += item.variant.priceDiff;
+            itemPrice += item.variant.priceModifier;
           }
 
           // Add options prices
           const optionsPrice = item.selectedOptions.reduce(
-            (optSum, so) => optSum + so.option.price * so.quantity,
+            (optSum, so) => optSum + so.option.priceModifier * so.quantity,
             0
           );
 

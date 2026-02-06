@@ -7,6 +7,7 @@ import {
   ClipboardList,
   Grid3X3,
   ChefHat,
+  Package,
   LogOut,
   Menu,
   X,
@@ -26,6 +27,7 @@ const navigation = [
   { name: 'Orders', href: '/orders', icon: ClipboardList },
   { name: 'Tables', href: '/tables', icon: Grid3X3 },
   { name: 'Kitchen', href: '/kitchen', icon: ChefHat },
+  { name: 'Inventory', href: '/inventory', icon: Package },
 ];
 
 export function DashboardLayout() {

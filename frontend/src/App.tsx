@@ -18,8 +18,23 @@ const TablesPage = lazy(() => import('@/features/tables/pages/TablesPage'));
 const KitchenPage = lazy(() => import('@/features/kitchen/pages/KitchenPage'));
 const NotFoundPage = lazy(() => import('@/components/pages/NotFoundPage'));
 
-// Public menu page (for customers scanning QR)
+// Inventory pages
+const InventoryDashboardPage = lazy(() => import('@/features/inventory/pages/InventoryDashboardPage'));
+const IngredientsPage = lazy(() => import('@/features/inventory/pages/IngredientsPage'));
+const IngredientListPage = lazy(() => import('@/features/inventory/pages/IngredientListPage'));
+const IngredientCreatePage = lazy(() => import('@/features/inventory/pages/IngredientCreatePage'));
+const IngredientEditPage = lazy(() => import('@/features/inventory/pages/IngredientEditPage'));
+const IngredientDetailPage = lazy(() => import('@/features/inventory/pages/IngredientDetailPage'));
+const SuppliesPage = lazy(() => import('@/features/inventory/pages/SuppliesPage'));
+const SupplyListPage = lazy(() => import('@/features/inventory/pages/SupplyListPage'));
+const SupplyCreatePage = lazy(() => import('@/features/inventory/pages/SupplyCreatePage'));
+const SupplyEditPage = lazy(() => import('@/features/inventory/pages/SupplyEditPage'));
+const SupplyDetailPage = lazy(() => import('@/features/inventory/pages/SupplyDetailPage'));
+const MovementHistoryPage = lazy(() => import('@/features/inventory/pages/MovementHistoryPage'));
+
+// Public pages (for customers scanning QR)
 const PublicMenuPage = lazy(() => import('@/features/menu/pages/PublicMenuPage'));
+const CheckoutPage = lazy(() => import('@/features/menu/pages/CheckoutPage'));
 
 function App() {
   const [isInitialized, setIsInitialized] = useState(false);
@@ -66,8 +81,10 @@ function App() {
       }
     >
       <Routes>
-        {/* Public routes */}
+        {/* Public routes (customer QR scanning) */}
         <Route path="/menu/:slug" element={<PublicMenuPage />} />
+        <Route path="/menu/:slug/:qrCode" element={<PublicMenuPage />} />
+        <Route path="/checkout/:slug/:qrCode" element={<CheckoutPage />} />
         <Route path="/table/:qrCode" element={<PublicMenuPage />} />
 
         {/* Auth routes */}
@@ -95,6 +112,18 @@ function App() {
           <Route path="/orders" element={<OrdersPage />} />
           <Route path="/tables" element={<TablesPage />} />
           <Route path="/kitchen" element={<KitchenPage />} />
+          
+          {/* Inventory routes */}
+          <Route path="/inventory" element={<InventoryDashboardPage />} />
+          <Route path="/inventory/ingredients" element={<IngredientListPage />} />
+          <Route path="/inventory/ingredients/new" element={<IngredientCreatePage />} />
+          <Route path="/inventory/ingredients/:id" element={<IngredientDetailPage />} />
+          <Route path="/inventory/ingredients/:id/edit" element={<IngredientEditPage />} />
+          <Route path="/inventory/supplies" element={<SupplyListPage />} />
+          <Route path="/inventory/supplies/new" element={<SupplyCreatePage />} />
+          <Route path="/inventory/supplies/:id" element={<SupplyDetailPage />} />
+          <Route path="/inventory/supplies/:id/edit" element={<SupplyEditPage />} />
+          <Route path="/inventory/movements" element={<MovementHistoryPage />} />
         </Route>
 
         {/* Redirects */}

@@ -166,6 +166,7 @@ export interface Order {
   paymentStatus: PaymentStatus;
   paymentMethod?: PaymentMethod;
   notes?: string;
+  customerName?: string;
   createdAt: string;
   updatedAt: string;
   completedAt?: string;
@@ -227,11 +228,16 @@ export interface TableSession {
 // Cart Types
 // ============================================================================
 
+export interface CartItemOption {
+  option: MenuItemOption;
+  quantity: number;
+}
+
 export interface CartItem {
   menuItem: MenuItem;
   quantity: number;
-  selectedVariant?: MenuItemVariant;
-  selectedOptions: MenuItemOption[];
+  variant?: MenuItemVariant;
+  selectedOptions: CartItemOption[];
   notes?: string;
 }
 
@@ -307,6 +313,38 @@ export interface OrderNotification {
   status: OrderStatus;
   message: string;
 }
+
+// ============================================================================
+// Inventory Types - Re-exported from inventory.ts
+// ============================================================================
+
+export type {
+  Ingredient,
+  Supply,
+  StockMovement,
+  StockAlerts,
+  InventoryDashboard,
+  IngredientCategory,
+  PurchaseUnit,
+  SupplyCategory,
+  StockStatus,
+  ItemType,
+  MovementType,
+  MovementReason,
+  IngredientAlert,
+  IngredientUsage,
+  CreateIngredientInput,
+  UpdateIngredientInput,
+  CreateSupplyInput,
+  UpdateSupplyInput,
+  AddStockInput,
+  ReduceStockInput,
+  AddBoxesInput,
+  UseBoxInput,
+  IngredientFilters,
+  SupplyFilters,
+  MovementFilters,
+} from './inventory';
 
 // ============================================================================
 // Stats Types

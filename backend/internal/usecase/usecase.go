@@ -42,14 +42,334 @@ func NewUserUseCase(userRepo domain.UserRepository, log *zap.Logger) *UserUseCas
 
 // MenuUseCase handles menu business logic.
 type MenuUseCase struct {
-	menuRepo  domain.MenuRepository
-	cacheRepo domain.CacheRepository
-	log       *zap.Logger
+	menuRepo       domain.MenuRepository
+	restaurantRepo domain.RestaurantRepository
+	cacheRepo      domain.CacheRepository
+	log            *zap.Logger
 }
 
 // NewMenuUseCase creates a new MenuUseCase.
-func NewMenuUseCase(menuRepo domain.MenuRepository, cacheRepo domain.CacheRepository, log *zap.Logger) *MenuUseCase {
-	return &MenuUseCase{menuRepo: menuRepo, cacheRepo: cacheRepo, log: log}
+func NewMenuUseCase(menuRepo domain.MenuRepository, restaurantRepo domain.RestaurantRepository, cacheRepo domain.CacheRepository, log *zap.Logger) *MenuUseCase {
+	return &MenuUseCase{menuRepo: menuRepo, restaurantRepo: restaurantRepo, cacheRepo: cacheRepo, log: log}
+}
+
+// PublicMenuCategory represents a category with its items for public display.
+type PublicMenuCategory struct {
+	ID    string             `json:"id"`
+	Name  string             `json:"name"`
+	Items []*domain.MenuItem `json:"items"`
+}
+
+// GetPublicMenu retrieves the public menu for a restaurant by slug.
+func (uc *MenuUseCase) GetPublicMenu(ctx context.Context, slug string) ([]*PublicMenuCategory, error) {
+	// Look up restaurant by slug
+	restaurant, err := uc.restaurantRepo.GetBySlug(ctx, slug)
+	if err != nil {
+		return nil, errors.Wrap(err, "restaurant not found")
+	}
+
+	// Get categories for this restaurant
+	categories, err := uc.menuRepo.ListCategories(domain.CategoryFilter{
+		RestaurantID: &restaurant.ID,
+	})
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to list categories")
+	}
+
+	// Build result with items for each category
+	result := make([]*PublicMenuCategory, 0, len(categories))
+	for _, cat := range categories {
+		// Get items for this category (only available ones)
+		available := true
+		items, _, err := uc.menuRepo.ListItems(domain.MenuFilter{
+			RestaurantID: &restaurant.ID,
+			CategoryID:   &cat.ID,
+			IsAvailable:  &available,
+		})
+		if err != nil {
+			uc.log.Warn("failed to list items for category",
+				zap.String("categoryId", cat.ID.String()),
+				zap.Error(err),
+			)
+			continue
+		}
+
+		result = append(result, &PublicMenuCategory{
+			ID:    cat.ID.String(),
+			Name:  cat.Name,
+			Items: items,
+		})
+	}
+
+	return result, nil
+}
+
+// ============================================================================
+// Category CRUD Methods
+// ============================================================================
+
+// CreateCategoryInput represents input for creating a category.
+type CreateCategoryInput struct {
+	RestaurantID uuid.UUID
+	Name         string
+	Description  string
+	Image        string
+	SortOrder    int
+	IsActive     bool
+}
+
+// CreateCategory creates a new menu category.
+func (uc *MenuUseCase) CreateCategory(ctx context.Context, input *CreateCategoryInput) (*domain.MenuCategory, error) {
+	category := &domain.MenuCategory{
+		RestaurantID: input.RestaurantID,
+		Name:         input.Name,
+		SortOrder:    input.SortOrder,
+		IsActive:     input.IsActive,
+	}
+
+	if input.Description != "" {
+		category.Description = &input.Description
+	}
+	if input.Image != "" {
+		category.Image = &input.Image
+	}
+
+	if err := uc.menuRepo.CreateCategory(category); err != nil {
+		return nil, errors.Wrap(err, "failed to create category")
+	}
+
+	uc.log.Info("category created",
+		zap.String("categoryId", category.ID.String()),
+		zap.String("name", category.Name),
+	)
+
+	return category, nil
+}
+
+// ListCategories retrieves categories for a restaurant.
+func (uc *MenuUseCase) ListCategories(ctx context.Context, restaurantID uuid.UUID) ([]*domain.MenuCategory, error) {
+	categories, err := uc.menuRepo.ListCategories(domain.CategoryFilter{
+		RestaurantID: &restaurantID,
+	})
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to list categories")
+	}
+	return categories, nil
+}
+
+// GetCategory retrieves a category by ID.
+func (uc *MenuUseCase) GetCategory(ctx context.Context, id uuid.UUID) (*domain.MenuCategory, error) {
+	category, err := uc.menuRepo.GetCategoryByID(id)
+	if err != nil {
+		return nil, errors.Wrap(err, "category not found")
+	}
+	return category, nil
+}
+
+// UpdateCategoryInput represents input for updating a category.
+type UpdateCategoryInput struct {
+	Name        *string
+	Description *string
+	Image       *string
+	SortOrder   *int
+	IsActive    *bool
+}
+
+// UpdateCategory updates a menu category.
+func (uc *MenuUseCase) UpdateCategory(ctx context.Context, id uuid.UUID, input *UpdateCategoryInput) (*domain.MenuCategory, error) {
+	category, err := uc.menuRepo.GetCategoryByID(id)
+	if err != nil {
+		return nil, errors.Wrap(err, "category not found")
+	}
+
+	if input.Name != nil {
+		category.Name = *input.Name
+	}
+	if input.Description != nil {
+		category.Description = input.Description
+	}
+	if input.Image != nil {
+		category.Image = input.Image
+	}
+	if input.SortOrder != nil {
+		category.SortOrder = *input.SortOrder
+	}
+	if input.IsActive != nil {
+		category.IsActive = *input.IsActive
+	}
+
+	if err := uc.menuRepo.UpdateCategory(category); err != nil {
+		return nil, errors.Wrap(err, "failed to update category")
+	}
+
+	return category, nil
+}
+
+// DeleteCategory deletes a menu category.
+func (uc *MenuUseCase) DeleteCategory(ctx context.Context, id uuid.UUID) error {
+	if err := uc.menuRepo.DeleteCategory(id); err != nil {
+		return errors.Wrap(err, "failed to delete category")
+	}
+	return nil
+}
+
+// ============================================================================
+// Menu Item CRUD Methods
+// ============================================================================
+
+// CreateItemInput represents input for creating a menu item.
+type CreateItemInput struct {
+	CategoryID  uuid.UUID
+	Name        string
+	Description string
+	Price       int64
+	Image       string
+	SortOrder   int
+	IsAvailable bool
+	IsFeatured  bool
+	PrepTime    *int
+	Calories    *int
+	Allergens   []string
+	Tags        []string
+}
+
+// CreateItem creates a new menu item.
+func (uc *MenuUseCase) CreateItem(ctx context.Context, input *CreateItemInput) (*domain.MenuItem, error) {
+	item := &domain.MenuItem{
+		CategoryID:  input.CategoryID,
+		Name:        input.Name,
+		Price:       input.Price,
+		SortOrder:   input.SortOrder,
+		IsAvailable: input.IsAvailable,
+		IsFeatured:  input.IsFeatured,
+		PrepTime:    input.PrepTime,
+		Calories:    input.Calories,
+	}
+
+	if input.Description != "" {
+		item.Description = &input.Description
+	}
+	if input.Image != "" {
+		item.Image = &input.Image
+	}
+	if len(input.Allergens) > 0 {
+		item.Allergens = input.Allergens
+	}
+	if len(input.Tags) > 0 {
+		item.Tags = input.Tags
+	}
+
+	if err := uc.menuRepo.CreateItem(item); err != nil {
+		return nil, errors.Wrap(err, "failed to create item")
+	}
+
+	uc.log.Info("menu item created",
+		zap.String("itemId", item.ID.String()),
+		zap.String("name", item.Name),
+	)
+
+	return item, nil
+}
+
+// ListItems retrieves menu items with filters.
+func (uc *MenuUseCase) ListItems(ctx context.Context, filter domain.MenuFilter) ([]*domain.MenuItem, int, error) {
+	items, total, err := uc.menuRepo.ListItems(filter)
+	if err != nil {
+		return nil, 0, errors.Wrap(err, "failed to list items")
+	}
+	return items, total, nil
+}
+
+// GetItem retrieves a menu item by ID.
+func (uc *MenuUseCase) GetItem(ctx context.Context, id uuid.UUID) (*domain.MenuItem, error) {
+	item, err := uc.menuRepo.GetItemByID(id)
+	if err != nil {
+		return nil, errors.Wrap(err, "item not found")
+	}
+	return item, nil
+}
+
+// UpdateItemInput represents input for updating a menu item.
+type UpdateItemInput struct {
+	CategoryID  *uuid.UUID
+	Name        *string
+	Description *string
+	Price       *int64
+	Image       *string
+	SortOrder   *int
+	IsAvailable *bool
+	IsFeatured  *bool
+	PrepTime    *int
+	Calories    *int
+	Allergens   []string
+	Tags        []string
+}
+
+// UpdateItem updates a menu item.
+func (uc *MenuUseCase) UpdateItem(ctx context.Context, id uuid.UUID, input *UpdateItemInput) (*domain.MenuItem, error) {
+	item, err := uc.menuRepo.GetItemByID(id)
+	if err != nil {
+		return nil, errors.Wrap(err, "item not found")
+	}
+
+	if input.CategoryID != nil {
+		item.CategoryID = *input.CategoryID
+	}
+	if input.Name != nil {
+		item.Name = *input.Name
+	}
+	if input.Description != nil {
+		item.Description = input.Description
+	}
+	if input.Price != nil {
+		item.Price = *input.Price
+	}
+	if input.Image != nil {
+		item.Image = input.Image
+	}
+	if input.SortOrder != nil {
+		item.SortOrder = *input.SortOrder
+	}
+	if input.IsAvailable != nil {
+		item.IsAvailable = *input.IsAvailable
+	}
+	if input.IsFeatured != nil {
+		item.IsFeatured = *input.IsFeatured
+	}
+	if input.PrepTime != nil {
+		item.PrepTime = input.PrepTime
+	}
+	if input.Calories != nil {
+		item.Calories = input.Calories
+	}
+	if input.Allergens != nil {
+		item.Allergens = input.Allergens
+	}
+	if input.Tags != nil {
+		item.Tags = input.Tags
+	}
+
+	if err := uc.menuRepo.UpdateItem(item); err != nil {
+		return nil, errors.Wrap(err, "failed to update item")
+	}
+
+	return item, nil
+}
+
+// DeleteItem deletes a menu item.
+func (uc *MenuUseCase) DeleteItem(ctx context.Context, id uuid.UUID) error {
+	if err := uc.menuRepo.DeleteItem(id); err != nil {
+		return errors.Wrap(err, "failed to delete item")
+	}
+	return nil
+}
+
+// SetItemAvailability updates the availability of a menu item.
+func (uc *MenuUseCase) SetItemAvailability(ctx context.Context, id uuid.UUID, available bool) error {
+	if err := uc.menuRepo.SetItemAvailability(id, available); err != nil {
+		return errors.Wrap(err, "failed to update availability")
+	}
+	return nil
 }
 
 // OrderUseCase handles order business logic.
@@ -130,6 +450,155 @@ func (uc *OrderUseCase) Cancel(ctx context.Context, id uuid.UUID) error {
 	}
 
 	return uc.orderRepo.UpdateStatus(id, domain.OrderStatusCancelled)
+}
+
+// CreateOrderInput represents input for creating an order.
+type CreateOrderInput struct {
+	RestaurantID  uuid.UUID
+	TableID       *uuid.UUID
+	CustomerID    *uuid.UUID
+	Type          domain.OrderType
+	CustomerName  string
+	CustomerPhone string
+	Notes         string
+	Items         []CreateOrderItemInput
+}
+
+// CreateOrderItemInput represents input for creating an order item.
+type CreateOrderItemInput struct {
+	MenuItemID uuid.UUID
+	VariantID  *uuid.UUID
+	Quantity   int
+	Notes      string
+	Options    []CreateOrderItemOptionInput
+}
+
+// CreateOrderItemOptionInput represents input for creating an order item option.
+type CreateOrderItemOptionInput struct {
+	OptionID uuid.UUID
+	Quantity int
+}
+
+// Create creates a new order.
+func (uc *OrderUseCase) Create(ctx context.Context, input *CreateOrderInput) (*domain.Order, error) {
+	// Validate items
+	if len(input.Items) == 0 {
+		return nil, errors.New("INVALID_ORDER", "order must have at least one item")
+	}
+
+	// Generate order number
+	orderNumber, err := uc.orderRepo.GenerateOrderNumber(input.RestaurantID)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to generate order number")
+	}
+
+	// Create order
+	order := &domain.Order{
+		ID:            uuid.New(),
+		RestaurantID:  input.RestaurantID,
+		TableID:       input.TableID,
+		CustomerID:    input.CustomerID,
+		OrderNumber:   orderNumber,
+		Type:          input.Type,
+		Status:        domain.OrderStatusPending,
+		PaymentStatus: domain.PaymentStatusPending,
+	}
+
+	if input.CustomerName != "" {
+		order.CustomerName = &input.CustomerName
+	}
+	if input.CustomerPhone != "" {
+		order.CustomerPhone = &input.CustomerPhone
+	}
+	if input.Notes != "" {
+		order.Notes = &input.Notes
+	}
+
+	// Process items and calculate totals
+	var subtotal int64
+	for _, itemInput := range input.Items {
+		// Get menu item
+		menuItem, err := uc.menuRepo.GetItemByID(itemInput.MenuItemID)
+		if err != nil {
+			return nil, errors.Wrap(err, "menu item not found")
+		}
+
+		// Check availability
+		if !menuItem.IsAvailable {
+			return nil, errors.New("ITEM_UNAVAILABLE", fmt.Sprintf("item '%s' is not available", menuItem.Name))
+		}
+
+		// Calculate item price (base price + variant price diff)
+		unitPrice := menuItem.Price
+
+		// Add variant price difference if specified
+		if itemInput.VariantID != nil {
+			variant, err := uc.menuRepo.GetVariantByID(*itemInput.VariantID)
+			if err == nil && variant != nil {
+				unitPrice = menuItem.Price + variant.PriceDiff
+			}
+		}
+
+		// Create order item
+		orderItem := domain.OrderItem{
+			ID:         uuid.New(),
+			MenuItemID: itemInput.MenuItemID,
+			VariantID:  itemInput.VariantID,
+			Name:       menuItem.Name,
+			Quantity:   itemInput.Quantity,
+			UnitPrice:  unitPrice,
+			TotalPrice: unitPrice * int64(itemInput.Quantity),
+			Status:     domain.OrderItemStatusPending,
+		}
+		if itemInput.Notes != "" {
+			orderItem.Notes = &itemInput.Notes
+		}
+
+		// Process options
+		for _, optInput := range itemInput.Options {
+			option, err := uc.menuRepo.GetOptionByID(optInput.OptionID)
+			if err != nil {
+				continue // Skip invalid options
+			}
+
+			optionPrice := option.Price * int64(optInput.Quantity)
+			orderItem.TotalPrice += optionPrice
+
+			orderItem.Options = append(orderItem.Options, domain.OrderItemOption{
+				ID:       uuid.New(),
+				OptionID: optInput.OptionID,
+				Name:     option.Name,
+				Quantity: optInput.Quantity,
+				Price:    option.Price,
+			})
+		}
+
+		order.Items = append(order.Items, orderItem)
+		subtotal += orderItem.TotalPrice
+	}
+
+	order.Subtotal = subtotal
+	order.Tax = 0 // TODO: Calculate tax based on restaurant settings
+	order.Discount = 0
+	order.CalculateTotal()
+
+	// Save order
+	if err := uc.orderRepo.Create(order); err != nil {
+		return nil, errors.Wrap(err, "failed to create order")
+	}
+
+	// Broadcast order created event
+	if uc.wsHub != nil {
+		uc.wsHub.Broadcast(input.RestaurantID.String(), websocket.MessageTypeOrderCreated, order)
+	}
+
+	uc.log.Info("order created",
+		zap.String("orderId", order.ID.String()),
+		zap.String("orderNumber", order.OrderNumber),
+		zap.Int64("total", order.Total),
+	)
+
+	return order, nil
 }
 
 // TableUseCase handles table business logic.
@@ -312,8 +781,8 @@ func (uc *TableUseCase) GenerateQRCode(ctx context.Context, tableID uuid.UUID, s
 		return nil, "", errors.Wrap(err, "restaurant not found")
 	}
 
-	// Generate the QR code
-	png, err := uc.qrGenerator.GenerateTableQRCode(tableID.String(), restaurant.Slug, table.TableNumber, size)
+	// Generate the QR code using the table's QRCode field
+	png, err := uc.qrGenerator.GenerateTableQRCode(table.QRCode, restaurant.Slug, table.TableNumber, size)
 	if err != nil {
 		return nil, "", errors.Wrap(err, "failed to generate QR code")
 	}
@@ -347,7 +816,7 @@ func (uc *TableUseCase) GenerateBulkQRCodes(ctx context.Context, restaurantID uu
 
 	// Generate QR code for each table and add to ZIP
 	for _, table := range tables {
-		png, err := uc.qrGenerator.GenerateTableQRCode(table.ID.String(), restaurant.Slug, table.TableNumber, size)
+		png, err := uc.qrGenerator.GenerateTableQRCode(table.QRCode, restaurant.Slug, table.TableNumber, size)
 		if err != nil {
 			uc.log.Warn("failed to generate QR code for table",
 				zap.String("tableId", table.ID.String()),
@@ -382,4 +851,160 @@ func (uc *TableUseCase) GenerateBulkQRCodes(ctx context.Context, restaurantID uu
 
 	zipFilename := fmt.Sprintf("%s-qr-codes.zip", restaurant.Slug)
 	return buf.Bytes(), zipFilename, nil
+}
+
+// ClaimTableInput represents input for claiming a table.
+type ClaimTableInput struct {
+	TableID      uuid.UUID
+	CustomerName string
+	PartySize    int
+}
+
+// ClaimTableResult represents the result of claiming a table.
+type ClaimTableResult struct {
+	Table   *domain.Table        `json:"table"`
+	Session *domain.TableSession `json:"session"`
+}
+
+// ClaimTable allows a customer to claim a table and start a session.
+func (uc *TableUseCase) ClaimTable(ctx context.Context, input *ClaimTableInput) (*ClaimTableResult, error) {
+	// Get the table
+	table, err := uc.tableRepo.GetByID(input.TableID)
+	if err != nil {
+		return nil, errors.Wrap(err, "table not found")
+	}
+
+	// Check if table is available
+	if table.Status != domain.TableStatusAvailable {
+		// Check if there's an active session
+		existingSession, _ := uc.tableRepo.GetActiveSession(input.TableID)
+		if existingSession != nil {
+			// Table already claimed, return existing session
+			return &ClaimTableResult{
+				Table:   table,
+				Session: existingSession,
+			}, nil
+		}
+	}
+
+	// Create new session
+	session := &domain.TableSession{
+		TableID:   input.TableID,
+		PartySize: input.PartySize,
+	}
+	if input.CustomerName != "" {
+		session.CustomerName = &input.CustomerName
+	}
+
+	if err := uc.tableRepo.CreateSession(session); err != nil {
+		return nil, errors.Wrap(err, "failed to create session")
+	}
+
+	// Update table status to occupied
+	if err := uc.tableRepo.UpdateStatus(input.TableID, domain.TableStatusOccupied); err != nil {
+		uc.log.Warn("failed to update table status after claiming", zap.Error(err))
+	}
+
+	// Refresh table data
+	table, _ = uc.tableRepo.GetByID(input.TableID)
+
+	uc.log.Info("table claimed",
+		zap.String("tableId", input.TableID.String()),
+		zap.String("sessionId", session.ID.String()),
+	)
+
+	return &ClaimTableResult{
+		Table:   table,
+		Session: session,
+	}, nil
+}
+
+// GetActiveSession retrieves the active session for a table.
+func (uc *TableUseCase) GetActiveSession(ctx context.Context, tableID uuid.UUID) (*domain.TableSession, error) {
+	return uc.tableRepo.GetActiveSession(tableID)
+}
+
+// RequestWaiterInput represents input for requesting a waiter.
+type RequestWaiterInput struct {
+	TableID uuid.UUID
+	Type    domain.WaiterRequestType
+	Notes   string
+}
+
+// RequestWaiter creates a waiter request for a table.
+func (uc *TableUseCase) RequestWaiter(ctx context.Context, input *RequestWaiterInput) (*domain.WaiterRequest, error) {
+	// Get the table
+	table, err := uc.tableRepo.GetByID(input.TableID)
+	if err != nil {
+		return nil, errors.Wrap(err, "table not found")
+	}
+
+	// Check if there's already a pending request
+	existingRequest, _ := uc.tableRepo.GetPendingWaiterRequest(input.TableID)
+	if existingRequest != nil {
+		return existingRequest, nil // Return existing pending request
+	}
+
+	// Get active session if any
+	var sessionID *uuid.UUID
+	session, _ := uc.tableRepo.GetActiveSession(input.TableID)
+	if session != nil {
+		sessionID = &session.ID
+	}
+
+	// Create request
+	request := &domain.WaiterRequest{
+		TableID:      input.TableID,
+		RestaurantID: table.RestaurantID,
+		SessionID:    sessionID,
+		Type:         input.Type,
+	}
+	if input.Notes != "" {
+		request.Notes = &input.Notes
+	}
+
+	if err := uc.tableRepo.CreateWaiterRequest(request); err != nil {
+		return nil, errors.Wrap(err, "failed to create waiter request")
+	}
+
+	uc.log.Info("waiter requested",
+		zap.String("tableId", input.TableID.String()),
+		zap.String("requestId", request.ID.String()),
+		zap.String("type", string(input.Type)),
+	)
+
+	return request, nil
+}
+
+// ListWaiterRequests retrieves waiter requests for a restaurant.
+func (uc *TableUseCase) ListWaiterRequests(ctx context.Context, filter domain.WaiterRequestFilter) ([]*domain.WaiterRequest, error) {
+	requests, err := uc.tableRepo.ListWaiterRequests(filter)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to list waiter requests")
+	}
+	return requests, nil
+}
+
+// AcknowledgeWaiterRequest marks a waiter request as acknowledged.
+func (uc *TableUseCase) AcknowledgeWaiterRequest(ctx context.Context, requestID uuid.UUID, userID uuid.UUID) error {
+	if err := uc.tableRepo.UpdateWaiterRequestStatus(requestID, domain.WaiterRequestStatusAcknowledged, &userID); err != nil {
+		return errors.Wrap(err, "failed to acknowledge waiter request")
+	}
+	return nil
+}
+
+// CompleteWaiterRequest marks a waiter request as completed.
+func (uc *TableUseCase) CompleteWaiterRequest(ctx context.Context, requestID uuid.UUID) error {
+	if err := uc.tableRepo.UpdateWaiterRequestStatus(requestID, domain.WaiterRequestStatusCompleted, nil); err != nil {
+		return errors.Wrap(err, "failed to complete waiter request")
+	}
+	return nil
+}
+
+// CancelWaiterRequest cancels a waiter request.
+func (uc *TableUseCase) CancelWaiterRequest(ctx context.Context, requestID uuid.UUID) error {
+	if err := uc.tableRepo.UpdateWaiterRequestStatus(requestID, domain.WaiterRequestStatusCancelled, nil); err != nil {
+		return errors.Wrap(err, "failed to cancel waiter request")
+	}
+	return nil
 }

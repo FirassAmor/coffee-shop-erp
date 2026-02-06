@@ -92,6 +92,11 @@ func main() {
 	orderRepo := postgres.NewOrderRepository(db)
 	tableRepo := postgres.NewTableRepository(db)
 
+	// Inventory repositories
+	ingredientRepo := postgres.NewIngredientRepository(db)
+	supplyRepo := postgres.NewSupplyRepository(db)
+	stockMovementRepo := postgres.NewStockMovementRepository(db)
+
 	// Initialize auth-related repositories
 	refreshTokenRepo := postgres.NewRefreshTokenRepository(db)
 	loginAttemptRepo := postgres.NewLoginAttemptRepository(db)
@@ -133,9 +138,15 @@ func main() {
 	)
 	userUseCase := usecase.NewUserUseCase(userRepo, log)
 	restaurantUseCase := usecase.NewRestaurantUseCase(restaurantRepo, userRepo, log)
-	menuUseCase := usecase.NewMenuUseCase(menuRepo, cacheRepo, log)
+	menuUseCase := usecase.NewMenuUseCase(menuRepo, restaurantRepo, cacheRepo, log)
 	orderUseCase := usecase.NewOrderUseCase(orderRepo, menuRepo, tableRepo, wsHub, log)
 	tableUseCase := usecase.NewTableUseCase(tableRepo, restaurantRepo, qrGenerator, log)
+
+	// Inventory use cases
+	ingredientUseCase := usecase.NewIngredientUseCase(ingredientRepo, stockMovementRepo, log)
+	supplyUseCase := usecase.NewSupplyUseCase(supplyRepo, stockMovementRepo, log)
+	stockMovementUseCase := usecase.NewStockMovementUseCase(stockMovementRepo, log)
+	inventoryAlertUseCase := usecase.NewInventoryAlertUseCase(ingredientRepo, supplyRepo, log)
 
 	// Initialize handlers
 	handlers := &handler.Handlers{
@@ -147,6 +158,12 @@ func main() {
 		Order:      handler.NewOrderHandler(orderUseCase, log),
 		Table:      handler.NewTableHandler(tableUseCase, log),
 		WebSocket:  handler.NewWebSocketHandler(wsHub, authUseCase, log),
+
+		// Inventory handlers
+		Ingredient:         handler.NewIngredientHandler(ingredientUseCase, inventoryAlertUseCase, log),
+		Supply:             handler.NewSupplyHandler(supplyUseCase, log),
+		StockMovement:      handler.NewStockMovementHandler(stockMovementUseCase, log),
+		InventoryDashboard: handler.NewInventoryDashboardHandler(ingredientUseCase, supplyUseCase, inventoryAlertUseCase, log),
 	}
 
 	// Initialize middleware

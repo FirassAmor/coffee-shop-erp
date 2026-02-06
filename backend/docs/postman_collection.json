@@ -1,0 +1,528 @@
+{
+  "info": {
+    "name": "Coffee Shop ERP - Inventory API",
+    "description": "REST API collection for Coffee Shop ERP Inventory Management",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_postman_id": "coffee-shop-erp-inventory"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{auth_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "auth_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "restaurant_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "ingredient_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "supply_id",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.data && jsonData.data.accessToken) {",
+                  "    pm.collectionVariables.set('auth_token', jsonData.data.accessToken);",
+                  "}",
+                  "if (jsonData.data && jsonData.data.user && jsonData.data.user.restaurantId) {",
+                  "    pm.collectionVariables.set('restaurant_id', jsonData.data.user.restaurantId);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"owner@example.com\",\n    \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "login"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ingredients",
+      "item": [
+        {
+          "name": "List Ingredients",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/inventory/ingredients",
+              "host": ["{{base_url}}"],
+              "path": ["inventory", "ingredients"],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "coffee",
+                  "disabled": true
+                },
+                {
+                  "key": "category",
+                  "value": "COFFEE",
+                  "disabled": true
+                },
+                {
+                  "key": "isActive",
+                  "value": "true",
+                  "disabled": true
+                },
+                {
+                  "key": "lowStock",
+                  "value": "true",
+                  "disabled": true
+                },
+                {
+                  "key": "outOfStock",
+                  "value": "true",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Ingredient",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.data && jsonData.data.id) {",
+                  "    pm.collectionVariables.set('ingredient_id', jsonData.data.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"Espresso Beans - Dark Roast\",\n    \"category\": \"COFFEE\",\n    \"purchaseUnit\": \"Bag\",\n    \"portionsPerUnit\": 100,\n    \"currentPortions\": 0,\n    \"minimumAlertPortions\": 50,\n    \"costPerUnit\": 45.00\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/inventory/ingredients",
+              "host": ["{{base_url}}"],
+              "path": ["inventory", "ingredients"]
+            }
+          }
+        },
+        {
+          "name": "Get Ingredient",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/inventory/ingredients/{{ingredient_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["inventory", "ingredients", "{{ingredient_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Update Ingredient",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"Espresso Beans - Medium Roast\",\n    \"minimumAlertPortions\": 75,\n    \"isActive\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/inventory/ingredients/{{ingredient_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["inventory", "ingredients", "{{ingredient_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Add Stock",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"units\": 5,\n    \"reason\": \"PURCHASE\",\n    \"notes\": \"Weekly restock from supplier\",\n    \"cost\": 225.00\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/inventory/ingredients/{{ingredient_id}}/add-stock",
+              "host": ["{{base_url}}"],
+              "path": ["inventory", "ingredients", "{{ingredient_id}}", "add-stock"]
+            }
+          }
+        },
+        {
+          "name": "Reduce Stock",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"portions\": 25,\n    \"reason\": \"WASTE\",\n    \"notes\": \"Expired product\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/inventory/ingredients/{{ingredient_id}}/reduce-stock",
+              "host": ["{{base_url}}"],
+              "path": ["inventory", "ingredients", "{{ingredient_id}}", "reduce-stock"]
+            }
+          }
+        },
+        {
+          "name": "Get Stock Alerts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/inventory/ingredients/alerts",
+              "host": ["{{base_url}}"],
+              "path": ["inventory", "ingredients", "alerts"]
+            }
+          }
+        },
+        {
+          "name": "Delete Ingredient",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/inventory/ingredients/{{ingredient_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["inventory", "ingredients", "{{ingredient_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Supplies",
+      "item": [
+        {
+          "name": "List Supplies",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/inventory/supplies",
+              "host": ["{{base_url}}"],
+              "path": ["inventory", "supplies"],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "cups",
+                  "disabled": true
+                },
+                {
+                  "key": "category",
+                  "value": "CUPS",
+                  "disabled": true
+                },
+                {
+                  "key": "isActive",
+                  "value": "true",
+                  "disabled": true
+                },
+                {
+                  "key": "lowStock",
+                  "value": "true",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Supply",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.data && jsonData.data.id) {",
+                  "    pm.collectionVariables.set('supply_id', jsonData.data.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"12oz Paper Cups\",\n    \"category\": \"CUPS\",\n    \"unit\": \"Case\",\n    \"itemsPerUnit\": 500,\n    \"currentBoxes\": 10,\n    \"minimumAlertBoxes\": 3,\n    \"costPerUnit\": 35.00\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/inventory/supplies",
+              "host": ["{{base_url}}"],
+              "path": ["inventory", "supplies"]
+            }
+          }
+        },
+        {
+          "name": "Get Supply",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/inventory/supplies/{{supply_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["inventory", "supplies", "{{supply_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Update Supply",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"12oz Paper Cups - Branded\",\n    \"minimumAlertBoxes\": 5,\n    \"isActive\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/inventory/supplies/{{supply_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["inventory", "supplies", "{{supply_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Add Boxes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"boxes\": 5,\n    \"reason\": \"PURCHASE\",\n    \"notes\": \"Monthly restock\",\n    \"cost\": 175.00\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/inventory/supplies/{{supply_id}}/add-boxes",
+              "host": ["{{base_url}}"],
+              "path": ["inventory", "supplies", "{{supply_id}}", "add-boxes"]
+            }
+          }
+        },
+        {
+          "name": "Use Box",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"boxes\": 1,\n    \"reason\": \"WASTE\",\n    \"notes\": \"Damaged packaging\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/inventory/supplies/{{supply_id}}/use-box",
+              "host": ["{{base_url}}"],
+              "path": ["inventory", "supplies", "{{supply_id}}", "use-box"]
+            }
+          }
+        },
+        {
+          "name": "Delete Supply",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/inventory/supplies/{{supply_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["inventory", "supplies", "{{supply_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stock Movements",
+      "item": [
+        {
+          "name": "List Movements",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/inventory/movements",
+              "host": ["{{base_url}}"],
+              "path": ["inventory", "movements"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": true
+                },
+                {
+                  "key": "itemType",
+                  "value": "INGREDIENT",
+                  "disabled": true
+                },
+                {
+                  "key": "movementType",
+                  "value": "ADD",
+                  "disabled": true
+                },
+                {
+                  "key": "reason",
+                  "value": "PURCHASE",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Movements by Ingredient",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/inventory/movements/item/INGREDIENT/{{ingredient_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["inventory", "movements", "item", "INGREDIENT", "{{ingredient_id}}"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "50",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Movements by Supply",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/inventory/movements/item/SUPPLY/{{supply_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["inventory", "movements", "item", "SUPPLY", "{{supply_id}}"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "50",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard",
+      "item": [
+        {
+          "name": "Get Inventory Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/inventory/dashboard",
+              "host": ["{{base_url}}"],
+              "path": ["inventory", "dashboard"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
