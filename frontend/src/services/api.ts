@@ -73,8 +73,7 @@ function onTokenRefreshed(token: string) {
 // Request interceptor - attach access token
 api.interceptors.request.use(
   (config: InternalAxiosRequestConfig): InternalAxiosRequestConfig => {
-    // Get token from store
-    const tokens = useAuthStore.getState().tokens;
+    const { tokens } = useAuthStore.getState();
     
     if (tokens?.accessToken) {
       config.headers.Authorization = `Bearer ${tokens.accessToken}`;

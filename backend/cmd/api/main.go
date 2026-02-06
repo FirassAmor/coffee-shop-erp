@@ -96,6 +96,7 @@ func main() {
 	ingredientRepo := postgres.NewIngredientRepository(db)
 	supplyRepo := postgres.NewSupplyRepository(db)
 	stockMovementRepo := postgres.NewStockMovementRepository(db)
+	recipeRepo := postgres.NewRecipeRepository(db)
 
 	// Initialize auth-related repositories
 	refreshTokenRepo := postgres.NewRefreshTokenRepository(db)
@@ -147,6 +148,7 @@ func main() {
 	supplyUseCase := usecase.NewSupplyUseCase(supplyRepo, stockMovementRepo, log)
 	stockMovementUseCase := usecase.NewStockMovementUseCase(stockMovementRepo, log)
 	inventoryAlertUseCase := usecase.NewInventoryAlertUseCase(ingredientRepo, supplyRepo, log)
+	recipeUseCase := usecase.NewRecipeUseCase(recipeRepo, ingredientRepo, log)
 
 	// Initialize handlers
 	handlers := &handler.Handlers{
@@ -164,6 +166,9 @@ func main() {
 		Supply:             handler.NewSupplyHandler(supplyUseCase, log),
 		StockMovement:      handler.NewStockMovementHandler(stockMovementUseCase, log),
 		InventoryDashboard: handler.NewInventoryDashboardHandler(ingredientUseCase, supplyUseCase, inventoryAlertUseCase, log),
+
+		// Recipe/Menu-Inventory integration handler
+		Recipe: handler.NewRecipeHandler(recipeUseCase, log),
 	}
 
 	// Initialize middleware

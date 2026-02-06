@@ -238,6 +238,39 @@ func (r *StockMovementRepository) GetByItem(ctx context.Context, itemType domain
 	return movements, nil
 }
 
+// GetByReference retrieves all movements for a reference (e.g., order ID).
+func (r *StockMovementRepository) GetByReference(ctx context.Context, referenceType string, referenceID uuid.UUID) ([]*domain.StockMovement, error) {
+	ctx, cancel := r.db.QueryContext(ctx)
+	defer cancel()
+
+	query := `
+		SELECT id, restaurant_id, item_type, item_id, movement_type,
+			   quantity_units, quantity_portions, quantity_boxes,
+			   reason, reference_type, reference_id, notes, cost,
+			   performed_by, created_at
+		FROM stock_movements
+		WHERE reference_type = $1 AND reference_id = $2
+		ORDER BY created_at ASC
+	`
+
+	rows, err := r.exec.QueryxContext(ctx, query, referenceType, referenceID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get stock movements by reference: %w", err)
+	}
+	defer rows.Close()
+
+	var movements []*domain.StockMovement
+	for rows.Next() {
+		var movement domain.StockMovement
+		if err := rows.StructScan(&movement); err != nil {
+			return nil, fmt.Errorf("failed to scan stock movement: %w", err)
+		}
+		movements = append(movements, &movement)
+	}
+
+	return movements, nil
+}
+
 // Ensure StockMovementRepository implements the required interfaces
 var (
 	_ domain.StockMovementRepository = (*StockMovementRepository)(nil)

@@ -19,6 +19,9 @@ type Handlers struct {
 	Supply             *SupplyHandler
 	StockMovement      *StockMovementHandler
 	InventoryDashboard *InventoryDashboardHandler
+
+	// Recipe/Menu-Inventory integration handler
+	Recipe *RecipeHandler
 }
 
 // baseHandler provides common functionality for all handlers.

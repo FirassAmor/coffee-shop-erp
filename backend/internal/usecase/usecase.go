@@ -374,11 +374,12 @@ func (uc *MenuUseCase) SetItemAvailability(ctx context.Context, id uuid.UUID, av
 
 // OrderUseCase handles order business logic.
 type OrderUseCase struct {
-	orderRepo domain.OrderRepository
-	menuRepo  domain.MenuRepository
-	tableRepo domain.TableRepository
-	wsHub     *websocket.Hub
-	log       *zap.Logger
+	orderRepo     domain.OrderRepository
+	menuRepo      domain.MenuRepository
+	tableRepo     domain.TableRepository
+	wsHub         *websocket.Hub
+	log           *zap.Logger
+	orderStockUC  *OrderStockUseCase // Optional: for stock integration
 }
 
 // NewOrderUseCase creates a new OrderUseCase.
@@ -396,6 +397,14 @@ func NewOrderUseCase(
 		wsHub:     wsHub,
 		log:       log,
 	}
+}
+
+// WithStockIntegration adds stock management integration to the order use case.
+// When set, orders will automatically deduct ingredient stock on creation
+// and restore stock on cancellation.
+func (uc *OrderUseCase) WithStockIntegration(stockUC *OrderStockUseCase) *OrderUseCase {
+	uc.orderStockUC = stockUC
+	return uc
 }
 
 // GetKitchenOrders retrieves active orders for kitchen display.
@@ -440,6 +449,11 @@ func (uc *OrderUseCase) UpdatePaymentStatus(ctx context.Context, id uuid.UUID, s
 
 // Cancel cancels an order.
 func (uc *OrderUseCase) Cancel(ctx context.Context, id uuid.UUID) error {
+	return uc.CancelWithReason(ctx, id, "", nil)
+}
+
+// CancelWithReason cancels an order with an optional reason and restores stock.
+func (uc *OrderUseCase) CancelWithReason(ctx context.Context, id uuid.UUID, reason string, performedBy *uuid.UUID) error {
 	order, err := uc.orderRepo.GetByID(id)
 	if err != nil {
 		return err
@@ -449,7 +463,37 @@ func (uc *OrderUseCase) Cancel(ctx context.Context, id uuid.UUID) error {
 		return errors.New("ORDER_CANNOT_CANCEL", "order cannot be cancelled in current status")
 	}
 
-	return uc.orderRepo.UpdateStatus(id, domain.OrderStatusCancelled)
+	// Update order status first
+	if err := uc.orderRepo.UpdateStatus(id, domain.OrderStatusCancelled); err != nil {
+		return errors.Wrap(err, "failed to update order status")
+	}
+
+	// Restore stock if stock integration is enabled
+	if uc.orderStockUC != nil {
+		if err := uc.orderStockUC.CancelOrderWithStockRestore(ctx, order, performedBy); err != nil {
+			// Log the error but don't fail the cancellation
+			uc.log.Warn("failed to restore stock for cancelled order",
+				zap.String("orderId", order.ID.String()),
+				zap.Error(err),
+			)
+		}
+	}
+
+	// Broadcast order cancelled event
+	if uc.wsHub != nil {
+		uc.wsHub.Broadcast(order.RestaurantID.String(), websocket.MessageTypeOrderUpdated, map[string]interface{}{
+			"id":     id,
+			"status": domain.OrderStatusCancelled,
+			"reason": reason,
+		})
+	}
+
+	uc.log.Info("order cancelled",
+		zap.String("orderId", order.ID.String()),
+		zap.String("reason", reason),
+	)
+
+	return nil
 }
 
 // CreateOrderInput represents input for creating an order.
@@ -484,6 +528,32 @@ func (uc *OrderUseCase) Create(ctx context.Context, input *CreateOrderInput) (*d
 	// Validate items
 	if len(input.Items) == 0 {
 		return nil, errors.New("INVALID_ORDER", "order must have at least one item")
+	}
+
+	// Pre-check stock availability if stock integration is enabled
+	if uc.orderStockUC != nil {
+		stockItems := make([]OrderItemStockInput, len(input.Items))
+		for i, item := range input.Items {
+			optionIDs := make([]uuid.UUID, len(item.Options))
+			for j, opt := range item.Options {
+				optionIDs[j] = opt.OptionID
+			}
+			stockItems[i] = OrderItemStockInput{
+				MenuItemID: item.MenuItemID,
+				VariantID:  item.VariantID,
+				Quantity:   item.Quantity,
+				OptionIDs:  optionIDs,
+			}
+		}
+
+		if err := uc.orderStockUC.CheckStockForOrderItems(ctx, stockItems); err != nil {
+			if stockErr, ok := err.(*InsufficientStockError); ok {
+				return nil, errors.New("INSUFFICIENT_STOCK", "insufficient stock for order").WithDetails(map[string]interface{}{
+					"insufficientIngredients": stockErr.Ingredients,
+				})
+			}
+			return nil, errors.Wrap(err, "failed to check stock")
+		}
 	}
 
 	// Generate order number
@@ -585,6 +655,28 @@ func (uc *OrderUseCase) Create(ctx context.Context, input *CreateOrderInput) (*d
 	// Save order
 	if err := uc.orderRepo.Create(order); err != nil {
 		return nil, errors.Wrap(err, "failed to create order")
+	}
+
+	// Deduct stock if stock integration is enabled
+	// Note: This happens after order creation. In a production system,
+	// you might want to wrap both in a single transaction.
+	if uc.orderStockUC != nil {
+		var performedBy *uuid.UUID
+		if input.CustomerID != nil {
+			performedBy = input.CustomerID
+		}
+
+		if err := uc.orderStockUC.CreateOrderWithStock(ctx, order, performedBy); err != nil {
+			// Log the error but don't fail the order creation
+			// Stock deduction failure is handled gracefully
+			uc.log.Warn("failed to deduct stock for order",
+				zap.String("orderId", order.ID.String()),
+				zap.Error(err),
+			)
+			// For critical stock enforcement, you could cancel the order here:
+			// _ = uc.orderRepo.UpdateStatus(order.ID, domain.OrderStatusCancelled)
+			// return nil, errors.Wrap(err, "failed to deduct stock")
+		}
 	}
 
 	// Broadcast order created event

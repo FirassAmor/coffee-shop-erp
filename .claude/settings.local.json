@@ -12,7 +12,8 @@
       "Bash(find:*)",
       "Bash(go mod tidy:*)",
       "Bash(go build:*)",
-      "Bash(go test:*)"
+      "Bash(go test:*)",
+      "Bash(make dev:*)"
     ]
   }
 }

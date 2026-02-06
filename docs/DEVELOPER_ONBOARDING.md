@@ -2573,6 +2573,156 @@ Follow the same patterns shown in Part 5:
 
 ---
 
+## PART 6.5: Order Stock Integration
+
+The system integrates inventory with order processing for automatic stock management.
+
+### Overview
+
+When orders are placed, the system:
+1. Pre-checks stock availability
+2. Atomically deducts ingredient stock
+3. Logs stock movements for audit
+4. Updates menu item availability
+
+When orders are cancelled:
+1. Restores deducted stock
+2. Logs restoration movements
+3. Re-enables out-of-stock menu items
+
+### Database Schema
+
+**Recipe Linking Tables:**
+
+```sql
+-- Menu item to ingredients (base recipe)
+CREATE TABLE menu_item_ingredients (
+    id UUID PRIMARY KEY,
+    menu_item_id UUID REFERENCES menu_items(id),
+    ingredient_id UUID REFERENCES ingredients(id),
+    portions_required INTEGER NOT NULL,
+    is_optional BOOLEAN DEFAULT false
+);
+
+-- Option adjustments (e.g., "extra shot" adds coffee)
+CREATE TABLE option_ingredients (
+    id UUID PRIMARY KEY,
+    option_id UUID REFERENCES menu_item_options(id),
+    ingredient_id UUID REFERENCES ingredients(id),
+    portions_adjustment INTEGER NOT NULL  -- Can be positive or negative
+);
+```
+
+### Key Components
+
+**OrderStockUseCase** (`internal/usecase/order_stock_usecase.go`):
+- `CheckStockForOrderItems()` - Pre-validate stock availability
+- `DeductStockForOrder()` - Atomic stock deduction in transaction
+- `RestoreStockForCancelledOrder()` - Restore stock on cancellation
+- `CreateOrderWithStock()` - Full order creation with stock integration
+
+**RecipeRepository** (`internal/repository/postgres/recipe_repository.go`):
+- `AssignIngredients()` - Link ingredients to menu items
+- `CalculateCanMake()` - Calculate max servings from stock
+- `CheckStockForOrder()` - Validate order can be fulfilled
+
+### Stock Movement Types
+
+| Type | Reason | Description |
+|------|--------|-------------|
+| `AUTO_DEDUCT` | `ORDER` | Automatic deduction when order placed |
+| `RESTORE` | `ORDER_CANCELLED` | Stock restored when order cancelled |
+| `ADD` | `PURCHASE` | Manual stock addition |
+| `REDUCE` | `WASTE`, `DAMAGED` | Manual stock reduction |
+
+### API Endpoints
+
+**Recipe Management:**
+```http
+POST /api/v1/menu/items/:id/recipe
+{
+  "ingredients": [
+    { "ingredientId": "uuid", "portionsRequired": 2, "isOptional": false }
+  ]
+}
+
+GET /api/v1/menu/items/:id/can-make
+Response: { "canMake": 25, "limitingFactor": { "ingredientName": "Coffee", ... } }
+```
+
+**Order with Stock:**
+```http
+POST /api/v1/orders
+# Stock is automatically checked and deducted
+
+POST /api/v1/orders/:id/cancel
+{ "reason": "Customer changed mind" }
+# Stock is automatically restored
+```
+
+### Error Handling
+
+**Insufficient Stock:**
+```json
+{
+  "error": {
+    "code": "INSUFFICIENT_STOCK",
+    "message": "Not enough stock to fulfill order"
+  },
+  "insufficientIngredients": [
+    {
+      "ingredientId": "uuid",
+      "ingredientName": "Coffee Beans",
+      "required": 10,
+      "available": 5,
+      "shortage": 5
+    }
+  ]
+}
+```
+
+### Integration Example
+
+```go
+// In OrderUseCase, enable stock integration:
+orderUC := NewOrderUseCase(orderRepo, menuRepo, tableRepo, wsHub, log)
+orderUC.WithStockIntegration(orderStockUC)
+
+// Orders now automatically deduct stock
+order, err := orderUC.Create(ctx, input)
+if err != nil {
+    // Handle INSUFFICIENT_STOCK error
+}
+
+// Cancellation restores stock
+err = orderUC.CancelWithReason(ctx, orderID, "reason", userID)
+```
+
+### Testing Stock Integration
+
+```go
+func TestOrderStock_DeductsOnCreate(t *testing.T) {
+    // Setup ingredient with 10 portions
+    // Create order requiring 4 portions
+    // Verify stock reduced to 6
+    // Verify movement logged with ORDER reference
+}
+
+func TestOrderStock_RestoresOnCancel(t *testing.T) {
+    // Create and then cancel order
+    // Verify stock restored
+    // Verify RESTORE movement logged
+}
+
+func TestOrderStock_PreventOverselling(t *testing.T) {
+    // Setup ingredient with 10 portions
+    // Try to create order requiring 15
+    // Verify INSUFFICIENT_STOCK error
+}
+```
+
+---
+
 ## PART 7: Common Patterns & Best Practices
 
 ### Error Handling

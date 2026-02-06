@@ -116,4 +116,8 @@ type StockMovementRepository interface {
 	// GetByItem retrieves recent movements for a specific item.
 	// Results are ordered by created_at descending (most recent first).
 	GetByItem(ctx context.Context, itemType ItemType, itemID uuid.UUID, limit int) ([]*StockMovement, error)
+
+	// GetByReference retrieves all movements for a reference (e.g., order ID).
+	// Used for restoring stock when orders are cancelled.
+	GetByReference(ctx context.Context, referenceType string, referenceID uuid.UUID) ([]*StockMovement, error)
 }

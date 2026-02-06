@@ -21,6 +21,23 @@ docker compose exec backend go run cmd/seed/main.go    # Seed test data
 - PostgreSQL: localhost:5436
 - Redis: localhost:6382
 
+### Configuration
+All configuration is centralized in `.env` (copy from `.env.example`):
+
+| Setting | Default Value | Description |
+|---------|---------------|-------------|
+| `DB_USER` | `coffee_admin` | PostgreSQL username |
+| `DB_PASSWORD` | `coffee_secret_2024` | PostgreSQL password |
+| `DB_NAME` | `coffee_shop_erp` | Database name |
+| `DB_PORT` | `5436` | External PostgreSQL port |
+| `REDIS_PASSWORD` | `redis_secret_2024` | Redis password |
+
+**Database shell commands:**
+```bash
+make db-shell                                                    # Recommended
+docker compose exec postgres psql -U coffee_admin -d coffee_shop_erp  # Manual
+```
+
 ### Test Credentials (after seeding)
 - Owner: owner@coffeeshop.com / password123
 - Manager: manager@coffeeshop.com / password123
@@ -107,6 +124,31 @@ Shared database with row-level tenant isolation:
 - WebSocket at `/ws` (requires auth)
 - Kitchen displays subscribe to order updates
 - Order status changes broadcast to relevant clients
+
+### Inventory Integration
+The system integrates inventory management with order processing:
+
+**Recipe Linking:**
+- Menu items define recipes (ingredients + portions required)
+- Options can adjust ingredient requirements (e.g., "extra shot" adds coffee)
+- `menu_item_ingredients` and `option_ingredients` junction tables
+
+**Order Stock Deduction:**
+- Pre-check stock availability before accepting orders
+- Atomic stock deduction within transaction on order creation
+- Automatic stock restoration when orders are cancelled
+- Stock movements logged with order reference for audit trail
+
+**Key Components:**
+- `OrderStockUseCase` - Handles stock integration for orders
+- `RecipeRepository` - Manages menu item → ingredient mappings
+- `CalculateCanMake` - Determines how many servings can be made
+- Stock movement types: `AUTO_DEDUCT` (orders), `RESTORE` (cancellations)
+
+**API Endpoints:**
+- `POST /api/v1/menu/items/:id/recipe` - Assign recipe to menu item
+- `GET /api/v1/menu/items/:id/can-make` - Get available servings
+- `POST /api/v1/orders/:id/cancel` - Cancel order with stock restoration
 
 ## Coding Standards
 - Go: Follow Effective Go, use golangci-lint

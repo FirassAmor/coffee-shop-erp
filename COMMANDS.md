@@ -70,6 +70,8 @@ docker compose up -d
 
 ### Database
 
+> **Note:** Database credentials are configured in `.env` file. Defaults: user=`coffee_admin`, db=`coffee_shop_erp`
+
 ```bash
 # Run migrations (apply all pending)
 docker compose exec backend go run cmd/migrate/main.go up
@@ -80,12 +82,14 @@ docker compose exec backend go run cmd/migrate/main.go down
 # Seed database
 docker compose exec backend go run cmd/seed/main.go
 
-# Connect to PostgreSQL
-docker compose exec postgres psql -U postgres -d coffee_shop
+# Connect to PostgreSQL (use Makefile shortcut or manual command)
+make db-shell
+# Or manually:
+docker compose exec postgres psql -U coffee_admin -d coffee_shop_erp
 
 # Reset database (drop and recreate)
-docker compose exec postgres psql -U postgres -c "DROP DATABASE IF EXISTS coffee_shop;"
-docker compose exec postgres psql -U postgres -c "CREATE DATABASE coffee_shop;"
+docker compose exec postgres psql -U coffee_admin -c "DROP DATABASE IF EXISTS coffee_shop_erp;"
+docker compose exec postgres psql -U coffee_admin -c "CREATE DATABASE coffee_shop_erp;"
 docker compose exec backend go run cmd/migrate/main.go up
 docker compose exec backend go run cmd/seed/main.go
 ```

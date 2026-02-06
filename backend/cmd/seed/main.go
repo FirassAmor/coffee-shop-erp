@@ -36,14 +36,22 @@ func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
-	// Seed data
-	if err := seedUsers(ctx, db); err != nil {
+	// Seed data - order matters due to foreign key constraints
+	// 1. First create users without restaurant_id (for owner reference)
+	if err := seedUsersWithoutRestaurant(ctx, db); err != nil {
 		fmt.Fprintf(os.Stderr, "Error seeding users: %v\n", err)
 		os.Exit(1)
 	}
 
+	// 2. Then create restaurants (references owner user)
 	if err := seedRestaurants(ctx, db); err != nil {
 		fmt.Fprintf(os.Stderr, "Error seeding restaurants: %v\n", err)
+		os.Exit(1)
+	}
+
+	// 3. Then update users with restaurant_id
+	if err := seedUpdateUsersWithRestaurant(ctx, db); err != nil {
+		fmt.Fprintf(os.Stderr, "Error updating users with restaurant: %v\n", err)
 		os.Exit(1)
 	}
 
@@ -65,7 +73,7 @@ func main() {
 	fmt.Println("Database seeding completed successfully!")
 }
 
-func seedUsers(ctx context.Context, db *postgres.DB) error {
+func seedUsersWithoutRestaurant(ctx context.Context, db *postgres.DB) error {
 	fmt.Println("Seeding users...")
 
 	// Hash password for all users
@@ -137,6 +145,26 @@ func seedUsers(ctx context.Context, db *postgres.DB) error {
 	}
 
 	fmt.Printf("  Seeded %d users\n", len(users))
+	return nil
+}
+
+func seedUpdateUsersWithRestaurant(ctx context.Context, db *postgres.DB) error {
+	fmt.Println("Updating users with restaurant ID...")
+
+	restaurantID := uuid.MustParse("550e8400-e29b-41d4-a716-446655440001")
+
+	query := `
+		UPDATE users 
+		SET restaurant_id = $1 
+		WHERE email IN ('owner@coffeeshop.com', 'manager@coffeeshop.com', 'staff@coffeeshop.com', 'kitchen@coffeeshop.com')
+	`
+	result, err := db.ExecContext(ctx, query, restaurantID)
+	if err != nil {
+		return fmt.Errorf("failed to update users with restaurant: %w", err)
+	}
+
+	rows, _ := result.RowsAffected()
+	fmt.Printf("  Updated %d users with restaurant ID\n", rows)
 	return nil
 }
 

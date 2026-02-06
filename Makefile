@@ -19,6 +19,12 @@ BACKEND_DIR := ./backend
 FRONTEND_DIR := ./frontend
 MIGRATION_DIR := $(BACKEND_DIR)/migrations
 
+# Database configuration (reads from .env or uses defaults matching docker-compose.yml)
+DB_USER ?= coffee_admin
+DB_PASSWORD ?= coffee_secret_2024
+DB_NAME ?= coffee_shop_erp
+REDIS_PASSWORD ?= redis_secret_2024
+
 #==============================================================================
 # HELP
 #==============================================================================
@@ -75,9 +81,9 @@ dev-detached: ## Start all services in detached mode
 	$(DOCKER_COMPOSE) up --build -d
 	@echo ""
 	@echo "${GREEN}Services started!${NC}"
-	@echo "  Frontend: http://localhost:3000"
-	@echo "  Backend:  http://localhost:8080"
-	@echo "  Health:   http://localhost:8080/health"
+	@echo "  Frontend: http://localhost:3003"
+	@echo "  Backend:  http://localhost:8083"
+	@echo "  Health:   http://localhost:8083/health"
 
 dev-backend: ## Start only backend with hot reload (requires local Go)
 	@echo "${CYAN}Starting backend with hot reload...${NC}"
@@ -209,22 +215,22 @@ seed: ## Seed the database with sample data
 
 seed-orders: ## Seed sample orders data
 	@echo "${CYAN}Seeding sample orders...${NC}"
-	$(DOCKER_COMPOSE) exec -T postgres psql -U coffee_admin -d coffee_shop_erp -f /scripts/seed-data.sql
+	$(DOCKER_COMPOSE) exec -T postgres psql -U $(DB_USER) -d $(DB_NAME) -f /scripts/seed-data.sql
 	@echo "${GREEN}Sample orders seeded!${NC}"
 
 db-reset: ## Reset database (drop, recreate, migrate, seed)
 	@echo "${RED}Resetting database...${NC}"
-	$(DOCKER_COMPOSE) exec postgres psql -U coffee_admin -c "DROP DATABASE IF EXISTS coffee_shop_erp;"
-	$(DOCKER_COMPOSE) exec postgres psql -U coffee_admin -c "CREATE DATABASE coffee_shop_erp;"
+	$(DOCKER_COMPOSE) exec postgres psql -U $(DB_USER) -c "DROP DATABASE IF EXISTS $(DB_NAME);"
+	$(DOCKER_COMPOSE) exec postgres psql -U $(DB_USER) -c "CREATE DATABASE $(DB_NAME);"
 	@make migrate-up
 	@make seed
 	@echo "${GREEN}Database reset complete!${NC}"
 
 db-shell: ## Open PostgreSQL shell
-	$(DOCKER_COMPOSE) exec postgres psql -U coffee_admin -d coffee_shop_erp
+	$(DOCKER_COMPOSE) exec postgres psql -U $(DB_USER) -d $(DB_NAME)
 
 redis-shell: ## Open Redis CLI
-	$(DOCKER_COMPOSE) exec redis redis-cli -a redis_secret_2024
+	$(DOCKER_COMPOSE) exec redis redis-cli -a $(REDIS_PASSWORD)
 
 #==============================================================================
 # BUILD & DEPLOYMENT
@@ -277,10 +283,10 @@ health: ## Check health of running services
 	@echo "${CYAN}Checking service health...${NC}"
 	@echo ""
 	@echo "Backend API:"
-	@curl -s http://localhost:8080/health | jq . || echo "  ${RED}Backend not responding${NC}"
+	@curl -s http://localhost:8083/health | jq . || echo "  ${RED}Backend not responding${NC}"
 	@echo ""
 	@echo "Frontend:"
-	@curl -s -o /dev/null -w "  Status: %{http_code}\n" http://localhost:3000 || echo "  ${RED}Frontend not responding${NC}"
+	@curl -s -o /dev/null -w "  Status: %{http_code}\n" http://localhost:3003 || echo "  ${RED}Frontend not responding${NC}"
 
 #==============================================================================
 # QUICK COMMANDS

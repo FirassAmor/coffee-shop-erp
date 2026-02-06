@@ -62,7 +62,7 @@ export default defineConfig({
 
   // Preview server (for production builds)
   preview: {
-    port: 3000,
+    port: 3003,
     host: true,
   },
 

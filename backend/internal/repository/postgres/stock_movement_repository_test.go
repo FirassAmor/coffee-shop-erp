@@ -208,6 +208,103 @@ func TestStockMovementRepository_GetByItem(t *testing.T) {
 	})
 }
 
+// TestStockMovementRepository_GetByReference tests retrieval by reference
+func TestStockMovementRepository_GetByReference(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping integration test")
+	}
+
+	db := setupTestDB(t)
+	repo := NewStockMovementRepository(db)
+	ingredientRepo := NewIngredientRepository(db)
+	restaurantID := createTestRestaurant(t, db)
+	ingredient := createTestIngredient(t, ingredientRepo, restaurantID)
+
+	// Create test order ID
+	orderID := uuid.New()
+	refType := "ORDER"
+
+	t.Run("retrieves movements by reference", func(t *testing.T) {
+		// Create multiple movements for the same order
+		portions1 := 5
+		movement1 := &domain.StockMovement{
+			RestaurantID:     restaurantID,
+			ItemType:         domain.ItemTypeIngredient,
+			ItemID:           ingredient.ID,
+			MovementType:     domain.MovementTypeAutoDeduct,
+			QuantityPortions: &portions1,
+			Reason:           domain.ReasonOrder,
+			ReferenceType:    &refType,
+			ReferenceID:      &orderID,
+			Notes:            "Order test 1",
+		}
+		err := repo.Create(context.Background(), movement1)
+		require.NoError(t, err)
+
+		portions2 := 3
+		movement2 := &domain.StockMovement{
+			RestaurantID:     restaurantID,
+			ItemType:         domain.ItemTypeIngredient,
+			ItemID:           ingredient.ID,
+			MovementType:     domain.MovementTypeAutoDeduct,
+			QuantityPortions: &portions2,
+			Reason:           domain.ReasonOrder,
+			ReferenceType:    &refType,
+			ReferenceID:      &orderID,
+			Notes:            "Order test 2",
+		}
+		err = repo.Create(context.Background(), movement2)
+		require.NoError(t, err)
+
+		// Retrieve movements by reference
+		movements, err := repo.GetByReference(context.Background(), "ORDER", orderID)
+		require.NoError(t, err)
+		assert.Len(t, movements, 2)
+
+		// Verify order (should be by created_at ASC)
+		for _, m := range movements {
+			assert.Equal(t, orderID, *m.ReferenceID)
+			assert.Equal(t, "ORDER", *m.ReferenceType)
+			assert.Equal(t, domain.MovementTypeAutoDeduct, m.MovementType)
+		}
+	})
+
+	t.Run("returns empty for non-existent reference", func(t *testing.T) {
+		movements, err := repo.GetByReference(context.Background(), "ORDER", uuid.New())
+		require.NoError(t, err)
+		assert.Empty(t, movements)
+	})
+
+	t.Run("filters by reference type", func(t *testing.T) {
+		// Create movement with different reference type
+		anotherID := uuid.New()
+		refType2 := "PURCHASE_ORDER"
+		portions := 10
+		movement := &domain.StockMovement{
+			RestaurantID:     restaurantID,
+			ItemType:         domain.ItemTypeIngredient,
+			ItemID:           ingredient.ID,
+			MovementType:     domain.MovementTypeAdd,
+			QuantityPortions: &portions,
+			Reason:           domain.ReasonPurchase,
+			ReferenceType:    &refType2,
+			ReferenceID:      &anotherID,
+		}
+		err := repo.Create(context.Background(), movement)
+		require.NoError(t, err)
+
+		// Should not find ORDER movements for PURCHASE_ORDER type
+		movements, err := repo.GetByReference(context.Background(), "ORDER", anotherID)
+		require.NoError(t, err)
+		assert.Empty(t, movements)
+
+		// Should find PURCHASE_ORDER movements
+		movements, err = repo.GetByReference(context.Background(), "PURCHASE_ORDER", anotherID)
+		require.NoError(t, err)
+		assert.Len(t, movements, 1)
+	})
+}
+
 // TestStockMovementRepository_WithTransaction tests transaction support
 func TestStockMovementRepository_WithTransaction(t *testing.T) {
 	if testing.Short() {

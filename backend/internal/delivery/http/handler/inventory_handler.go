@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"fmt"
 	"net/http"
 	"strconv"
 
@@ -1169,26 +1170,14 @@ func (h *InventoryDashboardHandler) Get(c *gin.Context) {
 
 // getRestaurantIDFromContext extracts restaurant ID from context.
 func getRestaurantIDFromContext(c *gin.Context) (uuid.UUID, error) {
-	// Try from JWT claims first
-	if claims, exists := c.Get("claims"); exists {
-		if jwtClaims, ok := claims.(map[string]interface{}); ok {
-			if restID, ok := jwtClaims["restaurantId"].(string); ok {
-				return uuid.Parse(restID)
-			}
+	// Get from context (set by auth/tenant middleware from JWT claims)
+	if id, exists := c.Get("restaurant_id"); exists {
+		if restaurantID, ok := id.(uuid.UUID); ok {
+			return restaurantID, nil
 		}
 	}
 
-	// Try from header
-	if restID := c.GetHeader("X-Restaurant-ID"); restID != "" {
-		return uuid.Parse(restID)
-	}
-
-	// Try from query param
-	if restID := c.Query("restaurantId"); restID != "" {
-		return uuid.Parse(restID)
-	}
-
-	return uuid.Nil, nil
+	return uuid.Nil, fmt.Errorf("restaurant_id is required")
 }
 
 // getUserIDFromContext extracts user ID from context.

@@ -141,6 +141,14 @@ func (m *MockStockMovementRepository) GetByItem(ctx context.Context, itemType do
 	return args.Get(0).([]*domain.StockMovement), args.Error(1)
 }
 
+func (m *MockStockMovementRepository) GetByReference(ctx context.Context, referenceType string, referenceID uuid.UUID) ([]*domain.StockMovement, error) {
+	args := m.Called(ctx, referenceType, referenceID)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).([]*domain.StockMovement), args.Error(1)
+}
+
 // ============================================================================
 // Ingredient Use Case Tests
 // ============================================================================

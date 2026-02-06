@@ -226,6 +226,23 @@ func (h *OrderHandler) Create(c *gin.Context) {
 	order, err := h.useCase.Create(c.Request.Context(), input)
 	if err != nil {
 		h.log.Error("failed to create order", zap.Error(err))
+
+		// Check for insufficient stock error
+		if appErr, ok := err.(interface{ Error() string }); ok {
+			errMsg := appErr.Error()
+			if errMsg == "INSUFFICIENT_STOCK: insufficient stock for order" || 
+			   (len(errMsg) >= 18 && errMsg[:18] == "INSUFFICIENT_STOCK") {
+				// Return 409 Conflict with stock details
+				c.JSON(http.StatusConflict, gin.H{
+					"error": gin.H{
+						"code":    "INSUFFICIENT_STOCK",
+						"message": "Not enough stock to fulfill order",
+					},
+				})
+				return
+			}
+		}
+
 		c.JSON(http.StatusInternalServerError, gin.H{"error": gin.H{"code": "ORDER_CREATE_FAILED", "message": err.Error()}})
 		return
 	}
@@ -381,8 +398,14 @@ func (h *OrderHandler) UpdatePayment(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "payment updated"})
 }
 
+// CancelOrderRequest represents the request body for cancelling an order.
+type CancelOrderRequest struct {
+	Reason string `json:"reason"`
+}
+
 // Cancel cancels an order.
 // DELETE /api/v1/orders/:id
+// POST /api/v1/orders/:id/cancel
 func (h *OrderHandler) Cancel(c *gin.Context) {
 	orderID, err := uuid.Parse(c.Param("id"))
 	if err != nil {
@@ -390,13 +413,37 @@ func (h *OrderHandler) Cancel(c *gin.Context) {
 		return
 	}
 
-	if err := h.useCase.Cancel(c.Request.Context(), orderID); err != nil {
+	// Get optional reason from request body
+	var req CancelOrderRequest
+	_ = c.ShouldBindJSON(&req) // Ignore errors - reason is optional
+
+	// Get user ID from context for audit trail
+	var performedBy *uuid.UUID
+	if user, ok := middleware.GetUserFromContext(c); ok {
+		performedBy = &user.ID
+	}
+
+	if err := h.useCase.CancelWithReason(c.Request.Context(), orderID, req.Reason, performedBy); err != nil {
 		h.log.Error("failed to cancel order", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to cancel order"})
+
+		// Check for specific error codes
+		errMsg := err.Error()
+		if len(errMsg) >= 18 && errMsg[:18] == "ORDER_CANNOT_CANCEL" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": gin.H{
+				"code":    "ORDER_CANNOT_CANCEL",
+				"message": "Order cannot be cancelled in current status",
+			}})
+			return
+		}
+
+		c.JSON(http.StatusInternalServerError, gin.H{"error": gin.H{
+			"code":    "CANCEL_FAILED",
+			"message": "failed to cancel order",
+		}})
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"message": "order cancelled"})
+	c.JSON(http.StatusOK, gin.H{"message": "Order cancelled successfully. Stock has been restored."})
 }
 
 // GetActive retrieves active orders for a restaurant.

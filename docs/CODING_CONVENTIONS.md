@@ -779,6 +779,55 @@ const orders = await orderService.getOrders(restaurantId);
 - Kitchen displays subscribe to order updates
 - Order status changes broadcast to relevant clients
 
+### Transaction Patterns
+
+For operations requiring atomicity across multiple tables:
+
+```go
+// Using InTransaction helper
+err := db.InTransaction(ctx, func(tx *sqlx.Tx) error {
+    // Use transactional repositories
+    ingredientRepoTx := ingredientRepo.WithTx(tx)
+    movementRepoTx := stockMovementRepo.WithTx(tx)
+
+    // All operations use the same transaction
+    if err := ingredientRepoTx.UpdateStock(ctx, id, -portions); err != nil {
+        return err // Transaction rolls back
+    }
+
+    if err := movementRepoTx.Create(ctx, movement); err != nil {
+        return err // Transaction rolls back
+    }
+
+    return nil // Transaction commits
+})
+```
+
+**WithTx Pattern:**
+
+Repositories that need transaction support implement `WithTx`:
+
+```go
+type IngredientRepositoryTx interface {
+    domain.IngredientRepository
+    WithTx(tx *sqlx.Tx) domain.IngredientRepository
+}
+
+func (r *IngredientRepository) WithTx(tx *sqlx.Tx) domain.IngredientRepository {
+    return &IngredientRepository{db: r.db, exec: tx}
+}
+```
+
+**Optimistic Locking for Concurrency:**
+
+```go
+// Prevent negative stock with SQL constraint
+UPDATE ingredients
+SET current_portions = current_portions + $1
+WHERE id = $2 AND current_portions + $1 >= 0
+RETURNING current_portions
+```
+
 ### Error Handling Philosophy
 
 1. **Backend:** Return structured errors with codes

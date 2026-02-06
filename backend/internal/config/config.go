@@ -145,8 +145,8 @@ func Load() (*Config, error) {
 			RefreshExpiryDays: getEnvInt("JWT_REFRESH_EXPIRY_DAYS", 7),
 		},
 		CORS: CORSConfig{
-			//TODO:production should not have "*" in  AllowedOrigins
-			AllowedOrigins: getEnvSlice("CORS_ALLOWED_ORIGINS", []string{"http://localhost:3000", "http://localhost:5173", "*"}),
+			// NOTE: In production, remove "*" and only allow specific origins
+			AllowedOrigins: getEnvSlice("CORS_ALLOWED_ORIGINS", []string{ "*"}),
 			AllowedMethods: getEnvSlice("CORS_ALLOWED_METHODS", []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"}),
 			AllowedHeaders: getEnvSlice("CORS_ALLOWED_HEADERS", []string{"Origin", "Content-Type", "Accept", "Authorization", "X-Request-ID"}),
 			MaxAge:         getEnvInt("CORS_MAX_AGE", 86400),

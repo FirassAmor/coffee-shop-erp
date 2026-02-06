@@ -129,6 +129,22 @@ func New(cfg *config.Config, h *handler.Handlers, mw *middleware.Middleware, log
 				menu.PUT("/items/:id", h.Menu.UpdateItem)
 				menu.DELETE("/items/:id", h.Menu.DeleteItem)
 				menu.PATCH("/items/:id/availability", h.Menu.SetItemAvailability)
+
+				// Recipe/Ingredient linking (can-make calculations)
+				menu.GET("/can-make", h.Recipe.GetCanMakeAll)
+				menu.POST("/availability/update", h.Recipe.UpdateAllAvailability)
+
+				// Menu item recipe management
+				menu.POST("/items/:id/recipe", h.Recipe.AssignRecipe)
+				menu.GET("/items/:id/recipe", h.Recipe.GetRecipe)
+				menu.POST("/items/:id/recipe/ingredients", h.Recipe.AddRecipeIngredient)
+				menu.PUT("/items/:id/recipe/ingredients/:ingredientId", h.Recipe.UpdateRecipeIngredient)
+				menu.DELETE("/items/:id/recipe/ingredients/:ingredientId", h.Recipe.RemoveRecipeIngredient)
+				menu.GET("/items/:id/can-make", h.Recipe.GetCanMake)
+
+				// Menu option ingredient adjustments
+				menu.POST("/options/:id/ingredients", h.Recipe.AssignOptionIngredients)
+				menu.GET("/options/:id/ingredients", h.Recipe.GetOptionIngredients)
 			}
 
 			// Order management
@@ -143,6 +159,10 @@ func New(cfg *config.Config, h *handler.Handlers, mw *middleware.Middleware, log
 				orders.PATCH("/:id/payment", h.Order.UpdatePayment)
 				orders.DELETE("/:id", h.Order.Cancel)
 				orders.PATCH("/:id/items/:itemId/status", h.Order.UpdateItemStatus)
+
+				// Stock check/deduction for orders (recipe integration)
+				orders.POST("/check-stock", h.Recipe.CheckOrderFulfillment)
+				orders.POST("/deduct-stock", h.Recipe.DeductStockForOrder)
 			}
 
 			// Table management
