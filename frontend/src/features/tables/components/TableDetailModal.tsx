@@ -1,0 +1,265 @@
+import { useState } from 'react';
+import { X, Users, MapPin, Download, Trash2, Clock } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { Button } from '@/components/ui/Button';
+import { TableStatusBadge } from './TableStatusBadge';
+import { TableForm } from './TableForm';
+import { useTableStore } from '@/store/tableStore';
+import type { Table } from '@/types';
+
+interface TableDetailModalProps {
+  table: Table;
+  onClose: () => void;
+}
+
+function getOccupiedDuration(occupiedAt?: string): string | null {
+  if (!occupiedAt) {return null;}
+  const diff = Date.now() - new Date(occupiedAt).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 60) {return `${mins}m`;}
+  const hrs = Math.floor(mins / 60);
+  return `${hrs}h ${mins % 60}m`;
+}
+
+export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
+  const [isEditing, setIsEditing] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [actionLoading, setActionLoading] = useState(false);
+
+  const { updateTableStatus, markTableAsClean, markTableForCleaning, deleteTable, updateTable, downloadQRCode, isDownloading } = useTableStore();
+
+  const handleStatusAction = async (action: () => Promise<void>, successMsg: string) => {
+    setActionLoading(true);
+    try {
+      await action();
+      toast.success(successMsg);
+      onClose();
+    } catch {
+      toast.error('Failed to update table status');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    setActionLoading(true);
+    try {
+      await deleteTable(table.id);
+      toast.success('Table deleted');
+      onClose();
+    } catch {
+      toast.error('Failed to delete table');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleEdit = async (data: { tableNumber: number; capacity: number; location?: string }) => {
+    try {
+      await updateTable(table.id, {
+        tableNumber: data.tableNumber,
+        capacity: data.capacity,
+        location: data.location,
+      });
+      toast.success('Table updated');
+      setIsEditing(false);
+      onClose();
+    } catch {
+      toast.error('Failed to update table');
+    }
+  };
+
+  const handleDownloadQR = async () => {
+    try {
+      await downloadQRCode(table.id);
+      toast.success('QR code downloaded');
+    } catch {
+      toast.error('Failed to download QR code');
+    }
+  };
+
+  const duration = table.status === 'occupied' ? getOccupiedDuration(table.occupiedAt) : null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={onClose}>
+      <div
+        className="bg-white rounded-xl shadow-xl w-full max-w-md mx-4 max-h-[90vh] overflow-y-auto"
+        onClick={(e) => { e.stopPropagation(); }}
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between border-b px-6 py-4">
+          <div>
+            <h2 className="text-xl font-bold text-gray-900">Table {table.tableNumber}</h2>
+            <TableStatusBadge status={table.status} />
+          </div>
+          <button
+            onClick={onClose}
+            className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="px-6 py-4 space-y-5">
+          {isEditing ? (
+            <TableForm
+              mode="edit"
+              initialData={{
+                tableNumber: table.tableNumber,
+                capacity: table.capacity,
+                location: table.location,
+              }}
+              onSubmit={handleEdit}
+              onCancel={() => { setIsEditing(false); }}
+            />
+          ) : (
+            <>
+              {/* Info */}
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 text-gray-600">
+                  <Users className="h-4 w-4" />
+                  <span className="text-sm">{table.capacity} seats</span>
+                </div>
+                {table.location && (
+                  <div className="flex items-center gap-2 text-gray-600">
+                    <MapPin className="h-4 w-4" />
+                    <span className="text-sm">{table.location}</span>
+                  </div>
+                )}
+                {duration && (
+                  <div className="flex items-center gap-2 text-red-600">
+                    <Clock className="h-4 w-4" />
+                    <span className="text-sm font-medium">Occupied for {duration}</span>
+                  </div>
+                )}
+              </div>
+
+              {/* Status Actions */}
+              <div className="space-y-2">
+                <p className="text-sm font-medium text-gray-700">Actions</p>
+
+                {table.status === 'cleaning' && (
+                  <Button
+                    className="w-full bg-green-600 hover:bg-green-700 text-white"
+                    onClick={() =>
+                      handleStatusAction(() => markTableAsClean(table.id), 'Table marked as available')
+                    }
+                    disabled={actionLoading}
+                    isLoading={actionLoading}
+                  >
+                    Mark as Clean & Available
+                  </Button>
+                )}
+
+                {table.status === 'occupied' && (
+                  <>
+                    {table.currentOrderId && (
+                      <Button variant="outline" className="w-full" onClick={() => { /* navigate to order */ }}>
+                        View Current Order
+                      </Button>
+                    )}
+                    <Button
+                      variant="outline"
+                      className="w-full"
+                      onClick={() =>
+                        handleStatusAction(
+                          () => markTableForCleaning(table.id),
+                          'Table marked for cleaning'
+                        )
+                      }
+                      disabled={actionLoading}
+                      isLoading={actionLoading}
+                    >
+                      Mark as Cleaning
+                    </Button>
+                  </>
+                )}
+
+                {table.status === 'available' && (
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={() =>
+                      handleStatusAction(
+                        () => updateTableStatus(table.id, 'out_of_service'),
+                        'Table marked out of service'
+                      )
+                    }
+                    disabled={actionLoading}
+                    isLoading={actionLoading}
+                  >
+                    Mark as Out of Service
+                  </Button>
+                )}
+
+                {(table.status === 'out_of_service' || table.status === 'reserved') && (
+                  <Button
+                    className="w-full bg-green-600 hover:bg-green-700 text-white"
+                    onClick={() =>
+                      handleStatusAction(
+                        () => updateTableStatus(table.id, 'available'),
+                        'Table marked as available'
+                      )
+                    }
+                    disabled={actionLoading}
+                    isLoading={actionLoading}
+                  >
+                    Mark as Available
+                  </Button>
+                )}
+              </div>
+
+              {/* QR Code */}
+              <div className="border-t pt-4">
+                <Button
+                  variant="outline"
+                  className="w-full"
+                  onClick={handleDownloadQR}
+                  disabled={isDownloading}
+                  isLoading={isDownloading}
+                  leftIcon={<Download className="h-4 w-4" />}
+                >
+                  Download QR Code
+                </Button>
+              </div>
+
+              {/* Edit & Delete */}
+              <div className="border-t pt-4 flex items-center justify-between">
+                <Button variant="ghost" size="sm" onClick={() => { setIsEditing(true); }}>
+                  Edit Table
+                </Button>
+
+                {!showDeleteConfirm ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-red-600 hover:bg-red-50"
+                    onClick={() => { setShowDeleteConfirm(true); }}
+                    leftIcon={<Trash2 className="h-4 w-4" />}
+                  >
+                    Delete
+                  </Button>
+                ) : (
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" onClick={() => { setShowDeleteConfirm(false); }}>
+                      Cancel
+                    </Button>
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      onClick={handleDelete}
+                      disabled={actionLoading}
+                      isLoading={actionLoading}
+                    >
+                      Confirm Delete
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
