@@ -35,6 +35,8 @@ const MovementHistoryPage = lazy(() => import('@/features/inventory/pages/Moveme
 // Public pages (for customers scanning QR)
 const PublicMenuPage = lazy(() => import('@/features/menu/pages/PublicMenuPage'));
 const CheckoutPage = lazy(() => import('@/features/menu/pages/CheckoutPage'));
+const CustomerOrderPage = lazy(() => import('@/features/order/pages/CustomerOrderPage'));
+const OrderSuccessPage = lazy(() => import('@/features/order/pages/OrderSuccessPage'));
 
 function App() {
   const [isInitialized, setIsInitialized] = useState(false);
@@ -86,6 +88,8 @@ function App() {
         <Route path="/menu/:slug/:qrCode" element={<PublicMenuPage />} />
         <Route path="/checkout/:slug/:qrCode" element={<CheckoutPage />} />
         <Route path="/table/:qrCode" element={<PublicMenuPage />} />
+        <Route path="/order/:slug/:tableId" element={<CustomerOrderPage />} />
+        <Route path="/order/:slug/:tableId/success" element={<OrderSuccessPage />} />
 
         {/* Auth routes */}
         <Route element={<AuthLayout />}>
