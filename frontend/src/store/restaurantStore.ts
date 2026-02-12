@@ -9,6 +9,7 @@ interface RestaurantState {
   restaurants: Restaurant[];
   isLoading: boolean;
   error: string | null;
+  hasFetched: boolean;
 
   // Actions
   setCurrentRestaurant: (restaurant: Restaurant | null) => void;
@@ -99,15 +100,16 @@ export const useRestaurantStore = create<RestaurantState>()(
       restaurants: [],
       isLoading: false,
       error: null,
+      hasFetched: false,
 
       // Set current restaurant
       setCurrentRestaurant: (restaurant) => {
         set({ currentRestaurant: restaurant });
       },
 
-      // Clear current restaurant
+      // Clear current restaurant (also resets fetch state for next login)
       clearCurrentRestaurant: () => {
-        set({ currentRestaurant: null });
+        set({ currentRestaurant: null, restaurants: [], hasFetched: false });
       },
 
       // Set error
@@ -132,18 +134,19 @@ export const useRestaurantStore = create<RestaurantState>()(
 
       // Fetch my restaurants
       fetchMyRestaurants: async () => {
+        if (get().isLoading || get().hasFetched) return;
         set({ isLoading: true, error: null });
         try {
           const response = await restaurantService.getMyRestaurants();
-          set({ restaurants: response.restaurants });
-          
+          set({ restaurants: response.restaurants, hasFetched: true });
+
           // Set current restaurant if only one
           if (response.restaurants.length === 1) {
             set({ currentRestaurant: response.restaurants[0] });
           }
         } catch (error) {
           const message = error instanceof Error ? error.message : 'Failed to fetch restaurants';
-          set({ error: message });
+          set({ error: message, hasFetched: true });
           throw error;
         } finally {
           set({ isLoading: false });

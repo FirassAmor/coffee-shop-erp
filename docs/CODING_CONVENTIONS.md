@@ -368,11 +368,15 @@ src/
 ├── services/             # API clients
 │   ├── api.ts            # Base axios instance
 │   ├── authService.ts
-│   └── orderService.ts
+│   ├── orderService.ts
+│   ├── tableService.ts
+│   └── recipeService.ts
 ├── store/                # Zustand stores
 │   ├── authStore.ts
 │   ├── cartStore.ts
-│   └── restaurantStore.ts
+│   ├── restaurantStore.ts
+│   ├── tableStore.ts      # With devtools + optimistic updates
+│   └── inventoryStore.ts
 ├── types/                # TypeScript definitions
 │   └── index.ts
 ├── utils/                # Utility functions
@@ -541,6 +545,47 @@ export const useAuthStore = create<AuthState>()(
             name: 'auth-storage',
             partialize: (state) => ({ tokens: state.tokens, user: state.user }),
         }
+    )
+);
+```
+
+#### Zustand Store with Devtools and Optimistic Updates
+
+For stores that modify server state, use `devtools` middleware and optimistic updates with rollback:
+
+```typescript
+export const useTableStore = create<TableState>()(
+    devtools(
+        (set, get) => ({
+            tables: [],
+            isLoading: false,
+            error: null,
+
+            // Optimistic update with rollback
+            updateTableStatus: async (id: string, status: TableStatus) => {
+                const previousTables = get().tables;
+                // Optimistic update
+                set((state) => ({
+                    tables: state.tables.map((t) =>
+                        t.id === id ? { ...t, status } : t
+                    ),
+                }));
+                try {
+                    const response = await tableService.updateStatus(id, status);
+                    set((state) => ({
+                        tables: state.tables.map((t) =>
+                            t.id === id ? response.table : t
+                        ),
+                    }));
+                } catch (error) {
+                    set({ tables: previousTables }); // Rollback
+                    const message = error instanceof Error ? error.message : 'Failed';
+                    set({ error: message });
+                    throw error;
+                }
+            },
+        }),
+        { name: 'table-store' }
     )
 );
 ```
@@ -827,6 +872,31 @@ SET current_portions = current_portions + $1
 WHERE id = $2 AND current_portions + $1 >= 0
 RETURNING current_portions
 ```
+
+### Cross-Entity Integration (Graceful Secondary Effects)
+
+When a primary operation triggers secondary effects on other entities (e.g., order creation occupies a table), follow this pattern:
+
+```go
+// The primary operation MUST succeed or fail cleanly
+order, err := uc.orderRepo.Create(ctx, order)
+if err != nil {
+    return nil, errors.Wrap(err, "failed to create order")
+}
+
+// Secondary effects are best-effort — log failures but don't fail the primary operation
+if order.TableID != nil && order.Type == domain.OrderTypeDineIn {
+    if err := uc.handleOrderCreatedTableOccupation(ctx, order, input); err != nil {
+        uc.log.Warn("table occupation failed after order creation",
+            zap.Error(err),
+            zap.String("orderId", order.ID.String()),
+        )
+        // Don't return error — the order was created successfully
+    }
+}
+```
+
+This ensures the critical path (order creation) is reliable while secondary integrations (table status changes) degrade gracefully.
 
 ### Error Handling Philosophy
 

@@ -1,6 +1,12 @@
-import { useState, useEffect } from 'react';
-import { X, Coffee, DollarSign, Clock, Flame, Star } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+import { X, Coffee, DollarSign, Clock, Flame, Star, FlaskConical } from 'lucide-react';
 import { useMenuStore } from '@/store/menuStore';
+import { useInventoryStore } from '@/store/inventoryStore';
+import { useRestaurantStore } from '@/store/restaurantStore';
+import { recipeService } from '@/services/recipeService';
+import { RecipeBuilder } from './RecipeBuilder';
+import type { RecipeRow } from './RecipeBuilder';
+import { CanMakePreview } from './CanMakePreview';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { priceToCents, centsToPrice } from '@/types/menu';
 import type { MenuItem, MenuCategory, CreateItemInput, UpdateItemInput } from '@/types/menu';
@@ -41,6 +47,8 @@ export function MenuItemFormModal({
   defaultCategoryId,
 }: MenuItemFormModalProps) {
   const { createItem, updateItem, error: storeError, clearError } = useMenuStore();
+  const { currentRestaurant } = useRestaurantStore();
+  const { ingredients: availableIngredients, fetchIngredients, setRestaurantId } = useInventoryStore();
   const isEditing = !!item;
 
   const [formData, setFormData] = useState<FormData>({
@@ -59,27 +67,66 @@ export function MenuItemFormModal({
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Recipe state
+  const [recipeIngredients, setRecipeIngredients] = useState<RecipeRow[]>([]);
+  const [recipeLoading, setRecipeLoading] = useState(false);
+  const [recipeSaveKey, setRecipeSaveKey] = useState(0);
+
+  // Load ingredients for recipe builder
+  useEffect(() => {
+    if (isOpen && currentRestaurant?.id) {
+      setRestaurantId(currentRestaurant.id);
+      void fetchIngredients();
+    }
+  }, [isOpen, currentRestaurant?.id, setRestaurantId, fetchIngredients]);
+
+  // Load existing recipe when editing
+  const loadRecipe = useCallback(async (menuItemId: string) => {
+    setRecipeLoading(true);
+    try {
+      const recipe = await recipeService.getRecipe(menuItemId);
+      setRecipeIngredients(
+        recipe.ingredients.map((ing) => {
+          const inventoryItem = availableIngredients.find((a) => a.id === ing.ingredientId);
+          return {
+            ingredientId: ing.ingredientId,
+            ingredientName: ing.ingredientName,
+            portionsRequired: ing.portionsRequired,
+            isOptional: ing.isOptional,
+            currentStock: inventoryItem?.currentPortions ?? 0,
+          };
+        })
+      );
+    } catch {
+      // No recipe assigned yet — that's fine
+      setRecipeIngredients([]);
+    } finally {
+      setRecipeLoading(false);
+    }
+  }, [availableIngredients]);
+
   // Initialize form
   useEffect(() => {
     if (item) {
       setFormData({
         name: item.name,
-        description: item.description || '',
+        description: item.description ?? '',
         categoryId: item.categoryId,
         price: centsToPrice(item.price).toFixed(2),
-        image: item.image || '',
+        image: item.image ?? '',
         isAvailable: item.isAvailable,
         isFeatured: item.isFeatured,
-        prepTime: item.prepTime?.toString() || '',
-        calories: item.calories?.toString() || '',
-        tags: item.tags?.join(', ') || '',
-        allergens: item.allergens?.join(', ') || '',
+        prepTime: item.prepTime?.toString() ?? '',
+        calories: item.calories?.toString() ?? '',
+        tags: item.tags?.join(', ') ?? '',
+        allergens: item.allergens?.join(', ') ?? '',
       });
+      void loadRecipe(item.id);
     } else {
       setFormData({
         name: '',
         description: '',
-        categoryId: defaultCategoryId || (categories[0]?.id || ''),
+        categoryId: defaultCategoryId ?? (categories[0]?.id ?? ''),
         price: '',
         image: '',
         isAvailable: true,
@@ -89,10 +136,11 @@ export function MenuItemFormModal({
         tags: '',
         allergens: '',
       });
+      setRecipeIngredients([]);
     }
     setErrors({});
     clearError();
-  }, [item, defaultCategoryId, categories, clearError, isOpen]);
+  }, [item, defaultCategoryId, categories, clearError, isOpen, loadRecipe]);
 
   const validate = (): boolean => {
     const newErrors: FormErrors = {};
@@ -116,10 +164,26 @@ export function MenuItemFormModal({
     return Object.keys(newErrors).length === 0;
   };
 
+  const saveRecipe = async (menuItemId: string) => {
+    if (recipeIngredients.length === 0) {
+      return;
+    }
+    await recipeService.assignRecipe(menuItemId, {
+      ingredients: recipeIngredients.map((r) => ({
+        ingredientId: r.ingredientId,
+        portionsRequired: r.portionsRequired,
+        isOptional: r.isOptional,
+      })),
+    });
+    setRecipeSaveKey((k) => k + 1);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!validate()) return;
+    if (!validate()) {
+      return;
+    }
 
     setIsSubmitting(true);
 
@@ -136,7 +200,7 @@ export function MenuItemFormModal({
       .filter(Boolean);
 
     try {
-      if (isEditing && item) {
+      if (item) {
         const data: UpdateItemInput = {
           name: formData.name.trim(),
           description: formData.description.trim() || undefined,
@@ -151,6 +215,7 @@ export function MenuItemFormModal({
           allergens: allergens.length > 0 ? allergens : undefined,
         };
         await updateItem(item.id, data);
+        await saveRecipe(item.id);
       } else {
         const data: CreateItemInput = {
           name: formData.name.trim(),
@@ -165,7 +230,8 @@ export function MenuItemFormModal({
           tags: tags.length > 0 ? tags : undefined,
           allergens: allergens.length > 0 ? allergens : undefined,
         };
-        await createItem(data);
+        const created = await createItem(data);
+        await saveRecipe(created.id);
       }
       onClose();
     } catch {
@@ -175,7 +241,9 @@ export function MenuItemFormModal({
     }
   };
 
-  if (!isOpen) return null;
+  if (!isOpen) {
+    return null;
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
@@ -221,7 +289,7 @@ export function MenuItemFormModal({
                   id="name"
                   type="text"
                   value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  onChange={(e) => { setFormData({ ...formData, name: e.target.value }); }}
                   placeholder="e.g., Espresso"
                   className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                     errors.name
@@ -240,7 +308,7 @@ export function MenuItemFormModal({
                 <select
                   id="categoryId"
                   value={formData.categoryId}
-                  onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
+                  onChange={(e) => { setFormData({ ...formData, categoryId: e.target.value }); }}
                   className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                     errors.categoryId
                       ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
@@ -270,7 +338,7 @@ export function MenuItemFormModal({
                     step="0.01"
                     min="0"
                     value={formData.price}
-                    onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+                    onChange={(e) => { setFormData({ ...formData, price: e.target.value }); }}
                     placeholder="0.00"
                     className={`w-full rounded-lg border py-2 pl-10 pr-4 focus:outline-none focus:ring-1 ${
                       errors.price
@@ -291,7 +359,7 @@ export function MenuItemFormModal({
               <textarea
                 id="description"
                 value={formData.description}
-                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                onChange={(e) => { setFormData({ ...formData, description: e.target.value }); }}
                 placeholder="Describe this menu item"
                 rows={3}
                 className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
@@ -307,7 +375,7 @@ export function MenuItemFormModal({
                 id="image"
                 type="url"
                 value={formData.image}
-                onChange={(e) => setFormData({ ...formData, image: e.target.value })}
+                onChange={(e) => { setFormData({ ...formData, image: e.target.value }); }}
                 placeholder="https://example.com/image.jpg"
                 className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
               />
@@ -331,7 +399,7 @@ export function MenuItemFormModal({
                     type="number"
                     min="0"
                     value={formData.prepTime}
-                    onChange={(e) => setFormData({ ...formData, prepTime: e.target.value })}
+                    onChange={(e) => { setFormData({ ...formData, prepTime: e.target.value }); }}
                     placeholder="5"
                     className="w-full rounded-lg border border-gray-300 py-2 pl-10 pr-4 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                   />
@@ -350,7 +418,7 @@ export function MenuItemFormModal({
                     type="number"
                     min="0"
                     value={formData.calories}
-                    onChange={(e) => setFormData({ ...formData, calories: e.target.value })}
+                    onChange={(e) => { setFormData({ ...formData, calories: e.target.value }); }}
                     placeholder="100"
                     className="w-full rounded-lg border border-gray-300 py-2 pl-10 pr-4 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                   />
@@ -366,7 +434,7 @@ export function MenuItemFormModal({
                   id="tags"
                   type="text"
                   value={formData.tags}
-                  onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
+                  onChange={(e) => { setFormData({ ...formData, tags: e.target.value }); }}
                   placeholder="vegan, popular, new"
                   className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                 />
@@ -382,13 +450,39 @@ export function MenuItemFormModal({
                   id="allergens"
                   type="text"
                   value={formData.allergens}
-                  onChange={(e) => setFormData({ ...formData, allergens: e.target.value })}
+                  onChange={(e) => { setFormData({ ...formData, allergens: e.target.value }); }}
                   placeholder="dairy, nuts, gluten"
                   className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                 />
                 <p className="mt-1 text-xs text-gray-500">Separate with commas</p>
               </div>
             </div>
+          </div>
+
+          {/* Recipe Builder */}
+          <div className="space-y-4 border-t border-gray-200 pt-6">
+            <div className="flex items-center gap-2">
+              <FlaskConical className="h-4 w-4 text-gray-600" />
+              <h3 className="text-sm font-medium text-gray-900">Recipe</h3>
+            </div>
+
+            {recipeLoading ? (
+              <div className="flex items-center justify-center py-4">
+                <LoadingSpinner size="sm" />
+                <span className="ml-2 text-sm text-gray-500">Loading recipe...</span>
+              </div>
+            ) : (
+              <RecipeBuilder
+                ingredients={recipeIngredients}
+                onChange={setRecipeIngredients}
+                availableIngredients={availableIngredients}
+              />
+            )}
+
+            {/* Can Make Preview (edit mode only, after recipe saved) */}
+            {item && recipeIngredients.length > 0 && (
+              <CanMakePreview menuItemId={item.id} refreshKey={recipeSaveKey} />
+            )}
           </div>
 
           {/* Toggles */}
@@ -408,7 +502,7 @@ export function MenuItemFormModal({
               </div>
               <button
                 type="button"
-                onClick={() => setFormData({ ...formData, isAvailable: !formData.isAvailable })}
+                onClick={() => { setFormData({ ...formData, isAvailable: !formData.isAvailable }); }}
                 className={`relative h-6 w-11 rounded-full transition-colors ${
                   formData.isAvailable ? 'bg-green-600' : 'bg-gray-300'
                 }`}
@@ -434,7 +528,7 @@ export function MenuItemFormModal({
               </div>
               <button
                 type="button"
-                onClick={() => setFormData({ ...formData, isFeatured: !formData.isFeatured })}
+                onClick={() => { setFormData({ ...formData, isFeatured: !formData.isFeatured }); }}
                 className={`relative h-6 w-11 rounded-full transition-colors ${
                   formData.isFeatured ? 'bg-yellow-500' : 'bg-gray-300'
                 }`}

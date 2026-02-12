@@ -152,6 +152,52 @@ export interface UpdateOptionInput {
 }
 
 // ============================================================================
+// Recipe Types
+// ============================================================================
+
+export interface RecipeIngredient {
+  ingredientId: string;
+  ingredientName: string;
+  portionsRequired: number;
+  isOptional: boolean;
+}
+
+export interface Recipe {
+  menuItemId: string;
+  menuItemName: string;
+  ingredients: RecipeIngredient[];
+}
+
+export interface AssignRecipeInput {
+  ingredients: {
+    ingredientId: string;
+    portionsRequired: number;
+    isOptional: boolean;
+  }[];
+}
+
+export interface LimitingFactor {
+  ingredientId: string;
+  ingredientName: string;
+  available: number;
+  requiredPer: number;
+}
+
+export interface CanMakeResult {
+  menuItemId: string;
+  menuItemName: string;
+  canMake: number;
+  isUnlimited: boolean;
+  limitingFactor?: LimitingFactor;
+}
+
+export interface CanMakeAllResult {
+  results: Record<string, CanMakeResult>;
+  outOfStockCount: number;
+  lowStockCount: number;
+}
+
+// ============================================================================
 // Filter Types
 // ============================================================================
 

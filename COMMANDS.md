@@ -12,8 +12,11 @@ docker compose exec backend go run cmd/migrate/main.go up
 # 3. Seed the database with test data
 docker compose exec backend go run cmd/seed/main.go
 
-# 4. Open the app
-open http://localhost:3001
+# 4. Seed full demo data (ingredients, recipes, orders, sessions)
+docker compose exec -T postgres psql -U coffee_admin -d coffee_shop_erp < backend/migrations/seed_full_data.sql
+
+# 5. Open the app
+open http://localhost:3003
 ```
 
 ## Service URLs
@@ -79,8 +82,11 @@ docker compose exec backend go run cmd/migrate/main.go up
 # Rollback last migration
 docker compose exec backend go run cmd/migrate/main.go down
 
-# Seed database
+# Seed database (basic: users, restaurants, menu, tables)
 docker compose exec backend go run cmd/seed/main.go
+
+# Seed full demo data (ingredients, supplies, recipes, orders, sessions, stock movements)
+docker compose exec -T postgres psql -U coffee_admin -d coffee_shop_erp < backend/migrations/seed_full_data.sql
 
 # Connect to PostgreSQL (use Makefile shortcut or manual command)
 make db-shell
@@ -92,6 +98,7 @@ docker compose exec postgres psql -U coffee_admin -c "DROP DATABASE IF EXISTS co
 docker compose exec postgres psql -U coffee_admin -c "CREATE DATABASE coffee_shop_erp;"
 docker compose exec backend go run cmd/migrate/main.go up
 docker compose exec backend go run cmd/seed/main.go
+docker compose exec -T postgres psql -U coffee_admin -d coffee_shop_erp < backend/migrations/seed_full_data.sql
 ```
 
 ### Backend

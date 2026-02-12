@@ -11,6 +11,7 @@ const statusConfig: Record<TableStatus, { label: string; color: string }> = {
   occupied: { label: 'Occupied', color: 'bg-red-100 text-red-800 border-red-200' },
   reserved: { label: 'Reserved', color: 'bg-yellow-100 text-yellow-800 border-yellow-200' },
   cleaning: { label: 'Cleaning', color: 'bg-gray-100 text-gray-800 border-gray-200' },
+  out_of_service: { label: 'Out of Service', color: 'bg-orange-100 text-orange-800 border-orange-200' },
 };
 
 interface AddTableModalProps {
@@ -236,7 +237,7 @@ export default function TablesPage() {
   const [selectedTable, setSelectedTable] = useState<Table | null>(null);
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
 
-  const { tables, isLoading, isDownloading, error, fetchTables, createTable, updateStatus, deleteTable, downloadQRCode, downloadAllQRCodes } = useTableStore();
+  const { tables, isLoading, isDownloading, error, fetchTables, createTable, updateTableStatus, deleteTable, downloadQRCode, downloadAllQRCodes } = useTableStore();
   const { currentRestaurant } = useRestaurantStore();
 
   // Fetch tables on mount
@@ -260,7 +261,7 @@ export default function TablesPage() {
       if (!currentRestaurant?.id) {
         throw new Error('No restaurant selected');
       }
-      await createTable(currentRestaurant.id, tableNumber, capacity);
+      await createTable({ restaurantId: currentRestaurant.id, tableNumber, capacity });
     },
     [currentRestaurant?.id, createTable]
   );
@@ -271,7 +272,7 @@ export default function TablesPage() {
   };
 
   const handleUpdateStatus = async (id: string, status: TableStatus) => {
-    await updateStatus(id, status);
+    await updateTableStatus(id, status);
   };
 
   const handleDeleteTable = async (id: string) => {

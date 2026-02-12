@@ -37,21 +37,30 @@ backend/
 │   │   ├── restaurant.go
 │   │   ├── menu.go
 │   │   ├── order.go
-│   │   └── table.go
+│   │   ├── table.go
+│   │   └── table_test.go
 │   ├── usecase/                  # Business logic layer
-│   │   └── usecase.go            # All use case implementations
+│   │   ├── usecase.go            # All use case implementations
+│   │   ├── table_usecase_test.go
+│   │   └── order_table_integration_test.go
 │   ├── repository/               # Data access layer
 │   │   └── postgres/
 │   │       ├── db.go             # Database connection wrapper
 │   │       ├── user_repository.go
 │   │       ├── menu_repository.go
-│   │       └── order_repository.go
+│   │       ├── order_repository.go
+│   │       ├── table_repository.go
+│   │       └── table_repository_test.go
 │   ├── delivery/                 # Transport layer
 │   │   ├── http/
 │   │   │   ├── handler/          # HTTP handlers
 │   │   │   │   ├── auth_handler.go
 │   │   │   │   ├── restaurant_handler.go
-│   │   │   │   └── order_handler.go
+│   │   │   │   ├── order_handler.go
+│   │   │   │   ├── table_handler.go
+│   │   │   │   └── stubs.go
+│   │   │   ├── dto/              # Data transfer objects
+│   │   │   │   └── table_dto.go
 │   │   │   └── router/
 │   │   │       └── router.go     # Route definitions
 │   │   └── websocket/
@@ -68,8 +77,11 @@ backend/
 │   └── security/
 │       └── jwt.go                # JWT utilities
 ├── migrations/                   # SQL migration files
-│   ├── 000001_init_schema.up.sql
-│   └── 000001_init_schema.down.sql
+│   ├── 000001_init_schema.up.sql       # Users, restaurants, menu, orders, tables
+│   ├── 000005_inventory_management.up.sql  # Ingredients, supplies, stock_movements
+│   ├── 000007_recipe_linking.up.sql    # menu_item_ingredients, option_ingredients
+│   ├── 000009_enhance_table_management.up.sql  # Table occupancy, sessions, order source
+│   └── seed_full_data.sql              # Comprehensive demo data (idempotent)
 └── tests/
     └── integration/              # Integration tests
 ```
@@ -110,11 +122,16 @@ frontend/
 │   │   ├── api.ts                # Base axios instance
 │   │   ├── authService.ts
 │   │   ├── orderService.ts
-│   │   └── restaurantService.ts
+│   │   ├── restaurantService.ts
+│   │   ├── tableService.ts
+│   │   └── recipeService.ts
 │   ├── store/                    # Zustand stores
 │   │   ├── authStore.ts
 │   │   ├── restaurantStore.ts
-│   │   └── cartStore.ts
+│   │   ├── cartStore.ts
+│   │   ├── tableStore.ts          # Table management with optimistic updates
+│   │   ├── tableStore.test.ts
+│   │   └── inventoryStore.ts
 │   ├── types/                    # TypeScript definitions
 │   │   ├── index.ts
 │   │   └── restaurant.ts
@@ -2842,6 +2859,60 @@ const productSchema = z.object({
 });
 ```
 
+### Order-Table Integration Pattern
+
+When business operations span multiple entities (e.g., creating an order that also occupies a table), use graceful failure for secondary effects:
+
+```go
+// Primary operation must succeed
+order, err := uc.orderRepo.Create(ctx, order)
+if err != nil {
+    return nil, errors.Wrap(err, "failed to create order")
+}
+
+// Secondary table operation — log but don't fail the order
+if input.TableID != nil && input.Type == domain.OrderTypeDineIn {
+    if err := uc.tableRepo.UpdateStatus(*input.TableID, domain.TableStatusOccupied); err != nil {
+        uc.log.Warn("failed to update table status after order creation",
+            zap.Error(err),
+            zap.String("tableId", input.TableID.String()),
+        )
+    }
+}
+```
+
+### Optimistic Updates with Rollback (Frontend)
+
+For responsive UI, update state optimistically and rollback on error:
+
+```typescript
+updateTableStatus: async (id: string, status: TableStatus) => {
+    // Save previous state for rollback
+    const previousTables = get().tables;
+
+    // Optimistic update
+    set((state) => ({
+        tables: state.tables.map((t) =>
+            t.id === id ? { ...t, status } : t
+        ),
+    }));
+
+    try {
+        const response = await tableService.updateStatus(id, status);
+        // Replace with server response
+        set((state) => ({
+            tables: state.tables.map((t) =>
+                t.id === id ? response.table : t
+            ),
+        }));
+    } catch (error) {
+        // Rollback on error
+        set({ tables: previousTables });
+        throw error;
+    }
+},
+```
+
 ### Testing Strategies
 
 #### Backend Unit Tests
@@ -3031,9 +3102,29 @@ docker compose down -v                    # Stop and remove volumes
 make db-shell                             # Open psql shell
 make db-reset                             # Reset database
 make migrate-up                           # Apply migrations
-make seed                                 # Seed test data
+make seed                                 # Seed basic data (users, restaurants, menu, tables)
+
+# Seed full demo data (ingredients, recipes, orders, sessions, stock movements)
+docker compose exec -T postgres psql -U coffee_admin -d coffee_shop_erp < backend/migrations/seed_full_data.sql
 ```
+
+### Full Database Setup (from scratch)
+
+```bash
+docker compose up -d
+docker compose exec backend go run cmd/migrate/main.go up
+docker compose exec backend go run cmd/seed/main.go
+docker compose exec -T postgres psql -U coffee_admin -d coffee_shop_erp < backend/migrations/seed_full_data.sql
+```
+
+This gives you:
+- 4 users (owner, manager, staff, kitchen)
+- 2 restaurants with full menu (16 items)
+- 20 ingredients + 10 supplies with stock movements
+- 22 menu variants + 25 options + 44 recipe links
+- 15 orders with mixed statuses + 10 table sessions
+- Tables with sections (Indoor, Patio, Bar) and realistic occupancy
 
 ---
 
-*Document last updated: January 2025*
+*Document last updated: February 2026*

@@ -394,22 +394,23 @@ interface MenuItemCardProps {
 }
 
 function MenuItemCard({ item, formatPrice, onAddToCart }: MenuItemCardProps) {
-  const [quantity, setQuantity] = useState(0);
   const cartItems = useCartStore((state) => state.items);
+  const updateItemQuantity = useCartStore((state) => state.updateItemQuantity);
 
-  // Check if item is already in cart
-  const cartItem = cartItems.find((ci) => ci.menuItem.id === item.id);
-  const cartQuantity = cartItem?.quantity || 0;
+  const cartIndex = cartItems.findIndex((ci) => ci.menuItem.id === item.id);
+  const cartQuantity = cartIndex >= 0 ? cartItems[cartIndex]!.quantity : 0;
 
   const handleAdd = () => {
-    const newQty = quantity + 1;
-    setQuantity(newQty);
-    onAddToCart(item, 1);
+    if (cartIndex >= 0) {
+      updateItemQuantity(cartIndex, cartQuantity + 1);
+    } else {
+      onAddToCart(item, 1);
+    }
   };
 
   const handleRemove = () => {
-    if (quantity > 0) {
-      setQuantity(quantity - 1);
+    if (cartIndex >= 0) {
+      updateItemQuantity(cartIndex, cartQuantity - 1);
     }
   };
 
@@ -430,7 +431,7 @@ function MenuItemCard({ item, formatPrice, onAddToCart }: MenuItemCardProps) {
           )}
           <div className="flex items-center justify-between mt-2">
             <span className="font-bold text-primary-600">{formatPrice(item.price)}</span>
-            {quantity === 0 && cartQuantity === 0 ? (
+            {cartQuantity === 0 ? (
               <Button size="sm" onClick={handleAdd}>
                 <Plus className="h-4 w-4" />
                 Add
@@ -443,7 +444,7 @@ function MenuItemCard({ item, formatPrice, onAddToCart }: MenuItemCardProps) {
                 >
                   <Minus className="h-4 w-4" />
                 </button>
-                <span className="w-6 text-center font-medium">{quantity + cartQuantity}</span>
+                <span className="w-6 text-center font-medium">{cartQuantity}</span>
                 <button
                   onClick={handleAdd}
                   className="p-1 rounded-full bg-primary-100 hover:bg-primary-200 text-primary-600"

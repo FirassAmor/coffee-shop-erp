@@ -69,8 +69,19 @@ SUPER_ADMIN
         │   ├── KITCHEN
         │   └── CASHIER
         ├── Menu
+        │   ├── Categories (have restaurant_id)
+        │   ├── Items (scoped via category_id → categories.restaurant_id)
+        │   ├── Variants
+        │   ├── Options
+        │   └── Recipes (menu_item_ingredients)
+        ├── Inventory
+        │   ├── Ingredients
+        │   ├── Supplies
+        │   └── Stock Movements
         ├── Tables
+        │   └── Sessions
         └── Orders
+            └── Order Items
 ```
 
 ## Subscription Tiers
@@ -130,13 +141,43 @@ restaurant_staff (
 )
 ```
 
+### Indirect Tenant Scoping
+
+Not all tables have a direct `restaurant_id` column. Some are scoped indirectly through foreign keys:
+
+| Table | Scoped Via |
+|-------|-----------|
+| `menu_items` | `category_id` → `menu_categories.restaurant_id` |
+| `menu_item_variants` | `item_id` → `menu_items` → `menu_categories.restaurant_id` |
+| `menu_item_options` | `item_id` → `menu_items` → `menu_categories.restaurant_id` |
+| `menu_item_ingredients` | `menu_item_id` → `menu_items` → `menu_categories.restaurant_id` |
+| `option_ingredients` | `option_id` → `menu_item_options` → ... |
+| `order_items` | `order_id` → `orders.restaurant_id` |
+| `order_item_options` | `order_item_id` → `order_items` → ... |
+
+When querying indirectly scoped tables by restaurant, use JOINs:
+
+```sql
+-- Correct: Join through categories to scope by restaurant
+SELECT mi.* FROM menu_items mi
+JOIN menu_categories mc ON mi.category_id = mc.id
+WHERE mc.restaurant_id = $1 AND mi.deleted_at IS NULL;
+
+-- Incorrect: menu_items has no restaurant_id column
+SELECT * FROM menu_items WHERE restaurant_id = $1;  -- ERROR!
+```
+
 ### Indexes
 
-All tenant-scoped tables have indexes on `restaurant_id`:
+All direct tenant-scoped tables have indexes on `restaurant_id`:
 
 ```sql
 CREATE INDEX idx_orders_restaurant ON orders (restaurant_id);
-CREATE INDEX idx_menu_items_restaurant ON menu_items (restaurant_id);
+CREATE INDEX idx_tables_restaurant ON tables (restaurant_id);
+CREATE INDEX idx_ingredients_restaurant ON ingredients (restaurant_id);
+CREATE INDEX idx_supplies_restaurant ON supplies (restaurant_id);
+CREATE INDEX idx_table_sessions_restaurant ON table_sessions (restaurant_id);
+CREATE INDEX idx_stock_movements_restaurant ON stock_movements (restaurant_id);
 ```
 
 ## Security Considerations
@@ -178,18 +219,45 @@ All endpoints under `/restaurants/:id/` are automatically scoped to that restaur
 ```
 GET  /api/v1/restaurants/:id/orders      # Orders for this restaurant
 GET  /api/v1/restaurants/:id/menu        # Menu for this restaurant
+GET  /api/v1/restaurants/:id/qrcodes     # Download all QR codes (ZIP)
+```
+
+### Table Management Endpoints
+
+Tables are scoped via `restaurant_id` query parameter or table ID lookup:
+
+```
+GET    /api/v1/tables?restaurant_id=     # List tables for restaurant
+POST   /api/v1/tables                    # Create table (body includes restaurantId)
+PATCH  /api/v1/tables/:id/status         # Update table status
+POST   /api/v1/tables/:id/occupy         # Occupy table
+POST   /api/v1/tables/:id/release        # Release table
+POST   /api/v1/tables/:id/mark-clean     # Mark as clean
+GET    /api/v1/tables/:id/sessions       # Session history
+GET    /api/v1/tables/stats              # Occupancy statistics
+```
+
+### Inventory Endpoints
+
+```
+GET    /api/v1/ingredients?restaurant_id= # List ingredients
+POST   /api/v1/ingredients                # Create ingredient
+GET    /api/v1/supplies?restaurant_id=    # List supplies
+POST   /api/v1/menu/items/:id/recipe      # Assign recipe to menu item
+GET    /api/v1/menu/items/:id/can-make    # Available servings
 ```
 
 ## Implementation Checklist
 
 When adding new features:
 
-- [ ] Add `restaurant_id` column to new tables
-- [ ] Include `restaurant_id` in all queries
+- [ ] Add `restaurant_id` column to new tables (or scope indirectly via FK)
+- [ ] Include `restaurant_id` in all queries (direct or via JOIN)
 - [ ] Add TenantMiddleware to routes
 - [ ] Check feature availability based on tier
 - [ ] Add indexes on `restaurant_id`
 - [ ] Test tenant isolation
+- [ ] If indirectly scoped, document the scoping path in this file
 
 ## Testing Tenant Isolation
 

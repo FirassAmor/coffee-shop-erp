@@ -12,6 +12,17 @@ import (
 	"github.com/google/uuid"
 )
 
+// Column lists for DRY queries.
+const (
+	tableColumns = `id, restaurant_id, table_number, name, qr_code, capacity, status,
+		section, location, qr_code_url, qr_code_data, current_order_id,
+		occupied_at, occupied_by, is_active, notes, created_at, updated_at, deleted_at`
+
+	sessionColumns = `id, table_id, restaurant_id, order_id, customer_name, party_size,
+		started_at, ended_at, duration_minutes, customer_count, total_amount,
+		status, notes, created_at`
+)
+
 // TableRepository implements domain.TableRepository using PostgreSQL.
 type TableRepository struct {
 	db *DB
@@ -28,8 +39,15 @@ func (r *TableRepository) Create(table *domain.Table) error {
 	defer cancel()
 
 	query := `
-		INSERT INTO tables (id, restaurant_id, table_number, name, qr_code, capacity, status, section, notes, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+		INSERT INTO tables (
+			id, restaurant_id, table_number, name, qr_code, capacity, status,
+			section, location, qr_code_url, qr_code_data, current_order_id,
+			occupied_at, occupied_by, is_active, notes, created_at, updated_at
+		) VALUES (
+			$1, $2, $3, $4, $5, $6, $7,
+			$8, $9, $10, $11, $12,
+			$13, $14, $15, $16, $17, $18
+		)
 	`
 
 	now := time.Now()
@@ -46,6 +64,13 @@ func (r *TableRepository) Create(table *domain.Table) error {
 		table.Capacity,
 		table.Status,
 		table.Section,
+		table.Location,
+		table.QRCodeURL,
+		table.QRCodeData,
+		table.CurrentOrderID,
+		table.OccupiedAt,
+		table.OccupiedBy,
+		table.IsActive,
 		table.Notes,
 		table.CreatedAt,
 		table.UpdatedAt,
@@ -66,11 +91,7 @@ func (r *TableRepository) GetByID(id uuid.UUID) (*domain.Table, error) {
 	ctx, cancel := r.db.QueryContext(context.Background())
 	defer cancel()
 
-	query := `
-		SELECT id, restaurant_id, table_number, name, qr_code, capacity, status, section, notes, created_at, updated_at, deleted_at
-		FROM tables
-		WHERE id = $1 AND deleted_at IS NULL
-	`
+	query := fmt.Sprintf(`SELECT %s FROM tables WHERE id = $1 AND deleted_at IS NULL`, tableColumns)
 
 	var table domain.Table
 	err := r.db.GetContext(ctx, &table, query, id)
@@ -89,11 +110,7 @@ func (r *TableRepository) GetByQRCode(qrCode string) (*domain.Table, error) {
 	ctx, cancel := r.db.QueryContext(context.Background())
 	defer cancel()
 
-	query := `
-		SELECT id, restaurant_id, table_number, name, qr_code, capacity, status, section, notes, created_at, updated_at, deleted_at
-		FROM tables
-		WHERE qr_code = $1 AND deleted_at IS NULL
-	`
+	query := fmt.Sprintf(`SELECT %s FROM tables WHERE qr_code = $1 AND deleted_at IS NULL`, tableColumns)
 
 	var table domain.Table
 	err := r.db.GetContext(ctx, &table, query, qrCode)
@@ -112,11 +129,10 @@ func (r *TableRepository) GetByNumber(restaurantID uuid.UUID, tableNumber int) (
 	ctx, cancel := r.db.QueryContext(context.Background())
 	defer cancel()
 
-	query := `
-		SELECT id, restaurant_id, table_number, name, qr_code, capacity, status, section, notes, created_at, updated_at, deleted_at
-		FROM tables
+	query := fmt.Sprintf(`
+		SELECT %s FROM tables
 		WHERE restaurant_id = $1 AND table_number = $2 AND deleted_at IS NULL
-	`
+	`, tableColumns)
 
 	var table domain.Table
 	err := r.db.GetContext(ctx, &table, query, restaurantID, tableNumber)
@@ -138,7 +154,9 @@ func (r *TableRepository) Update(table *domain.Table) error {
 	query := `
 		UPDATE tables SET
 			table_number = $2, name = $3, qr_code = $4, capacity = $5,
-			status = $6, section = $7, notes = $8, updated_at = $9
+			status = $6, section = $7, location = $8, qr_code_url = $9,
+			qr_code_data = $10, current_order_id = $11, occupied_at = $12,
+			occupied_by = $13, is_active = $14, notes = $15, updated_at = $16
 		WHERE id = $1 AND deleted_at IS NULL
 	`
 
@@ -152,10 +170,20 @@ func (r *TableRepository) Update(table *domain.Table) error {
 		table.Capacity,
 		table.Status,
 		table.Section,
+		table.Location,
+		table.QRCodeURL,
+		table.QRCodeData,
+		table.CurrentOrderID,
+		table.OccupiedAt,
+		table.OccupiedBy,
+		table.IsActive,
 		table.Notes,
 		table.UpdatedAt,
 	)
 	if err != nil {
+		if strings.Contains(err.Error(), "unique constraint") {
+			return errors.Conflict("table number or QR code already exists")
+		}
 		return errors.Wrap(err, errors.CodeDBQuery, "failed to update table")
 	}
 
@@ -174,9 +202,14 @@ func (r *TableRepository) UpdateStatus(id uuid.UUID, status domain.TableStatus) 
 
 	query := `UPDATE tables SET status = $2, updated_at = $3 WHERE id = $1 AND deleted_at IS NULL`
 
-	_, err := r.db.ExecContext(ctx, query, id, status, time.Now())
+	result, err := r.db.ExecContext(ctx, query, id, status, time.Now())
 	if err != nil {
 		return errors.Wrap(err, errors.CodeDBQuery, "failed to update table status")
+	}
+
+	rows, _ := result.RowsAffected()
+	if rows == 0 {
+		return errors.New(errors.CodeTableNotFound, "table not found")
 	}
 
 	return nil
@@ -232,20 +265,40 @@ func (r *TableRepository) List(filter domain.TableFilter) ([]*domain.Table, erro
 		argNum++
 	}
 
+	if filter.Location != nil {
+		conditions = append(conditions, fmt.Sprintf("location = $%d", argNum))
+		args = append(args, *filter.Location)
+		argNum++
+	}
+
 	if filter.MinCapacity != nil {
 		conditions = append(conditions, fmt.Sprintf("capacity >= $%d", argNum))
 		args = append(args, *filter.MinCapacity)
 		argNum++
 	}
 
+	if filter.MaxCapacity != nil {
+		conditions = append(conditions, fmt.Sprintf("capacity <= $%d", argNum))
+		args = append(args, *filter.MaxCapacity)
+		argNum++
+	}
+
+	if filter.IsActive != nil {
+		conditions = append(conditions, fmt.Sprintf("is_active = $%d", argNum))
+		args = append(args, *filter.IsActive)
+		argNum++
+	}
+
 	whereClause := strings.Join(conditions, " AND ")
 
-	query := fmt.Sprintf(`
-		SELECT id, restaurant_id, table_number, name, qr_code, capacity, status, section, notes, created_at, updated_at, deleted_at
-		FROM tables
-		WHERE %s
-		ORDER BY table_number
-	`, whereClause)
+	query := fmt.Sprintf(`SELECT %s FROM tables WHERE %s ORDER BY table_number`, tableColumns, whereClause)
+
+	if filter.Limit > 0 {
+		query += fmt.Sprintf(" LIMIT %d", filter.Limit)
+	}
+	if filter.Offset > 0 {
+		query += fmt.Sprintf(" OFFSET %d", filter.Offset)
+	}
 
 	var tables []*domain.Table
 	if err := r.db.SelectContext(ctx, &tables, query, args...); err != nil {
@@ -308,25 +361,55 @@ func (r *TableRepository) TableNumberExists(restaurantID uuid.UUID, tableNumber 
 	return exists, nil
 }
 
-// Session operations
+// SetCurrentOrder links or unlinks the current order on a table.
+func (r *TableRepository) SetCurrentOrder(tableID uuid.UUID, orderID *uuid.UUID) error {
+	ctx, cancel := r.db.QueryContext(context.Background())
+	defer cancel()
+
+	query := `UPDATE tables SET current_order_id = $2, updated_at = $3 WHERE id = $1 AND deleted_at IS NULL`
+
+	result, err := r.db.ExecContext(ctx, query, tableID, orderID, time.Now())
+	if err != nil {
+		return errors.Wrap(err, errors.CodeDBQuery, "failed to set current order")
+	}
+
+	rows, _ := result.RowsAffected()
+	if rows == 0 {
+		return errors.New(errors.CodeTableNotFound, "table not found")
+	}
+
+	return nil
+}
+
+// --- Session operations ---
 
 // CreateSession creates a new table session.
 func (r *TableRepository) CreateSession(session *domain.TableSession) error {
 	ctx, cancel := r.db.QueryContext(context.Background())
 	defer cancel()
 
+	now := time.Now()
 	session.ID = uuid.New()
-	session.StartedAt = time.Now()
-	session.CreatedAt = session.StartedAt
+	session.StartedAt = now
+	session.CreatedAt = now
+	if session.Status == "" {
+		session.Status = domain.SessionStatusActive
+	}
 
 	query := `
-		INSERT INTO table_sessions (id, table_id, customer_name, party_size, started_at, notes, created_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)
+		INSERT INTO table_sessions (
+			id, table_id, restaurant_id, order_id, customer_name, party_size,
+			started_at, ended_at, duration_minutes, customer_count, total_amount,
+			status, notes, created_at
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
 	`
 
 	_, err := r.db.ExecContext(ctx, query,
-		session.ID, session.TableID, session.CustomerName, session.PartySize,
-		session.StartedAt, session.Notes, session.CreatedAt,
+		session.ID, session.TableID, session.RestaurantID, session.OrderID,
+		session.CustomerName, session.PartySize,
+		session.StartedAt, session.EndedAt, session.DurationMinutes,
+		session.CustomerCount, session.TotalAmount,
+		session.Status, session.Notes, session.CreatedAt,
 	)
 	if err != nil {
 		return errors.Wrap(err, errors.CodeDBQuery, "failed to create table session")
@@ -340,16 +423,15 @@ func (r *TableRepository) GetActiveSession(tableID uuid.UUID) (*domain.TableSess
 	ctx, cancel := r.db.QueryContext(context.Background())
 	defer cancel()
 
-	query := `
-		SELECT id, table_id, customer_name, party_size, started_at, ended_at, notes, created_at
-		FROM table_sessions
-		WHERE table_id = $1 AND ended_at IS NULL
+	query := fmt.Sprintf(`
+		SELECT %s FROM table_sessions
+		WHERE table_id = $1 AND status = $2 AND ended_at IS NULL
 		ORDER BY started_at DESC
 		LIMIT 1
-	`
+	`, sessionColumns)
 
 	var session domain.TableSession
-	err := r.db.GetContext(ctx, &session, query, tableID)
+	err := r.db.GetContext(ctx, &session, query, tableID, domain.SessionStatusActive)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			return nil, nil
@@ -360,21 +442,200 @@ func (r *TableRepository) GetActiveSession(tableID uuid.UUID) (*domain.TableSess
 	return &session, nil
 }
 
-// EndSession ends a table session.
-func (r *TableRepository) EndSession(sessionID uuid.UUID) error {
+// GetSessionByID retrieves a session by ID.
+func (r *TableRepository) GetSessionByID(sessionID uuid.UUID) (*domain.TableSession, error) {
 	ctx, cancel := r.db.QueryContext(context.Background())
 	defer cancel()
 
-	query := `UPDATE table_sessions SET ended_at = $2 WHERE id = $1`
-	_, err := r.db.ExecContext(ctx, query, sessionID, time.Now())
+	query := fmt.Sprintf(`SELECT %s FROM table_sessions WHERE id = $1`, sessionColumns)
+
+	var session domain.TableSession
+	err := r.db.GetContext(ctx, &session, query, sessionID)
 	if err != nil {
-		return errors.Wrap(err, errors.CodeDBQuery, "failed to end session")
+		if err == sql.ErrNoRows {
+			return nil, errors.New(errors.CodeNotFound, "session not found")
+		}
+		return nil, errors.Wrap(err, errors.CodeDBQuery, "failed to get session")
+	}
+
+	return &session, nil
+}
+
+// UpdateSession updates a table session.
+func (r *TableRepository) UpdateSession(session *domain.TableSession) error {
+	ctx, cancel := r.db.QueryContext(context.Background())
+	defer cancel()
+
+	query := `
+		UPDATE table_sessions SET
+			order_id = $2, ended_at = $3, duration_minutes = $4,
+			customer_count = $5, total_amount = $6, status = $7, notes = $8
+		WHERE id = $1
+	`
+
+	result, err := r.db.ExecContext(ctx, query,
+		session.ID,
+		session.OrderID,
+		session.EndedAt,
+		session.DurationMinutes,
+		session.CustomerCount,
+		session.TotalAmount,
+		session.Status,
+		session.Notes,
+	)
+	if err != nil {
+		return errors.Wrap(err, errors.CodeDBQuery, "failed to update session")
+	}
+
+	rows, _ := result.RowsAffected()
+	if rows == 0 {
+		return errors.New(errors.CodeNotFound, "session not found")
 	}
 
 	return nil
 }
 
-// Waiter request operations
+// EndSession ends a table session by setting ended_at.
+func (r *TableRepository) EndSession(sessionID uuid.UUID) error {
+	ctx, cancel := r.db.QueryContext(context.Background())
+	defer cancel()
+
+	now := time.Now()
+	query := `
+		UPDATE table_sessions
+		SET ended_at = $2, status = $3
+		WHERE id = $1 AND ended_at IS NULL
+	`
+
+	result, err := r.db.ExecContext(ctx, query, sessionID, now, domain.SessionStatusCompleted)
+	if err != nil {
+		return errors.Wrap(err, errors.CodeDBQuery, "failed to end session")
+	}
+
+	rows, _ := result.RowsAffected()
+	if rows == 0 {
+		return errors.New(errors.CodeNotFound, "active session not found")
+	}
+
+	return nil
+}
+
+// ListSessions retrieves sessions based on filters.
+func (r *TableRepository) ListSessions(filter domain.SessionFilter) ([]*domain.TableSession, int, error) {
+	ctx, cancel := r.db.QueryContext(context.Background())
+	defer cancel()
+
+	var conditions []string
+	var args []interface{}
+	argNum := 1
+
+	if filter.RestaurantID != nil {
+		conditions = append(conditions, fmt.Sprintf("restaurant_id = $%d", argNum))
+		args = append(args, *filter.RestaurantID)
+		argNum++
+	}
+
+	if filter.TableID != nil {
+		conditions = append(conditions, fmt.Sprintf("table_id = $%d", argNum))
+		args = append(args, *filter.TableID)
+		argNum++
+	}
+
+	if filter.Status != nil {
+		conditions = append(conditions, fmt.Sprintf("status = $%d", argNum))
+		args = append(args, *filter.Status)
+		argNum++
+	}
+
+	if filter.StartDate != nil {
+		conditions = append(conditions, fmt.Sprintf("started_at >= $%d", argNum))
+		args = append(args, *filter.StartDate)
+		argNum++
+	}
+
+	if filter.EndDate != nil {
+		conditions = append(conditions, fmt.Sprintf("started_at <= $%d", argNum))
+		args = append(args, *filter.EndDate)
+		argNum++
+	}
+
+	if filter.MinDuration != nil {
+		conditions = append(conditions, fmt.Sprintf("duration_minutes >= $%d", argNum))
+		args = append(args, *filter.MinDuration)
+		argNum++
+	}
+
+	if filter.MaxDuration != nil {
+		conditions = append(conditions, fmt.Sprintf("duration_minutes <= $%d", argNum))
+		args = append(args, *filter.MaxDuration)
+		argNum++
+	}
+
+	whereClause := ""
+	if len(conditions) > 0 {
+		whereClause = "WHERE " + strings.Join(conditions, " AND ")
+	}
+
+	// Count total
+	countQuery := fmt.Sprintf(`SELECT COUNT(*) FROM table_sessions %s`, whereClause)
+	var total int
+	if err := r.db.GetContext(ctx, &total, countQuery, args...); err != nil {
+		return nil, 0, errors.Wrap(err, errors.CodeDBQuery, "failed to count sessions")
+	}
+
+	// Fetch rows
+	query := fmt.Sprintf(`SELECT %s FROM table_sessions %s ORDER BY started_at DESC`, sessionColumns, whereClause)
+
+	if filter.Limit > 0 {
+		query += fmt.Sprintf(" LIMIT %d", filter.Limit)
+	}
+	if filter.Offset > 0 {
+		query += fmt.Sprintf(" OFFSET %d", filter.Offset)
+	}
+
+	var sessions []*domain.TableSession
+	if err := r.db.SelectContext(ctx, &sessions, query, args...); err != nil {
+		return nil, 0, errors.Wrap(err, errors.CodeDBQuery, "failed to list sessions")
+	}
+
+	return sessions, total, nil
+}
+
+// GetAverageSessionDuration returns the average session duration in minutes for a restaurant.
+func (r *TableRepository) GetAverageSessionDuration(restaurantID uuid.UUID) (float64, error) {
+	ctx, cancel := r.db.QueryContext(context.Background())
+	defer cancel()
+
+	query := `
+		SELECT COALESCE(AVG(duration_minutes), 0)
+		FROM table_sessions
+		WHERE restaurant_id = $1 AND duration_minutes IS NOT NULL
+	`
+
+	var avg float64
+	if err := r.db.GetContext(ctx, &avg, query, restaurantID); err != nil {
+		return 0, errors.Wrap(err, errors.CodeDBQuery, "failed to get average session duration")
+	}
+
+	return avg, nil
+}
+
+// GetTableSessionCount returns the total number of sessions for a table.
+func (r *TableRepository) GetTableSessionCount(tableID uuid.UUID) (int, error) {
+	ctx, cancel := r.db.QueryContext(context.Background())
+	defer cancel()
+
+	query := `SELECT COUNT(*) FROM table_sessions WHERE table_id = $1`
+
+	var count int
+	if err := r.db.GetContext(ctx, &count, query, tableID); err != nil {
+		return 0, errors.Wrap(err, errors.CodeDBQuery, "failed to count table sessions")
+	}
+
+	return count, nil
+}
+
+// --- Waiter request operations ---
 
 // CreateWaiterRequest creates a new waiter request.
 func (r *TableRepository) CreateWaiterRequest(request *domain.WaiterRequest) error {
@@ -436,25 +697,25 @@ func (r *TableRepository) ListWaiterRequests(filter domain.WaiterRequestFilter) 
 	argNum := 1
 
 	if filter.RestaurantID != nil {
-		conditions = append(conditions, fmt.Sprintf("wr.restaurant_id = $%d", argNum))
+		conditions = append(conditions, fmt.Sprintf("restaurant_id = $%d", argNum))
 		args = append(args, *filter.RestaurantID)
 		argNum++
 	}
 
 	if filter.TableID != nil {
-		conditions = append(conditions, fmt.Sprintf("wr.table_id = $%d", argNum))
+		conditions = append(conditions, fmt.Sprintf("table_id = $%d", argNum))
 		args = append(args, *filter.TableID)
 		argNum++
 	}
 
 	if filter.Status != nil {
-		conditions = append(conditions, fmt.Sprintf("wr.status = $%d", argNum))
+		conditions = append(conditions, fmt.Sprintf("status = $%d", argNum))
 		args = append(args, *filter.Status)
 		argNum++
 	}
 
 	if filter.Type != nil {
-		conditions = append(conditions, fmt.Sprintf("wr.type = $%d", argNum))
+		conditions = append(conditions, fmt.Sprintf("type = $%d", argNum))
 		args = append(args, *filter.Type)
 		argNum++
 	}
@@ -465,11 +726,11 @@ func (r *TableRepository) ListWaiterRequests(filter domain.WaiterRequestFilter) 
 	}
 
 	query := fmt.Sprintf(`
-		SELECT wr.id, wr.table_id, wr.restaurant_id, wr.session_id, wr.type, wr.status, wr.notes,
-			wr.requested_at, wr.acknowledged_at, wr.acknowledged_by, wr.completed_at, wr.created_at
-		FROM waiter_requests wr
+		SELECT id, table_id, restaurant_id, session_id, type, status, notes,
+			requested_at, acknowledged_at, acknowledged_by, completed_at, created_at
+		FROM waiter_requests
 		%s
-		ORDER BY wr.requested_at DESC
+		ORDER BY requested_at DESC
 	`, whereClause)
 
 	if filter.Limit > 0 {

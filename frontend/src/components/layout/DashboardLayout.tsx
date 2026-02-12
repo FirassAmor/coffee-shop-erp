@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import {
   Coffee,
@@ -34,15 +34,8 @@ export function DashboardLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [restaurantSelectorOpen, setRestaurantSelectorOpen] = useState(false);
   const { user, logout } = useAuthStore();
-  const { currentRestaurant, restaurants, setCurrentRestaurant, fetchMyRestaurants, isLoading } = useRestaurantStore();
+  const { currentRestaurant, restaurants, setCurrentRestaurant } = useRestaurantStore();
   const navigate = useNavigate();
-
-  // Fetch restaurants on mount if not already loaded
-  useEffect(() => {
-    if (restaurants.length === 0 && !isLoading) {
-      fetchMyRestaurants();
-    }
-  }, [restaurants.length, isLoading, fetchMyRestaurants]);
 
   const handleLogout = () => {
     logout();

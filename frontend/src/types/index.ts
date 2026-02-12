@@ -199,17 +199,22 @@ export interface OrderItemOption {
 // Table Types
 // ============================================================================
 
-export type TableStatus = 'available' | 'occupied' | 'reserved' | 'cleaning';
+export type TableStatus = 'available' | 'occupied' | 'reserved' | 'cleaning' | 'out_of_service';
 
 export interface Table {
   id: string;
   restaurantId: string;
   tableNumber: number;
   name?: string;
-  capacity: number;
   qrCode: string;
+  capacity: number;
   status: TableStatus;
   section?: string;
+  location?: string;
+  currentOrderId?: string;
+  occupiedAt?: string;
+  occupiedBy?: string;
+  isActive: boolean;
   notes?: string;
   createdAt: string;
   updatedAt: string;
@@ -218,10 +223,27 @@ export interface Table {
 export interface TableSession {
   id: string;
   tableId: string;
+  restaurantId?: string;
+  orderId?: string;
+  customerName?: string;
+  partySize: number;
   startedAt: string;
   endedAt?: string;
-  guestCount?: number;
-  notes?: string;
+  durationMinutes?: number;
+  totalAmount?: number;
+  status: 'active' | 'completed' | 'cancelled';
+  createdAt: string;
+}
+
+export interface OccupancyStats {
+  totalTables: number;
+  occupiedTables: number;
+  availableTables: number;
+  reservedTables: number;
+  cleaningTables: number;
+  outOfServiceTables: number;
+  occupancyRate: number;
+  avgSessionMinutes: number;
 }
 
 // ============================================================================
@@ -383,9 +405,11 @@ export interface MenuItemFormData {
 }
 
 export interface TableFormData {
-  number: string;
+  tableNumber: number;
+  name?: string;
   capacity: number;
   section?: string;
+  location?: string;
   notes?: string;
 }
 

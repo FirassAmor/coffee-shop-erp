@@ -2,15 +2,16 @@ import { useState } from 'react';
 import { Edit2, Trash2, MoreVertical, Star, Eye, EyeOff } from 'lucide-react';
 import { useMenuStore } from '@/store/menuStore';
 import { formatPrice } from '@/types/menu';
-import type { MenuItem } from '@/types/menu';
+import type { MenuItem, CanMakeResult } from '@/types/menu';
 
 interface MenuItemCardProps {
   readonly item: MenuItem;
   readonly onEdit: (item: MenuItem) => void;
   readonly onView: (item: MenuItem) => void;
+  readonly canMake?: CanMakeResult;
 }
 
-export function MenuItemCard({ item, onEdit, onView }: MenuItemCardProps) {
+export function MenuItemCard({ item, onEdit, onView, canMake }: MenuItemCardProps) {
   const { deleteItem, toggleItemAvailability } = useMenuStore();
   const [menuOpen, setMenuOpen] = useState(false);
   const [isToggling, setIsToggling] = useState(false);
@@ -39,7 +40,7 @@ export function MenuItemCard({ item, onEdit, onView }: MenuItemCardProps) {
     >
       {/* Image */}
       <div
-        onClick={() => onView(item)}
+        onClick={() => { onView(item); }}
         className="cursor-pointer aspect-video overflow-hidden rounded-t-xl bg-gradient-to-br from-coffee-100 to-coffee-200"
       >
         {item.image ? (
@@ -78,7 +79,7 @@ export function MenuItemCard({ item, onEdit, onView }: MenuItemCardProps) {
       </button>
 
       {/* Content */}
-      <div className="p-4" onClick={() => onView(item)}>
+      <div className="p-4" onClick={() => { onView(item); }}>
         <h3 className="font-semibold text-gray-900 cursor-pointer hover:text-primary-600">
           {item.name}
         </h3>
@@ -110,6 +111,19 @@ export function MenuItemCard({ item, onEdit, onView }: MenuItemCardProps) {
             {item.prepTime && (
               <span className="text-xs text-gray-400">{item.prepTime} min</span>
             )}
+            {canMake && !canMake.isUnlimited && (
+              <span
+                className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                  canMake.canMake === 0
+                    ? 'bg-red-50 text-red-600'
+                    : canMake.canMake < 10
+                      ? 'bg-yellow-50 text-yellow-600'
+                      : 'bg-blue-50 text-blue-600'
+                }`}
+              >
+                {canMake.canMake === 0 ? 'Out of stock' : `${canMake.canMake} servings`}
+              </span>
+            )}
             <span
               className={`rounded-full px-2 py-0.5 text-xs font-medium ${
                 item.isAvailable
@@ -137,7 +151,7 @@ export function MenuItemCard({ item, onEdit, onView }: MenuItemCardProps) {
 
         {menuOpen && (
           <>
-            <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
+            <div className="fixed inset-0 z-10" onClick={() => { setMenuOpen(false); }} />
             <div className="absolute bottom-full right-0 z-20 mb-1 w-32 rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
               <button
                 onClick={() => {

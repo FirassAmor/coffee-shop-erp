@@ -7,9 +7,12 @@ A modern, full-stack Enterprise Resource Planning (ERP) system designed for coff
 - **QR Code Ordering**: Customers scan QR codes at tables to view menus and place orders
 - **Real-time Updates**: Orders appear instantly on kitchen displays and owner dashboards via WebSocket
 - **Multi-tenant**: Support for multiple restaurants under one platform
-- **Inventory Management**: Track ingredients, supplies, and stock levels
-- **Staff Management**: Role-based access control for owners, managers, and staff
-- **Analytics & Reporting**: Sales reports, popular items, peak hours analysis
+- **Table Management**: Full table lifecycle (available → occupied → cleaning → available), session tracking, occupancy stats
+- **Order-Table Integration**: Dine-in orders automatically manage table status and sessions
+- **Inventory Management**: Track ingredients, supplies, stock levels with recipe-based auto-deduction
+- **Recipe System**: Link menu items to ingredients, calculate available servings, option-based adjustments
+- **Staff Management**: Role-based access control for owners, managers, staff, and kitchen
+- **Analytics & Reporting**: Sales reports, popular items, peak hours, table occupancy analytics
 - **Payment Integration**: Ready for payment gateway integration (Stripe, etc.)
 
 ## Tech Stack
@@ -115,7 +118,7 @@ coffee-shop-erp/
 │   │   ├── errors/           # Custom error types
 │   │   ├── logger/           # Structured logging
 │   │   └── utils/            # Utility functions
-│   ├── migrations/           # SQL migration files
+│   ├── migrations/           # SQL migration files + seed_full_data.sql
 │   ├── scripts/              # Helper scripts
 │   └── tests/                # Integration & E2E tests
 │
@@ -168,7 +171,12 @@ coffee-shop-erp/
    docker compose up --build
    ```
 
-4. **Access the application**
+4. **Seed full demo data** (optional but recommended)
+   ```bash
+   docker compose exec -T postgres psql -U coffee_admin -d coffee_shop_erp < backend/migrations/seed_full_data.sql
+   ```
+
+5. **Access the application**
    - Frontend: http://localhost:3003
    - Backend API: http://localhost:8083
    - Health Check: http://localhost:8083/health
@@ -276,6 +284,14 @@ API documentation is available via Swagger UI when running in development mode:
 | GET | `/api/v1/restaurants` | List restaurants |
 | GET | `/api/v1/menu/:id` | Get menu items |
 | POST | `/api/v1/orders` | Create order |
+| GET | `/api/v1/tables` | List tables |
+| PATCH | `/api/v1/tables/:id/status` | Update table status |
+| POST | `/api/v1/tables/:id/occupy` | Occupy table |
+| POST | `/api/v1/tables/:id/release` | Release table |
+| GET | `/api/v1/tables/stats` | Occupancy statistics |
+| GET | `/api/v1/tables/:id/qrcode` | Download QR code |
+| POST | `/api/v1/menu/items/:id/recipe` | Assign recipe to menu item |
+| GET | `/api/v1/menu/items/:id/can-make` | Available servings |
 | WS | `/ws` | WebSocket connection |
 
 ## Environment Variables

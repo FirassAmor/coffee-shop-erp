@@ -12,7 +12,10 @@ Coffee Shop ERP is a multi-tenant enterprise resource planning system for coffee
 ```bash
 docker compose up -d                                    # Start all services
 docker compose exec backend go run cmd/migrate/main.go up   # Run migrations
-docker compose exec backend go run cmd/seed/main.go    # Seed test data
+docker compose exec backend go run cmd/seed/main.go    # Seed test data (users, restaurants, menu, tables)
+
+# Seed full data (ingredients, supplies, recipes, orders, sessions, stock movements)
+docker compose exec -T postgres psql -U coffee_admin -d coffee_shop_erp < backend/migrations/seed_full_data.sql
 ```
 
 ### Local URLs
@@ -41,6 +44,7 @@ docker compose exec postgres psql -U coffee_admin -d coffee_shop_erp  # Manual
 ### Test Credentials (after seeding)
 - Owner: owner@coffeeshop.com / password123
 - Manager: manager@coffeeshop.com / password123
+- Staff: staff@coffeeshop.com / password123
 - Kitchen: kitchen@coffeeshop.com / password123
 
 ### Backend Commands
@@ -105,8 +109,8 @@ Key patterns:
 Feature-based organization:
 - **features/** - Domain modules (auth, menu, orders, kitchen, tables, restaurants)
 - **components/** - Shared UI (ui/, layout/, auth/)
-- **store/** - Zustand stores (authStore, restaurantStore, cartStore, tableStore)
-- **services/** - API clients (api.ts base, feature-specific services)
+- **store/** - Zustand stores (authStore, restaurantStore, cartStore, tableStore, inventoryStore)
+- **services/** - API clients (api.ts base, feature-specific services: tableService, recipeService, etc.)
 
 State management:
 - Zustand for client state
@@ -125,6 +129,43 @@ Shared database with row-level tenant isolation:
 - Kitchen displays subscribe to order updates
 - Order status changes broadcast to relevant clients
 
+### Table Management
+Full table lifecycle management with order integration:
+
+**Table Status State Machine:**
+- `available` → `occupied` (order created) → `cleaning` (order completed) → `available` (marked clean)
+- Additional statuses: `reserved`, `out_of_service`
+
+**Order-Table Integration:**
+- Dine-in orders automatically occupy tables and create sessions on creation
+- Order completion transitions table to `cleaning` and ends the session
+- Order cancellation releases the table back to `available`
+- Multiple orders on same occupied table update the order reference without changing status
+- Table-related errors are logged but don't fail the primary order operation
+
+**Key Components:**
+- `TableUseCase` - CRUD, status transitions, sessions, occupancy stats
+- `TableHandler` - HTTP handler with DTOs for all table endpoints
+- `tableStore.ts` - Zustand store with optimistic updates and polling
+- `tableService.ts` - API client for all table operations
+
+**API Endpoints:**
+- `GET /api/v1/tables?restaurant_id=` - List tables (with status/section/location filters)
+- `POST /api/v1/tables` - Create table
+- `PUT /api/v1/tables/:id` - Update table
+- `DELETE /api/v1/tables/:id` - Delete table
+- `PATCH /api/v1/tables/:id/status` - Update status
+- `POST /api/v1/tables/:id/occupy` - Occupy table
+- `POST /api/v1/tables/:id/release` - Release table
+- `POST /api/v1/tables/:id/mark-clean` - Mark as clean
+- `POST /api/v1/tables/:id/mark-cleaning` - Mark for cleaning
+- `POST /api/v1/tables/:id/session` - Start session
+- `DELETE /api/v1/tables/:id/session` - End session
+- `GET /api/v1/tables/:id/sessions` - Get session history
+- `GET /api/v1/tables/stats` - Occupancy statistics
+- `GET /api/v1/tables/:id/qrcode` - Download QR code
+- `GET /api/v1/restaurants/:id/qrcodes` - Download all QR codes (ZIP)
+
 ### Inventory Integration
 The system integrates inventory management with order processing:
 
@@ -132,6 +173,7 @@ The system integrates inventory management with order processing:
 - Menu items define recipes (ingredients + portions required)
 - Options can adjust ingredient requirements (e.g., "extra shot" adds coffee)
 - `menu_item_ingredients` and `option_ingredients` junction tables
+- Note: `menu_items` does NOT have a direct `restaurant_id` column — tenant scoping goes through `menu_categories.restaurant_id`
 
 **Order Stock Deduction:**
 - Pre-check stock availability before accepting orders
@@ -150,7 +192,36 @@ The system integrates inventory management with order processing:
 - `GET /api/v1/menu/items/:id/can-make` - Get available servings
 - `POST /api/v1/orders/:id/cancel` - Cancel order with stock restoration
 
+### Database Seeding
+Two-step seeding process:
+1. **Basic seed** (`cmd/seed/main.go`): Creates users, restaurants, menu categories, menu items, and tables
+2. **Full seed** (`migrations/seed_full_data.sql`): Adds ingredients, supplies, stock movements, variants, options, recipes, orders with items, and table sessions
+
+The full seed script is idempotent — it deletes existing data before re-inserting. It populates:
+- 20 ingredients (coffee beans, milks, syrups, baking, produce, meat)
+- 10 supplies (cups, lids, bags, napkins, etc.)
+- 32 stock movements (purchases + waste/damage)
+- 22 menu variants (drink sizes)
+- 25 menu options (add-ons)
+- 44 recipe links (ingredients per menu item)
+- 15 orders (mixed statuses: completed, cancelled, served, preparing, pending)
+- 10 table sessions (completed + active)
+
+### Database Migrations
+9 migrations in order:
+1. `000001_init_schema` - Users, restaurants, settings, menu, orders, tables, table_sessions
+2. `000002_user_status` - User status field
+3. `000003_business_hours` - Restaurant business hours
+4. `000004_staff_management` - Restaurant staff roles
+5. `000005_inventory_management` - Ingredients, supplies, stock_movements
+6. `000006_restaurant_settings` - Extended restaurant settings
+7. `000007_recipe_linking` - menu_item_ingredients, option_ingredients
+8. `000008_add_restaurant_tax_rate` - Tax rate column
+9. `000009_enhance_table_management` - Table occupancy fields, session analytics, order source tracking
+
 ## Coding Standards
 - Go: Follow Effective Go, use golangci-lint
 - TypeScript: Strict mode enabled, no `any` types
 - Commits: Conventional Commits format (feat:, fix:, etc.)
+- Frontend stores: Use `devtools` middleware, optimistic updates with rollback for mutations
+- Backend order-table integration: Graceful failure — log warnings, don't fail primary operation

@@ -2,12 +2,14 @@ import { useState, useEffect, useMemo } from 'react';
 import { Plus, Search, RefreshCw, Coffee, AlertTriangle } from 'lucide-react';
 import { useMenuStore } from '@/store/menuStore';
 import { useRestaurantStore } from '@/store/restaurantStore';
+import { useInventoryStore } from '@/store/inventoryStore';
+import { recipeService } from '@/services/recipeService';
 import { CategorySidebar } from '../components/CategorySidebar';
 import { MenuItemCard } from '../components/MenuItemCard';
 import { CategoryFormModal } from '../components/CategoryFormModal';
 import { MenuItemFormModal } from '../components/MenuItemFormModal';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
-import type { MenuCategory, MenuItem } from '@/types/menu';
+import type { MenuCategory, MenuItem, CanMakeAllResult } from '@/types/menu';
 
 // ============================================================================
 // Main Component
@@ -26,10 +28,13 @@ export default function MenuPage() {
     clearError,
   } = useMenuStore();
 
+  const { setRestaurantId: setInventoryRestaurantId, fetchIngredients } = useInventoryStore();
+
   // Local state
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [canMakeData, setCanMakeData] = useState<CanMakeAllResult | null>(null);
 
   // Modal states
   const [showCategoryModal, setShowCategoryModal] = useState(false);
@@ -37,13 +42,26 @@ export default function MenuPage() {
   const [showItemModal, setShowItemModal] = useState(false);
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
 
+  // Fetch can-make data
+  const fetchCanMake = async (restaurantId: string) => {
+    try {
+      const data = await recipeService.getCanMakeAll(restaurantId);
+      setCanMakeData(data);
+    } catch {
+      // Non-critical — can-make badges just won't show
+    }
+  };
+
   // Fetch data on mount
   useEffect(() => {
     if (currentRestaurant?.id) {
-      fetchCategories(currentRestaurant.id);
-      fetchItems(currentRestaurant.id);
+      void fetchCategories(currentRestaurant.id);
+      void fetchItems(currentRestaurant.id);
+      void fetchCanMake(currentRestaurant.id);
+      setInventoryRestaurantId(currentRestaurant.id);
+      void fetchIngredients();
     }
-  }, [currentRestaurant?.id, fetchCategories, fetchItems]);
+  }, [currentRestaurant?.id, fetchCategories, fetchItems, setInventoryRestaurantId, fetchIngredients]);
 
   // Filter items based on category and search
   const filteredItems = useMemo(() => {
@@ -60,8 +78,8 @@ export default function MenuPage() {
       result = result.filter(
         (item) =>
           item.name.toLowerCase().includes(query) ||
-          item.description?.toLowerCase().includes(query) ||
-          item.tags?.some((tag) => tag.toLowerCase().includes(query))
+          (item.description?.toLowerCase().includes(query) ?? false) ||
+          (item.tags?.some((tag) => tag.toLowerCase().includes(query)) ?? false)
       );
     }
 
@@ -70,12 +88,13 @@ export default function MenuPage() {
 
   // Handlers
   const handleRefresh = async () => {
-    if (!currentRestaurant?.id) return;
+    if (!currentRestaurant?.id) {return;}
     setIsRefreshing(true);
     clearError();
     await Promise.all([
       fetchCategories(currentRestaurant.id),
       fetchItems(currentRestaurant.id),
+      fetchCanMake(currentRestaurant.id),
     ]);
     setIsRefreshing(false);
   };
@@ -114,11 +133,15 @@ export default function MenuPage() {
   const handleCloseItemModal = () => {
     setShowItemModal(false);
     setEditingItem(null);
+    // Refresh can-make data after potential recipe changes
+    if (currentRestaurant?.id) {
+      void fetchCanMake(currentRestaurant.id);
+    }
   };
 
   // Get category name
   const getCategoryName = (categoryId: string) => {
-    return categories.find((c) => c.id === categoryId)?.name || 'Unknown';
+    return categories.find((c) => c.id === categoryId)?.name ?? 'Unknown';
   };
 
   // Loading state
@@ -185,7 +208,7 @@ export default function MenuPage() {
             type="text"
             placeholder="Search menu items..."
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => { setSearchQuery(e.target.value); }}
             className="w-full rounded-lg border border-gray-300 py-2 pl-10 pr-4 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
           />
         </div>
@@ -268,6 +291,7 @@ export default function MenuPage() {
                   item={item}
                   onEdit={handleEditItem}
                   onView={handleViewItem}
+                  canMake={canMakeData?.results[item.id]}
                 />
               ))}
             </div>
@@ -279,16 +303,16 @@ export default function MenuPage() {
       <CategoryFormModal
         isOpen={showCategoryModal}
         onClose={handleCloseCategoryModal}
-        category={editingCategory || undefined}
+        category={editingCategory ?? undefined}
       />
 
       {/* Item Modal */}
       <MenuItemFormModal
         isOpen={showItemModal}
         onClose={handleCloseItemModal}
-        item={editingItem || undefined}
+        item={editingItem ?? undefined}
         categories={categories}
-        defaultCategoryId={selectedCategoryId || undefined}
+        defaultCategoryId={selectedCategoryId ?? undefined}
       />
     </div>
   );

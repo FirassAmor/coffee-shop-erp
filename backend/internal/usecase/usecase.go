@@ -432,9 +432,108 @@ func (uc *OrderUseCase) List(ctx context.Context, filter domain.OrderFilter) ([]
 	return uc.orderRepo.List(filter)
 }
 
-// UpdateStatus updates an order's status.
+// UpdateStatus updates an order's status and manages table lifecycle transitions.
 func (uc *OrderUseCase) UpdateStatus(ctx context.Context, id uuid.UUID, status domain.OrderStatus) error {
-	return uc.orderRepo.UpdateStatus(id, status)
+	// Get the order to check for table integration
+	order, err := uc.orderRepo.GetByID(id)
+	if err != nil {
+		return errors.Wrap(err, "failed to get order")
+	}
+
+	if err := uc.orderRepo.UpdateStatus(id, status); err != nil {
+		return err
+	}
+
+	// Handle table lifecycle for dine-in orders
+	if order.TableID != nil && order.Type == domain.OrderTypeDineIn {
+		switch status {
+		case domain.OrderStatusCompleted:
+			uc.handleOrderCompletedTableTransition(ctx, order)
+		case domain.OrderStatusServed:
+			// Order served — table stays occupied, no transition needed
+			uc.log.Debug("order served, table remains occupied",
+				zap.String("orderId", id.String()),
+				zap.String("tableId", order.TableID.String()),
+			)
+		}
+	}
+
+	// Broadcast order status update
+	if uc.wsHub != nil {
+		uc.wsHub.Broadcast(order.RestaurantID.String(), websocket.MessageTypeOrderUpdated, map[string]interface{}{
+			"id":     id,
+			"status": status,
+		})
+	}
+
+	return nil
+}
+
+// handleOrderCompletedTableTransition transitions the table to cleaning when an order is completed.
+func (uc *OrderUseCase) handleOrderCompletedTableTransition(ctx context.Context, order *domain.Order) {
+	if order.TableID == nil {
+		return
+	}
+	tableID := *order.TableID
+
+	table, err := uc.tableRepo.GetByID(tableID)
+	if err != nil {
+		uc.log.Warn("failed to get table for order completion",
+			zap.String("orderId", order.ID.String()),
+			zap.String("tableId", tableID.String()),
+			zap.Error(err),
+		)
+		return
+	}
+
+	// Only transition if the table is currently occupied
+	if !table.IsOccupied() {
+		return
+	}
+
+	// End the active session
+	session, _ := uc.tableRepo.GetActiveSession(tableID)
+	if session != nil {
+		session.End(order.Total)
+		if err := uc.tableRepo.UpdateSession(session); err != nil {
+			uc.log.Warn("failed to end table session on order completion",
+				zap.String("orderId", order.ID.String()),
+				zap.String("sessionId", session.ID.String()),
+				zap.Error(err),
+			)
+		}
+	}
+
+	// Clear current order reference
+	if err := uc.tableRepo.SetCurrentOrder(tableID, nil); err != nil {
+		uc.log.Warn("failed to clear current order on table",
+			zap.String("tableId", tableID.String()),
+			zap.Error(err),
+		)
+	}
+
+	// Transition table to cleaning
+	if table.CanTransitionTo(domain.TableStatusCleaning) {
+		if err := uc.tableRepo.UpdateStatus(tableID, domain.TableStatusCleaning); err != nil {
+			uc.log.Warn("failed to set table to cleaning on order completion",
+				zap.String("tableId", tableID.String()),
+				zap.Error(err),
+			)
+		} else {
+			uc.log.Info("table set to cleaning after order completion",
+				zap.String("orderId", order.ID.String()),
+				zap.String("tableId", tableID.String()),
+			)
+		}
+	}
+
+	// Broadcast table status update
+	if uc.wsHub != nil {
+		uc.wsHub.Broadcast(order.RestaurantID.String(), "table_updated", map[string]interface{}{
+			"id":     tableID,
+			"status": domain.TableStatusCleaning,
+		})
+	}
 }
 
 // UpdateItemStatus updates an order item's status.
@@ -452,7 +551,7 @@ func (uc *OrderUseCase) Cancel(ctx context.Context, id uuid.UUID) error {
 	return uc.CancelWithReason(ctx, id, "", nil)
 }
 
-// CancelWithReason cancels an order with an optional reason and restores stock.
+// CancelWithReason cancels an order with an optional reason, restores stock, and releases the table.
 func (uc *OrderUseCase) CancelWithReason(ctx context.Context, id uuid.UUID, reason string, performedBy *uuid.UUID) error {
 	order, err := uc.orderRepo.GetByID(id)
 	if err != nil {
@@ -479,6 +578,11 @@ func (uc *OrderUseCase) CancelWithReason(ctx context.Context, id uuid.UUID, reas
 		}
 	}
 
+	// Release the table if this is a dine-in order with a table
+	if order.TableID != nil && order.Type == domain.OrderTypeDineIn {
+		uc.handleOrderCancelledTableRelease(ctx, order)
+	}
+
 	// Broadcast order cancelled event
 	if uc.wsHub != nil {
 		uc.wsHub.Broadcast(order.RestaurantID.String(), websocket.MessageTypeOrderUpdated, map[string]interface{}{
@@ -494,6 +598,71 @@ func (uc *OrderUseCase) CancelWithReason(ctx context.Context, id uuid.UUID, reas
 	)
 
 	return nil
+}
+
+// handleOrderCancelledTableRelease releases the table and cancels the session when an order is cancelled.
+func (uc *OrderUseCase) handleOrderCancelledTableRelease(ctx context.Context, order *domain.Order) {
+	if order.TableID == nil {
+		return
+	}
+	tableID := *order.TableID
+
+	table, err := uc.tableRepo.GetByID(tableID)
+	if err != nil {
+		uc.log.Warn("failed to get table for order cancellation",
+			zap.String("orderId", order.ID.String()),
+			zap.String("tableId", tableID.String()),
+			zap.Error(err),
+		)
+		return
+	}
+
+	// Only release if the table's current order matches this order
+	if table.CurrentOrderID != nil && *table.CurrentOrderID == order.ID {
+		// Cancel the active session
+		session, _ := uc.tableRepo.GetActiveSession(tableID)
+		if session != nil {
+			session.Cancel()
+			if err := uc.tableRepo.UpdateSession(session); err != nil {
+				uc.log.Warn("failed to cancel table session on order cancellation",
+					zap.String("orderId", order.ID.String()),
+					zap.String("sessionId", session.ID.String()),
+					zap.Error(err),
+				)
+			}
+		}
+
+		// Clear current order reference
+		if err := uc.tableRepo.SetCurrentOrder(tableID, nil); err != nil {
+			uc.log.Warn("failed to clear current order on table",
+				zap.String("tableId", tableID.String()),
+				zap.Error(err),
+			)
+		}
+
+		// Release table back to available (no cleaning needed for cancelled orders)
+		if table.IsOccupied() && table.CanTransitionTo(domain.TableStatusAvailable) {
+			if err := uc.tableRepo.UpdateStatus(tableID, domain.TableStatusAvailable); err != nil {
+				uc.log.Warn("failed to release table on order cancellation",
+					zap.String("tableId", tableID.String()),
+					zap.Error(err),
+				)
+			} else {
+				uc.log.Info("table released after order cancellation",
+					zap.String("orderId", order.ID.String()),
+					zap.String("tableId", tableID.String()),
+				)
+			}
+		}
+
+		// Broadcast table status update
+		if uc.wsHub != nil {
+			uc.wsHub.Broadcast(order.RestaurantID.String(), "table_updated", map[string]interface{}{
+				"id":     tableID,
+				"status": domain.TableStatusAvailable,
+			})
+		}
+	}
 }
 
 // CreateOrderInput represents input for creating an order.
@@ -652,9 +821,28 @@ func (uc *OrderUseCase) Create(ctx context.Context, input *CreateOrderInput) (*d
 	order.Discount = 0
 	order.CalculateTotal()
 
+	// Validate table availability for dine-in orders
+	if input.TableID != nil && input.Type == domain.OrderTypeDineIn {
+		table, err := uc.tableRepo.GetByID(*input.TableID)
+		if err != nil {
+			return nil, errors.New("TABLE_NOT_FOUND", "specified table not found")
+		}
+		// Table must be available, reserved, or already occupied (for additional orders)
+		if table.Status != domain.TableStatusAvailable &&
+			table.Status != domain.TableStatusReserved &&
+			table.Status != domain.TableStatusOccupied {
+			return nil, errors.New(errors.CodeTableOccupied, fmt.Sprintf("table is not available: current status is %s", table.Status))
+		}
+	}
+
 	// Save order
 	if err := uc.orderRepo.Create(order); err != nil {
 		return nil, errors.Wrap(err, "failed to create order")
+	}
+
+	// Handle table occupation for dine-in orders
+	if input.TableID != nil && input.Type == domain.OrderTypeDineIn {
+		uc.handleOrderCreatedTableOccupation(ctx, order, input)
 	}
 
 	// Deduct stock if stock integration is enabled
@@ -673,9 +861,6 @@ func (uc *OrderUseCase) Create(ctx context.Context, input *CreateOrderInput) (*d
 				zap.String("orderId", order.ID.String()),
 				zap.Error(err),
 			)
-			// For critical stock enforcement, you could cancel the order here:
-			// _ = uc.orderRepo.UpdateStatus(order.ID, domain.OrderStatusCancelled)
-			// return nil, errors.Wrap(err, "failed to deduct stock")
 		}
 	}
 
@@ -691,6 +876,87 @@ func (uc *OrderUseCase) Create(ctx context.Context, input *CreateOrderInput) (*d
 	)
 
 	return order, nil
+}
+
+// handleOrderCreatedTableOccupation occupies the table and creates a session when a dine-in order is created.
+func (uc *OrderUseCase) handleOrderCreatedTableOccupation(ctx context.Context, order *domain.Order, input *CreateOrderInput) {
+	tableID := *input.TableID
+
+	table, err := uc.tableRepo.GetByID(tableID)
+	if err != nil {
+		uc.log.Warn("failed to get table for order creation",
+			zap.String("orderId", order.ID.String()),
+			zap.String("tableId", tableID.String()),
+			zap.Error(err),
+		)
+		return
+	}
+
+	// Link the order to the table
+	if err := uc.tableRepo.SetCurrentOrder(tableID, &order.ID); err != nil {
+		uc.log.Warn("failed to link order to table",
+			zap.String("orderId", order.ID.String()),
+			zap.String("tableId", tableID.String()),
+			zap.Error(err),
+		)
+	}
+
+	// If the table is already occupied, just update the order reference (additional order scenario)
+	if table.IsOccupied() {
+		uc.log.Info("table already occupied, linked additional order",
+			zap.String("orderId", order.ID.String()),
+			zap.String("tableId", tableID.String()),
+		)
+		return
+	}
+
+	// Occupy the table if it's available or reserved
+	if table.CanTransitionTo(domain.TableStatusOccupied) {
+		if err := uc.tableRepo.UpdateStatus(tableID, domain.TableStatusOccupied); err != nil {
+			uc.log.Warn("failed to occupy table on order creation",
+				zap.String("tableId", tableID.String()),
+				zap.Error(err),
+			)
+			return
+		}
+
+		// Create a table session
+		customerName := ""
+		if input.CustomerName != "" {
+			customerName = input.CustomerName
+		}
+		session := &domain.TableSession{
+			TableID:      tableID,
+			RestaurantID: &input.RestaurantID,
+			OrderID:      &order.ID,
+			PartySize:    1, // Default; can be updated later
+		}
+		if customerName != "" {
+			session.CustomerName = &customerName
+		}
+
+		if err := uc.tableRepo.CreateSession(session); err != nil {
+			uc.log.Warn("failed to create table session on order creation",
+				zap.String("orderId", order.ID.String()),
+				zap.String("tableId", tableID.String()),
+				zap.Error(err),
+			)
+		} else {
+			uc.log.Info("table occupied and session created for order",
+				zap.String("orderId", order.ID.String()),
+				zap.String("tableId", tableID.String()),
+				zap.String("sessionId", session.ID.String()),
+			)
+		}
+
+		// Broadcast table status update
+		if uc.wsHub != nil {
+			uc.wsHub.Broadcast(input.RestaurantID.String(), "table_updated", map[string]interface{}{
+				"id":     tableID,
+				"status": domain.TableStatusOccupied,
+			})
+		}
+	}
 }
 
 // TableUseCase handles table business logic.
@@ -723,6 +989,7 @@ type CreateTableInput struct {
 	Name         string
 	Capacity     int
 	Section      string
+	Location     string
 	Notes        string
 }
 
@@ -732,7 +999,37 @@ type UpdateTableInput struct {
 	Name        *string
 	Capacity    *int
 	Section     *string
+	Location    *string
 	Notes       *string
+	IsActive    *bool
+}
+
+// OccupyTableInput represents input for occupying a table.
+type OccupyTableInput struct {
+	TableID      uuid.UUID
+	OrderID      *uuid.UUID
+	OccupiedBy   string
+	CustomerName string
+	PartySize    int
+}
+
+// ReleaseTableInput represents input for releasing a table.
+type ReleaseTableInput struct {
+	TableID     uuid.UUID
+	TotalAmount int64
+	NeedsCleaning bool
+}
+
+// TableOccupancyStats holds occupancy analytics for a restaurant.
+type TableOccupancyStats struct {
+	TotalTables       int     `json:"total_tables"`
+	OccupiedTables    int     `json:"occupied_tables"`
+	AvailableTables   int     `json:"available_tables"`
+	ReservedTables    int     `json:"reserved_tables"`
+	CleaningTables    int     `json:"cleaning_tables"`
+	OutOfServiceTables int    `json:"out_of_service_tables"`
+	OccupancyRate     float64 `json:"occupancy_rate"`
+	AvgSessionMinutes float64 `json:"avg_session_minutes"`
 }
 
 // Create creates a new table.
@@ -764,9 +1061,14 @@ func (uc *TableUseCase) Create(ctx context.Context, input *CreateTableInput) (*d
 	if input.Section != "" {
 		table.Section = &input.Section
 	}
+	if input.Location != "" {
+		table.Location = &input.Location
+	}
 	if input.Notes != "" {
 		table.Notes = &input.Notes
 	}
+
+	table.IsActive = true
 
 	if err := uc.tableRepo.Create(table); err != nil {
 		return nil, errors.Wrap(err, "failed to create table")
@@ -822,8 +1124,14 @@ func (uc *TableUseCase) Update(ctx context.Context, id uuid.UUID, input *UpdateT
 	if input.Section != nil {
 		table.Section = input.Section
 	}
+	if input.Location != nil {
+		table.Location = input.Location
+	}
 	if input.Notes != nil {
 		table.Notes = input.Notes
+	}
+	if input.IsActive != nil {
+		table.IsActive = *input.IsActive
 	}
 
 	if err := uc.tableRepo.Update(table); err != nil {
@@ -833,11 +1141,31 @@ func (uc *TableUseCase) Update(ctx context.Context, id uuid.UUID, input *UpdateT
 	return table, nil
 }
 
-// UpdateStatus updates the status of a table.
+// UpdateStatus updates the status of a table with transition validation.
 func (uc *TableUseCase) UpdateStatus(ctx context.Context, id uuid.UUID, status domain.TableStatus) (*domain.Table, error) {
+	if !status.IsValid() {
+		return nil, errors.Validation("invalid table status: " + string(status))
+	}
+
+	table, err := uc.tableRepo.GetByID(id)
+	if err != nil {
+		return nil, errors.Wrap(err, "table not found")
+	}
+
+	if !table.CanTransitionTo(status) {
+		return nil, errors.BadRequest(fmt.Sprintf("cannot transition from %s to %s", table.Status, status))
+	}
+
 	if err := uc.tableRepo.UpdateStatus(id, status); err != nil {
 		return nil, errors.Wrap(err, "failed to update table status")
 	}
+
+	uc.log.Info("table status updated",
+		zap.String("tableId", id.String()),
+		zap.String("from", string(table.Status)),
+		zap.String("to", string(status)),
+	)
+
 	return uc.tableRepo.GetByID(id)
 }
 
@@ -960,29 +1288,33 @@ type ClaimTableResult struct {
 
 // ClaimTable allows a customer to claim a table and start a session.
 func (uc *TableUseCase) ClaimTable(ctx context.Context, input *ClaimTableInput) (*ClaimTableResult, error) {
-	// Get the table
 	table, err := uc.tableRepo.GetByID(input.TableID)
 	if err != nil {
 		return nil, errors.Wrap(err, "table not found")
 	}
 
-	// Check if table is available
-	if table.Status != domain.TableStatusAvailable {
-		// Check if there's an active session
+	// If table is already occupied, return the existing session
+	if table.Status != domain.TableStatusAvailable && table.Status != domain.TableStatusReserved {
 		existingSession, _ := uc.tableRepo.GetActiveSession(input.TableID)
 		if existingSession != nil {
-			// Table already claimed, return existing session
 			return &ClaimTableResult{
 				Table:   table,
 				Session: existingSession,
 			}, nil
 		}
+		return nil, errors.New(errors.CodeTableOccupied, "table is not available for claiming")
+	}
+
+	// Validate transition
+	if !table.CanTransitionTo(domain.TableStatusOccupied) {
+		return nil, errors.BadRequest(fmt.Sprintf("cannot claim table: current status is %s", table.Status))
 	}
 
 	// Create new session
 	session := &domain.TableSession{
-		TableID:   input.TableID,
-		PartySize: input.PartySize,
+		TableID:      input.TableID,
+		RestaurantID: &table.RestaurantID,
+		PartySize:    input.PartySize,
 	}
 	if input.CustomerName != "" {
 		session.CustomerName = &input.CustomerName
@@ -1014,6 +1346,236 @@ func (uc *TableUseCase) ClaimTable(ctx context.Context, input *ClaimTableInput) 
 // GetActiveSession retrieves the active session for a table.
 func (uc *TableUseCase) GetActiveSession(ctx context.Context, tableID uuid.UUID) (*domain.TableSession, error) {
 	return uc.tableRepo.GetActiveSession(tableID)
+}
+
+// OccupyTable transitions a table to occupied and creates a session.
+func (uc *TableUseCase) OccupyTable(ctx context.Context, input *OccupyTableInput) (*ClaimTableResult, error) {
+	table, err := uc.tableRepo.GetByID(input.TableID)
+	if err != nil {
+		return nil, errors.Wrap(err, "table not found")
+	}
+
+	// Check for existing active session
+	existingSession, _ := uc.tableRepo.GetActiveSession(input.TableID)
+	if existingSession != nil {
+		return nil, errors.New(errors.CodeTableOccupied, "table already has an active session")
+	}
+
+	// Validate status transition
+	if !table.CanTransitionTo(domain.TableStatusOccupied) {
+		return nil, errors.BadRequest(fmt.Sprintf("cannot occupy table: current status is %s", table.Status))
+	}
+
+	// Create session
+	partySize := input.PartySize
+	if partySize <= 0 {
+		partySize = 1
+	}
+	session := &domain.TableSession{
+		TableID:      input.TableID,
+		RestaurantID: &table.RestaurantID,
+		OrderID:      input.OrderID,
+		PartySize:    partySize,
+	}
+	if input.CustomerName != "" {
+		session.CustomerName = &input.CustomerName
+	}
+
+	if err := uc.tableRepo.CreateSession(session); err != nil {
+		return nil, errors.Wrap(err, "failed to create session")
+	}
+
+	// Update table status and link order
+	if err := uc.tableRepo.UpdateStatus(input.TableID, domain.TableStatusOccupied); err != nil {
+		return nil, errors.Wrap(err, "failed to update table status")
+	}
+	if input.OrderID != nil {
+		if err := uc.tableRepo.SetCurrentOrder(input.TableID, input.OrderID); err != nil {
+			uc.log.Warn("failed to set current order on table", zap.Error(err))
+		}
+	}
+
+	table, _ = uc.tableRepo.GetByID(input.TableID)
+
+	uc.log.Info("table occupied",
+		zap.String("tableId", input.TableID.String()),
+		zap.String("sessionId", session.ID.String()),
+		zap.String("occupiedBy", input.OccupiedBy),
+	)
+
+	return &ClaimTableResult{
+		Table:   table,
+		Session: session,
+	}, nil
+}
+
+// ReleaseTable ends the active session and transitions the table.
+func (uc *TableUseCase) ReleaseTable(ctx context.Context, input *ReleaseTableInput) (*domain.Table, error) {
+	table, err := uc.tableRepo.GetByID(input.TableID)
+	if err != nil {
+		return nil, errors.Wrap(err, "table not found")
+	}
+
+	if !table.IsOccupied() {
+		return nil, errors.BadRequest("table is not occupied")
+	}
+
+	// End active session
+	session, _ := uc.tableRepo.GetActiveSession(input.TableID)
+	if session != nil {
+		session.End(input.TotalAmount)
+		if err := uc.tableRepo.UpdateSession(session); err != nil {
+			uc.log.Warn("failed to end session", zap.Error(err))
+		}
+	}
+
+	// Clear current order
+	if err := uc.tableRepo.SetCurrentOrder(input.TableID, nil); err != nil {
+		uc.log.Warn("failed to clear current order", zap.Error(err))
+	}
+
+	// Transition to cleaning or available
+	var newStatus domain.TableStatus
+	if input.NeedsCleaning {
+		newStatus = domain.TableStatusCleaning
+	} else {
+		newStatus = domain.TableStatusAvailable
+	}
+
+	if err := uc.tableRepo.UpdateStatus(input.TableID, newStatus); err != nil {
+		return nil, errors.Wrap(err, "failed to update table status")
+	}
+
+	table, _ = uc.tableRepo.GetByID(input.TableID)
+
+	uc.log.Info("table released",
+		zap.String("tableId", input.TableID.String()),
+		zap.String("newStatus", string(newStatus)),
+	)
+
+	return table, nil
+}
+
+// MarkTableForCleaning transitions an occupied table to cleaning status.
+func (uc *TableUseCase) MarkTableForCleaning(ctx context.Context, tableID uuid.UUID) (*domain.Table, error) {
+	table, err := uc.tableRepo.GetByID(tableID)
+	if err != nil {
+		return nil, errors.Wrap(err, "table not found")
+	}
+
+	if !table.CanTransitionTo(domain.TableStatusCleaning) {
+		return nil, errors.BadRequest(fmt.Sprintf("cannot mark for cleaning: current status is %s", table.Status))
+	}
+
+	// End active session if any
+	session, _ := uc.tableRepo.GetActiveSession(tableID)
+	if session != nil {
+		session.End(0)
+		if err := uc.tableRepo.UpdateSession(session); err != nil {
+			uc.log.Warn("failed to end session during cleaning transition", zap.Error(err))
+		}
+	}
+
+	// Clear current order
+	if err := uc.tableRepo.SetCurrentOrder(tableID, nil); err != nil {
+		uc.log.Warn("failed to clear current order", zap.Error(err))
+	}
+
+	if err := uc.tableRepo.UpdateStatus(tableID, domain.TableStatusCleaning); err != nil {
+		return nil, errors.Wrap(err, "failed to update table status")
+	}
+
+	table, _ = uc.tableRepo.GetByID(tableID)
+	return table, nil
+}
+
+// MarkTableAsClean transitions a cleaning table to available.
+func (uc *TableUseCase) MarkTableAsClean(ctx context.Context, tableID uuid.UUID) (*domain.Table, error) {
+	table, err := uc.tableRepo.GetByID(tableID)
+	if err != nil {
+		return nil, errors.Wrap(err, "table not found")
+	}
+
+	if !table.CanTransitionTo(domain.TableStatusAvailable) {
+		return nil, errors.BadRequest(fmt.Sprintf("cannot mark as clean: current status is %s", table.Status))
+	}
+
+	if err := uc.tableRepo.UpdateStatus(tableID, domain.TableStatusAvailable); err != nil {
+		return nil, errors.Wrap(err, "failed to update table status")
+	}
+
+	table, _ = uc.tableRepo.GetByID(tableID)
+	return table, nil
+}
+
+// ListSessions retrieves sessions based on filters.
+func (uc *TableUseCase) ListSessions(ctx context.Context, filter domain.SessionFilter) ([]*domain.TableSession, int, error) {
+	sessions, total, err := uc.tableRepo.ListSessions(filter)
+	if err != nil {
+		return nil, 0, errors.Wrap(err, "failed to list sessions")
+	}
+	return sessions, total, nil
+}
+
+// GetSessionByID retrieves a session by ID.
+func (uc *TableUseCase) GetSessionByID(ctx context.Context, sessionID uuid.UUID) (*domain.TableSession, error) {
+	session, err := uc.tableRepo.GetSessionByID(sessionID)
+	if err != nil {
+		return nil, errors.Wrap(err, "session not found")
+	}
+	return session, nil
+}
+
+// GetTableOccupancyStats returns occupancy analytics for a restaurant.
+func (uc *TableUseCase) GetTableOccupancyStats(ctx context.Context, restaurantID uuid.UUID) (*TableOccupancyStats, error) {
+	tables, err := uc.tableRepo.List(domain.TableFilter{RestaurantID: &restaurantID})
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to list tables")
+	}
+
+	stats := &TableOccupancyStats{
+		TotalTables: len(tables),
+	}
+
+	for _, t := range tables {
+		switch t.Status {
+		case domain.TableStatusAvailable:
+			stats.AvailableTables++
+		case domain.TableStatusOccupied:
+			stats.OccupiedTables++
+		case domain.TableStatusReserved:
+			stats.ReservedTables++
+		case domain.TableStatusCleaning:
+			stats.CleaningTables++
+		case domain.TableStatusOutOfService:
+			stats.OutOfServiceTables++
+		}
+	}
+
+	if stats.TotalTables > 0 {
+		activeTables := stats.TotalTables - stats.OutOfServiceTables
+		if activeTables > 0 {
+			stats.OccupancyRate = float64(stats.OccupiedTables) / float64(activeTables) * 100
+		}
+	}
+
+	avgDuration, err := uc.tableRepo.GetAverageSessionDuration(restaurantID)
+	if err != nil {
+		uc.log.Warn("failed to get average session duration", zap.Error(err))
+	} else {
+		stats.AvgSessionMinutes = avgDuration
+	}
+
+	return stats, nil
+}
+
+// GetTableSessionCount returns the total session count for a table.
+func (uc *TableUseCase) GetTableSessionCount(ctx context.Context, tableID uuid.UUID) (int, error) {
+	count, err := uc.tableRepo.GetTableSessionCount(tableID)
+	if err != nil {
+		return 0, errors.Wrap(err, "failed to get session count")
+	}
+	return count, nil
 }
 
 // RequestWaiterInput represents input for requesting a waiter.
