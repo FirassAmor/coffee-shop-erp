@@ -1,10 +1,13 @@
 import { useState } from 'react';
-import { X, Users, MapPin, Download, Trash2, Clock } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { X, Users, MapPin, Download, Trash2, Clock, QrCode } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/Button';
 import { TableStatusBadge } from './TableStatusBadge';
 import { TableForm } from './TableForm';
+import { QRCodeCard } from './QRCodeCard';
 import { useTableStore } from '@/store/tableStore';
+import { useRestaurantStore } from '@/store/restaurantStore';
 import type { Table } from '@/types';
 
 interface TableDetailModalProps {
@@ -22,11 +25,20 @@ function getOccupiedDuration(occupiedAt?: string): string | null {
 }
 
 export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
+  const navigate = useNavigate();
   const [isEditing, setIsEditing] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
 
   const { updateTableStatus, markTableAsClean, markTableForCleaning, deleteTable, updateTable, downloadQRCode, isDownloading } = useTableStore();
+  const { currentRestaurant } = useRestaurantStore();
+  const slug = currentRestaurant?.slug ?? 'restaurant';
+  const orderUrl = `${window.location.origin}/order/${slug}/${table.qrCode}`;
+
+  const handleViewQRCode = () => {
+    onClose();
+    navigate(`/tables/${table.id}/qr-code`);
+  };
 
   const handleStatusAction = async (action: () => Promise<void>, successMsg: string) => {
     setActionLoading(true);
@@ -210,17 +222,35 @@ export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
               </div>
 
               {/* QR Code */}
-              <div className="border-t pt-4">
-                <Button
-                  variant="outline"
-                  className="w-full"
-                  onClick={handleDownloadQR}
-                  disabled={isDownloading}
-                  isLoading={isDownloading}
-                  leftIcon={<Download className="h-4 w-4" />}
-                >
-                  Download QR Code
-                </Button>
+              <div className="border-t pt-4 space-y-3">
+                <div className="flex flex-col items-center gap-3 py-4 bg-gray-50 rounded-2xl">
+                  <QRCodeCard
+                    table={table}
+                    orderUrl={orderUrl}
+                    size={140}
+                    showActions={false}
+                  />
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    className="flex-1"
+                    onClick={handleDownloadQR}
+                    disabled={isDownloading}
+                    isLoading={isDownloading}
+                    leftIcon={<Download className="h-4 w-4" />}
+                  >
+                    Download
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="flex-1"
+                    onClick={handleViewQRCode}
+                    leftIcon={<QrCode className="h-4 w-4" />}
+                  >
+                    Manage QR
+                  </Button>
+                </div>
               </div>
 
               {/* Edit & Delete */}

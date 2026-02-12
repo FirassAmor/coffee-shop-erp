@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
-import { RefreshCw, Plus, AlertCircle } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { RefreshCw, Plus, AlertCircle, QrCode } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/Button';
 import { useTableStore } from '@/store/tableStore';
@@ -12,6 +13,7 @@ import { TableForm } from '../components/TableForm';
 import type { Table } from '@/types';
 
 export default function TablesPage() {
+  const navigate = useNavigate();
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [selectedTable, setSelectedTable] = useState<Table | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -118,6 +120,14 @@ export default function TablesPage() {
             }
           >
             Refresh
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => { navigate('/tables/qr-print'); }}
+            leftIcon={<QrCode className="h-4 w-4" />}
+          >
+            Print QR Codes
           </Button>
           <Button size="sm" onClick={() => { setShowCreateForm(true); }} leftIcon={<Plus className="h-4 w-4" />}>
             Add Table

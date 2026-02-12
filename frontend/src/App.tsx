@@ -37,6 +37,8 @@ const PublicMenuPage = lazy(() => import('@/features/menu/pages/PublicMenuPage')
 const CheckoutPage = lazy(() => import('@/features/menu/pages/CheckoutPage'));
 const CustomerOrderPage = lazy(() => import('@/features/order/pages/CustomerOrderPage'));
 const OrderSuccessPage = lazy(() => import('@/features/order/pages/OrderSuccessPage'));
+const QRCodePage = lazy(() => import('@/features/tables/pages/QRCodePage'));
+const QRCodePrintPage = lazy(() => import('@/features/tables/pages/QRCodePrintPage'));
 
 function App() {
   const [isInitialized, setIsInitialized] = useState(false);
@@ -115,6 +117,8 @@ function App() {
           <Route path="/menu" element={<MenuPage />} />
           <Route path="/orders" element={<OrdersPage />} />
           <Route path="/tables" element={<TablesPage />} />
+          <Route path="/tables/:id/qr-code" element={<QRCodePage />} />
+          <Route path="/tables/qr-print" element={<QRCodePrintPage />} />
           <Route path="/kitchen" element={<KitchenPage />} />
           
           {/* Inventory routes */}

@@ -128,3 +128,31 @@
     @apply opacity-100 translate-y-0;
   }
 }
+
+/* Print styles for QR tent cards */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  .qr-tent,
+  .qr-tent * {
+    visibility: visible;
+  }
+
+  .qr-tent {
+    position: relative;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  @page {
+    size: A4 landscape;
+    margin: 1cm;
+  }
+}
