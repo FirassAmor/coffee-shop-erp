@@ -1,380 +1,474 @@
-import { useEffect, useState, useCallback } from 'react';
-import { Clock, ChefHat, CheckCircle, Loader2, AlertCircle, RefreshCw } from 'lucide-react';
-import { Card } from '@/components/ui/Card';
-import { Button } from '@/components/ui/Button';
+import { useEffect, useCallback, useMemo } from 'react';
+import {
+  ChefHat,
+  AlertCircle,
+  RefreshCw,
+  Volume2,
+  VolumeX,
+  Clock,
+  Loader2,
+  CheckCircle2,
+  Play,
+  UtensilsCrossed,
+} from 'lucide-react';
 import { useRestaurantStore } from '@/store/restaurantStore';
-import { kitchenService } from '@/services/kitchenService';
-import type { Order, OrderItemStatus } from '@/types';
+import { useKitchenStore } from '@/store/kitchenStore';
+import type { Order, OrderItem, OrderItemStatus } from '@/types';
 
-const itemStatusConfig: Record<
-  OrderItemStatus,
-  { label: string; color: string; nextStatus: OrderItemStatus | null; action: string }
-> = {
-  PENDING: {
-    label: 'Pending',
-    color: 'bg-yellow-100 text-yellow-800',
-    nextStatus: 'PREPARING',
-    action: 'Start',
-  },
-  PREPARING: {
-    label: 'Preparing',
-    color: 'bg-blue-100 text-blue-800',
-    nextStatus: 'READY',
-    action: 'Ready',
-  },
-  READY: {
-    label: 'Ready',
-    color: 'bg-green-100 text-green-800',
-    nextStatus: 'SERVED',
-    action: 'Served',
-  },
-  SERVED: {
-    label: 'Served',
-    color: 'bg-gray-100 text-gray-800',
-    nextStatus: null,
-    action: '',
-  },
-  CANCELLED: {
-    label: 'Cancelled',
-    color: 'bg-red-100 text-red-800',
-    nextStatus: null,
-    action: '',
-  },
-};
+// ============================================================================
+// Elapsed Timer Component
+// ============================================================================
 
-function getTimeAgo(dateString: string): string {
-  const date = new Date(dateString);
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  const diffMins = Math.floor(diffMs / 60000);
+function ElapsedTimer({ createdAt }: { createdAt: string }) {
+  const elapsed = useMemo(() => {
+    const diff = Date.now() - new Date(createdAt).getTime();
+    const mins = Math.floor(diff / 60000);
+    if (mins < 1) { return '< 1m'; }
+    if (mins < 60) { return `${mins}m`; }
+    const hrs = Math.floor(mins / 60);
+    return `${hrs}h ${mins % 60}m`;
+  }, [createdAt]);
 
-  if (diffMins < 1) return 'Just now';
-  if (diffMins === 1) return '1 min ago';
-  if (diffMins < 60) return `${diffMins} mins ago`;
+  const mins = Math.floor((Date.now() - new Date(createdAt).getTime()) / 60000);
+  const urgencyColor =
+    mins >= 15 ? 'text-red-400' : mins >= 8 ? 'text-amber-400' : 'text-gray-400';
 
-  const diffHours = Math.floor(diffMins / 60);
-  if (diffHours === 1) return '1 hour ago';
-  return `${diffHours} hours ago`;
+  return (
+    <span className={`flex items-center gap-1 text-xs font-mono ${urgencyColor}`}>
+      <Clock className="h-3 w-3" />
+      {elapsed}
+    </span>
+  );
 }
 
+// ============================================================================
+// Station Tabs
+// ============================================================================
+
+function StationTabs() {
+  const { stations, activeStationId, setActiveStation, stationsLoading } = useKitchenStore();
+
+  if (stationsLoading || stations.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+      <button
+        onClick={() => { setActiveStation(null); }}
+        className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
+          activeStationId === null
+            ? 'bg-white text-gray-900'
+            : 'bg-gray-800 text-gray-400 hover:text-gray-200'
+        }`}
+      >
+        All Stations
+      </button>
+      {stations
+        .filter((s) => s.isActive)
+        .map((station) => (
+          <button
+            key={station.id}
+            onClick={() => { setActiveStation(station.id); }}
+            className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
+              activeStationId === station.id
+                ? 'bg-white text-gray-900'
+                : 'bg-gray-800 text-gray-400 hover:text-gray-200'
+            }`}
+          >
+            <span
+              className="inline-block w-2 h-2 rounded-full mr-1.5"
+              style={{ backgroundColor: station.color }}
+            />
+            {station.name}
+          </button>
+        ))}
+    </div>
+  );
+}
+
+// ============================================================================
+// Order Item Row
+// ============================================================================
+
+function KitchenItemRow({
+  item,
+  orderId,
+}: {
+  item: OrderItem;
+  orderId: string;
+}) {
+  const { startPreparing, markItemReady, markItemServed, updatingItems } = useKitchenStore();
+  const key = `${orderId}-${item.id}`;
+  const isUpdating = updatingItems.has(key);
+
+  const handleAction = useCallback(() => {
+    if (item.status === 'PENDING') {
+      void startPreparing(orderId, item.id);
+    } else if (item.status === 'PREPARING') {
+      void markItemReady(orderId, item.id);
+    } else if (item.status === 'READY') {
+      void markItemServed(orderId, item.id);
+    }
+  }, [item.status, orderId, item.id, startPreparing, markItemReady, markItemServed]);
+
+  const statusConfig: Record<OrderItemStatus, { label: string; bg: string; text: string }> = {
+    PENDING: { label: 'Pending', bg: 'bg-amber-500/20', text: 'text-amber-300' },
+    PREPARING: { label: 'Cooking', bg: 'bg-blue-500/20', text: 'text-blue-300' },
+    READY: { label: 'Ready', bg: 'bg-green-500/20', text: 'text-green-300' },
+    SERVED: { label: 'Served', bg: 'bg-gray-500/20', text: 'text-gray-400' },
+    CANCELLED: { label: 'Cancelled', bg: 'bg-red-500/20', text: 'text-red-400' },
+  };
+
+  const config = statusConfig[item.status];
+  const canAct = item.status !== 'SERVED' && item.status !== 'CANCELLED';
+
+  return (
+    <div className="flex items-center justify-between py-2 px-3 rounded-lg bg-gray-800/50 group">
+      <div className="flex items-center gap-3 min-w-0">
+        <span className="text-amber-400 font-bold text-sm w-6 text-center shrink-0">
+          {item.quantity}x
+        </span>
+        <div className="min-w-0">
+          <p className="text-gray-100 text-sm font-medium truncate">
+            {item.menuItemName}
+            {item.variantName ? (
+              <span className="text-gray-500 font-normal ml-1">({item.variantName})</span>
+            ) : null}
+          </p>
+          {item.options && item.options.length > 0 ? (
+            <p className="text-gray-500 text-xs truncate">
+              {item.options.map((o) => o.optionName).join(', ')}
+            </p>
+          ) : null}
+          {item.notes ? (
+            <p className="text-amber-400/70 text-xs truncate">Note: {item.notes}</p>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="flex items-center gap-2 shrink-0 ml-2">
+        <span className={`px-2 py-0.5 rounded text-xs font-medium ${config.bg} ${config.text}`}>
+          {config.label}
+        </span>
+        {canAct ? (
+          <button
+            onClick={handleAction}
+            disabled={isUpdating}
+            className="p-1.5 rounded-lg bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white transition-colors disabled:opacity-50"
+          >
+            {isUpdating ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : item.status === 'PENDING' ? (
+              <Play className="h-3.5 w-3.5" />
+            ) : item.status === 'PREPARING' ? (
+              <CheckCircle2 className="h-3.5 w-3.5" />
+            ) : (
+              <UtensilsCrossed className="h-3.5 w-3.5" />
+            )}
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// Order Card
+// ============================================================================
+
+function KitchenOrderCard({ order }: { order: Order }) {
+  const { completeOrder, updatingOrders } = useKitchenStore();
+  const isUpdating = updatingOrders.has(order.id);
+
+  const allReady = order.items.every(
+    (item) => item.status === 'READY' || item.status === 'SERVED' || item.status === 'CANCELLED',
+  );
+
+  const handleComplete = useCallback(() => {
+    void completeOrder(order.id);
+  }, [completeOrder, order.id]);
+
+  // Border color by status
+  const pendingCount = order.items.filter((i) => i.status === 'PENDING').length;
+  const preparingCount = order.items.filter((i) => i.status === 'PREPARING').length;
+  let borderColor = 'border-l-amber-500';
+  if (preparingCount > 0) { borderColor = 'border-l-blue-500'; }
+  if (allReady) { borderColor = 'border-l-green-500'; }
+
+  return (
+    <div className={`bg-gray-900 rounded-xl border border-gray-800 border-l-4 ${borderColor} overflow-hidden`}>
+      {/* Header */}
+      <div className="flex items-center justify-between px-4 py-3 border-b border-gray-800">
+        <div className="flex items-center gap-3">
+          <span className="text-white font-mono font-bold text-lg">
+            #{order.orderNumber.slice(-4)}
+          </span>
+          {order.tableId ? (
+            <span className="px-2 py-0.5 rounded bg-gray-800 text-gray-400 text-xs">
+              Table
+            </span>
+          ) : (
+            <span className="px-2 py-0.5 rounded bg-gray-800 text-gray-400 text-xs">
+              {order.type === 'TAKEOUT' ? 'Takeout' : order.type === 'DELIVERY' ? 'Delivery' : 'Dine-in'}
+            </span>
+          )}
+        </div>
+        <ElapsedTimer createdAt={order.createdAt} />
+      </div>
+
+      {/* Customer name */}
+      {order.customerName ? (
+        <div className="px-4 py-1.5 border-b border-gray-800/50">
+          <p className="text-gray-400 text-xs">{order.customerName}</p>
+        </div>
+      ) : null}
+
+      {/* Items */}
+      <div className="p-3 space-y-1.5">
+        {order.items.map((item) => (
+          <KitchenItemRow key={item.id} item={item} orderId={order.id} />
+        ))}
+      </div>
+
+      {/* Order notes */}
+      {order.notes ? (
+        <div className="mx-3 mb-3 px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/20">
+          <p className="text-amber-300 text-xs">{order.notes}</p>
+        </div>
+      ) : null}
+
+      {/* Actions */}
+      <div className="px-3 pb-3">
+        <button
+          onClick={handleComplete}
+          disabled={!allReady || isUpdating}
+          className={`w-full py-2.5 rounded-lg text-sm font-medium transition-colors ${
+            allReady
+              ? 'bg-green-600 hover:bg-green-500 text-white'
+              : 'bg-gray-800 text-gray-600 cursor-not-allowed'
+          } disabled:opacity-50`}
+        >
+          {isUpdating ? (
+            <span className="flex items-center justify-center gap-2">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Completing...
+            </span>
+          ) : allReady ? (
+            'Complete Order'
+          ) : (
+            `${String(pendingCount + preparingCount)} items remaining`
+          )}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// Column Component
+// ============================================================================
+
+function KitchenColumn({
+  title,
+  icon,
+  orders,
+  color,
+}: {
+  title: string;
+  icon: React.ReactNode;
+  orders: Order[];
+  color: string;
+}) {
+  return (
+    <div className="flex flex-col min-h-0">
+      {/* Column header */}
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <span className={color}>{icon}</span>
+          <h2 className="text-white font-semibold text-sm">{title}</h2>
+        </div>
+        <span className="bg-gray-800 text-gray-400 text-xs font-mono px-2 py-0.5 rounded-full">
+          {orders.length}
+        </span>
+      </div>
+
+      {/* Cards */}
+      <div className="flex-1 space-y-3 overflow-y-auto pr-1 scrollbar-thin">
+        {orders.length === 0 ? (
+          <div className="flex items-center justify-center h-32 rounded-xl border border-dashed border-gray-800">
+            <p className="text-gray-600 text-sm">No orders</p>
+          </div>
+        ) : (
+          orders.map((order) => <KitchenOrderCard key={order.id} order={order} />)
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// Main KDS Page
+// ============================================================================
+
 export default function KitchenPage() {
-  const [orders, setOrders] = useState<Order[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [updatingItems, setUpdatingItems] = useState<Set<string>>(new Set());
-  const [updatingOrders, setUpdatingOrders] = useState<Set<string>>(new Set());
-
   const { currentRestaurant } = useRestaurantStore();
+  const {
+    orders,
+    isLoading,
+    error,
+    soundEnabled,
+    fetchOrders,
+    fetchStations,
+    startPolling,
+    stopPolling,
+    toggleSound,
+    clearError,
+  } = useKitchenStore();
 
-  const fetchOrders = useCallback(async () => {
-    if (!currentRestaurant?.id) return;
+  const restaurantId = currentRestaurant?.id;
 
-    try {
-      setError(null);
-      const response = await kitchenService.getKitchenOrders(currentRestaurant.id);
-      setOrders(response.orders || []);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to fetch kitchen orders';
-      setError(message);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [currentRestaurant?.id]);
-
-  // Fetch orders on mount and set up polling
   useEffect(() => {
-    fetchOrders();
+    if (!restaurantId) { return; }
+    void fetchStations(restaurantId);
+    startPolling(restaurantId, 10000);
+    return () => { stopPolling(); };
+  }, [restaurantId, fetchStations, startPolling, stopPolling]);
 
-    // Poll for updates every 10 seconds
-    const interval = setInterval(fetchOrders, 10000);
-    return () => clearInterval(interval);
-  }, [fetchOrders]);
+  // Re-fetch when station changes
+  const activeStationId = useKitchenStore((s) => s.activeStationId);
+  useEffect(() => {
+    if (!restaurantId) { return; }
+    void fetchOrders(restaurantId);
+  }, [activeStationId, restaurantId, fetchOrders]);
 
-  const handleUpdateItemStatus = async (
-    orderId: string,
-    itemId: string,
-    currentStatus: OrderItemStatus
-  ) => {
-    const config = itemStatusConfig[currentStatus];
-    if (!config.nextStatus) return;
-
-    const key = `${orderId}-${itemId}`;
-    setUpdatingItems((prev) => new Set(prev).add(key));
-
-    try {
-      await kitchenService.updateItemStatus(orderId, itemId, config.nextStatus);
-
-      // Update local state
-      setOrders((prevOrders) =>
-        prevOrders.map((order) => {
-          if (order.id !== orderId) return order;
-          return {
-            ...order,
-            items: order.items.map((item) =>
-              item.id === itemId ? { ...item, status: config.nextStatus! } : item
-            ),
-          };
-        })
-      );
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to update item status';
-      setError(message);
-    } finally {
-      setUpdatingItems((prev) => {
-        const next = new Set(prev);
-        next.delete(key);
-        return next;
-      });
+  const handleRefresh = useCallback(() => {
+    if (restaurantId) {
+      void fetchOrders(restaurantId);
     }
-  };
+  }, [restaurantId, fetchOrders]);
 
-  const handleMarkAllReady = async (order: Order) => {
-    setUpdatingOrders((prev) => new Set(prev).add(order.id));
+  // Categorize orders by their "dominant" status
+  const { newOrders, preparingOrders, readyOrders } = useMemo(() => {
+    const newOrd: Order[] = [];
+    const prepOrd: Order[] = [];
+    const readyOrd: Order[] = [];
 
-    try {
-      const itemsToUpdate = order.items.filter(
-        (item) => item.status !== 'READY' && item.status !== 'SERVED' && item.status !== 'CANCELLED'
+    for (const order of orders) {
+      const statuses = order.items.map((i) => i.status);
+      const allReady = statuses.every(
+        (s) => s === 'READY' || s === 'SERVED' || s === 'CANCELLED',
       );
+      const anyPreparing = statuses.some((s) => s === 'PREPARING');
 
-      // Update all items to READY
-      await Promise.all(
-        itemsToUpdate.map((item) => kitchenService.updateItemStatus(order.id, item.id, 'READY'))
-      );
-
-      // Update local state
-      setOrders((prevOrders) =>
-        prevOrders.map((o) => {
-          if (o.id !== order.id) return o;
-          return {
-            ...o,
-            items: o.items.map((item) =>
-              item.status !== 'SERVED' && item.status !== 'CANCELLED'
-                ? { ...item, status: 'READY' as OrderItemStatus }
-                : item
-            ),
-          };
-        })
-      );
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to mark items as ready';
-      setError(message);
-    } finally {
-      setUpdatingOrders((prev) => {
-        const next = new Set(prev);
-        next.delete(order.id);
-        return next;
-      });
+      if (allReady) {
+        readyOrd.push(order);
+      } else if (anyPreparing) {
+        prepOrd.push(order);
+      } else {
+        newOrd.push(order);
+      }
     }
-  };
 
-  const handleCompleteOrder = async (order: Order) => {
-    setUpdatingOrders((prev) => new Set(prev).add(order.id));
-
-    try {
-      await kitchenService.completeOrder(order.id);
-
-      // Remove the completed order from the list
-      setOrders((prevOrders) => prevOrders.filter((o) => o.id !== order.id));
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to complete order';
-      setError(message);
-    } finally {
-      setUpdatingOrders((prev) => {
-        const next = new Set(prev);
-        next.delete(order.id);
-        return next;
-      });
-    }
-  };
-
-  // Check if all items are ready or served
-  const areAllItemsReady = (order: Order) => {
-    return order.items.every(
-      (item) => item.status === 'READY' || item.status === 'SERVED' || item.status === 'CANCELLED'
-    );
-  };
+    return { newOrders: newOrd, preparingOrders: prepOrd, readyOrders: readyOrd };
+  }, [orders]);
 
   if (!currentRestaurant) {
     return (
-      <div className="flex items-center justify-center h-64">
+      <div className="min-h-screen bg-gray-950 flex items-center justify-center">
         <div className="text-center">
-          <AlertCircle className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-          <p className="text-gray-500">Please select a restaurant first</p>
+          <AlertCircle className="h-12 w-12 text-gray-600 mx-auto mb-4" />
+          <p className="text-gray-400">Please select a restaurant first</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="min-h-screen bg-gray-950 -m-6 -mt-6 p-4 flex flex-col">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-3">
-          <div className="p-2 bg-primary-100 rounded-lg">
-            <ChefHat className="h-6 w-6 text-primary-600" />
+          <div className="p-2 bg-amber-500/20 rounded-lg">
+            <ChefHat className="h-5 w-5 text-amber-400" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Kitchen Display</h1>
-            <p className="text-gray-500">Real-time order management</p>
+            <h1 className="text-lg font-bold text-white">Kitchen Display</h1>
+            <div className="flex items-center gap-2">
+              <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" />
+              <span className="text-gray-500 text-xs">Live updates</span>
+            </div>
           </div>
         </div>
-        <div className="flex items-center gap-4">
-          <Button variant="outline" size="sm" onClick={fetchOrders} disabled={isLoading}>
+
+        <div className="flex items-center gap-2">
+          <StationTabs />
+
+          <button
+            onClick={toggleSound}
+            className="p-2 rounded-lg bg-gray-800 text-gray-400 hover:text-white transition-colors"
+            title={soundEnabled ? 'Mute notifications' : 'Enable notifications'}
+          >
+            {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+          </button>
+
+          <button
+            onClick={handleRefresh}
+            disabled={isLoading}
+            className="p-2 rounded-lg bg-gray-800 text-gray-400 hover:text-white transition-colors disabled:opacity-50"
+          >
             <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
-          <div className="flex items-center gap-2 text-sm text-gray-500">
-            <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-            Live
-          </div>
+          </button>
         </div>
       </div>
 
-      {/* Error display */}
-      {error && (
-        <div className="bg-red-50 border border-red-200 rounded-md p-4 flex items-center gap-2 text-red-700">
-          <AlertCircle className="h-5 w-5" />
-          {error}
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setError(null)}
-            className="ml-auto text-red-700"
-          >
+      {/* Error banner */}
+      {error ? (
+        <div className="mb-4 px-4 py-3 rounded-lg bg-red-500/10 border border-red-500/20 flex items-center gap-2">
+          <AlertCircle className="h-4 w-4 text-red-400 shrink-0" />
+          <p className="text-red-300 text-sm flex-1">{error}</p>
+          <button onClick={clearError} className="text-red-400 hover:text-red-300 text-xs">
             Dismiss
-          </Button>
+          </button>
         </div>
-      )}
+      ) : null}
 
-      {/* Loading state */}
-      {isLoading && orders.length === 0 && (
-        <div className="flex items-center justify-center h-48">
-          <Loader2 className="h-8 w-8 animate-spin text-primary-500" />
+      {/* Loading */}
+      {isLoading && orders.length === 0 ? (
+        <div className="flex-1 flex items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-gray-600" />
         </div>
-      )}
-
-      {/* Kitchen Orders Grid */}
-      {!isLoading && orders.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {orders.map((order) => {
-            const isUpdatingOrder = updatingOrders.has(order.id);
-
-            return (
-              <Card key={order.id} className="border-l-4 border-l-primary-500">
-                <div className="flex items-start justify-between mb-4">
-                  <div>
-                    <p className="font-mono font-bold text-lg text-gray-900">
-                      #{order.orderNumber.slice(-4)}
-                    </p>
-                    {order.tableId && (
-                      <p className="text-sm text-gray-500">Table Order</p>
-                    )}
-                    <p className="text-xs text-gray-400">{order.type}</p>
-                  </div>
-                  <div className="flex items-center gap-1 text-sm text-gray-500">
-                    <Clock className="h-4 w-4" />
-                    {getTimeAgo(order.createdAt)}
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  {order.items.map((item) => {
-                    const status = itemStatusConfig[item.status] || itemStatusConfig.PENDING;
-                    const itemKey = `${order.id}-${item.id}`;
-                    const isUpdating = updatingItems.has(itemKey);
-
-                    return (
-                      <div
-                        key={item.id}
-                        className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
-                      >
-                        <div className="flex items-center gap-3">
-                          <span className="font-bold text-primary-600">{item.quantity}x</span>
-                          <div>
-                            <span className="font-medium text-gray-900">{item.menuItemName}</span>
-                            {item.variantName && (
-                              <span className="text-sm text-gray-500 ml-1">
-                                ({item.variantName})
-                              </span>
-                            )}
-                            {item.notes && (
-                              <p className="text-xs text-gray-500 mt-1">Note: {item.notes}</p>
-                            )}
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span
-                            className={`px-2 py-1 rounded-full text-xs font-medium ${status.color}`}
-                          >
-                            {status.label}
-                          </span>
-                          {status.nextStatus && (
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() =>
-                                handleUpdateItemStatus(order.id, item.id, item.status)
-                              }
-                              disabled={isUpdating || isUpdatingOrder}
-                            >
-                              {isUpdating ? (
-                                <Loader2 className="h-4 w-4 animate-spin" />
-                              ) : item.status === 'READY' ? (
-                                <CheckCircle className="h-4 w-4 text-green-600" />
-                              ) : (
-                                status.action
-                              )}
-                            </Button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {order.notes && (
-                  <div className="mt-3 p-2 bg-yellow-50 rounded text-sm text-yellow-800">
-                    <strong>Order Note:</strong> {order.notes}
-                  </div>
-                )}
-
-                <div className="mt-4 pt-4 border-t flex gap-2">
-                  <Button
-                    variant="secondary"
-                    className="flex-1"
-                    onClick={() => handleMarkAllReady(order)}
-                    disabled={isUpdatingOrder || areAllItemsReady(order)}
-                  >
-                    {isUpdatingOrder ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      'All Ready'
-                    )}
-                  </Button>
-                  <Button
-                    className="flex-1"
-                    onClick={() => handleCompleteOrder(order)}
-                    disabled={isUpdatingOrder || !areAllItemsReady(order)}
-                  >
-                    {isUpdatingOrder ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      'Complete Order'
-                    )}
-                  </Button>
-                </div>
-              </Card>
-            );
-          })}
+      ) : orders.length === 0 ? (
+        /* Empty state */
+        <div className="flex-1 flex items-center justify-center">
+          <div className="text-center">
+            <ChefHat className="h-16 w-16 mx-auto text-gray-700 mb-4" />
+            <p className="text-gray-400 text-lg font-medium">No active orders</p>
+            <p className="text-gray-600 text-sm mt-1">New orders will appear automatically</p>
+          </div>
         </div>
-      )}
-
-      {/* Empty state */}
-      {!isLoading && orders.length === 0 && (
-        <Card className="py-12 text-center">
-          <ChefHat className="h-16 w-16 mx-auto text-gray-300 mb-4" />
-          <p className="text-xl font-medium text-gray-600">No active orders</p>
-          <p className="text-gray-500 mt-1">New orders will appear here automatically</p>
-        </Card>
+      ) : (
+        /* Three-column grid */
+        <div className="flex-1 grid grid-cols-1 lg:grid-cols-3 gap-4 min-h-0">
+          <KitchenColumn
+            title="New"
+            icon={<Clock className="h-4 w-4" />}
+            orders={newOrders}
+            color="text-amber-400"
+          />
+          <KitchenColumn
+            title="Preparing"
+            icon={<ChefHat className="h-4 w-4" />}
+            orders={preparingOrders}
+            color="text-blue-400"
+          />
+          <KitchenColumn
+            title="Ready"
+            icon={<CheckCircle2 className="h-4 w-4" />}
+            orders={readyOrders}
+            color="text-green-400"
+          />
+        </div>
       )}
     </div>
   );

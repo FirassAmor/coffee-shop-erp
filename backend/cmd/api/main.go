@@ -98,6 +98,9 @@ func main() {
 	stockMovementRepo := postgres.NewStockMovementRepository(db)
 	recipeRepo := postgres.NewRecipeRepository(db)
 
+	// Kitchen repository
+	kitchenRepo := postgres.NewKitchenRepository(db)
+
 	// Initialize auth-related repositories
 	refreshTokenRepo := postgres.NewRefreshTokenRepository(db)
 	loginAttemptRepo := postgres.NewLoginAttemptRepository(db)
@@ -149,6 +152,7 @@ func main() {
 	stockMovementUseCase := usecase.NewStockMovementUseCase(stockMovementRepo, log)
 	inventoryAlertUseCase := usecase.NewInventoryAlertUseCase(ingredientRepo, supplyRepo, log)
 	recipeUseCase := usecase.NewRecipeUseCase(recipeRepo, ingredientRepo, log)
+	kitchenUseCase := usecase.NewKitchenUseCase(kitchenRepo, orderRepo, wsHub, log)
 
 	// Initialize handlers
 	handlers := &handler.Handlers{
@@ -169,6 +173,9 @@ func main() {
 
 		// Recipe/Menu-Inventory integration handler
 		Recipe: handler.NewRecipeHandler(recipeUseCase, log),
+
+		// Kitchen display handler
+		Kitchen: handler.NewKitchenHandler(kitchenUseCase, log),
 	}
 
 	// Initialize middleware

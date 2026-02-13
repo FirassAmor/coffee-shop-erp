@@ -21,7 +21,15 @@
       "Bash(npx tsc:*)",
       "Bash(go vet:*)",
       "Bash(ls:*)",
-      "Bash(npx vitest run:*)"
+      "Bash(npx vitest run:*)",
+      "Bash(npm run lint:*)",
+      "Bash(npm run test:*)",
+      "Bash(git status:*)",
+      "Bash(git add:*)",
+      "Bash(git commit -m \"$\\(cat <<''EOF''\nfeat: rebuild staff table management UI with floor plan grid and detail modals\n\nReplace basic TablesPage with full staff-facing table management:\n- Occupancy stats bar, status filters, sorted grid view\n- Detail modal with contextual status actions per table state\n- Create/edit forms with react-hook-form + zod validation\n- Polling, toast notifications, and loading skeletons\n\nCo-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>\nEOF\n\\)\")",
+      "Bash(xargs cat:*)",
+      "Bash(git commit:*)",
+      "Bash(npm install:*)"
     ]
   }
 }

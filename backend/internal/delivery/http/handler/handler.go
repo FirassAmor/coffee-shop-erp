@@ -22,6 +22,9 @@ type Handlers struct {
 
 	// Recipe/Menu-Inventory integration handler
 	Recipe *RecipeHandler
+
+	// Kitchen display handler
+	Kitchen *KitchenHandler
 }
 
 // baseHandler provides common functionality for all handlers.

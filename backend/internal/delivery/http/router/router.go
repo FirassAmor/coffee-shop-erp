@@ -203,8 +203,19 @@ func New(cfg *config.Config, h *handler.Handlers, mw *middleware.Middleware, log
 		kitchen.Use(mw.Auth())
 		kitchen.Use(mw.RequireRole(domain.RoleOwner, domain.RoleManager, domain.RoleKitchen))
 		{
-			kitchen.GET("/orders", h.Order.GetKitchenOrders)
+			// Orders
+			kitchen.GET("/orders", h.Kitchen.GetKitchenOrders)
 			kitchen.PATCH("/orders/:id/items/:itemId/status", h.Order.UpdateItemStatus)
+			kitchen.POST("/orders/:id/items/:itemId/start", h.Kitchen.StartPreparing)
+			kitchen.POST("/orders/:id/items/:itemId/ready", h.Kitchen.MarkItemReady)
+			kitchen.POST("/orders/:id/items/:itemId/served", h.Kitchen.MarkItemServed)
+			kitchen.POST("/orders/:id/complete", h.Kitchen.CompleteOrder)
+
+			// Stations
+			kitchen.GET("/stations", h.Kitchen.ListStations)
+			kitchen.POST("/stations", mw.RequireRole(domain.RoleOwner, domain.RoleManager), h.Kitchen.CreateStation)
+			kitchen.PUT("/stations/:id", mw.RequireRole(domain.RoleOwner, domain.RoleManager), h.Kitchen.UpdateStation)
+			kitchen.DELETE("/stations/:id", mw.RequireRole(domain.RoleOwner, domain.RoleManager), h.Kitchen.DeleteStation)
 		}
 
 		// Inventory management routes
