@@ -1,4 +1,4 @@
-import { Users } from 'lucide-react';
+import { Users, CheckCircle2, CircleDot, CalendarClock, SprayCan, Wrench } from 'lucide-react';
 import { clsx } from 'clsx';
 import { TableStatusBadge } from './TableStatusBadge';
 import type { Table, TableStatus } from '@/types';
@@ -16,12 +16,12 @@ const borderColors: Record<TableStatus, string> = {
   out_of_service: 'border-gray-300 hover:border-gray-400',
 };
 
-const statusEmoji: Record<TableStatus, string> = {
-  available: '\u2705',
-  occupied: '\ud83d\udd34',
-  reserved: '\ud83d\udcc5',
-  cleaning: '\ud83e\uddf9',
-  out_of_service: '\ud83d\udee0\ufe0f',
+const statusIcons: Record<TableStatus, { icon: React.ReactNode }> = {
+  available: { icon: <CheckCircle2 className="h-7 w-7 text-green-500" /> },
+  occupied: { icon: <CircleDot className="h-7 w-7 text-red-500" /> },
+  reserved: { icon: <CalendarClock className="h-7 w-7 text-yellow-500" /> },
+  cleaning: { icon: <SprayCan className="h-7 w-7 text-orange-500" /> },
+  out_of_service: { icon: <Wrench className="h-7 w-7 text-gray-400" /> },
 };
 
 function getOccupiedDuration(occupiedAt?: string): string | null {
@@ -53,7 +53,7 @@ export function TableCard({ table, onClick }: TableCardProps) {
         </span>
       )}
 
-      <span className="text-2xl">{statusEmoji[table.status]}</span>
+      {statusIcons[table.status].icon}
       <span className="mt-1 text-xl font-bold text-gray-900">{table.tableNumber}</span>
       <div className="mt-1 flex items-center gap-1 text-gray-500">
         <Users className="h-3.5 w-3.5" />

@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { UtensilsCrossed } from 'lucide-react';
 import { TableCard, TableCardSkeleton } from './TableCard';
 import type { Table, TableStatus } from '@/types';
 
@@ -39,7 +40,7 @@ export function TableGrid({ tables, loading, onTableClick }: TableGridProps) {
   if (tables.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-gray-500">
-        <span className="text-4xl mb-3">{'\ud83e\udd7a'}</span>
+        <UtensilsCrossed className="h-10 w-10 text-gray-300 mb-3" />
         <p className="text-lg font-medium">No tables found</p>
         <p className="text-sm mt-1">Add a table to get started</p>
       </div>

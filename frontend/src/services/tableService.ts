@@ -142,8 +142,8 @@ export const tableService = {
   },
 
   async getStats(): Promise<OccupancyStats> {
-    const response = await api.get<OccupancyStats>('/tables/stats');
-    return response.data;
+    const response = await api.get<{ stats: OccupancyStats }>('/tables/stats');
+    return response.data.stats;
   },
 
   async getByQRCode(code: string): Promise<TableResponse> {

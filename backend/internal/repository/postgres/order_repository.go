@@ -412,6 +412,15 @@ func (r *OrderRepository) List(filter domain.OrderFilter) ([]*domain.Order, int,
 		return nil, 0, errors.Wrap(err, errors.CodeDBQuery, "failed to list orders")
 	}
 
+	// Load items for each order
+	for _, order := range orders {
+		items, err := r.getOrderItems(ctx, order.ID)
+		if err != nil {
+			return nil, 0, err
+		}
+		order.Items = items
+	}
+
 	return orders, total, nil
 }
 

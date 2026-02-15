@@ -101,18 +101,9 @@ function KitchenItemRow({
   const { startPreparing, markItemReady, markItemServed, updatingItems } = useKitchenStore();
   const key = `${orderId}-${item.id}`;
   const isUpdating = updatingItems.has(key);
+  const upperStatus = item.status.toUpperCase();
 
-  const handleAction = useCallback(() => {
-    if (item.status === 'PENDING') {
-      void startPreparing(orderId, item.id);
-    } else if (item.status === 'PREPARING') {
-      void markItemReady(orderId, item.id);
-    } else if (item.status === 'READY') {
-      void markItemServed(orderId, item.id);
-    }
-  }, [item.status, orderId, item.id, startPreparing, markItemReady, markItemServed]);
-
-  const statusConfig: Record<OrderItemStatus, { label: string; bg: string; text: string }> = {
+  const statusConfig: Record<string, { label: string; bg: string; text: string }> = {
     PENDING: { label: 'Pending', bg: 'bg-amber-500/20', text: 'text-amber-300' },
     PREPARING: { label: 'Cooking', bg: 'bg-blue-500/20', text: 'text-blue-300' },
     READY: { label: 'Ready', bg: 'bg-green-500/20', text: 'text-green-300' },
@@ -120,8 +111,18 @@ function KitchenItemRow({
     CANCELLED: { label: 'Cancelled', bg: 'bg-red-500/20', text: 'text-red-400' },
   };
 
-  const config = statusConfig[item.status];
-  const canAct = item.status !== 'SERVED' && item.status !== 'CANCELLED';
+  const config = statusConfig[upperStatus] ?? { label: item.status, bg: 'bg-gray-500/20', text: 'text-gray-400' };
+  const canAct = upperStatus !== 'SERVED' && upperStatus !== 'CANCELLED';
+
+  const handleAction = useCallback(() => {
+    if (upperStatus === 'PENDING') {
+      void startPreparing(orderId, item.id);
+    } else if (upperStatus === 'PREPARING') {
+      void markItemReady(orderId, item.id);
+    } else if (upperStatus === 'READY') {
+      void markItemServed(orderId, item.id);
+    }
+  }, [upperStatus, orderId, item.id, startPreparing, markItemReady, markItemServed]);
 
   return (
     <div className="flex items-center justify-between py-2 px-3 rounded-lg bg-gray-800/50 group">
@@ -159,9 +160,9 @@ function KitchenItemRow({
           >
             {isUpdating ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : item.status === 'PENDING' ? (
+            ) : upperStatus === 'PENDING' ? (
               <Play className="h-3.5 w-3.5" />
-            ) : item.status === 'PREPARING' ? (
+            ) : upperStatus === 'PREPARING' ? (
               <CheckCircle2 className="h-3.5 w-3.5" />
             ) : (
               <UtensilsCrossed className="h-3.5 w-3.5" />
@@ -181,17 +182,18 @@ function KitchenOrderCard({ order }: { order: Order }) {
   const { completeOrder, updatingOrders } = useKitchenStore();
   const isUpdating = updatingOrders.has(order.id);
 
-  const allReady = order.items.every(
-    (item) => item.status === 'READY' || item.status === 'SERVED' || item.status === 'CANCELLED',
-  );
+  const allReady = order.items.every((item) => {
+    const s = item.status.toUpperCase();
+    return s === 'READY' || s === 'SERVED' || s === 'CANCELLED';
+  });
 
   const handleComplete = useCallback(() => {
     void completeOrder(order.id);
   }, [completeOrder, order.id]);
 
   // Border color by status
-  const pendingCount = order.items.filter((i) => i.status === 'PENDING').length;
-  const preparingCount = order.items.filter((i) => i.status === 'PREPARING').length;
+  const pendingCount = order.items.filter((i) => i.status.toUpperCase() === 'PENDING').length;
+  const preparingCount = order.items.filter((i) => i.status.toUpperCase() === 'PREPARING').length;
   let borderColor = 'border-l-amber-500';
   if (preparingCount > 0) { borderColor = 'border-l-blue-500'; }
   if (allReady) { borderColor = 'border-l-green-500'; }
@@ -355,7 +357,7 @@ export default function KitchenPage() {
     const readyOrd: Order[] = [];
 
     for (const order of orders) {
-      const statuses = order.items.map((i) => i.status);
+      const statuses = order.items.map((i) => i.status.toUpperCase());
       const allReady = statuses.every(
         (s) => s === 'READY' || s === 'SERVED' || s === 'CANCELLED',
       );

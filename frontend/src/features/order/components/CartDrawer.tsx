@@ -23,9 +23,18 @@ export function CartDrawer({ open, onClose, onOrderPlaced }: CartDrawerProps) {
   const isPlacingOrder = useCustomerOrderStore((s) => s.isPlacingOrder);
   const orderError = useCustomerOrderStore((s) => s.orderError);
   const placeOrder = useCustomerOrderStore((s) => s.placeOrder);
-  const getCartTotal = useCustomerOrderStore((s) => s.getCartTotal);
 
-  const total = getCartTotal();
+  const total = cart.reduce((sum, item) => {
+    let itemPrice = item.menuItem.price;
+    if (item.variant) {
+      itemPrice += item.variant.priceModifier;
+    }
+    const optionsPrice = item.selectedOptions.reduce(
+      (optSum, so) => optSum + so.option.priceModifier * so.quantity,
+      0
+    );
+    return sum + (itemPrice + optionsPrice) * item.quantity;
+  }, 0);
 
   const handlePlaceOrder = async () => {
     try {
