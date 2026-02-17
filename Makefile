@@ -179,15 +179,15 @@ fmt-frontend: ## Format frontend code
 
 migrate-up: ## Run all pending migrations
 	@echo "${CYAN}Running database migrations...${NC}"
-	@cd $(BACKEND_DIR) && go run cmd/migrate/main.go up
+	$(DOCKER_COMPOSE) exec backend go run cmd/migrate/main.go up
 
 migrate-down: ## Rollback the last migration
 	@echo "${CYAN}Rolling back last migration...${NC}"
-	@cd $(BACKEND_DIR) && go run cmd/migrate/main.go down
+	$(DOCKER_COMPOSE) exec backend go run cmd/migrate/main.go down
 
 migrate-down-all: ## Rollback all migrations
 	@echo "${RED}Rolling back ALL migrations...${NC}"
-	@cd $(BACKEND_DIR) && go run cmd/migrate/main.go down-all
+	$(DOCKER_COMPOSE) exec backend go run cmd/migrate/main.go down-all
 
 migrate-create: ## Create a new migration file (usage: make migrate-create name=create_users)
 	@if [ -z "$(name)" ]; then echo "${RED}Error: name is required. Usage: make migrate-create name=create_users${NC}"; exit 1; fi
@@ -197,12 +197,12 @@ migrate-create: ## Create a new migration file (usage: make migrate-create name=
 
 migrate-status: ## Show migration status
 	@echo "${CYAN}Migration status:${NC}"
-	@cd $(BACKEND_DIR) && go run cmd/migrate/main.go status
+	$(DOCKER_COMPOSE) exec backend go run cmd/migrate/main.go status
 
 migrate-force: ## Force set migration version (usage: make migrate-force version=1)
 	@if [ -z "$(version)" ]; then echo "${RED}Error: version is required. Usage: make migrate-force version=1${NC}"; exit 1; fi
 	@echo "${YELLOW}Force setting migration version to: $(version)${NC}"
-	@cd $(BACKEND_DIR) && go run cmd/migrate/main.go force $(version)
+	$(DOCKER_COMPOSE) exec backend go run cmd/migrate/main.go force $(version)
 
 #==============================================================================
 # DATABASE OPERATIONS
@@ -210,20 +210,27 @@ migrate-force: ## Force set migration version (usage: make migrate-force version
 
 seed: ## Seed the database with sample data
 	@echo "${CYAN}Seeding database...${NC}"
-	@cd $(BACKEND_DIR) && go run cmd/seed/main.go
+	$(DOCKER_COMPOSE) exec backend go run cmd/seed/main.go
 	@echo "${GREEN}Database seeded!${NC}"
+
+seed-full: ## Seed full data (ingredients, supplies, recipes, orders, sessions)
+	@echo "${CYAN}Seeding full data (ingredients, supplies, recipes, orders, sessions)...${NC}"
+	$(DOCKER_COMPOSE) exec -T postgres psql -U $(DB_USER) -d $(DB_NAME) < $(BACKEND_DIR)/migrations/seed_full_data.sql
+	@echo "${GREEN}Full data seeded!${NC}"
+
+seed-all: seed seed-full ## Run basic seed + full seed (complete data)
 
 seed-orders: ## Seed sample orders data
 	@echo "${CYAN}Seeding sample orders...${NC}"
 	$(DOCKER_COMPOSE) exec -T postgres psql -U $(DB_USER) -d $(DB_NAME) -f /scripts/seed-data.sql
 	@echo "${GREEN}Sample orders seeded!${NC}"
 
-db-reset: ## Reset database (drop, recreate, migrate, seed)
+db-reset: ## Reset database (drop, recreate, migrate, seed all data)
 	@echo "${RED}Resetting database...${NC}"
 	$(DOCKER_COMPOSE) exec postgres psql -U $(DB_USER) -c "DROP DATABASE IF EXISTS $(DB_NAME);"
 	$(DOCKER_COMPOSE) exec postgres psql -U $(DB_USER) -c "CREATE DATABASE $(DB_NAME);"
 	@make migrate-up
-	@make seed
+	@make seed-all
 	@echo "${GREEN}Database reset complete!${NC}"
 
 db-shell: ## Open PostgreSQL shell
