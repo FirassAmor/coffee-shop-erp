@@ -1,8 +1,19 @@
 import axios, { AxiosResponse } from 'axios';
 
+// Admin API base URL — use same backend origin as the main API
+const getAdminApiBaseUrl = (): string => {
+  const envUrl = import.meta.env.VITE_API_URL;
+  if (!envUrl) {
+    return '/admin/api/v1';
+  }
+  // Replace /api/v1 with /admin/api/v1 on the same backend origin
+  const baseOrigin = envUrl.replace(/\/api\/v1\/?$/, '');
+  return `${baseOrigin}/admin/api/v1`;
+};
+
 // Separate axios instance for admin API — completely independent from ERP auth
 const adminApi = axios.create({
-  baseURL: '/admin/api/v1',
+  baseURL: getAdminApiBaseUrl(),
   timeout: 30000,
   headers: { 'Content-Type': 'application/json' },
 });
