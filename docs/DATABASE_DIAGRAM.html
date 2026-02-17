@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1200">
+<title>Coffee Shop ERP - Database Diagram</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background: #1e1e2e;
+  color: #cdd6f4;
+  font-family: 'Segoe UI', 'Consolas', 'Courier New', monospace;
+  font-size: 12px;
+  overflow: auto;
+  min-width: 6800px;
+  min-height: 5600px;
+}
+#diagram {
+  position: relative;
+  width: 6800px;
+  height: 5600px;
+}
+svg#lines {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+.group-label {
+  position: absolute;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  opacity: 0.35;
+  z-index: 0;
+}
+.table-box {
+  position: absolute;
+  border: 1px solid #45475a;
+  border-radius: 6px;
+  overflow: hidden;
+  min-width: 260px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+  z-index: 2;
+  background: #181825;
+}
+.table-header {
+  padding: 8px 12px;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.table-header .icon { font-size: 11px; opacity: 0.7; }
+.table-cols {
+  border-top: 1px solid #45475a;
+}
+.col-row {
+  display: flex;
+  padding: 2px 12px;
+  align-items: center;
+  gap: 4px;
+  border-bottom: 1px solid #313244;
+  min-height: 22px;
+}
+.col-row:last-child { border-bottom: none; }
+.col-row.pk .col-name { color: #f9e2af; font-weight: 600; }
+.col-row.fk .col-name { color: #89b4fa; }
+.col-icon {
+  width: 16px; text-align: center; font-size: 10px; flex-shrink: 0;
+}
+.col-icon.pk-icon { color: #f9e2af; }
+.col-icon.fk-icon { color: #89b4fa; }
+.col-name { flex: 1; white-space: nowrap; }
+.col-type { color: #a6adc8; font-size: 11px; margin-right: 4px; white-space: nowrap; }
+.col-nn { font-size: 9px; font-weight: 700; color: #f38ba8; width: 18px; text-align: center; flex-shrink: 0; }
+.col-nn.null { color: #585b70; }
+.idx-section {
+  border-top: 1px solid #45475a;
+  padding: 4px 12px 6px;
+  background: #11111b;
+}
+.idx-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 0;
+  font-size: 10px;
+  color: #7f849c;
+}
+.idx-row .idx-icon { color: #fab387; font-size: 9px; }
+.table-desc {
+  position: absolute;
+  font-size: 11px;
+  color: #6c7086;
+  max-width: 280px;
+  line-height: 1.4;
+  z-index: 2;
+}
+h1.title {
+  position: absolute;
+  top: 18px; left: 30px;
+  font-size: 28px;
+  font-weight: 800;
+  color: #cdd6f4;
+  z-index: 3;
+}
+h1.title span { font-weight: 400; font-size: 16px; display: block; color: #a6adc8; margin-top: 2px; }
+.legend {
+  position: absolute;
+  top: 18px; right: 30px;
+  z-index: 3;
+  background: #181825;
+  border: 1px solid #45475a;
+  border-radius: 8px;
+  padding: 12px 18px;
+  font-size: 12px;
+}
+.legend-row { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+.legend-swatch {
+  width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0;
+}
+.legend .pk-sym { color: #f9e2af; font-weight: 700; font-size: 12px; }
+.legend .fk-sym { color: #89b4fa; font-weight: 700; font-size: 12px; }
+.legend .nn-sym { color: #f38ba8; font-weight: 700; font-size: 10px; }
+</style>
+</head>
+<body>
+<div id="diagram">
+<h1 class="title">Coffee Shop ERP<span>PostgreSQL Multi-Tenant Database &mdash; 38 Tables</span></h1>
+<div class="legend">
+  <div style="font-weight:700;margin-bottom:6px;">Legend</div>
+  <div class="legend-row"><span class="pk-sym">&#9670;</span> Primary Key</div>
+  <div class="legend-row"><span class="fk-sym">&#9671;</span> Foreign Key</div>
+  <div class="legend-row"><span class="nn-sym">NN</span> NOT NULL</div>
+  <div class="legend-row"><span class="legend-swatch" style="background:#a6e3a1"></span> Core Tenancy</div>
+  <div class="legend-row"><span class="legend-swatch" style="background:#89b4fa"></span> Menu System</div>
+  <div class="legend-row"><span class="legend-swatch" style="background:#fab387"></span> Orders</div>
+  <div class="legend-row"><span class="legend-swatch" style="background:#f38ba8"></span> Tables & Sessions</div>
+  <div class="legend-row"><span class="legend-swatch" style="background:#cba6f7"></span> Inventory & Recipes</div>
+  <div class="legend-row"><span class="legend-swatch" style="background:#94e2d5"></span> Kitchen Display</div>
+  <div class="legend-row"><span class="legend-swatch" style="background:#f9e2af"></span> Authentication</div>
+  <div class="legend-row"><span class="legend-swatch" style="background:#74c7ec"></span> Restaurant Mgmt</div>
+  <div class="legend-row"><span class="legend-swatch" style="background:#eba0ac"></span> Super Admin</div>
+</div>
+<svg id="lines"></svg>
+</div>
+
+<script>
+// ========== TABLE DEFINITIONS ==========
+const tables = [
+
+// ===== CORE TENANCY =====
+{
+  id: 'restaurants', x: 320, y: 120, color: '#a6e3a1', group: 'Core Tenancy',
+  desc: 'Central tenant entity. Every tenant-scoped table references this via restaurant_id.',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'owner_id', type: 'uuid', fk: 'users.id', nn: true },
+    { name: 'name', type: 'varchar(255)', nn: true },
+    { name: 'slug', type: 'varchar(255)', nn: true, uk: true },
+    { name: 'description', type: 'text' },
+    { name: 'address', type: 'text', nn: true },
+    { name: 'city', type: 'varchar(100)' },
+    { name: 'state', type: 'varchar(100)' },
+    { name: 'phone', type: 'varchar(20)', nn: true },
+    { name: 'email', type: 'varchar(255)' },
+    { name: 'currency', type: 'varchar(3)' },
+    { name: 'timezone', type: 'varchar(50)' },
+    { name: 'status', type: 'varchar(20)', nn: true },
+    { name: 'tax_rate', type: 'numeric(5,2)' },
+    { name: 'subscription_tier', type: 'enum' },
+    { name: 'subscription_status', type: 'enum' },
+    { name: 'is_active', type: 'boolean' },
+    { name: 'features_enabled', type: 'jsonb' },
+    { name: 'settings', type: 'jsonb' },
+    { name: 'suspended_at', type: 'timestamp' },
+    { name: 'suspended_reason', type: 'text' },
+    { name: 'created_at', type: 'timestamptz', nn: true },
+    { name: 'updated_at', type: 'timestamptz', nn: true },
+    { name: 'deleted_at', type: 'timestamptz' },
+  ],
+  indexes: ['idx_restaurants_slug', 'idx_restaurants_owner_id', 'idx_restaurants_status']
+},
+{
+  id: 'users', x: 20, y: 120, color: '#a6e3a1', group: 'Core Tenancy',
+  desc: 'User accounts for all roles: owner, manager, staff, kitchen, customer.',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'email', type: 'varchar(255)', nn: true, uk: true },
+    { name: 'password_hash', type: 'varchar(255)', nn: true },
+    { name: 'first_name', type: 'varchar(100)', nn: true },
+    { name: 'last_name', type: 'varchar(100)', nn: true },
+    { name: 'phone', type: 'varchar(20)' },
+    { name: 'role', type: 'varchar(20)', nn: true },
+    { name: 'status', type: 'varchar(20)', nn: true },
+    { name: 'restaurant_id', type: 'uuid', fk: 'restaurants.id' },
+    { name: 'is_email_verified', type: 'boolean' },
+    { name: 'failed_login_attempts', type: 'integer' },
+    { name: 'locked_until', type: 'timestamptz' },
+    { name: 'last_login_at', type: 'timestamptz' },
+    { name: 'created_at', type: 'timestamptz', nn: true },
+    { name: 'updated_at', type: 'timestamptz', nn: true },
+    { name: 'deleted_at', type: 'timestamptz' },
+  ],
+  indexes: ['idx_users_email', 'idx_users_restaurant_id', 'idx_users_role', 'idx_users_status']
+},
+
+// ===== MENU SYSTEM =====
+{
+  id: 'menu_categories', x: 700, y: 120, color: '#89b4fa', group: 'Menu System',
+  desc: 'Menu category groupings (e.g. Hot Drinks, Pastries). Scoped to restaurant.',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'restaurant_id', type: 'uuid', fk: 'restaurants.id', nn: true },
+    { name: 'name', type: 'varchar(100)', nn: true },
+    { name: 'description', type: 'text' },
+    { name: 'image', type: 'text' },
+    { name: 'sort_order', type: 'integer' },
+    { name: 'is_active', type: 'boolean' },
+    { name: 'created_at', type: 'timestamptz', nn: true },
+    { name: 'updated_at', type: 'timestamptz', nn: true },
+    { name: 'deleted_at', type: 'timestamptz' },
+  ],
+  indexes: ['idx_menu_categories_restaurant', 'idx_menu_categories_sort']
+},
+{
+  id: 'menu_items', x: 1020, y: 120, color: '#89b4fa', group: 'Menu System',
+  desc: 'Individual products/dishes. Scoped through menu_categories (no direct restaurant_id).',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'category_id', type: 'uuid', fk: 'menu_categories.id', nn: true },
+    { name: 'name', type: 'varchar(255)', nn: true },
+    { name: 'description', type: 'text' },
+    { name: 'price', type: 'bigint', nn: true },
+    { name: 'image', type: 'text' },
+    { name: 'sort_order', type: 'integer' },
+    { name: 'is_available', type: 'boolean' },
+    { name: 'is_featured', type: 'boolean' },
+    { name: 'prep_time', type: 'integer' },
+    { name: 'calories', type: 'integer' },
+    { name: 'allergens', type: 'text[]' },
+    { name: 'tags', type: 'text[]' },
+    { name: 'unavailability_reason', type: 'varchar(50)' },
+    { name: 'created_at', type: 'timestamptz', nn: true },
+    { name: 'updated_at', type: 'timestamptz', nn: true },
+    { name: 'deleted_at', type: 'timestamptz' },
+  ],
+  indexes: ['idx_menu_items_category', 'idx_menu_items_available', 'idx_menu_items_featured']
+},
+{
+  id: 'menu_item_variants', x: 1380, y: 120, color: '#89b4fa', group: 'Menu System',
+  desc: 'Size/type variants (Small, Medium, Large). Price stored as diff from base.',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'item_id', type: 'uuid', fk: 'menu_items.id', nn: true },
+    { name: 'name', type: 'varchar(100)', nn: true },
+    { name: 'price_diff', type: 'bigint' },
+    { name: 'is_default', type: 'boolean' },
+    { name: 'sort_order', type: 'integer' },
+    { name: 'created_at', type: 'timestamptz', nn: true },
+    { name: 'updated_at', type: 'timestamptz', nn: true },
+  ],
+  indexes: ['idx_menu_item_variants_item']
+},
+{
+  id: 'menu_item_options', x: 1380, y: 390, color: '#89b4fa', group: 'Menu System',
+  desc: 'Add-ons and modifiers (Extra Shot, Oat Milk). Can affect ingredient usage.',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'item_id', type: 'uuid', fk: 'menu_items.id', nn: true },
+    { name: 'name', type: 'varchar(100)', nn: true },
+    { name: 'price', type: 'bigint' },
+    { name: 'is_multiple', type: 'boolean' },
+    { name: 'max_quantity', type: 'integer' },
+    { name: 'is_available', type: 'boolean' },
+    { name: 'sort_order', type: 'integer' },
+    { name: 'created_at', type: 'timestamptz', nn: true },
+    { name: 'updated_at', type: 'timestamptz', nn: true },
+  ],
+  indexes: ['idx_menu_item_options_item']
+},
+
+// ===== ORDERS =====
+{
+  id: 'orders', x: 1720, y: 120, color: '#fab387', group: 'Orders',
+  desc: 'Customer orders with full lifecycle: pending > confirmed > preparing > ready > served > completed.',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'restaurant_id', type: 'uuid', fk: 'restaurants.id', nn: true },
+    { name: 'table_id', type: 'uuid', fk: 'tables.id' },
+    { name: 'customer_id', type: 'uuid', fk: 'users.id' },
+    { name: 'order_number', type: 'varchar(20)', nn: true, uk: true },
+    { name: 'type', type: 'varchar(20)', nn: true },
+    { name: 'status', type: 'varchar(20)', nn: true },
+    { name: 'payment_status', type: 'varchar(20)' },
+    { name: 'payment_method', type: 'varchar(20)' },
+    { name: 'subtotal', type: 'bigint' },
+    { name: 'tax', type: 'bigint' },
+    { name: 'discount', type: 'bigint' },
+    { name: 'total', type: 'bigint' },
+    { name: 'notes', type: 'text' },
+    { name: 'customer_name', type: 'varchar(100)' },
+    { name: 'order_source', type: 'varchar(20)' },
+    { name: 'source', type: 'varchar(20)' },
+    { name: 'created_at', type: 'timestamptz', nn: true },
+    { name: 'updated_at', type: 'timestamptz', nn: true },
+    { name: 'completed_at', type: 'timestamptz' },
+    { name: 'deleted_at', type: 'timestamptz' },
+  ],
+  indexes: ['idx_orders_restaurant', 'idx_orders_status', 'idx_orders_table', 'idx_orders_customer']
+},
+{
+  id: 'order_items', x: 2080, y: 120, color: '#fab387', group: 'Orders',
+  desc: 'Line items within an order. Snapshots name and price at time of order.',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'order_id', type: 'uuid', fk: 'orders.id', nn: true },
+    { name: 'menu_item_id', type: 'uuid', fk: 'menu_items.id', nn: true },
+    { name: 'variant_id', type: 'uuid', fk: 'menu_item_variants.id' },
+    { name: 'name', type: 'varchar(255)', nn: true },
+    { name: 'quantity', type: 'integer', nn: true },
+    { name: 'unit_price', type: 'bigint', nn: true },
+    { name: 'total_price', type: 'bigint', nn: true },
+    { name: 'notes', type: 'text' },
+    { name: 'status', type: 'varchar(20)' },
+    { name: 'started_at', type: 'timestamptz' },
+    { name: 'completed_at', type: 'timestamptz' },
+    { name: 'created_at', type: 'timestamptz', nn: true },
+    { name: 'updated_at', type: 'timestamptz', nn: true },
+  ],
+  indexes: ['idx_order_items_order', 'idx_order_items_menu_item', 'idx_order_items_status']
+},
+{
+  id: 'order_item_options', x: 2080, y: 540, color: '#fab387', group: 'Orders',
+  desc: 'Selected options for each order item. Snapshots name and price.',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'order_item_id', type: 'uuid', fk: 'order_items.id', nn: true },
+    { name: 'option_id', type: 'uuid', fk: 'menu_item_options.id', nn: true },
+    { name: 'name', type: 'varchar(100)', nn: true },
+    { name: 'quantity', type: 'integer' },
+    { name: 'price', type: 'bigint', nn: true },
+    { name: 'created_at', type: 'timestamptz', nn: true },
+  ],
+  indexes: ['idx_order_item_options_order_item']
+},
+
+// ===== TABLES & SESSIONS =====
+{
+  id: 'tables', x: 1720, y: 680, color: '#f38ba8', group: 'Tables & Sessions',
+  desc: 'Physical restaurant tables with QR codes. Status: available > occupied > cleaning.',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'restaurant_id', type: 'uuid', fk: 'restaurants.id', nn: true },
+    { name: 'table_number', type: 'integer', nn: true },
+    { name: 'name', type: 'varchar(100)' },
+    { name: 'qr_code', type: 'varchar(100)', nn: true, uk: true },
+    { name: 'capacity', type: 'integer' },
+    { name: 'status', type: 'varchar(20)', nn: true },
+    { name: 'section', type: 'varchar(100)' },
+    { name: 'location', type: 'varchar(100)' },
+    { name: 'current_order_id', type: 'uuid', fk: 'orders.id' },
+    { name: 'occupied_at', type: 'timestamptz' },
+    { name: 'occupied_by', type: 'varchar(200)' },
+    { name: 'is_active', type: 'boolean' },
+    { name: 'created_at', type: 'timestamptz', nn: true },
+    { name: 'updated_at', type: 'timestamptz', nn: true },
+    { name: 'deleted_at', type: 'timestamptz' },
+  ],
+  indexes: ['idx_tables_restaurant', 'idx_tables_qr_code', 'idx_tables_status', 'idx_tables_active']
+},
+{
+  id: 'table_sessions', x: 2080, y: 830, color: '#f38ba8', group: 'Tables & Sessions',
+  desc: 'Tracks occupancy periods with party size, duration, and total spend.',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'table_id', type: 'uuid', fk: 'tables.id', nn: true },
+    { name: 'restaurant_id', type: 'uuid', fk: 'restaurants.id' },
+    { name: 'order_id', type: 'uuid', fk: 'orders.id' },
+    { name: 'customer_name', type: 'varchar(100)' },
+    { name: 'party_size', type: 'integer' },
+    { name: 'customer_count', type: 'integer' },
+    { name: 'duration_minutes', type: 'integer' },
+    { name: 'total_amount', type: 'bigint' },
+    { name: 'status', type: 'varchar(20)' },
+    { name: 'notes', type: 'text' },
+    { name: 'started_at', type: 'timestamptz', nn: true },
+    { name: 'ended_at', type: 'timestamptz' },
+    { name: 'created_at', type: 'timestamptz', nn: true },
+  ],
+  indexes: ['idx_table_sessions_table', 'idx_table_sessions_restaurant', 'idx_table_sessions_status']
+},
+{
+  id: 'waiter_requests', x: 1720, y: 1120, color: '#f38ba8', group: 'Tables & Sessions',
+  desc: 'Customer call-for-service requests from tables.',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'table_id', type: 'uuid', fk: 'tables.id', nn: true },
+    { name: 'restaurant_id', type: 'uuid', fk: 'restaurants.id', nn: true },
+    { name: 'session_id', type: 'uuid', fk: 'table_sessions.id' },
+    { name: 'type', type: 'varchar(50)' },
+    { name: 'status', type: 'varchar(50)' },
+    { name: 'notes', type: 'text' },
+    { name: 'acknowledged_by', type: 'uuid', fk: 'users.id' },
+    { name: 'requested_at', type: 'timestamptz', nn: true },
+    { name: 'acknowledged_at', type: 'timestamptz' },
+    { name: 'completed_at', type: 'timestamptz' },
+    { name: 'created_at', type: 'timestamptz', nn: true },
+  ],
+  indexes: ['idx_waiter_requests_restaurant_status', 'idx_waiter_requests_table_id']
+},
+
+// ===== INVENTORY & RECIPES =====
+{
+  id: 'ingredients', x: 700, y: 820, color: '#cba6f7', group: 'Inventory & Recipes',
+  desc: 'Raw materials tracked by portions (coffee beans, milk, syrups, etc.).',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'restaurant_id', type: 'uuid', fk: 'restaurants.id', nn: true },
+    { name: 'name', type: 'varchar(200)', nn: true },
+    { name: 'category', type: 'varchar(50)', nn: true },
+    { name: 'purchase_unit', type: 'varchar(50)', nn: true },
+    { name: 'portions_per_unit', type: 'integer', nn: true },
+    { name: 'current_portions', type: 'integer' },
+    { name: 'minimum_alert_portions', type: 'integer' },
+    { name: 'cost_per_unit', type: 'decimal(10,2)' },
+    { name: 'is_active', type: 'boolean' },
+    { name: 'created_at', type: 'timestamp', nn: true },
+    { name: 'updated_at', type: 'timestamp', nn: true },
+    { name: 'deleted_at', type: 'timestamp' },
+  ],
+  indexes: ['idx_ingredients_restaurant', 'idx_ingredients_category', 'idx_ingredients_low_stock']
+},
+{
+  id: 'supplies', x: 700, y: 1200, color: '#cba6f7', group: 'Inventory & Recipes',
+  desc: 'Non-recipe consumables: cups, lids, napkins, bags, etc.',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'restaurant_id', type: 'uuid', fk: 'restaurants.id', nn: true },
+    { name: 'name', type: 'varchar(200)', nn: true },
+    { name: 'category', type: 'varchar(50)', nn: true },
+    { name: 'unit', type: 'varchar(50)', nn: true },
+    { name: 'items_per_unit', type: 'integer' },
+    { name: 'current_boxes', type: 'integer' },
+    { name: 'minimum_alert_boxes', type: 'integer' },
+    { name: 'cost_per_unit', type: 'decimal(10,2)' },
+    { name: 'is_active', type: 'boolean' },
+    { name: 'created_at', type: 'timestamp', nn: true },
+    { name: 'updated_at', type: 'timestamp', nn: true },
+    { name: 'deleted_at', type: 'timestamp' },
+  ],
+  indexes: ['idx_supplies_restaurant', 'idx_supplies_active', 'idx_supplies_low_stock']
+},
+{
+  id: 'stock_movements', x: 380, y: 1020, color: '#cba6f7', group: 'Inventory & Recipes',
+  desc: 'Audit trail for all stock changes: purchases, waste, auto-deductions from orders.',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'restaurant_id', type: 'uuid', fk: 'restaurants.id', nn: true },
+    { name: 'item_type', type: 'varchar(20)', nn: true },
+    { name: 'item_id', type: 'uuid', nn: true },
+    { name: 'movement_type', type: 'varchar(20)', nn: true },
+    { name: 'quantity_units', type: 'integer' },
+    { name: 'quantity_portions', type: 'integer' },
+    { name: 'quantity_boxes', type: 'integer' },
+    { name: 'reason', type: 'varchar(50)', nn: true },
+    { name: 'reference_type', type: 'varchar(50)' },
+    { name: 'reference_id', type: 'uuid' },
+    { name: 'notes', type: 'text' },
+    { name: 'cost', type: 'decimal(10,2)' },
+    { name: 'performed_by', type: 'uuid', fk: 'users.id' },
+    { name: 'created_at', type: 'timestamp', nn: true },
+  ],
+  indexes: ['idx_movements_restaurant', 'idx_movements_item', 'idx_movements_type', 'idx_movements_reference']
+},
+{
+  id: 'menu_item_ingredients', x: 1020, y: 820, color: '#cba6f7', group: 'Inventory & Recipes',
+  desc: 'Recipe definitions: which ingredients and how many portions per menu item.',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'menu_item_id', type: 'uuid', fk: 'menu_items.id', nn: true },
+    { name: 'ingredient_id', type: 'uuid', fk: 'ingredients.id', nn: true },
+    { name: 'portions_required', type: 'integer', nn: true },
+    { name: 'is_optional', type: 'boolean' },
+    { name: 'created_at', type: 'timestamptz', nn: true },
+    { name: 'updated_at', type: 'timestamptz', nn: true },
+  ],
+  indexes: ['idx_menu_item_ingredients_menu_item', 'idx_menu_item_ingredients_ingredient']
+},
+{
+  id: 'option_ingredients', x: 1020, y: 1060, color: '#cba6f7', group: 'Inventory & Recipes',
+  desc: 'Ingredient adjustments when an option is selected (e.g. extra shot adds portions).',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'option_id', type: 'uuid', fk: 'menu_item_options.id', nn: true },
+    { name: 'ingredient_id', type: 'uuid', fk: 'ingredients.id', nn: true },
+    { name: 'portions_adjustment', type: 'integer', nn: true },
+    { name: 'created_at', type: 'timestamptz', nn: true },
+    { name: 'updated_at', type: 'timestamptz', nn: true },
+  ],
+  indexes: ['idx_option_ingredients_option', 'idx_option_ingredients_ingredient']
+},
+
+// ===== KITCHEN DISPLAY =====
+{
+  id: 'kitchen_stations', x: 700, y: 580, color: '#94e2d5', group: 'Kitchen Display',
+  desc: 'Named display stations (e.g. Bar, Grill, Pastry).',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'restaurant_id', type: 'uuid', fk: 'restaurants.id', nn: true },
+    { name: 'name', type: 'varchar(100)', nn: true },
+    { name: 'display_order', type: 'integer' },
+    { name: 'color', type: 'varchar(7)' },
+    { name: 'is_active', type: 'boolean' },
+    { name: 'created_at', type: 'timestamptz', nn: true },
+    { name: 'updated_at', type: 'timestamptz', nn: true },
+  ],
+  indexes: ['idx_kitchen_stations_restaurant']
+},
+{
+  id: 'station_categories', x: 1020, y: 620, color: '#94e2d5', group: 'Kitchen Display',
+  desc: 'Maps which menu categories display on which kitchen station.',
+  cols: [
+    { name: 'station_id', type: 'uuid', pk: true, fk: 'kitchen_stations.id', nn: true },
+    { name: 'category_id', type: 'uuid', pk: true, fk: 'menu_categories.id', nn: true },
+  ],
+  indexes: []
+},
+
+// ===== AUTHENTICATION =====
+{
+  id: 'refresh_tokens', x: 20, y: 680, color: '#f9e2af', group: 'Authentication',
+  desc: 'JWT refresh tokens with device info for session management.',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'user_id', type: 'uuid', fk: 'users.id', nn: true },
+    { name: 'token_hash', type: 'varchar(64)', nn: true, uk: true },
+    { name: 'expires_at', type: 'timestamptz', nn: true },
+    { name: 'revoked_at', type: 'timestamptz' },
+    { name: 'created_at', type: 'timestamptz', nn: true },
+    { name: 'ip_address', type: 'varchar(45)' },
+    { name: 'user_agent', type: 'text' },
+    { name: 'device_info', type: 'jsonb' },
+  ],
+  indexes: ['idx_refresh_tokens_token_hash', 'idx_refresh_tokens_user_active']
+},
+{
+  id: 'user_sessions', x: 20, y: 990, color: '#f9e2af', group: 'Authentication',
+  desc: 'Active device sessions linked to refresh tokens.',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'user_id', type: 'uuid', fk: 'users.id', nn: true },
+    { name: 'refresh_token_id', type: 'uuid', fk: 'refresh_tokens.id' },
+    { name: 'ip_address', type: 'varchar(45)', nn: true },
+    { name: 'user_agent', type: 'text' },
+    { name: 'device_name', type: 'varchar(100)' },
+    { name: 'last_active_at', type: 'timestamptz' },
+    { name: 'created_at', type: 'timestamptz', nn: true },
+    { name: 'ended_at', type: 'timestamptz' },
+    { name: 'is_mobile', type: 'boolean' },
+    { name: 'browser', type: 'varchar(50)' },
+    { name: 'os', type: 'varchar(50)' },
+  ],
+  indexes: ['idx_user_sessions_user_active']
+},
+{
+  id: 'login_attempts', x: 20, y: 1330, color: '#f9e2af', group: 'Authentication',
+  desc: 'Tracks all login attempts for rate limiting and security audit.',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'email', type: 'varchar(255)', nn: true },
+    { name: 'ip_address', type: 'varchar(45)', nn: true },
+    { name: 'success', type: 'boolean', nn: true },
+    { name: 'attempted_at', type: 'timestamptz', nn: true },
+    { name: 'failure_reason', type: 'varchar(100)' },
+    { name: 'user_agent', type: 'text' },
+  ],
+  indexes: ['idx_login_attempts_ip_time', 'idx_login_attempts_email_time']
+},
+{
+  id: 'password_reset_tokens', x: 20, y: 1580, color: '#f9e2af', group: 'Authentication',
+  desc: 'Single-use password reset tokens with expiry.',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'user_id', type: 'uuid', fk: 'users.id', nn: true },
+    { name: 'token_hash', type: 'varchar(64)', nn: true, uk: true },
+    { name: 'expires_at', type: 'timestamptz', nn: true },
+    { name: 'used_at', type: 'timestamptz' },
+    { name: 'created_at', type: 'timestamptz', nn: true },
+    { name: 'ip_address', type: 'varchar(45)' },
+  ],
+  indexes: ['idx_password_reset_tokens_hash', 'idx_password_reset_tokens_user']
+},
+{
+  id: 'email_verification_tokens', x: 20, y: 1820, color: '#f9e2af', group: 'Authentication',
+  desc: 'Single-use email verification tokens.',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'user_id', type: 'uuid', fk: 'users.id', nn: true },
+    { name: 'token_hash', type: 'varchar(64)', nn: true, uk: true },
+    { name: 'expires_at', type: 'timestamptz', nn: true },
+    { name: 'used_at', type: 'timestamptz' },
+    { name: 'created_at', type: 'timestamptz', nn: true },
+  ],
+  indexes: ['idx_email_verification_tokens_hash']
+},
+
+// ===== RESTAURANT MANAGEMENT =====
+{
+  id: 'restaurant_settings', x: 320, y: 1480, color: '#74c7ec', group: 'Restaurant Mgmt',
+  desc: 'One-to-one config: ordering, payments, kitchen display, QR, loyalty settings.',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'restaurant_id', type: 'uuid', fk: 'restaurants.id', nn: true, uk: true },
+    { name: 'allow_online_ordering', type: 'boolean' },
+    { name: 'auto_accept_orders', type: 'boolean' },
+    { name: 'enable_table_service', type: 'boolean' },
+    { name: 'enable_takeout', type: 'boolean' },
+    { name: 'enable_delivery', type: 'boolean' },
+    { name: 'minimum_order_amount', type: 'decimal(10,2)' },
+    { name: 'order_preparation_time', type: 'integer' },
+    { name: 'enable_tips', type: 'boolean' },
+    { name: 'kitchen_display_enabled', type: 'boolean' },
+    { name: 'enable_inventory_tracking', type: 'boolean' },
+    { name: 'auto_deduct_inventory', type: 'boolean' },
+    { name: 'enable_loyalty_program', type: 'boolean' },
+    { name: 'qr_code_style', type: 'varchar(20)' },
+    { name: 'webhook_url', type: 'varchar(500)' },
+    { name: 'created_at', type: 'timestamptz', nn: true },
+    { name: 'updated_at', type: 'timestamptz', nn: true },
+  ],
+  indexes: ['idx_restaurant_settings_restaurant']
+},
+{
+  id: 'business_hours', x: 640, y: 1480, color: '#74c7ec', group: 'Restaurant Mgmt',
+  desc: 'Weekly operating schedule with optional break times.',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'restaurant_id', type: 'uuid', fk: 'restaurants.id', nn: true },
+    { name: 'day_of_week', type: 'integer', nn: true },
+    { name: 'is_open', type: 'boolean' },
+    { name: 'open_time', type: 'time' },
+    { name: 'close_time', type: 'time' },
+    { name: 'break_start', type: 'time' },
+    { name: 'break_end', type: 'time' },
+    { name: 'notes', type: 'varchar(255)' },
+    { name: 'created_at', type: 'timestamptz', nn: true },
+    { name: 'updated_at', type: 'timestamptz', nn: true },
+  ],
+  indexes: ['idx_business_hours_restaurant', 'idx_business_hours_day']
+},
+{
+  id: 'special_hours', x: 640, y: 1780, color: '#74c7ec', group: 'Restaurant Mgmt',
+  desc: 'Holiday and special event hour overrides for specific dates.',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'restaurant_id', type: 'uuid', fk: 'restaurants.id', nn: true },
+    { name: 'date', type: 'date', nn: true },
+    { name: 'is_closed', type: 'boolean' },
+    { name: 'open_time', type: 'time' },
+    { name: 'close_time', type: 'time' },
+    { name: 'reason', type: 'varchar(255)' },
+    { name: 'created_at', type: 'timestamptz', nn: true },
+    { name: 'updated_at', type: 'timestamptz', nn: true },
+  ],
+  indexes: ['idx_special_hours_restaurant_date']
+},
+{
+  id: 'operating_hours', x: 640, y: 2060, color: '#74c7ec', group: 'Restaurant Mgmt',
+  desc: 'Legacy weekly hours table (superseded by business_hours).',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'restaurant_id', type: 'uuid', fk: 'restaurants.id', nn: true },
+    { name: 'day_of_week', type: 'smallint', nn: true },
+    { name: 'open_time', type: 'time', nn: true },
+    { name: 'close_time', type: 'time', nn: true },
+    { name: 'is_closed', type: 'boolean' },
+  ],
+  indexes: ['idx_operating_hours_restaurant']
+},
+{
+  id: 'restaurant_staff', x: 960, y: 1480, color: '#74c7ec', group: 'Restaurant Mgmt',
+  desc: 'Staff assignments with granular permissions per restaurant.',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'restaurant_id', type: 'uuid', fk: 'restaurants.id', nn: true },
+    { name: 'user_id', type: 'uuid', fk: 'users.id', nn: true },
+    { name: 'role', type: 'staff_role' },
+    { name: 'permissions', type: 'jsonb' },
+    { name: 'is_primary', type: 'boolean' },
+    { name: 'can_manage_orders', type: 'boolean' },
+    { name: 'can_manage_menu', type: 'boolean' },
+    { name: 'can_manage_tables', type: 'boolean' },
+    { name: 'can_view_reports', type: 'boolean' },
+    { name: 'assigned_by', type: 'uuid', fk: 'users.id' },
+    { name: 'created_at', type: 'timestamptz', nn: true },
+    { name: 'updated_at', type: 'timestamptz', nn: true },
+  ],
+  indexes: ['idx_restaurant_staff_restaurant', 'idx_restaurant_staff_user', 'idx_restaurant_staff_role']
+},
+{
+  id: 'staff_invitations', x: 960, y: 1820, color: '#74c7ec', group: 'Restaurant Mgmt',
+  desc: 'Pending email invitations with token-based acceptance.',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'restaurant_id', type: 'uuid', fk: 'restaurants.id', nn: true },
+    { name: 'email', type: 'varchar(255)', nn: true },
+    { name: 'role', type: 'staff_role' },
+    { name: 'token_hash', type: 'varchar(64)', nn: true, uk: true },
+    { name: 'expires_at', type: 'timestamptz', nn: true },
+    { name: 'accepted_at', type: 'timestamptz' },
+    { name: 'invited_by', type: 'uuid', fk: 'users.id', nn: true },
+    { name: 'created_at', type: 'timestamptz', nn: true },
+  ],
+  indexes: ['idx_staff_invitations_email', 'idx_staff_invitations_token']
+},
+{
+  id: 'subscription_limits', x: 1280, y: 1820, color: '#74c7ec', group: 'Restaurant Mgmt',
+  desc: 'Legacy feature limits per subscription tier (see subscription_plans).',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'tier', type: 'subscription_tier', nn: true, uk: true },
+    { name: 'max_tables', type: 'integer', nn: true },
+    { name: 'max_staff', type: 'integer', nn: true },
+    { name: 'max_menu_items', type: 'integer', nn: true },
+    { name: 'max_orders_per_month', type: 'integer' },
+    { name: 'max_storage_mb', type: 'integer', nn: true },
+    { name: 'features', type: 'jsonb' },
+    { name: 'price_monthly', type: 'decimal(10,2)' },
+    { name: 'price_yearly', type: 'decimal(10,2)' },
+    { name: 'created_at', type: 'timestamptz', nn: true },
+    { name: 'updated_at', type: 'timestamptz', nn: true },
+  ],
+  indexes: []
+},
+{
+  id: 'restaurant_activity_log', x: 1280, y: 1480, color: '#74c7ec', group: 'Restaurant Mgmt',
+  desc: 'Audit trail of restaurant-level changes by staff.',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'restaurant_id', type: 'uuid', fk: 'restaurants.id', nn: true },
+    { name: 'user_id', type: 'uuid', fk: 'users.id' },
+    { name: 'action', type: 'varchar(50)', nn: true },
+    { name: 'entity_type', type: 'varchar(50)' },
+    { name: 'entity_id', type: 'uuid' },
+    { name: 'old_values', type: 'jsonb' },
+    { name: 'new_values', type: 'jsonb' },
+    { name: 'ip_address', type: 'varchar(45)' },
+    { name: 'created_at', type: 'timestamptz', nn: true },
+  ],
+  indexes: ['idx_restaurant_activity_restaurant', 'idx_restaurant_activity_action']
+},
+
+// ===== SUPER ADMIN SYSTEM =====
+{
+  id: 'admin_users', x: 1620, y: 1480, color: '#eba0ac', group: 'Super Admin',
+  desc: 'Platform admin accounts (separate from users table).',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'email', type: 'varchar(255)', nn: true, uk: true },
+    { name: 'password_hash', type: 'varchar(255)', nn: true },
+    { name: 'full_name', type: 'varchar(255)', nn: true },
+    { name: 'is_active', type: 'boolean' },
+    { name: 'last_login_at', type: 'timestamp' },
+    { name: 'created_at', type: 'timestamp', nn: true },
+    { name: 'updated_at', type: 'timestamp', nn: true },
+  ],
+  indexes: []
+},
+{
+  id: 'subscription_plans', x: 1900, y: 1480, color: '#eba0ac', group: 'Super Admin',
+  desc: 'Plan definitions: FREE, BASIC, PRO, ENTERPRISE with limits.',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'name', type: 'varchar(50)', nn: true, uk: true },
+    { name: 'display_name', type: 'varchar(100)', nn: true },
+    { name: 'max_tables', type: 'integer' },
+    { name: 'max_staff', type: 'integer' },
+    { name: 'max_menu_items', type: 'integer' },
+    { name: 'is_active', type: 'boolean' },
+    { name: 'created_at', type: 'timestamp', nn: true },
+  ],
+  indexes: []
+},
+{
+  id: 'subscriptions', x: 1900, y: 1720, color: '#eba0ac', group: 'Super Admin',
+  desc: 'Per-restaurant subscription with status and billing period.',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'restaurant_id', type: 'uuid', fk: 'restaurants.id', nn: true, uk: true },
+    { name: 'plan_id', type: 'uuid', fk: 'subscription_plans.id', nn: true },
+    { name: 'status', type: 'varchar(20)' },
+    { name: 'trial_ends_at', type: 'timestamp' },
+    { name: 'current_period_start', type: 'timestamp' },
+    { name: 'current_period_end', type: 'timestamp' },
+    { name: 'notes', type: 'text' },
+    { name: 'created_at', type: 'timestamp', nn: true },
+    { name: 'updated_at', type: 'timestamp', nn: true },
+  ],
+  indexes: ['idx_subscriptions_restaurant', 'idx_subscriptions_status']
+},
+{
+  id: 'impersonation_tokens', x: 1620, y: 1780, color: '#eba0ac', group: 'Super Admin',
+  desc: 'One-time tokens for admins to log in as restaurant owners.',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'admin_id', type: 'uuid', fk: 'admin_users.id', nn: true },
+    { name: 'restaurant_id', type: 'uuid', fk: 'restaurants.id', nn: true },
+    { name: 'target_user_id', type: 'uuid', fk: 'users.id', nn: true },
+    { name: 'token', type: 'varchar(255)', nn: true, uk: true },
+    { name: 'expires_at', type: 'timestamp', nn: true },
+    { name: 'used_at', type: 'timestamp' },
+    { name: 'created_at', type: 'timestamp', nn: true },
+  ],
+  indexes: ['idx_impersonation_token', 'idx_impersonation_admin']
+},
+{
+  id: 'audit_logs', x: 2180, y: 1480, color: '#eba0ac', group: 'Super Admin',
+  desc: 'Admin action audit trail with before/after state snapshots.',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'admin_id', type: 'uuid', fk: 'admin_users.id' },
+    { name: 'action', type: 'varchar(100)', nn: true },
+    { name: 'target_type', type: 'varchar(50)', nn: true },
+    { name: 'target_id', type: 'uuid' },
+    { name: 'before_state', type: 'jsonb' },
+    { name: 'after_state', type: 'jsonb' },
+    { name: 'ip_address', type: 'inet' },
+    { name: 'user_agent', type: 'text' },
+    { name: 'created_at', type: 'timestamp', nn: true },
+  ],
+  indexes: ['idx_audit_admin', 'idx_audit_target', 'idx_audit_created']
+},
+{
+  id: 'signup_attempts', x: 2180, y: 1800, color: '#eba0ac', group: 'Super Admin',
+  desc: 'Tracks signup attempts by IP for rate limiting.',
+  cols: [
+    { name: 'id', type: 'uuid', pk: true, nn: true },
+    { name: 'ip_address', type: 'inet', nn: true },
+    { name: 'email', type: 'varchar(255)' },
+    { name: 'attempted_at', type: 'timestamp', nn: true },
+    { name: 'success', type: 'boolean' },
+  ],
+  indexes: ['idx_signup_ip_recent']
+},
+];
+
+// ========== RELATIONSHIP DEFINITIONS ==========
+const relationships = [
+  // Core
+  { from: 'restaurants', fromCol: 'owner_id', to: 'users', toCol: 'id', label: '1:1' },
+  { from: 'users', fromCol: 'restaurant_id', to: 'restaurants', toCol: 'id', label: 'N:1' },
+  // Menu
+  { from: 'menu_categories', fromCol: 'restaurant_id', to: 'restaurants', toCol: 'id', label: 'N:1' },
+  { from: 'menu_items', fromCol: 'category_id', to: 'menu_categories', toCol: 'id', label: 'N:1' },
+  { from: 'menu_item_variants', fromCol: 'item_id', to: 'menu_items', toCol: 'id', label: 'N:1' },
+  { from: 'menu_item_options', fromCol: 'item_id', to: 'menu_items', toCol: 'id', label: 'N:1' },
+  // Orders
+  { from: 'orders', fromCol: 'restaurant_id', to: 'restaurants', toCol: 'id', label: 'N:1' },
+  { from: 'orders', fromCol: 'customer_id', to: 'users', toCol: 'id', label: 'N:1' },
+  { from: 'orders', fromCol: 'table_id', to: 'tables', toCol: 'id', label: 'N:1' },
+  { from: 'order_items', fromCol: 'order_id', to: 'orders', toCol: 'id', label: 'N:1' },
+  { from: 'order_items', fromCol: 'menu_item_id', to: 'menu_items', toCol: 'id', label: 'N:1' },
+  { from: 'order_items', fromCol: 'variant_id', to: 'menu_item_variants', toCol: 'id', label: 'N:1' },
+  { from: 'order_item_options', fromCol: 'order_item_id', to: 'order_items', toCol: 'id', label: 'N:1' },
+  { from: 'order_item_options', fromCol: 'option_id', to: 'menu_item_options', toCol: 'id', label: 'N:1' },
+  // Tables
+  { from: 'tables', fromCol: 'restaurant_id', to: 'restaurants', toCol: 'id', label: 'N:1' },
+  { from: 'tables', fromCol: 'current_order_id', to: 'orders', toCol: 'id', label: '1:1' },
+  { from: 'table_sessions', fromCol: 'table_id', to: 'tables', toCol: 'id', label: 'N:1' },
+  { from: 'table_sessions', fromCol: 'order_id', to: 'orders', toCol: 'id', label: 'N:1' },
+  { from: 'table_sessions', fromCol: 'restaurant_id', to: 'restaurants', toCol: 'id', label: 'N:1' },
+  { from: 'waiter_requests', fromCol: 'table_id', to: 'tables', toCol: 'id', label: 'N:1' },
+  { from: 'waiter_requests', fromCol: 'restaurant_id', to: 'restaurants', toCol: 'id', label: 'N:1' },
+  { from: 'waiter_requests', fromCol: 'session_id', to: 'table_sessions', toCol: 'id', label: 'N:1' },
+  { from: 'waiter_requests', fromCol: 'acknowledged_by', to: 'users', toCol: 'id', label: 'N:1' },
+  // Inventory
+  { from: 'ingredients', fromCol: 'restaurant_id', to: 'restaurants', toCol: 'id', label: 'N:1' },
+  { from: 'supplies', fromCol: 'restaurant_id', to: 'restaurants', toCol: 'id', label: 'N:1' },
+  { from: 'stock_movements', fromCol: 'restaurant_id', to: 'restaurants', toCol: 'id', label: 'N:1' },
+  { from: 'stock_movements', fromCol: 'performed_by', to: 'users', toCol: 'id', label: 'N:1' },
+  { from: 'menu_item_ingredients', fromCol: 'menu_item_id', to: 'menu_items', toCol: 'id', label: 'N:1' },
+  { from: 'menu_item_ingredients', fromCol: 'ingredient_id', to: 'ingredients', toCol: 'id', label: 'N:1' },
+  { from: 'option_ingredients', fromCol: 'option_id', to: 'menu_item_options', toCol: 'id', label: 'N:1' },
+  { from: 'option_ingredients', fromCol: 'ingredient_id', to: 'ingredients', toCol: 'id', label: 'N:1' },
+  // Kitchen
+  { from: 'kitchen_stations', fromCol: 'restaurant_id', to: 'restaurants', toCol: 'id', label: 'N:1' },
+  { from: 'station_categories', fromCol: 'station_id', to: 'kitchen_stations', toCol: 'id', label: 'N:1' },
+  { from: 'station_categories', fromCol: 'category_id', to: 'menu_categories', toCol: 'id', label: 'N:1' },
+  // Auth
+  { from: 'refresh_tokens', fromCol: 'user_id', to: 'users', toCol: 'id', label: 'N:1' },
+  { from: 'user_sessions', fromCol: 'user_id', to: 'users', toCol: 'id', label: 'N:1' },
+  { from: 'user_sessions', fromCol: 'refresh_token_id', to: 'refresh_tokens', toCol: 'id', label: '1:1' },
+  { from: 'password_reset_tokens', fromCol: 'user_id', to: 'users', toCol: 'id', label: 'N:1' },
+  { from: 'email_verification_tokens', fromCol: 'user_id', to: 'users', toCol: 'id', label: 'N:1' },
+  // Restaurant mgmt
+  { from: 'restaurant_settings', fromCol: 'restaurant_id', to: 'restaurants', toCol: 'id', label: '1:1' },
+  { from: 'business_hours', fromCol: 'restaurant_id', to: 'restaurants', toCol: 'id', label: 'N:1' },
+  { from: 'special_hours', fromCol: 'restaurant_id', to: 'restaurants', toCol: 'id', label: 'N:1' },
+  { from: 'operating_hours', fromCol: 'restaurant_id', to: 'restaurants', toCol: 'id', label: 'N:1' },
+  { from: 'restaurant_staff', fromCol: 'restaurant_id', to: 'restaurants', toCol: 'id', label: 'N:1' },
+  { from: 'restaurant_staff', fromCol: 'user_id', to: 'users', toCol: 'id', label: 'N:1' },
+  { from: 'restaurant_staff', fromCol: 'assigned_by', to: 'users', toCol: 'id', label: 'N:1' },
+  { from: 'staff_invitations', fromCol: 'restaurant_id', to: 'restaurants', toCol: 'id', label: 'N:1' },
+  { from: 'staff_invitations', fromCol: 'invited_by', to: 'users', toCol: 'id', label: 'N:1' },
+  { from: 'restaurant_activity_log', fromCol: 'restaurant_id', to: 'restaurants', toCol: 'id', label: 'N:1' },
+  { from: 'restaurant_activity_log', fromCol: 'user_id', to: 'users', toCol: 'id', label: 'N:1' },
+  // Super admin
+  { from: 'subscriptions', fromCol: 'restaurant_id', to: 'restaurants', toCol: 'id', label: '1:1' },
+  { from: 'subscriptions', fromCol: 'plan_id', to: 'subscription_plans', toCol: 'id', label: 'N:1' },
+  { from: 'impersonation_tokens', fromCol: 'admin_id', to: 'admin_users', toCol: 'id', label: 'N:1' },
+  { from: 'impersonation_tokens', fromCol: 'restaurant_id', to: 'restaurants', toCol: 'id', label: 'N:1' },
+  { from: 'impersonation_tokens', fromCol: 'target_user_id', to: 'users', toCol: 'id', label: 'N:1' },
+  { from: 'audit_logs', fromCol: 'admin_id', to: 'admin_users', toCol: 'id', label: 'N:1' },
+];
+
+// ========== RENDER ==========
+const diagram = document.getElementById('diagram');
+const svg = document.getElementById('lines');
+
+// Track rendered table elements for line drawing
+const tableEls = {};
+const colPositions = {};
+
+// Render tables
+tables.forEach(t => {
+  const box = document.createElement('div');
+  box.className = 'table-box';
+  box.style.left = t.x + 'px';
+  box.style.top = t.y + 'px';
+  box.id = 'tbl-' + t.id;
+
+  // Header
+  const header = document.createElement('div');
+  header.className = 'table-header';
+  header.style.background = t.color;
+  header.style.color = '#1e1e2e';
+  header.innerHTML = '<span class="icon">&#9638;</span> ' + t.id;
+  box.appendChild(header);
+
+  // Columns
+  const colsDiv = document.createElement('div');
+  colsDiv.className = 'table-cols';
+  t.cols.forEach(c => {
+    const row = document.createElement('div');
+    row.className = 'col-row' + (c.pk ? ' pk' : '') + (c.fk ? ' fk' : '');
+    row.id = 'col-' + t.id + '-' + c.name;
+    let iconHtml = '';
+    if (c.pk) iconHtml = '<span class="col-icon pk-icon">&#9670;</span>';
+    else if (c.fk) iconHtml = '<span class="col-icon fk-icon">&#9671;</span>';
+    else iconHtml = '<span class="col-icon"></span>';
+    row.innerHTML = iconHtml +
+      '<span class="col-name">' + c.name + '</span>' +
+      '<span class="col-type">' + c.type + '</span>' +
+      '<span class="col-nn ' + (c.nn ? '' : 'null') + '">' + (c.nn ? 'NN' : 'NL') + '</span>';
+    colsDiv.appendChild(row);
+  });
+  box.appendChild(colsDiv);
+
+  // Indexes
+  if (t.indexes && t.indexes.length > 0) {
+    const idxSection = document.createElement('div');
+    idxSection.className = 'idx-section';
+    t.indexes.forEach(idx => {
+      const idxRow = document.createElement('div');
+      idxRow.className = 'idx-row';
+      idxRow.innerHTML = '<span class="idx-icon">&#9656;</span> ' + idx;
+      idxSection.appendChild(idxRow);
+    });
+    box.appendChild(idxSection);
+  }
+
+  diagram.appendChild(box);
+  tableEls[t.id] = box;
+
+  // Description
+  if (t.desc) {
+    const desc = document.createElement('div');
+    desc.className = 'table-desc';
+    desc.textContent = t.desc;
+    desc.style.left = t.x + 'px';
+    // will position after render
+    desc.dataset.tableId = t.id;
+    diagram.appendChild(desc);
+  }
+});
+
+// Position descriptions after render
+requestAnimationFrame(() => {
+  document.querySelectorAll('.table-desc').forEach(desc => {
+    const tid = desc.dataset.tableId;
+    const box = tableEls[tid];
+    if (box) {
+      desc.style.top = (box.offsetTop + box.offsetHeight + 4) + 'px';
+      desc.style.maxWidth = Math.max(box.offsetWidth, 260) + 'px';
+    }
+  });
+
+  // Draw relationship lines
+  drawLines();
+});
+
+function getColCenter(tableId, colName, side) {
+  const box = tableEls[tableId];
+  const colEl = document.getElementById('col-' + tableId + '-' + colName);
+  if (!box || !colEl) return null;
+  const bx = box.offsetLeft;
+  const by = box.offsetTop;
+  const cy = colEl.offsetTop + colEl.offsetHeight / 2;
+  if (side === 'left') return { x: bx, y: by + cy };
+  if (side === 'right') return { x: bx + box.offsetWidth, y: by + cy };
+  // auto: pick closest side
+  return { x: bx, y: by + cy, rx: bx + box.offsetWidth };
+}
+
+function drawLines() {
+  let svgContent = '';
+  const colors = [
+    '#a6e3a1', '#89b4fa', '#fab387', '#f38ba8', '#cba6f7',
+    '#94e2d5', '#f9e2af', '#74c7ec', '#eba0ac'
+  ];
+
+  relationships.forEach((rel, i) => {
+    const fromBox = tableEls[rel.from];
+    const toBox = tableEls[rel.to];
+    if (!fromBox || !toBox) return;
+
+    const fromPos = getColCenter(rel.from, rel.fromCol, 'auto');
+    const toPos = getColCenter(rel.to, rel.toCol, 'auto');
+    if (!fromPos || !toPos) return;
+
+    // Determine best sides
+    const fromCx = fromPos.x + (fromPos.rx - fromPos.x) / 2;
+    const toCx = toPos.x + (toPos.rx - toPos.x) / 2;
+
+    let x1, x2;
+    if (fromCx < toCx) {
+      x1 = fromPos.rx;
+      x2 = toPos.x;
+    } else if (fromCx > toCx) {
+      x1 = fromPos.x;
+      x2 = toPos.rx;
+    } else {
+      x1 = fromPos.rx;
+      x2 = toPos.rx;
+    }
+
+    const y1 = fromPos.y;
+    const y2 = toPos.y;
+
+    // Pick color based on target table group
+    const targetTable = tables.find(t => t.id === rel.to);
+    const groupColors = {
+      'Core Tenancy': '#a6e3a1',
+      'Menu System': '#89b4fa',
+      'Orders': '#fab387',
+      'Tables & Sessions': '#f38ba8',
+      'Inventory & Recipes': '#cba6f7',
+      'Kitchen Display': '#94e2d5',
+      'Authentication': '#f9e2af',
+      'Restaurant Mgmt': '#74c7ec',
+      'Super Admin': '#eba0ac',
+    };
+    const color = targetTable ? (groupColors[targetTable.group] || '#585b70') : '#585b70';
+
+    // Draw bezier curve
+    const mx = (x1 + x2) / 2;
+    const dx = Math.abs(x2 - x1);
+    const cpx = Math.max(dx * 0.4, 30);
+
+    const cp1x = x1 < x2 ? x1 + cpx : x1 - cpx;
+    const cp2x = x1 < x2 ? x2 - cpx : x2 + cpx;
+
+    svgContent += `<path d="M ${x1} ${y1} C ${cp1x} ${y1}, ${cp2x} ${y2}, ${x2} ${y2}"
+      fill="none" stroke="${color}" stroke-width="1.2" opacity="0.35" />`;
+
+    // Draw small circles at endpoints
+    svgContent += `<circle cx="${x1}" cy="${y1}" r="3" fill="${color}" opacity="0.5" />`;
+    svgContent += `<circle cx="${x2}" cy="${y2}" r="3" fill="${color}" opacity="0.5" />`;
+  });
+
+  svg.innerHTML = svgContent;
+}
+
+// ===== GROUP LABELS =====
+const groupPositions = {
+  'Core Tenancy': { x: 30, y: 90 },
+  'Menu System': { x: 710, y: 90 },
+  'Orders': { x: 1730, y: 90 },
+  'Tables & Sessions': { x: 1730, y: 650 },
+  'Inventory & Recipes': { x: 390, y: 790 },
+  'Kitchen Display': { x: 710, y: 550 },
+  'Authentication': { x: 30, y: 650 },
+  'Restaurant Mgmt': { x: 330, y: 1450 },
+  'Super Admin': { x: 1630, y: 1450 },
+};
+Object.entries(groupPositions).forEach(([name, pos]) => {
+  const label = document.createElement('div');
+  label.className = 'group-label';
+  label.style.left = pos.x + 'px';
+  label.style.top = pos.y + 'px';
+  label.textContent = name;
+  diagram.appendChild(label);
+});
+</script>
+</body>
+</html>
