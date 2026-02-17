@@ -4,10 +4,49 @@ package domain
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
 )
+
+// BlockedDomains is a list of disposable email domains that are not allowed for sign-up.
+var BlockedDomains = []string{
+	"mailinator.com", "tempmail.com", "guerrillamail.com",
+	"throwaway.email", "fakeinbox.com", "yopmail.com",
+	"guerrillamailblock.com", "grr.la", "dispostable.com",
+	"sharklasers.com", "guerrillamail.info", "spam4.me",
+}
+
+// SignUpInput represents the input for restaurant sign-up (creates restaurant + owner + subscription).
+type SignUpInput struct {
+	RestaurantName string
+	OwnerEmail     string
+	OwnerPassword  string
+	OwnerFirstName string
+	OwnerLastName  string
+	IPAddress      string
+}
+
+// ExtractDomain extracts the domain part from an email address.
+func ExtractDomain(email string) string {
+	parts := strings.SplitN(email, "@", 2)
+	if len(parts) < 2 {
+		return ""
+	}
+	return strings.ToLower(parts[1])
+}
+
+// IsBlockedDomain checks if an email domain is in the blocked list.
+func IsBlockedDomain(email string) bool {
+	domain := ExtractDomain(email)
+	for _, blocked := range BlockedDomains {
+		if domain == blocked {
+			return true
+		}
+	}
+	return false
+}
 
 // TokenPair represents an access token and refresh token pair.
 type TokenPair struct {

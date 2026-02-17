@@ -101,6 +101,13 @@ func main() {
 	// Kitchen repository
 	kitchenRepo := postgres.NewKitchenRepository(db)
 
+	// Super admin repositories
+	signupRepo := postgres.NewSignupRepository(db)
+	subscriptionRepo := postgres.NewSubscriptionRepository(db)
+	impersonationRepo := postgres.NewImpersonationRepository(db)
+	auditRepo := postgres.NewAuditRepository(db)
+	adminRepo := postgres.NewAdminRepository(db)
+
 	// Initialize auth-related repositories
 	refreshTokenRepo := postgres.NewRefreshTokenRepository(db)
 	loginAttemptRepo := postgres.NewLoginAttemptRepository(db)
@@ -139,6 +146,10 @@ func main() {
 		jwtService,
 		nil, // Use default auth config
 		log,
+		usecase.WithRestaurantRepo(restaurantRepo),
+		usecase.WithSignupRepo(signupRepo),
+		usecase.WithSubscriptionRepo(subscriptionRepo),
+		usecase.WithDB(db.DB),
 	)
 	userUseCase := usecase.NewUserUseCase(userRepo, log)
 	restaurantUseCase := usecase.NewRestaurantUseCase(restaurantRepo, userRepo, log)
@@ -153,6 +164,18 @@ func main() {
 	inventoryAlertUseCase := usecase.NewInventoryAlertUseCase(ingredientRepo, supplyRepo, log)
 	recipeUseCase := usecase.NewRecipeUseCase(recipeRepo, ingredientRepo, log)
 	kitchenUseCase := usecase.NewKitchenUseCase(kitchenRepo, orderRepo, wsHub, log)
+
+	// Admin use case
+	adminUseCase := usecase.NewAdminUseCase(
+		adminRepo,
+		restaurantRepo,
+		userRepo,
+		subscriptionRepo,
+		impersonationRepo,
+		auditRepo,
+		jwtService,
+		log,
+	)
 
 	// Initialize handlers
 	handlers := &handler.Handlers{
@@ -176,13 +199,16 @@ func main() {
 
 		// Kitchen display handler
 		Kitchen: handler.NewKitchenHandler(kitchenUseCase, log),
+
+		// Admin handler
+		Admin: handler.NewAdminHandler(adminUseCase, log),
 	}
 
 	// Initialize middleware
 	mw := middleware.New(cfg, log, authUseCase)
 
 	// Setup router
-	r := router.New(cfg, handlers, mw, log)
+	r := router.New(cfg, handlers, mw, log, router.WithJWTService(jwtService))
 
 	// Create HTTP server
 	srv := &http.Server{

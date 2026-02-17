@@ -21,6 +21,8 @@ docker compose exec -T postgres psql -U coffee_admin -d coffee_shop_erp < backen
 ### Local URLs
 - Frontend: http://localhost:3003
 - Backend API: http://localhost:8083
+- Admin Panel: http://localhost:3003/admin/login
+- Admin API: http://localhost:8083/admin/api/v1
 - PostgreSQL: localhost:5436
 - Redis: localhost:6382
 
@@ -46,6 +48,7 @@ docker compose exec postgres psql -U coffee_admin -d coffee_shop_erp  # Manual
 - Manager: manager@coffeeshop.com / password123
 - Staff: staff@coffeeshop.com / password123
 - Kitchen: kitchen@coffeeshop.com / password123
+- **Super Admin: admin@yourplatform.com / ChangeMe123!**
 
 ### Backend Commands
 ```bash
@@ -192,9 +195,85 @@ The system integrates inventory management with order processing:
 - `GET /api/v1/menu/items/:id/can-make` - Get available servings
 - `POST /api/v1/orders/:id/cancel` - Cancel order with stock restoration
 
+### Super Admin System
+Platform-level administration system, separate from restaurant tenant users. Super admins manage all restaurants, subscriptions, staff, and can impersonate restaurant owners for support.
+
+**Authentication:**
+- Separate `admin_users` table (not the `users` table)
+- Separate JWT track: admin tokens are incompatible with user tokens
+- `AdminAuth` middleware validates admin JWT and sets `admin_id`/`admin_email` in context
+- Frontend stores admin token in `localStorage['admin-store']` via Zustand persist
+
+**Key Components:**
+- `AdminUseCase` - All admin business logic (login, restaurant/subscription/staff management, impersonation, audit)
+- `AdminHandler` - HTTP handler at `/admin/api/v1/*`
+- `AdminAuth` middleware - Protects all admin routes except login and token redemption
+- `useAdminStore` - Zustand store for admin frontend state
+- `adminService.ts` - Separate Axios instance for admin API calls
+
+**API Endpoints (base: `/admin/api/v1`):**
+
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| POST | `/auth/login` | No | Admin login, returns JWT |
+| GET | `/dashboard/stats` | Yes | Platform stats (restaurant counts, user count, plan distribution) |
+| GET | `/restaurants` | Yes | List restaurants (pagination, search, status filter) |
+| GET | `/restaurants/:id` | Yes | Restaurant detail (owner, subscription, staff count) |
+| POST | `/restaurants/:id/suspend` | Yes | Suspend restaurant (body: `{ reason }`) |
+| POST | `/restaurants/:id/activate` | Yes | Reactivate suspended restaurant |
+| DELETE | `/restaurants/:id` | Yes | Soft-delete restaurant |
+| GET | `/subscription-plans` | Yes | List all subscription plans |
+| PUT | `/restaurants/:id/subscription` | Yes | Update subscription (body: `{ planId, status? }`) |
+| GET | `/restaurants/:id/staff` | Yes | List restaurant staff |
+| POST | `/restaurants/:id/staff` | Yes | Add staff (body: `{ email, role }`) |
+| DELETE | `/restaurants/:id/staff/:userId` | Yes | Remove staff member |
+| PATCH | `/restaurants/:id/staff/:userId/role` | Yes | Change staff role (body: `{ role }`) |
+| POST | `/restaurants/:id/impersonate` | Yes | Create 1-hour single-use impersonation token |
+| POST | `/impersonate/:token` | No | Redeem token, returns regular user JWT |
+| GET | `/audit-logs` | Yes | List audit logs (pagination, action/target filters) |
+
+**Subscription Plans:**
+
+| Plan | Tables | Staff | Menu Items |
+|------|--------|-------|------------|
+| FREE | 2 | 3 | 20 |
+| BASIC | 10 | 10 | 100 |
+| PRO | 30 | 30 | 500 |
+| ENTERPRISE | unlimited | unlimited | unlimited |
+
+Subscription statuses: `TRIAL` → `ACTIVE` / `SUSPENDED` / `EXPIRED` / `CANCELLED`
+
+**Impersonation Flow:**
+1. Admin calls `POST /restaurants/:id/impersonate` → gets a one-time token (expires in 1 hour)
+2. Token is opened via `/login?impersonate=<token>`
+3. Frontend calls `POST /impersonate/:token` → gets a regular user JWT for the restaurant owner
+4. Token is marked as used; subsequent attempts are rejected
+
+**Audit Logging:**
+- All admin actions are logged asynchronously to `audit_logs` table
+- Records: admin ID, action, target type/ID, before/after state (JSONB), IP address, user agent
+- Actions tracked: `admin.login`, `restaurant.suspend`, `restaurant.activate`, `restaurant.delete`, `subscription.update`, `staff.add`, `staff.remove`, `staff.change_role`, `impersonation.create`
+
+**Signup Rate Limiting:**
+- `signup_attempts` table tracks IP address, email, timestamp, and success
+- Used to throttle account creation per IP within a configurable time window
+
+**Frontend Pages:**
+- `/admin/login` - Admin login form
+- `/admin/dashboard` - Stats cards (restaurant counts, plan distribution)
+- `/admin/restaurants` - Searchable/filterable restaurant list
+- `/admin/restaurants/:id` - Restaurant detail with tabs (Overview, Staff, Subscription)
+- `/admin/audit-logs` - Filterable audit log viewer
+
+**Frontend Files:**
+- `frontend/src/admin/pages/` - Page components
+- `frontend/src/admin/store/adminStore.ts` - Zustand store
+- `frontend/src/admin/services/adminService.ts` - API client
+- `frontend/src/admin/components/` - Shared admin UI (AdminLayout, AdminSidebar, AdminGuard, modals, badges)
+
 ### Database Seeding
 Two-step seeding process:
-1. **Basic seed** (`cmd/seed/main.go`): Creates users, restaurants, menu categories, menu items, and tables
+1. **Basic seed** (`cmd/seed/main.go`): Creates users, restaurants, menu categories, menu items, tables, and super admin
 2. **Full seed** (`migrations/seed_full_data.sql`): Adds ingredients, supplies, stock movements, variants, options, recipes, orders with items, and table sessions
 
 The full seed script is idempotent — it deletes existing data before re-inserting. It populates:
@@ -208,7 +287,7 @@ The full seed script is idempotent — it deletes existing data before re-insert
 - 10 table sessions (completed + active)
 
 ### Database Migrations
-9 migrations in order:
+10 migrations in order:
 1. `000001_init_schema` - Users, restaurants, settings, menu, orders, tables, table_sessions
 2. `000002_user_status` - User status field
 3. `000003_business_hours` - Restaurant business hours
@@ -218,6 +297,7 @@ The full seed script is idempotent — it deletes existing data before re-insert
 7. `000007_recipe_linking` - menu_item_ingredients, option_ingredients
 8. `000008_add_restaurant_tax_rate` - Tax rate column
 9. `000009_enhance_table_management` - Table occupancy fields, session analytics, order source tracking
+10. `000011_super_admin_system` - Admin users, subscriptions, subscription plans, impersonation tokens, audit logs, signup attempts
 
 ## Coding Standards
 - Go: Follow Effective Go, use golangci-lint

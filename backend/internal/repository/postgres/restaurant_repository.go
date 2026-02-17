@@ -1033,6 +1033,135 @@ func (r *RestaurantRepository) scanRestaurantFromSqlxRows(rows *sqlx.Rows) (*dom
 	return &restaurant, nil
 }
 
+// NameExists checks if a restaurant with the given name already exists.
+func (r *RestaurantRepository) NameExists(ctx context.Context, name string) (bool, error) {
+	ctx, cancel := r.db.QueryContext(ctx)
+	defer cancel()
+
+	var exists bool
+	query := `SELECT EXISTS(SELECT 1 FROM restaurants WHERE LOWER(name) = LOWER($1) AND deleted_at IS NULL)`
+	if err := r.db.GetContext(ctx, &exists, query, name); err != nil {
+		return false, errors.Wrap(err, "failed to check restaurant name", errors.CodeDBQuery)
+	}
+
+	return exists, nil
+}
+
+// CreateWithTx creates a new restaurant within a transaction.
+func (r *RestaurantRepository) CreateWithTx(ctx context.Context, tx *sqlx.Tx, restaurant *domain.Restaurant) error {
+	query := `
+		INSERT INTO restaurants (
+			id, owner_id, name, slug, description, logo_url, cover_image_url,
+			email, phone, website, address, address_line1, address_line2, city, state, zip_code, country,
+			latitude, longitude, timezone, currency, tax_rate, service_charge_rate,
+			subscription_tier, subscription_status, subscription_expires_at, trial_ends_at,
+			table_count, max_staff_count, is_active, onboarding_completed, onboarding_step,
+			features_enabled, status, created_at, updated_at
+		) VALUES (
+			$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17,
+			$18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36
+		)
+	`
+
+	if restaurant.ID == uuid.Nil {
+		restaurant.ID = uuid.New()
+	}
+	if restaurant.CreatedAt.IsZero() {
+		restaurant.CreatedAt = time.Now()
+	}
+	restaurant.UpdatedAt = time.Now()
+
+	if restaurant.SubscriptionStatus == domain.SubscriptionTrial && restaurant.TrialEndsAt == nil {
+		trialEnd := time.Now().Add(14 * 24 * time.Hour)
+		restaurant.TrialEndsAt = &trialEnd
+	}
+
+	var latitude, longitude *float64
+	if restaurant.Location != nil && restaurant.Location.IsSet() {
+		latitude = &restaurant.Location.Latitude
+		longitude = &restaurant.Location.Longitude
+	}
+
+	featuresJSON, _ := json.Marshal(restaurant.FeaturesEnabled)
+
+	fullAddress := restaurant.Address.Line1
+	if restaurant.Address.Line2 != "" {
+		fullAddress += ", " + restaurant.Address.Line2
+	}
+	if restaurant.Address.City != "" {
+		fullAddress += ", " + restaurant.Address.City
+	}
+
+	// Default status to "active" if not set
+	status := "active"
+	if restaurant.Status != "" {
+		status = restaurant.Status
+	}
+
+	_, err := tx.ExecContext(ctx, query,
+		restaurant.ID,
+		restaurant.OwnerID,
+		restaurant.Name,
+		restaurant.Slug,
+		NullStringVal(restaurant.Description),
+		NullStringVal(restaurant.LogoURL),
+		NullStringVal(restaurant.CoverImageURL),
+		restaurant.Email,
+		restaurant.Phone,
+		NullStringVal(restaurant.Website),
+		fullAddress,
+		restaurant.Address.Line1,
+		NullStringVal(restaurant.Address.Line2),
+		restaurant.Address.City,
+		restaurant.Address.State,
+		restaurant.Address.ZipCode,
+		restaurant.Address.Country,
+		latitude,
+		longitude,
+		restaurant.Timezone,
+		restaurant.Currency,
+		restaurant.TaxRate,
+		restaurant.ServiceChargeRate,
+		restaurant.SubscriptionTier,
+		restaurant.SubscriptionStatus,
+		restaurant.SubscriptionExpiresAt,
+		restaurant.TrialEndsAt,
+		restaurant.TableCount,
+		restaurant.MaxStaffCount,
+		restaurant.IsActive,
+		restaurant.OnboardingCompleted,
+		restaurant.OnboardingStep,
+		featuresJSON,
+		status,
+		restaurant.CreatedAt,
+		restaurant.UpdatedAt,
+	)
+	if err != nil {
+		if isUniqueViolation(err) {
+			return errors.Conflict("restaurant", "slug", restaurant.Slug)
+		}
+		return errors.Wrap(err, "failed to create restaurant")
+	}
+
+	return nil
+}
+
+// UpdateStatusWithTx updates a restaurant's status within a transaction.
+func (r *RestaurantRepository) UpdateStatusWithTx(ctx context.Context, tx *sqlx.Tx, restaurantID uuid.UUID, status string) error {
+	query := `UPDATE restaurants SET status = $1, updated_at = NOW() WHERE id = $2`
+	result, err := tx.ExecContext(ctx, query, status, restaurantID)
+	if err != nil {
+		return errors.Wrap(err, "failed to update restaurant status", errors.CodeDBQuery)
+	}
+
+	rows, _ := result.RowsAffected()
+	if rows == 0 {
+		return errors.NotFound("restaurant", "id", restaurantID.String())
+	}
+
+	return nil
+}
+
 func isUniqueViolation(err error) bool {
 	if pqErr, ok := err.(*pq.Error); ok {
 		return pqErr.Code == "23505" // unique_violation

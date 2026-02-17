@@ -70,6 +70,11 @@ func main() {
 		os.Exit(1)
 	}
 
+	if err := seedSuperAdmin(ctx, db); err != nil {
+		fmt.Fprintf(os.Stderr, "Error seeding super admin: %v\n", err)
+		os.Exit(1)
+	}
+
 	fmt.Println("Database seeding completed successfully!")
 }
 
@@ -354,5 +359,40 @@ func seedTables(ctx context.Context, db *postgres.DB) error {
 	}
 
 	fmt.Println("  Seeded 10 tables")
+	return nil
+}
+
+func seedSuperAdmin(ctx context.Context, db *postgres.DB) error {
+	fmt.Println("Seeding super admin...")
+
+	// Check if admin_users table exists (migration 000011 must be applied)
+	var exists bool
+	err := db.GetContext(ctx, &exists, `
+		SELECT EXISTS (
+			SELECT 1 FROM information_schema.tables
+			WHERE table_name = 'admin_users'
+		)
+	`)
+	if err != nil || !exists {
+		fmt.Println("  Skipping super admin seed: admin_users table does not exist (run migration 000011 first)")
+		return nil
+	}
+
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte("ChangeMe123!"), 12)
+	if err != nil {
+		return fmt.Errorf("failed to hash password: %w", err)
+	}
+
+	query := `
+		INSERT INTO admin_users (email, password_hash, full_name)
+		VALUES ($1, $2, $3)
+		ON CONFLICT (email) DO NOTHING
+	`
+	_, err = db.ExecContext(ctx, query, "admin@yourplatform.com", string(hashedPassword), "Platform Admin")
+	if err != nil {
+		return fmt.Errorf("failed to insert super admin: %w", err)
+	}
+
+	fmt.Println("  Seeded super admin (admin@yourplatform.com)")
 	return nil
 }

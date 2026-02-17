@@ -29,7 +29,13 @@
       "Bash(git commit -m \"$\\(cat <<''EOF''\nfeat: rebuild staff table management UI with floor plan grid and detail modals\n\nReplace basic TablesPage with full staff-facing table management:\n- Occupancy stats bar, status filters, sorted grid view\n- Detail modal with contextual status actions per table state\n- Create/edit forms with react-hook-form + zod validation\n- Polling, toast notifications, and loading skeletons\n\nCo-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>\nEOF\n\\)\")",
       "Bash(xargs cat:*)",
       "Bash(git commit:*)",
-      "Bash(npm install:*)"
+      "Bash(npm install:*)",
+      "mcp__ide__getDiagnostics",
+      "Bash(lsof:*)",
+      "Bash(docker cp:*)",
+      "Bash(TOKEN=\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiZWI1ZWVjOTUtYWU4Ni00YmRkLWI3NWQtZGQxYWQ5YjM3NjlhIiwiZW1haWwiOiJvd25lckBjb2ZmZWVzaG9wLmNvbSIsInJvbGUiOiJvd25lciIsInJlc3RhdXJhbnRfaWQiOiI1NTBlODQwMC1lMjliLTQxZDQtYTcxNi00NDY2NTU0NDAwMDEiLCJzZXNzaW9uX2lkIjoiYWQyZDIxNTA0NWYwZTdiYmIxMGNmM2I3MmY2YjRjZjkiLCJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiaXNzIjoiY29mZmVlLXNob3AtZXJwIiwic3ViIjoiZWI1ZWVjOTUtYWU4Ni00YmRkLWI3NWQtZGQxYWQ5YjM3NjlhIiwiZXhwIjoxNzcxMTk0MjcwLCJuYmYiOjE3NzExMDc4NzAsImlhdCI6MTc3MTEwNzg3MH0.ZOTErLBerjp6XNfs6TlqFfcuDg7hZDYDI-3ZnYmDkuQ\")",
+      "Bash(echo:*)",
+      "Bash(cat:*)"
     ]
   }
 }

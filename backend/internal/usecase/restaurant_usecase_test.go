@@ -7,6 +7,7 @@ import (
 
 	"github.com/coffee-shop-erp/backend/internal/domain"
 	"github.com/google/uuid"
+	"github.com/jmoiron/sqlx"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"go.uber.org/zap"
@@ -175,6 +176,21 @@ func (m *MockRestaurantRepository) CanUserAccessRestaurant(ctx context.Context, 
 	return args.Bool(0), args.Error(1)
 }
 
+func (m *MockRestaurantRepository) NameExists(ctx context.Context, name string) (bool, error) {
+	args := m.Called(ctx, name)
+	return args.Bool(0), args.Error(1)
+}
+
+func (m *MockRestaurantRepository) CreateWithTx(ctx context.Context, tx *sqlx.Tx, restaurant *domain.Restaurant) error {
+	args := m.Called(ctx, tx, restaurant)
+	return args.Error(0)
+}
+
+func (m *MockRestaurantRepository) UpdateStatusWithTx(ctx context.Context, tx *sqlx.Tx, restaurantID uuid.UUID, status string) error {
+	args := m.Called(ctx, tx, restaurantID, status)
+	return args.Error(0)
+}
+
 type MockUserRepository struct {
 	mock.Mock
 }
@@ -211,6 +227,21 @@ func (m *MockUserRepository) ExistsByEmail(ctx context.Context, email string) (b
 	return args.Bool(0), args.Error(1)
 }
 func (m *MockUserRepository) UpdateLastLogin(ctx context.Context, id uuid.UUID) error {
+	args := m.Called(ctx, id)
+	return args.Error(0)
+}
+
+func (m *MockUserRepository) CreateWithTx(ctx context.Context, tx *sqlx.Tx, user *domain.User) error {
+	args := m.Called(ctx, tx, user)
+	return args.Error(0)
+}
+
+func (m *MockUserRepository) IncrementFailedAttempts(ctx context.Context, id uuid.UUID, lockUntil *time.Time) error {
+	args := m.Called(ctx, id, lockUntil)
+	return args.Error(0)
+}
+
+func (m *MockUserRepository) ResetFailedAttempts(ctx context.Context, id uuid.UUID) error {
 	args := m.Called(ctx, id)
 	return args.Error(0)
 }

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jmoiron/sqlx"
 )
 
 // UserRole represents the role of a user in the system.
@@ -122,4 +123,13 @@ type UserRepository interface {
 
 	// UpdateLastLogin updates the user's last login timestamp.
 	UpdateLastLogin(ctx context.Context, id uuid.UUID) error
+
+	// CreateWithTx inserts a new user within a transaction.
+	CreateWithTx(ctx context.Context, tx *sqlx.Tx, user *User) error
+
+	// IncrementFailedAttempts increments the failed login attempt counter and optionally locks the account.
+	IncrementFailedAttempts(ctx context.Context, id uuid.UUID, lockUntil *time.Time) error
+
+	// ResetFailedAttempts resets the failed login attempts counter.
+	ResetFailedAttempts(ctx context.Context, id uuid.UUID) error
 }

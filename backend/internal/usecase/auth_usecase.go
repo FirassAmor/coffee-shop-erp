@@ -11,6 +11,7 @@ import (
 	"github.com/coffee-shop-erp/backend/pkg/errors"
 	"github.com/coffee-shop-erp/backend/pkg/security"
 	"github.com/google/uuid"
+	"github.com/jmoiron/sqlx"
 	"go.uber.org/zap"
 )
 
@@ -22,6 +23,10 @@ type AuthUseCase struct {
 	passwordResetRepo domain.PasswordResetRepository
 	emailVerifyRepo   domain.EmailVerificationRepository
 	sessionRepo       domain.UserSessionRepository
+	restaurantRepo    domain.RestaurantRepository
+	signupRepo        domain.SignupRepository
+	subscriptionRepo  domain.SubscriptionRepository
+	db                *sqlx.DB
 	jwtService        *security.JWTService
 	config            *domain.AuthConfig
 	logger            *zap.Logger
@@ -38,11 +43,12 @@ func NewAuthUseCase(
 	jwtService *security.JWTService,
 	config *domain.AuthConfig,
 	logger *zap.Logger,
+	opts ...AuthUseCaseOption,
 ) *AuthUseCase {
 	if config == nil {
 		config = domain.DefaultAuthConfig()
 	}
-	return &AuthUseCase{
+	uc := &AuthUseCase{
 		userRepo:          userRepo,
 		refreshTokenRepo:  refreshTokenRepo,
 		loginAttemptRepo:  loginAttemptRepo,
@@ -53,6 +59,33 @@ func NewAuthUseCase(
 		config:            config,
 		logger:            logger,
 	}
+	for _, opt := range opts {
+		opt(uc)
+	}
+	return uc
+}
+
+// AuthUseCaseOption is a functional option for AuthUseCase.
+type AuthUseCaseOption func(*AuthUseCase)
+
+// WithRestaurantRepo sets the restaurant repository for signup flows.
+func WithRestaurantRepo(repo domain.RestaurantRepository) AuthUseCaseOption {
+	return func(uc *AuthUseCase) { uc.restaurantRepo = repo }
+}
+
+// WithSignupRepo sets the signup repository for rate limiting.
+func WithSignupRepo(repo domain.SignupRepository) AuthUseCaseOption {
+	return func(uc *AuthUseCase) { uc.signupRepo = repo }
+}
+
+// WithSubscriptionRepo sets the subscription repository for plan management.
+func WithSubscriptionRepo(repo domain.SubscriptionRepository) AuthUseCaseOption {
+	return func(uc *AuthUseCase) { uc.subscriptionRepo = repo }
+}
+
+// WithDB sets the database connection for transactional operations.
+func WithDB(db *sqlx.DB) AuthUseCaseOption {
+	return func(uc *AuthUseCase) { uc.db = db }
 }
 
 // RegisterInput represents the input for user registration.
@@ -164,6 +197,187 @@ func (uc *AuthUseCase) Register(ctx context.Context, input *RegisterInput, ipAdd
 	}, nil
 }
 
+// SignUpResult represents the output of restaurant sign-up.
+type SignUpResult struct {
+	RestaurantID uuid.UUID `json:"restaurantId"`
+	UserID       uuid.UUID `json:"userId"`
+	Message      string    `json:"message"`
+}
+
+// SignUpRestaurant creates a new restaurant with an owner and a free trial subscription.
+func (uc *AuthUseCase) SignUpRestaurant(ctx context.Context, input *domain.SignUpInput) (*SignUpResult, error) {
+	if uc.restaurantRepo == nil || uc.signupRepo == nil || uc.subscriptionRepo == nil {
+		return nil, errors.Internal("sign-up is not configured")
+	}
+
+	email := security.SanitizeEmail(input.OwnerEmail)
+
+	// 1. Rate limit check (5 attempts per IP per hour)
+	attempts, err := uc.signupRepo.CountRecentAttempts(ctx, input.IPAddress, time.Hour)
+	if err != nil {
+		uc.logger.Error("failed to check signup rate limit", zap.Error(err))
+	} else if attempts >= 5 {
+		return nil, errors.TooManySignupAttempts()
+	}
+
+	// 2. Validate email format
+	if !security.ValidateEmail(email) {
+		return nil, errors.New(errors.CodeValidation, "please enter a valid email address")
+	}
+
+	// 3. Blocked domains
+	if domain.IsBlockedDomain(email) {
+		return nil, errors.DomainNotAllowed()
+	}
+
+	// 4. Validate password strength
+	if err := security.ValidatePassword(input.OwnerPassword); err != nil {
+		return nil, errors.WeakPassword(err.Error())
+	}
+
+	// 5. Validate restaurant name
+	restaurantName := strings.TrimSpace(input.RestaurantName)
+	if len(restaurantName) < 2 {
+		return nil, errors.New(errors.CodeValidation, "restaurant name must be at least 2 characters")
+	}
+
+	// 6. Check email uniqueness
+	exists, err := uc.userRepo.ExistsByEmail(ctx, email)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to check email")
+	}
+	if exists {
+		_ = uc.signupRepo.LogAttempt(ctx, input.IPAddress, email, false)
+		return nil, errors.EmailAlreadyExists()
+	}
+
+	// 7. Check restaurant name uniqueness
+	nameTaken, err := uc.restaurantRepo.NameExists(ctx, restaurantName)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to check restaurant name")
+	}
+	if nameTaken {
+		return nil, errors.RestaurantNameTaken()
+	}
+
+	// 8. Hash password
+	passwordHash, err := security.HashPassword(input.OwnerPassword)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to hash password")
+	}
+
+	// 9. Generate slug
+	slug, err := uc.restaurantRepo.GenerateSlug(ctx, restaurantName)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to generate slug")
+	}
+
+	// 10. Get FREE plan
+	freePlan, err := uc.subscriptionRepo.GetPlanByName(ctx, "FREE")
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to get free plan")
+	}
+
+	// 11. Create everything in a single transaction
+	restaurantID := uuid.New()
+	userID := uuid.New()
+	now := time.Now()
+	trialEnd := now.Add(14 * 24 * time.Hour)
+
+	restaurant := &domain.Restaurant{
+		ID:                 restaurantID,
+		OwnerID:            userID,
+		Name:               restaurantName,
+		Slug:               slug,
+		Currency:           "USD",
+		Timezone:           "America/New_York",
+		Status:             "pending",
+		IsActive:           true,
+		SubscriptionTier:   domain.TierFree,
+		SubscriptionStatus: domain.SubscriptionTrial,
+		TrialEndsAt:        &trialEnd,
+		TableCount:         freePlan.MaxTables,
+		MaxStaffCount:      freePlan.MaxStaff,
+		FeaturesEnabled:    map[string]bool{},
+		CreatedAt:          now,
+		UpdatedAt:          now,
+	}
+
+	restID := restaurantID
+	user := &domain.User{
+		ID:           userID,
+		Email:        email,
+		PasswordHash: passwordHash,
+		FirstName:    strings.TrimSpace(input.OwnerFirstName),
+		LastName:     strings.TrimSpace(input.OwnerLastName),
+		Role:         domain.RoleOwner,
+		Status:       domain.UserStatusActive,
+		RestaurantID: &restID,
+		IsActive:     true,
+		CreatedAt:    now,
+		UpdatedAt:    now,
+	}
+
+	subscription := &domain.Subscription{
+		ID:                 uuid.New(),
+		RestaurantID:       restaurantID,
+		PlanID:             freePlan.ID,
+		Status:             "TRIAL",
+		TrialEndsAt:        &trialEnd,
+		CurrentPeriodStart: now,
+		CreatedAt:          now,
+		UpdatedAt:          now,
+	}
+
+	// Create restaurant, user, and subscription in a single transaction
+	tx, err := uc.db.BeginTxx(ctx, nil)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to begin transaction")
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	if err := uc.restaurantRepo.CreateWithTx(ctx, tx, restaurant); err != nil {
+		return nil, errors.Wrap(err, "failed to create restaurant")
+	}
+
+	if err := uc.userRepo.CreateWithTx(ctx, tx, user); err != nil {
+		return nil, errors.Wrap(err, "failed to create user")
+	}
+
+	if err := uc.subscriptionRepo.CreateWithTx(ctx, tx, subscription); err != nil {
+		return nil, errors.Wrap(err, "failed to create subscription")
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, errors.Wrap(err, "failed to commit sign-up transaction")
+	}
+
+	// 12. Log successful attempt
+	_ = uc.signupRepo.LogAttempt(ctx, input.IPAddress, email, true)
+
+	// 13. Create email verification token (async)
+	go func() {
+		if err := uc.createEmailVerificationToken(context.Background(), userID); err != nil {
+			uc.logger.Error("failed to create email verification token",
+				zap.Error(err),
+				zap.String("userId", userID.String()),
+			)
+		}
+	}()
+
+	uc.logger.Info("restaurant signed up successfully",
+		zap.String("restaurantId", restaurantID.String()),
+		zap.String("userId", userID.String()),
+		zap.String("email", security.MaskEmail(email)),
+	)
+
+	return &SignUpResult{
+		RestaurantID: restaurantID,
+		UserID:       userID,
+		Message:      "Account created! Please check your email to verify your account.",
+	}, nil
+}
+
 // LoginInput represents the input for user login.
 type LoginInput struct {
 	Email    string `json:"email" validate:"required,email"`
@@ -216,6 +430,15 @@ func (uc *AuthUseCase) Login(ctx context.Context, input *LoginInput, ipAddress, 
 		}
 		uc.recordLoginAttempt(ctx, email, ipAddress, userAgent, false, "invalid password")
 		return nil, errors.Unauthorized("invalid email or password")
+	}
+
+	// Check restaurant status (if user has a restaurant)
+	if user.RestaurantID != nil && uc.restaurantRepo != nil {
+		rest, restErr := uc.restaurantRepo.GetByID(ctx, *user.RestaurantID)
+		if restErr == nil && rest.Status == "suspended" {
+			uc.recordLoginAttempt(ctx, email, ipAddress, userAgent, false, "restaurant suspended")
+			return nil, errors.AccountSuspended()
+		}
 	}
 
 	// Reset failed login attempts

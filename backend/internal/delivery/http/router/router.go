@@ -6,12 +6,32 @@ import (
 	"github.com/coffee-shop-erp/backend/internal/delivery/http/handler"
 	"github.com/coffee-shop-erp/backend/internal/domain"
 	"github.com/coffee-shop-erp/backend/internal/middleware"
+	"github.com/coffee-shop-erp/backend/pkg/security"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )
 
+// routerOptions holds optional configuration for the router.
+type routerOptions struct {
+	jwtService *security.JWTService
+}
+
+// Option is a functional option for configuring the router.
+type Option func(*routerOptions)
+
+// WithJWTService sets the JWT service for admin routes.
+func WithJWTService(jwtService *security.JWTService) Option {
+	return func(o *routerOptions) {
+		o.jwtService = jwtService
+	}
+}
+
 // New creates and configures a new Gin router with all routes.
-func New(cfg *config.Config, h *handler.Handlers, mw *middleware.Middleware, log *zap.Logger) *gin.Engine {
+func New(cfg *config.Config, h *handler.Handlers, mw *middleware.Middleware, log *zap.Logger, opts ...Option) *gin.Engine {
+	var options routerOptions
+	for _, opt := range opts {
+		opt(&options)
+	}
 	// Set Gin mode based on environment
 	if cfg.IsProduction() {
 		gin.SetMode(gin.ReleaseMode)
@@ -42,6 +62,7 @@ func New(cfg *config.Config, h *handler.Handlers, mw *middleware.Middleware, log
 		public := v1.Group("")
 		{
 			// Authentication
+			public.POST("/auth/signup", h.Auth.SignUp)
 			public.POST("/auth/register", h.Auth.Register)
 			public.POST("/auth/login", h.Auth.Login)
 			public.POST("/auth/refresh", h.Auth.RefreshToken)
@@ -268,6 +289,55 @@ func New(cfg *config.Config, h *handler.Handlers, mw *middleware.Middleware, log
 
 	// WebSocket endpoint
 	r.GET("/ws", mw.Auth(), h.WebSocket.HandleConnection)
+
+	// Admin API routes
+	if h.Admin != nil && options.jwtService != nil {
+		admin := r.Group("/admin/api/v1")
+		admin.Use(mw.RateLimit())
+		{
+			// Public admin routes (login)
+			admin.POST("/auth/login", h.Admin.Login)
+
+			// Protected admin routes
+			protected := admin.Group("")
+			protected.Use(middleware.AdminAuth(options.jwtService))
+			{
+				// Dashboard
+				protected.GET("/dashboard/stats", h.Admin.GetDashboardStats)
+
+				// Restaurant management
+				restaurants := protected.Group("/restaurants")
+				{
+					restaurants.GET("", h.Admin.ListRestaurants)
+					restaurants.GET("/:id", h.Admin.GetRestaurant)
+					restaurants.POST("/:id/suspend", h.Admin.SuspendRestaurant)
+					restaurants.POST("/:id/activate", h.Admin.ActivateRestaurant)
+					restaurants.DELETE("/:id", h.Admin.DeleteRestaurant)
+
+					// Subscription management
+					restaurants.PUT("/:id/subscription", h.Admin.UpdateSubscription)
+
+					// Staff management
+					restaurants.GET("/:id/staff", h.Admin.ListStaff)
+					restaurants.POST("/:id/staff", h.Admin.AddStaff)
+					restaurants.DELETE("/:id/staff/:userId", h.Admin.RemoveStaff)
+					restaurants.PATCH("/:id/staff/:userId/role", h.Admin.ChangeStaffRole)
+
+					// Impersonation
+					restaurants.POST("/:id/impersonate", h.Admin.CreateImpersonationToken)
+				}
+
+				// Use impersonation token
+				protected.POST("/impersonate/:token", h.Admin.UseImpersonationToken)
+
+				// Subscription plans
+				protected.GET("/subscription-plans", h.Admin.GetSubscriptionPlans)
+
+				// Audit logs
+				protected.GET("/audit-logs", h.Admin.GetAuditLogs)
+			}
+		}
+	}
 
 	// 404 handler
 	r.NoRoute(func(c *gin.Context) {

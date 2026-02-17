@@ -62,6 +62,15 @@ const (
 
 	// Rate limiting (9xxx)
 	CodeRateLimited = "RATE_LIMITED"
+
+	// Sign-up errors
+	CodeEmailAlreadyExists   = "EMAIL_ALREADY_EXISTS"
+	CodeRestaurantNameTaken  = "RESTAURANT_NAME_TAKEN"
+	CodeDomainNotAllowed     = "DOMAIN_NOT_ALLOWED"
+	CodeAccountSuspended     = "ACCOUNT_SUSPENDED"
+	CodeEmailNotVerified     = "EMAIL_NOT_VERIFIED"
+	CodeWeakPassword         = "WEAK_PASSWORD"
+	CodeTooManySignupAttempts = "TOO_MANY_SIGNUP_ATTEMPTS"
 )
 
 // AppError represents an application error with code, message, and HTTP status.
@@ -125,7 +134,7 @@ func Wrap(err error, message string, code ...string) *AppError {
 // codeToHTTPStatus maps error codes to HTTP status codes.
 func codeToHTTPStatus(code string) int {
 	switch code {
-	case CodeValidation, CodeBadRequest, CodeEmptyCart, CodeOrderInvalid:
+	case CodeValidation, CodeBadRequest, CodeEmptyCart, CodeOrderInvalid, CodeWeakPassword, CodeDomainNotAllowed:
 		return http.StatusBadRequest
 	case CodeUnauthorized, CodeTokenExpired, CodeTokenInvalid, CodeInvalidCredentials:
 		return http.StatusUnauthorized
@@ -134,9 +143,11 @@ func codeToHTTPStatus(code string) int {
 	case CodeNotFound, CodeUserNotFound, CodeRestaurantNotFound, CodeMenuNotFound,
 		CodeItemNotFound, CodeOrderNotFound, CodeTableNotFound, CodeCategoryNotFound:
 		return http.StatusNotFound
-	case CodeConflict, CodeUserExists, CodeTableOccupied:
+	case CodeAccountSuspended, CodeEmailNotVerified:
+		return http.StatusForbidden
+	case CodeConflict, CodeUserExists, CodeTableOccupied, CodeEmailAlreadyExists, CodeRestaurantNameTaken:
 		return http.StatusConflict
-	case CodeRateLimited:
+	case CodeRateLimited, CodeTooManySignupAttempts:
 		return http.StatusTooManyRequests
 	case CodeTimeout:
 		return http.StatusGatewayTimeout
@@ -249,6 +260,41 @@ func RateLimited(message ...string) *AppError {
 // DBError creates a database error.
 func DBError(err error) *AppError {
 	return Wrap(err, CodeDBQuery, "database operation failed")
+}
+
+// EmailAlreadyExists creates an email already exists error.
+func EmailAlreadyExists() *AppError {
+	return New(CodeEmailAlreadyExists, "an account with this email already exists")
+}
+
+// RestaurantNameTaken creates a restaurant name taken error.
+func RestaurantNameTaken() *AppError {
+	return New(CodeRestaurantNameTaken, "this restaurant name is already registered")
+}
+
+// DomainNotAllowed creates a blocked domain error.
+func DomainNotAllowed() *AppError {
+	return New(CodeDomainNotAllowed, "please use a permanent email address")
+}
+
+// AccountSuspended creates an account suspended error.
+func AccountSuspended() *AppError {
+	return New(CodeAccountSuspended, "this account has been suspended, please contact support")
+}
+
+// EmailNotVerified creates an email not verified error.
+func EmailNotVerified() *AppError {
+	return New(CodeEmailNotVerified, "please verify your email before logging in")
+}
+
+// WeakPassword creates a weak password error.
+func WeakPassword(message string) *AppError {
+	return New(CodeWeakPassword, message)
+}
+
+// TooManySignupAttempts creates a signup rate limit error.
+func TooManySignupAttempts() *AppError {
+	return New(CodeTooManySignupAttempts, "too many signup attempts, please wait before trying again")
 }
 
 // IsAppError checks if an error is an AppError.

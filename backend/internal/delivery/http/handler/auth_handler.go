@@ -139,9 +139,62 @@ type PasswordStrengthResponse struct {
 	Errors   []string `json:"errors,omitempty"`
 }
 
+// SignUpRequest represents the restaurant sign-up request body.
+type SignUpRequest struct {
+	RestaurantName string `json:"restaurantName" binding:"required,min=2,max=100"`
+	FirstName      string `json:"firstName" binding:"required,min=1,max=100"`
+	LastName       string `json:"lastName" binding:"required,min=1,max=100"`
+	Email          string `json:"email" binding:"required,email,max=255"`
+	Password       string `json:"password" binding:"required,min=8,max=72"`
+}
+
+// SignUpResponse represents the restaurant sign-up response.
+type SignUpResponse struct {
+	RestaurantID string `json:"restaurantId"`
+	UserID       string `json:"userId"`
+	Message      string `json:"message"`
+}
+
 // ============================================================================
 // Handlers
 // ============================================================================
+
+// SignUp handles restaurant sign-up (creates restaurant + owner + subscription).
+// POST /api/v1/auth/signup
+func (h *AuthHandler) SignUp(c *gin.Context) {
+	ip := middleware.GetClientIP(c)
+	if !h.regLimiter.Allow(ip) {
+		h.respondError(c, errors.RateLimited("too many registration attempts"))
+		return
+	}
+
+	var req SignUpRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		h.respondValidationError(c, err)
+		return
+	}
+
+	input := &domain.SignUpInput{
+		RestaurantName: req.RestaurantName,
+		OwnerEmail:     req.Email,
+		OwnerPassword:  req.Password,
+		OwnerFirstName: req.FirstName,
+		OwnerLastName:  req.LastName,
+		IPAddress:      ip,
+	}
+
+	result, err := h.authUseCase.SignUpRestaurant(c.Request.Context(), input)
+	if err != nil {
+		h.respondError(c, err)
+		return
+	}
+
+	c.JSON(http.StatusCreated, SignUpResponse{
+		RestaurantID: result.RestaurantID.String(),
+		UserID:       result.UserID.String(),
+		Message:      result.Message,
+	})
+}
 
 // Register handles user registration.
 // POST /api/v1/auth/register

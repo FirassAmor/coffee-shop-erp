@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jmoiron/sqlx"
 )
 
 // SubscriptionTier represents the subscription level of a restaurant.
@@ -102,6 +103,7 @@ type Restaurant struct {
 	TrialEndsAt           *time.Time          `json:"trialEndsAt,omitempty" db:"trial_ends_at"`
 	TableCount            int                 `json:"tableCount" db:"table_count"`
 	MaxStaffCount         int                 `json:"maxStaffCount" db:"max_staff_count"`
+	Status                string              `json:"status" db:"status"`
 	IsActive              bool                `json:"isActive" db:"is_active"`
 	OnboardingCompleted   bool                `json:"onboardingCompleted" db:"onboarding_completed"`
 	OnboardingStep        int                 `json:"onboardingStep" db:"onboarding_step"`
@@ -470,4 +472,13 @@ type RestaurantRepository interface {
 
 	// CanUserAccessRestaurant checks if a user can access a restaurant.
 	CanUserAccessRestaurant(ctx context.Context, userID, restaurantID uuid.UUID) (bool, error)
+
+	// NameExists checks if a restaurant with the given name already exists.
+	NameExists(ctx context.Context, name string) (bool, error)
+
+	// CreateWithTx creates a new restaurant within a transaction.
+	CreateWithTx(ctx context.Context, tx *sqlx.Tx, restaurant *Restaurant) error
+
+	// UpdateStatusWithTx updates a restaurant's status within a transaction.
+	UpdateStatusWithTx(ctx context.Context, tx *sqlx.Tx, restaurantID uuid.UUID, status string) error
 }

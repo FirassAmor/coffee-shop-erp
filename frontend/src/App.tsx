@@ -40,6 +40,15 @@ const OrderSuccessPage = lazy(() => import('@/features/order/pages/OrderSuccessP
 const QRCodePage = lazy(() => import('@/features/tables/pages/QRCodePage'));
 const QRCodePrintPage = lazy(() => import('@/features/tables/pages/QRCodePrintPage'));
 
+// Admin pages (super admin portal)
+const AdminLoginPage = lazy(() => import('@/admin/pages/AdminLoginPage'));
+const AdminDashboardPage = lazy(() => import('@/admin/pages/AdminDashboardPage'));
+const RestaurantListPage = lazy(() => import('@/admin/pages/RestaurantListPage'));
+const RestaurantDetailPage = lazy(() => import('@/admin/pages/RestaurantDetailPage'));
+const AuditLogPage = lazy(() => import('@/admin/pages/AuditLogPage'));
+const AdminGuard = lazy(() => import('@/admin/components/AdminGuard'));
+const AdminLayout = lazy(() => import('@/admin/components/AdminLayout'));
+
 function App() {
   const [isInitialized, setIsInitialized] = useState(false);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -133,6 +142,18 @@ function App() {
           <Route path="/inventory/supplies/:id/edit" element={<SupplyEditPage />} />
           <Route path="/inventory/movements" element={<MovementHistoryPage />} />
         </Route>
+
+        {/* Admin routes — completely separate auth from ERP */}
+        <Route path="/admin/login" element={<AdminLoginPage />} />
+        <Route element={<AdminGuard />}>
+          <Route element={<AdminLayout />}>
+            <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+            <Route path="/admin/restaurants" element={<RestaurantListPage />} />
+            <Route path="/admin/restaurants/:id" element={<RestaurantDetailPage />} />
+            <Route path="/admin/audit-logs" element={<AuditLogPage />} />
+          </Route>
+        </Route>
+        <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
 
         {/* Redirects */}
         <Route path="/" element={<Navigate to="/dashboard" replace />} />

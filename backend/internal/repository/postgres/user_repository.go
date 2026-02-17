@@ -10,6 +10,7 @@ import (
 	"github.com/coffee-shop-erp/backend/internal/domain"
 	"github.com/coffee-shop-erp/backend/pkg/errors"
 	"github.com/google/uuid"
+	"github.com/jmoiron/sqlx"
 )
 
 // UserRepository implements domain.UserRepository using PostgreSQL.
@@ -287,6 +288,83 @@ func (r *UserRepository) UpdateLastLogin(ctx context.Context, id uuid.UUID) erro
 	_, err := r.db.ExecContext(ctx, query, id, time.Now())
 	if err != nil {
 		return errors.Wrap(err, "failed to update last login", errors.CodeDBQuery)
+	}
+
+	return nil
+}
+
+// CreateWithTx inserts a new user within a transaction.
+func (r *UserRepository) CreateWithTx(ctx context.Context, tx *sqlx.Tx, user *domain.User) error {
+	query := `
+		INSERT INTO users (
+			id, email, password_hash, first_name, last_name, phone, avatar,
+			role, status, is_email_verified, failed_login_attempts,
+			restaurant_id, created_at, updated_at
+		) VALUES (
+			$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14
+		)
+	`
+
+	now := time.Now()
+	if user.ID == uuid.Nil {
+		user.ID = uuid.New()
+	}
+	user.CreatedAt = now
+	user.UpdatedAt = now
+
+	_, err := tx.ExecContext(ctx, query,
+		user.ID,
+		user.Email,
+		user.PasswordHash,
+		user.FirstName,
+		user.LastName,
+		user.Phone,
+		user.Avatar,
+		user.Role,
+		user.Status,
+		user.IsEmailVerified,
+		user.FailedLoginAttempts,
+		user.RestaurantID,
+		user.CreatedAt,
+		user.UpdatedAt,
+	)
+
+	if err != nil {
+		if strings.Contains(err.Error(), "unique constraint") {
+			return errors.UserExists()
+		}
+		return errors.Wrap(err, "failed to create user", errors.CodeDBQuery)
+	}
+
+	return nil
+}
+
+// IncrementFailedAttempts increments the failed login attempt counter and optionally locks the account.
+func (r *UserRepository) IncrementFailedAttempts(ctx context.Context, id uuid.UUID, lockUntil *time.Time) error {
+	var query string
+	var args []interface{}
+
+	if lockUntil != nil {
+		query = `UPDATE users SET failed_login_attempts = failed_login_attempts + 1, locked_until = $2, updated_at = NOW() WHERE id = $1`
+		args = []interface{}{id, lockUntil}
+	} else {
+		query = `UPDATE users SET failed_login_attempts = failed_login_attempts + 1, updated_at = NOW() WHERE id = $1`
+		args = []interface{}{id}
+	}
+
+	if _, err := r.db.ExecContext(ctx, query, args...); err != nil {
+		return errors.Wrap(err, "failed to increment failed attempts", errors.CodeDBQuery)
+	}
+
+	return nil
+}
+
+// ResetFailedAttempts resets the failed login attempts counter.
+func (r *UserRepository) ResetFailedAttempts(ctx context.Context, id uuid.UUID) error {
+	query := `UPDATE users SET failed_login_attempts = 0, locked_until = NULL, updated_at = NOW() WHERE id = $1`
+
+	if _, err := r.db.ExecContext(ctx, query, id); err != nil {
+		return errors.Wrap(err, "failed to reset failed attempts", errors.CodeDBQuery)
 	}
 
 	return nil

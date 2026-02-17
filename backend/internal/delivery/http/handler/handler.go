@@ -25,6 +25,9 @@ type Handlers struct {
 
 	// Kitchen display handler
 	Kitchen *KitchenHandler
+
+	// Admin handler
+	Admin *AdminHandler
 }
 
 // baseHandler provides common functionality for all handlers.

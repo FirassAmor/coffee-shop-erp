@@ -20,6 +20,14 @@ var (
 	ErrMissingSecret    = errors.New("JWT secret is not configured")
 )
 
+// AdminJWTClaims represents the custom claims for admin JWT tokens.
+type AdminJWTClaims struct {
+	AdminID uuid.UUID `json:"admin_id"`
+	Email   string    `json:"email"`
+	Role    string    `json:"role"`
+	jwt.RegisteredClaims
+}
+
 // JWTClaims represents the custom claims for our JWT tokens.
 type JWTClaims struct {
 	UserID       uuid.UUID  `json:"user_id"`
@@ -35,6 +43,7 @@ type JWTClaims struct {
 const (
 	TokenTypeAccess  = "access"
 	TokenTypeRefresh = "refresh"
+	TokenTypeAdmin   = "admin"
 )
 
 // JWTService handles JWT token operations.
@@ -239,4 +248,65 @@ func ExtractUserID(tokenString string) (uuid.UUID, error) {
 	}
 
 	return claims.UserID, nil
+}
+
+// GenerateAdminToken generates a JWT token for an admin user.
+func (s *JWTService) GenerateAdminToken(adminID uuid.UUID, email string) (string, time.Time, error) {
+	expiresAt := time.Now().Add(s.accessTokenDuration)
+
+	claims := &AdminJWTClaims{
+		AdminID: adminID,
+		Email:   email,
+		Role:    "super_admin",
+		RegisteredClaims: jwt.RegisteredClaims{
+			ExpiresAt: jwt.NewNumericDate(expiresAt),
+			IssuedAt:  jwt.NewNumericDate(time.Now()),
+			NotBefore: jwt.NewNumericDate(time.Now()),
+			Issuer:    s.issuer + "-admin",
+			Subject:   adminID.String(),
+		},
+	}
+
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+	tokenString, err := token.SignedString(s.secret)
+	if err != nil {
+		return "", time.Time{}, fmt.Errorf("failed to sign admin token: %w", err)
+	}
+
+	return tokenString, expiresAt, nil
+}
+
+// ValidateAdminToken validates an admin JWT token and returns the claims.
+func (s *JWTService) ValidateAdminToken(tokenString string) (*AdminJWTClaims, error) {
+	token, err := jwt.ParseWithClaims(tokenString, &AdminJWTClaims{}, func(token *jwt.Token) (interface{}, error) {
+		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
+		}
+		return s.secret, nil
+	})
+
+	if err != nil {
+		if errors.Is(err, jwt.ErrTokenExpired) {
+			return nil, ErrTokenExpired
+		}
+		if errors.Is(err, jwt.ErrTokenMalformed) {
+			return nil, ErrTokenMalformed
+		}
+		if errors.Is(err, jwt.ErrTokenNotValidYet) {
+			return nil, ErrTokenNotValidYet
+		}
+		return nil, fmt.Errorf("%w: %v", ErrTokenInvalid, err)
+	}
+
+	claims, ok := token.Claims.(*AdminJWTClaims)
+	if !ok || !token.Valid {
+		return nil, ErrInvalidClaims
+	}
+
+	// Verify this is an admin token by checking the issuer
+	if claims.Issuer != s.issuer+"-admin" {
+		return nil, fmt.Errorf("%w: not an admin token", ErrInvalidClaims)
+	}
+
+	return claims, nil
 }
