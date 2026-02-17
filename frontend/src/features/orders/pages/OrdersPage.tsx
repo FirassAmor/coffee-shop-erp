@@ -1,9 +1,10 @@
 import { useEffect, useState, useCallback } from 'react';
-import { Clock, CheckCircle, AlertCircle, Loader2, RefreshCw, ShoppingCart, X, Eye } from 'lucide-react';
+import { Clock, CheckCircle, AlertCircle, Loader2, RefreshCw, ShoppingCart, X, Eye, Plus } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { orderService } from '@/services/orderService';
+import { CreateOrderModal } from '../components/CreateOrderModal';
 import type { Order, OrderStatus } from '@/types';
 
 type FilterStatus = 'all' | 'active' | 'completed';
@@ -38,6 +39,7 @@ export default function OrdersPage() {
   const [filter, setFilter] = useState<FilterStatus>('all');
   const [updatingOrders, setUpdatingOrders] = useState<Set<string>>(new Set());
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [showCreateModal, setShowCreateModal] = useState(false);
 
   const { currentRestaurant } = useRestaurantStore();
 
@@ -128,6 +130,13 @@ export default function OrdersPage() {
           <p className="mt-1 text-gray-500">Manage and track customer orders</p>
         </div>
         <div className="flex gap-2">
+          <Button
+            onClick={() => { setShowCreateModal(true); }}
+            className="bg-amber-600 hover:bg-amber-700 text-white"
+            leftIcon={<Plus className="w-4 h-4" />}
+          >
+            New Order
+          </Button>
           <Button
             variant={filter === 'all' ? 'primary' : 'outline'}
             onClick={() => setFilter('all')}
@@ -275,6 +284,13 @@ export default function OrdersPage() {
           })}
         </div>
       )}
+
+      {/* Create Order Modal */}
+      <CreateOrderModal
+        open={showCreateModal}
+        onClose={() => { setShowCreateModal(false); }}
+        onCreated={() => { void fetchOrders(); }}
+      />
 
       {/* Order Detail Modal */}
       {selectedOrder && (
