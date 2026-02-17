@@ -112,6 +112,8 @@ type RestaurantListItem struct {
 	OwnerName          string     `json:"ownerName"`
 	SubscriptionPlan   string     `json:"subscriptionPlan"`
 	SubscriptionStatus string     `json:"subscriptionStatus"`
+	ActiveFrom         *time.Time `json:"activeFrom,omitempty"`
+	ActiveUntil        *time.Time `json:"activeUntil,omitempty"`
 	CreatedAt          time.Time  `json:"createdAt"`
 }
 
@@ -157,6 +159,8 @@ func (uc *AdminUseCase) ListRestaurants(ctx context.Context, filter *domain.Rest
 			OwnerName:          owner.FullName(),
 			SubscriptionPlan:   planName,
 			SubscriptionStatus: subStatus,
+			ActiveFrom:         r.ActiveFrom,
+			ActiveUntil:        r.ActiveUntil,
 			CreatedAt:          r.CreatedAt,
 		})
 	}
@@ -564,6 +568,64 @@ func (uc *AdminUseCase) GetDashboardStats(ctx context.Context) (*DashboardStats,
 	}
 
 	return stats, nil
+}
+
+// SetAccessScheduleInput represents the input for setting a restaurant's access schedule.
+type SetAccessScheduleInput struct {
+	RestaurantID uuid.UUID  `json:"restaurantId"`
+	ActiveFrom   *time.Time `json:"activeFrom"`
+	ActiveUntil  *time.Time `json:"activeUntil"`
+	Notes        string     `json:"notes"`
+}
+
+// SetAccessSchedule sets the access schedule for a restaurant.
+func (uc *AdminUseCase) SetAccessSchedule(ctx context.Context, adminID uuid.UUID, input *SetAccessScheduleInput, ipAddress, userAgent string) error {
+	restaurant, err := uc.restaurantRepo.GetByID(ctx, input.RestaurantID)
+	if err != nil {
+		return err
+	}
+
+	beforeState := map[string]interface{}{
+		"activeFrom":  restaurant.ActiveFrom,
+		"activeUntil": restaurant.ActiveUntil,
+	}
+
+	restaurant.ActiveFrom = input.ActiveFrom
+	restaurant.ActiveUntil = input.ActiveUntil
+
+	if err := uc.restaurantRepo.Update(ctx, restaurant); err != nil {
+		return err
+	}
+
+	afterState := map[string]interface{}{
+		"activeFrom":  input.ActiveFrom,
+		"activeUntil": input.ActiveUntil,
+		"notes":       input.Notes,
+	}
+	uc.logAudit(ctx, &adminID, "restaurant.access_schedule", "RESTAURANT", &input.RestaurantID, beforeState, afterState, ipAddress, userAgent)
+
+	return nil
+}
+
+// AccessStatusResult contains the access status for a restaurant.
+type AccessStatusResult struct {
+	*domain.AccessCheckResult
+	LastAccessCheck *time.Time `json:"lastAccessCheck,omitempty"`
+}
+
+// GetAccessStatus retrieves the access status for a restaurant.
+func (uc *AdminUseCase) GetAccessStatus(ctx context.Context, restaurantID uuid.UUID) (*AccessStatusResult, error) {
+	restaurant, err := uc.restaurantRepo.GetByID(ctx, restaurantID)
+	if err != nil {
+		return nil, err
+	}
+
+	checkResult := restaurant.CheckAccess()
+
+	return &AccessStatusResult{
+		AccessCheckResult: checkResult,
+		LastAccessCheck:   restaurant.LastAccessCheck,
+	}, nil
 }
 
 // logAudit creates an audit log entry asynchronously.

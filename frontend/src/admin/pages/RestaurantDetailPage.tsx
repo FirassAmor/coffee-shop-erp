@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAdminStore } from '../store/adminStore';
 import { RestaurantStatusBadge } from '../components/RestaurantStatusBadge';
+import { RestaurantAccessBadge } from '../components/RestaurantAccessBadge';
 import { SubscriptionBadge } from '../components/SubscriptionBadge';
 import { SubscriptionEditor } from '../components/SubscriptionEditor';
 import { StaffTable } from '../components/StaffTable';
 import { AddStaffModal } from '../components/AddStaffModal';
 import { SuspendModal } from '../components/SuspendModal';
+import { AccessScheduleEditor } from '../components/AccessScheduleEditor';
 import toast from 'react-hot-toast';
 
 type Tab = 'overview' | 'staff' | 'subscription';
@@ -29,6 +31,7 @@ export function RestaurantDetailPage() {
   const [activeTab, setActiveTab] = useState<Tab>('overview');
   const [showSuspendModal, setShowSuspendModal] = useState(false);
   const [showAddStaffModal, setShowAddStaffModal] = useState(false);
+  const [showAccessScheduleModal, setShowAccessScheduleModal] = useState(false);
 
   useEffect(() => {
     if (id) {
@@ -112,6 +115,11 @@ export function RestaurantDetailPage() {
           <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-3">
             {restaurant.name}
             <RestaurantStatusBadge status={restaurant.status} />
+            <RestaurantAccessBadge
+              status={restaurant.status}
+              activeFrom={restaurant.activeFrom}
+              activeUntil={restaurant.activeUntil}
+            />
           </h1>
           <p className="text-sm text-gray-500 mt-1">
             {restaurant.slug} &middot; Created {new Date(restaurant.createdAt).toLocaleDateString()}
@@ -119,6 +127,12 @@ export function RestaurantDetailPage() {
         </div>
 
         <div className="flex gap-2">
+          <button
+            onClick={() => setShowAccessScheduleModal(true)}
+            className="px-4 py-2 text-sm font-medium text-indigo-600 bg-white border border-indigo-300 rounded-lg hover:bg-indigo-50"
+          >
+            Set Access Schedule
+          </button>
           {restaurant.status === 'suspended' ? (
             <button
               onClick={handleActivate}
@@ -247,6 +261,19 @@ export function RestaurantDetailPage() {
         isOpen={showAddStaffModal}
         onClose={() => setShowAddStaffModal(false)}
         onSubmit={(data) => handleAddStaff(data)}
+      />
+
+      <AccessScheduleEditor
+        restaurantId={id!}
+        restaurantName={restaurant.name}
+        currentActiveFrom={restaurant.activeFrom}
+        currentActiveUntil={restaurant.activeUntil}
+        isOpen={showAccessScheduleModal}
+        onClose={() => setShowAccessScheduleModal(false)}
+        onSaved={() => {
+          fetchRestaurant(id!);
+          toast.success('Access schedule updated');
+        }}
       />
     </div>
   );

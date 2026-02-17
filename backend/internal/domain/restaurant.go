@@ -110,6 +110,9 @@ type Restaurant struct {
 	FeaturesEnabled       map[string]bool     `json:"featuresEnabled" db:"features_enabled"`
 	Settings              *RestaurantSettings `json:"settings,omitempty"`
 	BusinessHours         []BusinessHour      `json:"businessHours,omitempty"`
+	ActiveFrom            *time.Time          `json:"activeFrom,omitempty" db:"active_from"`
+	ActiveUntil           *time.Time          `json:"activeUntil,omitempty" db:"active_until"`
+	LastAccessCheck       *time.Time          `json:"lastAccessCheck,omitempty" db:"last_access_check"`
 	CreatedAt             time.Time           `json:"createdAt" db:"created_at"`
 	UpdatedAt             time.Time           `json:"updatedAt" db:"updated_at"`
 	DeletedAt             *time.Time          `json:"-" db:"deleted_at"`
@@ -481,4 +484,7 @@ type RestaurantRepository interface {
 
 	// UpdateStatusWithTx updates a restaurant's status within a transaction.
 	UpdateStatusWithTx(ctx context.Context, tx *sqlx.Tx, restaurantID uuid.UUID, status string) error
+
+	// UpdateLastAccessCheck updates the last access check timestamp.
+	UpdateLastAccessCheck(ctx context.Context, id uuid.UUID) error
 }

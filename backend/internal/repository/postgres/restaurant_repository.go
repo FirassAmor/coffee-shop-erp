@@ -135,7 +135,8 @@ func (r *RestaurantRepository) GetByID(ctx context.Context, id uuid.UUID) (*doma
 			latitude, longitude, timezone, currency, tax_rate, service_charge_rate,
 			subscription_tier, subscription_status, subscription_expires_at, trial_ends_at,
 			table_count, max_staff_count, is_active, onboarding_completed, onboarding_step,
-			features_enabled, created_at, updated_at
+			features_enabled, active_from, active_until, last_access_check,
+			created_at, updated_at
 		FROM restaurants
 		WHERE id = $1 AND deleted_at IS NULL
 	`
@@ -159,7 +160,8 @@ func (r *RestaurantRepository) GetBySlug(ctx context.Context, slug string) (*dom
 			latitude, longitude, timezone, currency, tax_rate, service_charge_rate,
 			subscription_tier, subscription_status, subscription_expires_at, trial_ends_at,
 			table_count, max_staff_count, is_active, onboarding_completed, onboarding_step,
-			features_enabled, created_at, updated_at
+			features_enabled, active_from, active_until, last_access_check,
+			created_at, updated_at
 		FROM restaurants
 		WHERE slug = $1 AND deleted_at IS NULL
 	`
@@ -183,7 +185,8 @@ func (r *RestaurantRepository) GetByOwnerID(ctx context.Context, ownerID uuid.UU
 			latitude, longitude, timezone, currency, tax_rate, service_charge_rate,
 			subscription_tier, subscription_status, subscription_expires_at, trial_ends_at,
 			table_count, max_staff_count, is_active, onboarding_completed, onboarding_step,
-			features_enabled, created_at, updated_at
+			features_enabled, active_from, active_until, last_access_check,
+			created_at, updated_at
 		FROM restaurants
 		WHERE owner_id = $1 AND deleted_at IS NULL
 		ORDER BY created_at DESC
@@ -273,7 +276,8 @@ func (r *RestaurantRepository) List(ctx context.Context, filter *domain.Restaura
 			latitude, longitude, timezone, currency, tax_rate, service_charge_rate,
 			subscription_tier, subscription_status, subscription_expires_at, trial_ends_at,
 			table_count, max_staff_count, is_active, onboarding_completed, onboarding_step,
-			features_enabled, created_at, updated_at
+			features_enabled, active_from, active_until, last_access_check,
+			created_at, updated_at
 	` + baseQuery
 
 	// Sorting
@@ -324,7 +328,8 @@ func (r *RestaurantRepository) Update(ctx context.Context, restaurant *domain.Re
 			service_charge_rate = $20, subscription_tier = $21, subscription_status = $22,
 			subscription_expires_at = $23, table_count = $24, max_staff_count = $25,
 			is_active = $26, onboarding_completed = $27, onboarding_step = $28,
-			features_enabled = $29, updated_at = $30
+			features_enabled = $29, active_from = $30, active_until = $31,
+			updated_at = $32
 		WHERE id = $1 AND deleted_at IS NULL
 	`
 
@@ -368,6 +373,8 @@ func (r *RestaurantRepository) Update(ctx context.Context, restaurant *domain.Re
 		restaurant.OnboardingCompleted,
 		restaurant.OnboardingStep,
 		featuresJSON,
+		restaurant.ActiveFrom,
+		restaurant.ActiveUntil,
 		restaurant.UpdatedAt,
 	)
 	if err != nil {
@@ -840,7 +847,8 @@ func (r *RestaurantRepository) GetUserRestaurants(ctx context.Context, userID uu
 			r.latitude, r.longitude, r.timezone, r.currency, r.tax_rate, r.service_charge_rate,
 			r.subscription_tier, r.subscription_status, r.subscription_expires_at, r.trial_ends_at,
 			r.table_count, r.max_staff_count, r.is_active, r.onboarding_completed, r.onboarding_step,
-			r.features_enabled, r.created_at, r.updated_at
+			r.features_enabled, r.active_from, r.active_until, r.last_access_check,
+			r.created_at, r.updated_at
 		FROM restaurants r
 		LEFT JOIN restaurant_staff rs ON rs.restaurant_id = r.id
 		WHERE r.deleted_at IS NULL AND (r.owner_id = $1 OR rs.user_id = $1)
@@ -896,6 +904,7 @@ func (r *RestaurantRepository) scanRestaurantFromRow(row *sql.Row) (*domain.Rest
 	var latitude, longitude sql.NullFloat64
 	var featuresJSON []byte
 	var description, logoURL, coverImageURL, email, website, addressLine1, addressLine2, city, state, zipCode sql.NullString
+	var activeFrom, activeUntil, lastAccessCheck sql.NullTime
 
 	err := row.Scan(
 		&restaurant.ID, &restaurant.OwnerID, &restaurant.Name, &restaurant.Slug,
@@ -907,7 +916,8 @@ func (r *RestaurantRepository) scanRestaurantFromRow(row *sql.Row) (*domain.Rest
 		&restaurant.SubscriptionStatus, &restaurant.SubscriptionExpiresAt, &restaurant.TrialEndsAt,
 		&restaurant.TableCount, &restaurant.MaxStaffCount, &restaurant.IsActive,
 		&restaurant.OnboardingCompleted, &restaurant.OnboardingStep,
-		&featuresJSON, &restaurant.CreatedAt, &restaurant.UpdatedAt,
+		&featuresJSON, &activeFrom, &activeUntil, &lastAccessCheck,
+		&restaurant.CreatedAt, &restaurant.UpdatedAt,
 	)
 	if err != nil {
 		return nil, err
@@ -929,6 +939,16 @@ func (r *RestaurantRepository) scanRestaurantFromRow(row *sql.Row) (*domain.Rest
 			Latitude:  latitude.Float64,
 			Longitude: longitude.Float64,
 		}
+	}
+
+	if activeFrom.Valid {
+		restaurant.ActiveFrom = &activeFrom.Time
+	}
+	if activeUntil.Valid {
+		restaurant.ActiveUntil = &activeUntil.Time
+	}
+	if lastAccessCheck.Valid {
+		restaurant.LastAccessCheck = &lastAccessCheck.Time
 	}
 
 	if featuresJSON != nil {
@@ -943,6 +963,7 @@ func (r *RestaurantRepository) scanRestaurantFromRows(rows *sql.Rows) (*domain.R
 	var latitude, longitude sql.NullFloat64
 	var featuresJSON []byte
 	var description, logoURL, coverImageURL, email, website, addressLine1, addressLine2, city, state, zipCode sql.NullString
+	var activeFrom, activeUntil, lastAccessCheck sql.NullTime
 
 	err := rows.Scan(
 		&restaurant.ID, &restaurant.OwnerID, &restaurant.Name, &restaurant.Slug,
@@ -954,7 +975,8 @@ func (r *RestaurantRepository) scanRestaurantFromRows(rows *sql.Rows) (*domain.R
 		&restaurant.SubscriptionStatus, &restaurant.SubscriptionExpiresAt, &restaurant.TrialEndsAt,
 		&restaurant.TableCount, &restaurant.MaxStaffCount, &restaurant.IsActive,
 		&restaurant.OnboardingCompleted, &restaurant.OnboardingStep,
-		&featuresJSON, &restaurant.CreatedAt, &restaurant.UpdatedAt,
+		&featuresJSON, &activeFrom, &activeUntil, &lastAccessCheck,
+		&restaurant.CreatedAt, &restaurant.UpdatedAt,
 	)
 	if err != nil {
 		return nil, err
@@ -976,6 +998,16 @@ func (r *RestaurantRepository) scanRestaurantFromRows(rows *sql.Rows) (*domain.R
 			Latitude:  latitude.Float64,
 			Longitude: longitude.Float64,
 		}
+	}
+
+	if activeFrom.Valid {
+		restaurant.ActiveFrom = &activeFrom.Time
+	}
+	if activeUntil.Valid {
+		restaurant.ActiveUntil = &activeUntil.Time
+	}
+	if lastAccessCheck.Valid {
+		restaurant.LastAccessCheck = &lastAccessCheck.Time
 	}
 
 	if featuresJSON != nil {
@@ -991,6 +1023,7 @@ func (r *RestaurantRepository) scanRestaurantFromSqlxRows(rows *sqlx.Rows) (*dom
 	var latitude, longitude sql.NullFloat64
 	var featuresJSON []byte
 	var description, logoURL, coverImageURL, email, website, addressLine1, addressLine2, city, state, zipCode sql.NullString
+	var activeFrom, activeUntil, lastAccessCheck sql.NullTime
 
 	err := rows.Scan(
 		&restaurant.ID, &restaurant.OwnerID, &restaurant.Name, &restaurant.Slug,
@@ -1002,7 +1035,8 @@ func (r *RestaurantRepository) scanRestaurantFromSqlxRows(rows *sqlx.Rows) (*dom
 		&restaurant.SubscriptionStatus, &restaurant.SubscriptionExpiresAt, &restaurant.TrialEndsAt,
 		&restaurant.TableCount, &restaurant.MaxStaffCount, &restaurant.IsActive,
 		&restaurant.OnboardingCompleted, &restaurant.OnboardingStep,
-		&featuresJSON, &restaurant.CreatedAt, &restaurant.UpdatedAt,
+		&featuresJSON, &activeFrom, &activeUntil, &lastAccessCheck,
+		&restaurant.CreatedAt, &restaurant.UpdatedAt,
 	)
 	if err != nil {
 		return nil, err
@@ -1024,6 +1058,16 @@ func (r *RestaurantRepository) scanRestaurantFromSqlxRows(rows *sqlx.Rows) (*dom
 			Latitude:  latitude.Float64,
 			Longitude: longitude.Float64,
 		}
+	}
+
+	if activeFrom.Valid {
+		restaurant.ActiveFrom = &activeFrom.Time
+	}
+	if activeUntil.Valid {
+		restaurant.ActiveUntil = &activeUntil.Time
+	}
+	if lastAccessCheck.Valid {
+		restaurant.LastAccessCheck = &lastAccessCheck.Time
 	}
 
 	if featuresJSON != nil {
@@ -1159,6 +1203,16 @@ func (r *RestaurantRepository) UpdateStatusWithTx(ctx context.Context, tx *sqlx.
 		return errors.NotFound("restaurant", "id", restaurantID.String())
 	}
 
+	return nil
+}
+
+// UpdateLastAccessCheck updates the last access check timestamp for a restaurant.
+func (r *RestaurantRepository) UpdateLastAccessCheck(ctx context.Context, id uuid.UUID) error {
+	query := `UPDATE restaurants SET last_access_check = NOW() WHERE id = $1 AND deleted_at IS NULL`
+	_, err := r.db.ExecContext(ctx, query, id)
+	if err != nil {
+		return errors.Wrap(err, "failed to update last access check")
+	}
 	return nil
 }
 

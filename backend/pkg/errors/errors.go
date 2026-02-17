@@ -63,6 +63,10 @@ const (
 	// Rate limiting (9xxx)
 	CodeRateLimited = "RATE_LIMITED"
 
+	// Access scheduling errors
+	CodeAccessNotYetActive = "ACCESS_NOT_YET_ACTIVE"
+	CodeAccessExpired      = "ACCESS_EXPIRED"
+
 	// Sign-up errors
 	CodeEmailAlreadyExists   = "EMAIL_ALREADY_EXISTS"
 	CodeRestaurantNameTaken  = "RESTAURANT_NAME_TAKEN"
@@ -138,7 +142,7 @@ func codeToHTTPStatus(code string) int {
 		return http.StatusBadRequest
 	case CodeUnauthorized, CodeTokenExpired, CodeTokenInvalid, CodeInvalidCredentials:
 		return http.StatusUnauthorized
-	case CodeForbidden, CodeUserDisabled, CodeAccountLocked:
+	case CodeForbidden, CodeUserDisabled, CodeAccountLocked, CodeAccessNotYetActive, CodeAccessExpired:
 		return http.StatusForbidden
 	case CodeNotFound, CodeUserNotFound, CodeRestaurantNotFound, CodeMenuNotFound,
 		CodeItemNotFound, CodeOrderNotFound, CodeTableNotFound, CodeCategoryNotFound:
@@ -295,6 +299,16 @@ func WeakPassword(message string) *AppError {
 // TooManySignupAttempts creates a signup rate limit error.
 func TooManySignupAttempts() *AppError {
 	return New(CodeTooManySignupAttempts, "too many signup attempts, please wait before trying again")
+}
+
+// AccessNotYetActive creates an access not yet active error.
+func AccessNotYetActive(message string) *AppError {
+	return New(CodeAccessNotYetActive, message)
+}
+
+// AccessExpired creates an access expired error.
+func AccessExpired(message string) *AppError {
+	return New(CodeAccessExpired, message)
 }
 
 // IsAppError checks if an error is an AppError.

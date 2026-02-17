@@ -206,7 +206,10 @@ export const useAuthStore = create<AuthState>()(
 
           get().scheduleTokenRefresh();
         } catch (error: unknown) {
-          const message = error instanceof Error ? error.message : 'Login failed';
+          // Extract structured error message from API response
+          const axiosErr = error as { response?: { data?: { error?: { message?: string } } } };
+          const apiMessage = axiosErr?.response?.data?.error?.message;
+          const message = apiMessage || (error instanceof Error ? error.message : 'Login failed');
           set({ error: message });
           throw error;
         } finally {

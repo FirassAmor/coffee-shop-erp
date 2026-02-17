@@ -325,6 +325,10 @@ func New(cfg *config.Config, h *handler.Handlers, mw *middleware.Middleware, log
 
 					// Impersonation
 					restaurants.POST("/:id/impersonate", h.Admin.CreateImpersonationToken)
+
+					// Access scheduling
+					restaurants.PUT("/:id/access-schedule", h.Admin.SetAccessSchedule)
+					restaurants.GET("/:id/access-status", h.Admin.GetAccessStatus)
 				}
 
 				// Use impersonation token

@@ -3,6 +3,7 @@ package handler
 import (
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/coffee-shop-erp/backend/internal/domain"
 	"github.com/coffee-shop-erp/backend/internal/usecase"
@@ -421,6 +422,83 @@ func (h *AdminHandler) GetAuditLogs(c *gin.Context) {
 		PageSize:   pageSize,
 		TotalPages: totalPages,
 	})
+}
+
+// SetAccessScheduleRequest represents the set access schedule request body.
+type SetAccessScheduleRequest struct {
+	ActiveFrom  *string `json:"activeFrom"`
+	ActiveUntil *string `json:"activeUntil"`
+	Notes       string  `json:"notes"`
+}
+
+// SetAccessSchedule handles setting a restaurant's access schedule.
+func (h *AdminHandler) SetAccessSchedule(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": errors.BadRequest("invalid restaurant ID")})
+		return
+	}
+
+	var req SetAccessScheduleRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		h.respondValidationError(c, err)
+		return
+	}
+
+	input := &usecase.SetAccessScheduleInput{
+		RestaurantID: id,
+		Notes:        req.Notes,
+	}
+
+	if req.ActiveFrom != nil && *req.ActiveFrom != "" {
+		t, err := time.Parse(time.RFC3339, *req.ActiveFrom)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": errors.BadRequest("invalid activeFrom date format, use RFC3339")})
+			return
+		}
+		input.ActiveFrom = &t
+	}
+
+	if req.ActiveUntil != nil && *req.ActiveUntil != "" {
+		t, err := time.Parse(time.RFC3339, *req.ActiveUntil)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": errors.BadRequest("invalid activeUntil date format, use RFC3339")})
+			return
+		}
+		input.ActiveUntil = &t
+	}
+
+	// Validate that activeUntil > activeFrom if both set
+	if input.ActiveFrom != nil && input.ActiveUntil != nil && !input.ActiveUntil.After(*input.ActiveFrom) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": errors.BadRequest("activeUntil must be after activeFrom")})
+		return
+	}
+
+	adminID := c.MustGet("admin_id").(uuid.UUID)
+
+	if err := h.adminUC.SetAccessSchedule(c.Request.Context(), adminID, input, c.ClientIP(), c.Request.UserAgent()); err != nil {
+		h.respondError(c, err)
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "access schedule updated successfully"})
+}
+
+// GetAccessStatus handles getting a restaurant's access status.
+func (h *AdminHandler) GetAccessStatus(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": errors.BadRequest("invalid restaurant ID")})
+		return
+	}
+
+	result, err := h.adminUC.GetAccessStatus(c.Request.Context(), id)
+	if err != nil {
+		h.respondError(c, err)
+		return
+	}
+
+	c.JSON(http.StatusOK, result)
 }
 
 // GetDashboardStats handles getting admin dashboard stats.

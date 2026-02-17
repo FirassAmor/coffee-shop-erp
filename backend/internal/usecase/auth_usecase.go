@@ -386,8 +386,9 @@ type LoginInput struct {
 
 // LoginOutput represents the output of login.
 type LoginOutput struct {
-	User   *domain.User     `json:"user"`
-	Tokens *domain.TokenPair `json:"tokens"`
+	User          *domain.User     `json:"user"`
+	Tokens        *domain.TokenPair `json:"tokens"`
+	ExpiryWarning string           `json:"expiryWarning,omitempty"`
 }
 
 // Login authenticates a user and returns tokens.
@@ -432,12 +433,44 @@ func (uc *AuthUseCase) Login(ctx context.Context, input *LoginInput, ipAddress, 
 		return nil, errors.Unauthorized("invalid email or password")
 	}
 
-	// Check restaurant status (if user has a restaurant)
+	// Check restaurant status and access schedule (if user has a restaurant)
+	var expiryWarning string
 	if user.RestaurantID != nil && uc.restaurantRepo != nil {
 		rest, restErr := uc.restaurantRepo.GetByID(ctx, *user.RestaurantID)
-		if restErr == nil && rest.Status == "suspended" {
-			uc.recordLoginAttempt(ctx, email, ipAddress, userAgent, false, "restaurant suspended")
-			return nil, errors.AccountSuspended()
+		if restErr == nil {
+			if rest.Status == "suspended" {
+				uc.recordLoginAttempt(ctx, email, ipAddress, userAgent, false, "restaurant suspended")
+				return nil, errors.AccountSuspended()
+			}
+
+			// Check access schedule
+			accessResult := rest.CheckAccess()
+			if !accessResult.Allowed {
+				uc.recordLoginAttempt(ctx, email, ipAddress, userAgent, false, string(accessResult.Status))
+				var appErr *errors.AppError
+				switch accessResult.Status {
+				case domain.AccessNotYetActive:
+					appErr = errors.AccessNotYetActive(accessResult.Message)
+				case domain.AccessExpired:
+					appErr = errors.AccessExpired(accessResult.Message)
+				default:
+					appErr = errors.Forbidden(accessResult.Message)
+				}
+				return nil, appErr.WithDetails(map[string]interface{}{
+					"activeFrom":  accessResult.ActiveFrom,
+					"activeUntil": accessResult.ActiveUntil,
+				})
+			}
+
+			// Update last access check (fire-and-forget)
+			go func() {
+				bgCtx := context.Background()
+				if err := uc.restaurantRepo.UpdateLastAccessCheck(bgCtx, rest.ID); err != nil {
+					uc.logger.Error("failed to update last access check", zap.Error(err))
+				}
+			}()
+
+			expiryWarning = rest.WarnIfExpiringSoon()
 		}
 	}
 
@@ -468,8 +501,9 @@ func (uc *AuthUseCase) Login(ctx context.Context, input *LoginInput, ipAddress, 
 	user.PasswordHash = ""
 
 	return &LoginOutput{
-		User:   user,
-		Tokens: tokenPair,
+		User:          user,
+		Tokens:        tokenPair,
+		ExpiryWarning: expiryWarning,
 	}, nil
 }
 

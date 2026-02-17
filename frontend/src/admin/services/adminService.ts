@@ -75,10 +75,22 @@ export interface Restaurant {
   phone: string;
   email: string;
   address: string;
+  activeFrom?: string;
+  activeUntil?: string;
   createdAt: string;
   updatedAt: string;
   owner?: { id: string; email: string; firstName: string; lastName: string };
   subscription?: Subscription;
+}
+
+export interface AccessStatusResponse {
+  allowed: boolean;
+  status: string;
+  message: string;
+  activeFrom?: string;
+  activeUntil?: string;
+  daysUntilExpiry?: number;
+  lastAccessCheck?: string;
 }
 
 export interface Subscription {
@@ -181,6 +193,13 @@ export const adminService = {
 
   changeStaffRole: (restaurantId: string, userId: string, role: string) =>
     adminApi.put(`/restaurants/${restaurantId}/staff/${userId}/role`, { role }),
+
+  // Access scheduling
+  setAccessSchedule: (restaurantId: string, data: { activeFrom?: string | null; activeUntil?: string | null; notes?: string }) =>
+    adminApi.put(`/restaurants/${restaurantId}/access-schedule`, data),
+
+  getAccessStatus: (restaurantId: string) =>
+    adminApi.get<AccessStatusResponse>(`/restaurants/${restaurantId}/access-status`).then(extract),
 
   // Impersonation
   createImpersonationToken: (restaurantId: string, targetUserId: string) =>
