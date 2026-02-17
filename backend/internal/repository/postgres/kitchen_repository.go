@@ -215,7 +215,7 @@ func (r *KitchenRepository) GetKitchenOrders(restaurantID uuid.UUID, stationID *
 			   o.completed_at, o.deleted_at
 		FROM orders o
 		WHERE o.restaurant_id = $1
-		  AND o.status NOT IN ('completed', 'cancelled')
+		  AND o.status IN ('pending', 'confirmed', 'preparing')
 		  AND o.deleted_at IS NULL
 		ORDER BY o.created_at
 	`
