@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"context"
 	"errors"
 	"time"
 
@@ -77,6 +78,11 @@ type Order struct {
 	CompletedAt   *time.Time    `db:"completed_at" json:"completed_at,omitempty"`
 	DeletedAt     *time.Time    `db:"deleted_at" json:"deleted_at,omitempty"`
 
+	// Bill request tracking
+	BillRequestedAt      *time.Time `db:"bill_requested_at" json:"bill_requested_at,omitempty"`
+	BillAcknowledgedAt   *time.Time `db:"bill_acknowledged_at" json:"bill_acknowledged_at,omitempty"`
+	BillAcknowledgedByID *uuid.UUID `db:"bill_acknowledged_by_id" json:"bill_acknowledged_by_id,omitempty"`
+
 	// Loaded via joins
 	Items []OrderItem `db:"-" json:"items,omitempty"`
 	Table *Table      `db:"-" json:"table,omitempty"`
@@ -95,6 +101,22 @@ func (o *Order) IsActive() bool {
 // CanBeCancelled returns true if the order can still be cancelled.
 func (o *Order) CanBeCancelled() bool {
 	return o.Status == OrderStatusPending || o.Status == OrderStatusConfirmed
+}
+
+// HasPendingBillRequest checks if bill was requested but not acknowledged.
+func (o *Order) HasPendingBillRequest() bool {
+	return o.BillRequestedAt != nil && o.BillAcknowledgedAt == nil
+}
+
+// BillRequest represents a bill request notification for staff.
+type BillRequest struct {
+	OrderID        uuid.UUID
+	OrderNumber    string
+	TableNumber    string
+	TableID        *uuid.UUID
+	TotalAmount    int64
+	RequestedAt    time.Time
+	ElapsedMinutes int
 }
 
 // OrderItem represents a single item in an order.
@@ -202,4 +224,9 @@ type OrderRepository interface {
 	UpdateItemStatus(itemID uuid.UUID, status OrderItemStatus) error
 	AddItem(item *OrderItem) error
 	RemoveItem(itemID uuid.UUID) error
+
+	// Bill request operations
+	RequestBill(ctx context.Context, orderID uuid.UUID) error
+	AcknowledgeBillRequest(ctx context.Context, orderID uuid.UUID, acknowledgedByID uuid.UUID) error
+	GetPendingBillRequests(ctx context.Context, restaurantID uuid.UUID) ([]*BillRequest, error)
 }

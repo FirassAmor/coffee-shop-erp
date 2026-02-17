@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
-import { CheckCircle } from 'lucide-react';
+import { CheckCircle, Receipt } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { publicService } from '@/services/publicService';
 import { useCustomerOrderStore } from '../store/customerOrderStore';
+import toast from 'react-hot-toast';
 
 export default function OrderSuccessPage() {
   const { slug, tableId } = useParams<{ slug: string; tableId: string }>();
@@ -9,6 +12,25 @@ export default function OrderSuccessPage() {
   const navigate = useNavigate();
   const orderId = searchParams.get('orderId');
   const tableInfo = useCustomerOrderStore((s) => s.tableInfo);
+  const [requestingBill, setRequestingBill] = useState(false);
+  const [billRequested, setBillRequested] = useState(false);
+
+  const handleRequestBill = async () => {
+    if (!orderId) {
+      toast.error('No active order found');
+      return;
+    }
+    setRequestingBill(true);
+    try {
+      await publicService.requestBill(orderId);
+      setBillRequested(true);
+      toast.success('Bill requested. Staff will bring it shortly.');
+    } catch {
+      toast.error('Failed to request bill');
+    } finally {
+      setRequestingBill(false);
+    }
+  };
 
   const steps = [
     { label: 'Order Received', active: true },
@@ -86,6 +108,28 @@ export default function OrderSuccessPage() {
           >
             Add More Items
           </Button>
+
+          {orderId && (
+            <Button
+              onClick={() => { void handleRequestBill(); }}
+              disabled={requestingBill || billRequested}
+              variant={billRequested ? 'secondary' : 'outline'}
+              className="w-full"
+            >
+              <Receipt className="w-5 h-5 mr-2" />
+              {billRequested
+                ? 'Bill Requested'
+                : requestingBill
+                  ? 'Requesting...'
+                  : 'Request Bill'}
+            </Button>
+          )}
+
+          {billRequested && (
+            <p className="text-center text-sm text-gray-500">
+              A staff member will bring your bill shortly
+            </p>
+          )}
         </div>
       </div>
     </div>

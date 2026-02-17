@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import {
   Coffee,
@@ -19,7 +19,10 @@ import { clsx } from 'clsx';
 
 import { useAuthStore } from '@/store/authStore';
 import { useRestaurantStore } from '@/store/restaurantStore';
+import { useNotificationStore } from '@/store/notificationStore';
 import { Button } from '@/components/ui/Button';
+import { BillRequestAlert } from '@/components/BillRequestAlert';
+import { NotificationBadge } from '@/components/NotificationBadge';
 
 const navigation = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
@@ -35,7 +38,15 @@ export function DashboardLayout() {
   const [restaurantSelectorOpen, setRestaurantSelectorOpen] = useState(false);
   const { user, logout } = useAuthStore();
   const { currentRestaurant, restaurants, setCurrentRestaurant } = useRestaurantStore();
+  const { startPolling, stopPolling } = useNotificationStore();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (currentRestaurant?.id) {
+      startPolling(currentRestaurant.id, 10000);
+    }
+    return () => stopPolling();
+  }, [currentRestaurant?.id, startPolling, stopPolling]);
 
   const handleLogout = () => {
     logout();
@@ -195,6 +206,7 @@ export function DashboardLayout() {
           
           <div className="flex-1" />
           <div className="flex items-center gap-4">
+            <NotificationBadge />
             <span className="text-sm text-gray-500">
               {user?.firstName} {user?.lastName}
             </span>
@@ -206,6 +218,9 @@ export function DashboardLayout() {
           <Outlet />
         </main>
       </div>
+
+      {/* Bill request alert (floating) */}
+      <BillRequestAlert />
     </div>
   );
 }

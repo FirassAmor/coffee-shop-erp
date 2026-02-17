@@ -92,6 +92,12 @@ export const publicService = {
   async cancelWaiterRequest(tableId: string): Promise<void> {
     await api.delete(`/public/tables/${tableId}/waiter-request`);
   },
+
+  // Request bill for an order (public, no auth required)
+  async requestBill(orderId: string): Promise<{ message: string }> {
+    const response = await api.post<{ message: string }>(`/orders/${orderId}/request-bill`);
+    return response.data;
+  },
 };
 
 export default publicService;

@@ -878,6 +878,64 @@ func (uc *OrderUseCase) Create(ctx context.Context, input *CreateOrderInput) (*d
 	return order, nil
 }
 
+// RequestBill marks an order's bill as requested by the customer.
+func (uc *OrderUseCase) RequestBill(ctx context.Context, orderID uuid.UUID) error {
+	order, err := uc.orderRepo.GetByID(orderID)
+	if err != nil {
+		return errors.Wrap(err, "order not found")
+	}
+
+	// Can only request bill for orders that are being worked on or ready
+	validStatuses := map[domain.OrderStatus]bool{
+		domain.OrderStatusPending:   true,
+		domain.OrderStatusConfirmed: true,
+		domain.OrderStatusPreparing: true,
+		domain.OrderStatusReady:     true,
+		domain.OrderStatusServed:    true,
+		domain.OrderStatusCompleted: true,
+	}
+
+	if !validStatuses[order.Status] {
+		return errors.New("INVALID_STATUS", fmt.Sprintf("cannot request bill for order in %s status", order.Status))
+	}
+
+	if err := uc.orderRepo.RequestBill(ctx, orderID); err != nil {
+		return errors.Wrap(err, "failed to request bill")
+	}
+
+	// Broadcast bill request event
+	if uc.wsHub != nil {
+		uc.wsHub.Broadcast(order.RestaurantID.String(), "bill_requested", map[string]interface{}{
+			"orderId": orderID,
+		})
+	}
+
+	uc.log.Info("bill requested",
+		zap.String("orderId", orderID.String()),
+	)
+
+	return nil
+}
+
+// AcknowledgeBillRequest marks a bill request as acknowledged by a staff member.
+func (uc *OrderUseCase) AcknowledgeBillRequest(ctx context.Context, orderID uuid.UUID, staffUserID uuid.UUID) error {
+	if err := uc.orderRepo.AcknowledgeBillRequest(ctx, orderID, staffUserID); err != nil {
+		return errors.Wrap(err, "failed to acknowledge bill request")
+	}
+
+	uc.log.Info("bill request acknowledged",
+		zap.String("orderId", orderID.String()),
+		zap.String("staffUserId", staffUserID.String()),
+	)
+
+	return nil
+}
+
+// GetPendingBillRequests returns all pending bill requests for a restaurant.
+func (uc *OrderUseCase) GetPendingBillRequests(ctx context.Context, restaurantID uuid.UUID) ([]*domain.BillRequest, error) {
+	return uc.orderRepo.GetPendingBillRequests(ctx, restaurantID)
+}
+
 // handleOrderCreatedTableOccupation occupies the table and creates a session when a dine-in order is created.
 func (uc *OrderUseCase) handleOrderCreatedTableOccupation(ctx context.Context, order *domain.Order, input *CreateOrderInput) {
 	tableID := *input.TableID

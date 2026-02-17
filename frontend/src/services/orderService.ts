@@ -220,6 +220,34 @@ export const orderService = {
     );
     return response.data;
   },
+
+  /**
+   * Get pending bill requests for a restaurant
+   */
+  async getPendingBillRequests(restaurantId: string): Promise<BillRequestResponse[]> {
+    const response = await api.get<{ data: BillRequestResponse[] }>('/orders/pending-bill-requests', {
+      params: { restaurant_id: restaurantId },
+    });
+    return response.data.data ?? [];
+  },
+
+  /**
+   * Acknowledge a bill request
+   */
+  async acknowledgeBillRequest(orderId: string): Promise<MessageResponse> {
+    const response = await api.post<MessageResponse>(`/orders/${orderId}/acknowledge-bill`);
+    return response.data;
+  },
 };
+
+export interface BillRequestResponse {
+  orderId: string;
+  orderNumber: string;
+  tableNumber: string;
+  tableId?: string;
+  totalAmount: number;
+  requestedAt: string;
+  elapsedMinutes: number;
+}
 
 export default orderService;

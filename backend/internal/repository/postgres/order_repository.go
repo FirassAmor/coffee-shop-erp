@@ -597,3 +597,120 @@ func (r *OrderRepository) RemoveItem(itemID uuid.UUID) error {
 	_, err := r.db.ExecContext(ctx, "DELETE FROM order_items WHERE id = $1", itemID)
 	return err
 }
+
+// RequestBill sets the bill_requested_at timestamp on an order.
+func (r *OrderRepository) RequestBill(ctx context.Context, orderID uuid.UUID) error {
+	queryCtx, cancel := r.db.QueryContext(ctx)
+	defer cancel()
+
+	query := `
+		UPDATE orders
+		SET    bill_requested_at = NOW(),
+		       updated_at        = NOW()
+		WHERE  id = $1
+		  AND  deleted_at IS NULL
+		  AND  bill_requested_at IS NULL
+	`
+
+	result, err := r.db.ExecContext(queryCtx, query, orderID)
+	if err != nil {
+		return errors.Wrap(err, errors.CodeDBQuery, "failed to request bill")
+	}
+
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return errors.Wrap(err, errors.CodeDBQuery, "failed to check rows affected")
+	}
+	if rows == 0 {
+		return errors.New(errors.CodeOrderNotFound, "order not found or bill already requested")
+	}
+
+	return nil
+}
+
+// AcknowledgeBillRequest marks a bill request as acknowledged by a staff member.
+func (r *OrderRepository) AcknowledgeBillRequest(ctx context.Context, orderID uuid.UUID, acknowledgedByID uuid.UUID) error {
+	queryCtx, cancel := r.db.QueryContext(ctx)
+	defer cancel()
+
+	query := `
+		UPDATE orders
+		SET    bill_acknowledged_at    = NOW(),
+		       bill_acknowledged_by_id = $1,
+		       updated_at              = NOW()
+		WHERE  id = $2
+		  AND  deleted_at IS NULL
+		  AND  bill_requested_at IS NOT NULL
+		  AND  bill_acknowledged_at IS NULL
+	`
+
+	result, err := r.db.ExecContext(queryCtx, query, acknowledgedByID, orderID)
+	if err != nil {
+		return errors.Wrap(err, errors.CodeDBQuery, "failed to acknowledge bill request")
+	}
+
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return errors.Wrap(err, errors.CodeDBQuery, "failed to check rows affected")
+	}
+	if rows == 0 {
+		return errors.New(errors.CodeOrderNotFound, "order not found or bill request already acknowledged")
+	}
+
+	return nil
+}
+
+// GetPendingBillRequests returns all pending (unacknowledged) bill requests for a restaurant.
+func (r *OrderRepository) GetPendingBillRequests(ctx context.Context, restaurantID uuid.UUID) ([]*domain.BillRequest, error) {
+	queryCtx, cancel := r.db.QueryContext(ctx)
+	defer cancel()
+
+	query := `
+		SELECT
+			o.id                                                  AS order_id,
+			o.order_number                                        AS order_number,
+			COALESCE(CAST(t.table_number AS TEXT), '')             AS table_number,
+			o.table_id                                            AS table_id,
+			o.total                                               AS total_amount,
+			o.bill_requested_at                                   AS requested_at,
+			EXTRACT(EPOCH FROM (NOW() - o.bill_requested_at))/60  AS elapsed_minutes
+		FROM orders o
+		LEFT JOIN tables t ON t.id = o.table_id
+		WHERE o.restaurant_id        = $1
+		  AND o.bill_requested_at   IS NOT NULL
+		  AND o.bill_acknowledged_at IS NULL
+		  AND o.deleted_at          IS NULL
+		ORDER BY o.bill_requested_at ASC
+	`
+
+	type billRequestRow struct {
+		OrderID        uuid.UUID  `db:"order_id"`
+		OrderNumber    string     `db:"order_number"`
+		TableNumber    string     `db:"table_number"`
+		TableID        *uuid.UUID `db:"table_id"`
+		TotalAmount    int64      `db:"total_amount"`
+		RequestedAt    time.Time  `db:"requested_at"`
+		ElapsedMinutes float64    `db:"elapsed_minutes"`
+	}
+
+	var rows []billRequestRow
+	err := r.db.SelectContext(queryCtx, &rows, query, restaurantID)
+	if err != nil {
+		return nil, errors.Wrap(err, errors.CodeDBQuery, "failed to get pending bill requests")
+	}
+
+	requests := make([]*domain.BillRequest, len(rows))
+	for i, row := range rows {
+		requests[i] = &domain.BillRequest{
+			OrderID:        row.OrderID,
+			OrderNumber:    row.OrderNumber,
+			TableNumber:    row.TableNumber,
+			TableID:        row.TableID,
+			TotalAmount:    row.TotalAmount,
+			RequestedAt:    row.RequestedAt,
+			ElapsedMinutes: int(row.ElapsedMinutes),
+		}
+	}
+
+	return requests, nil
+}

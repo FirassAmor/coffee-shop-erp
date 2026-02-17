@@ -76,6 +76,7 @@ func New(cfg *config.Config, h *handler.Handlers, mw *middleware.Middleware, log
 			// Public order creation (for customers)
 			public.POST("/orders", mw.OptionalAuth(), h.Order.Create)
 			public.GET("/orders/:id/status", h.Order.GetStatus)
+			public.POST("/orders/:id/request-bill", h.Order.RequestBill)
 
 			// Public table operations (for customers)
 			public.POST("/public/tables/:id/claim", h.Table.ClaimTable)
@@ -174,12 +175,14 @@ func New(cfg *config.Config, h *handler.Handlers, mw *middleware.Middleware, log
 			{
 				orders.GET("", h.Order.List)
 				orders.GET("/active", h.Order.GetActive)
+				orders.GET("/pending-bill-requests", h.Order.GetPendingBillRequests)
 				orders.GET("/:id", h.Order.Get)
 				orders.PUT("/:id", h.Order.Update)
 				orders.PATCH("/:id/status", h.Order.UpdateStatus)
 				orders.PATCH("/:id/payment", h.Order.UpdatePayment)
 				orders.DELETE("/:id", h.Order.Cancel)
 				orders.PATCH("/:id/items/:itemId/status", h.Order.UpdateItemStatus)
+				orders.POST("/:id/acknowledge-bill", h.Order.AcknowledgeBillRequest)
 
 				// Stock check/deduction for orders (recipe integration)
 				orders.POST("/check-stock", h.Recipe.CheckOrderFulfillment)
