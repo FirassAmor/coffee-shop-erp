@@ -32,7 +32,7 @@ export default defineConfig({
         changeOrigin: true,
         secure: false,
       },
-      '/admin': {
+      '/admin/api': {
         target: 'http://localhost:8083',
         changeOrigin: true,
         secure: false,
