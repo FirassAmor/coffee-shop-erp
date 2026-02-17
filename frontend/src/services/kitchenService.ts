@@ -1,5 +1,6 @@
 import api from './api';
 import type { Order, OrderItem, OrderItemStatus } from '@/types';
+import { mapOrder } from './orderService';
 
 // --- Response types ---
 
@@ -48,7 +49,10 @@ export const kitchenService = {
       params.station_id = stationId;
     }
     const response = await api.get<KitchenOrdersResponse>('/kitchen/orders', { params });
-    return response.data;
+    const data = response.data;
+    return {
+      orders: (data.orders ?? []).map(mapOrder),
+    };
   },
 
   async updateItemStatus(

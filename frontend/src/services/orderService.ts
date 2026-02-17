@@ -1,5 +1,5 @@
 import api from './api';
-import type { Order, OrderStatus, PaymentStatus } from '@/types';
+import type { Order, OrderItem, OrderStatus, PaymentStatus, OrderItemStatus } from '@/types';
 
 interface OrderListResponse {
   orders: Order[];
@@ -46,20 +46,112 @@ interface CreateOrderRequest {
   items: CreateOrderItem[];
 }
 
+/**
+ * Normalize a status string to UPPERCASE to match frontend types.
+ * Backend returns lowercase ("pending"), frontend expects UPPERCASE ("PENDING").
+ */
+function normalizeStatus<T extends string>(status: string | undefined | null): T {
+  return (status ?? '').toUpperCase() as T;
+}
+
+/**
+ * Convert frontend UPPERCASE status to lowercase for the backend.
+ * Backend DB CHECK constraint expects lowercase values.
+ */
+function toLowerStatus(status: string): string {
+  return status.toLowerCase();
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function pick(obj: any, key: string, ...fallbacks: string[]): unknown {
+  if (obj[key] !== undefined) return obj[key];
+  for (const fb of fallbacks) {
+    if (obj[fb] !== undefined) return obj[fb];
+  }
+  return undefined;
+}
+
+/**
+ * Map a raw order from the API response to the frontend Order type.
+ * Handles both camelCase and snake_case field names from the backend.
+ * Normalizes status values from lowercase to UPPERCASE.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function mapOrder(raw: any): Order {
+  return {
+    id: raw['id'] as string,
+    orderNumber: (pick(raw, 'orderNumber', 'order_number') ?? '') as string,
+    restaurantId: (pick(raw, 'restaurantId', 'restaurant_id') ?? '') as string,
+    tableId: pick(raw, 'tableId', 'table_id') as string | undefined,
+    customerId: pick(raw, 'customerId', 'customer_id') as string | undefined,
+    status: normalizeStatus<OrderStatus>(raw['status'] as string),
+    type: normalizeStatus(raw['type'] as string) as Order['type'],
+    items: mapOrderItems(raw['items']),
+    subtotal: (raw['subtotal'] ?? 0) as number,
+    tax: (raw['tax'] ?? 0) as number,
+    serviceCharge: (pick(raw, 'serviceCharge', 'service_charge') ?? 0) as number,
+    tip: (raw['tip'] ?? 0) as number,
+    total: (raw['total'] ?? 0) as number,
+    paymentStatus: normalizeStatus(
+      (pick(raw, 'paymentStatus', 'payment_status') ?? '') as string
+    ),
+    paymentMethod: pick(raw, 'paymentMethod', 'payment_method')
+      ? normalizeStatus<Order['paymentMethod'] & string>(
+          (pick(raw, 'paymentMethod', 'payment_method') ?? '') as string
+        )
+      : undefined,
+    notes: raw['notes'] as string | undefined,
+    customerName: pick(raw, 'customerName', 'customer_name') as string | undefined,
+    createdAt: (pick(raw, 'createdAt', 'created_at') ?? '') as string,
+    updatedAt: (pick(raw, 'updatedAt', 'updated_at') ?? '') as string,
+    completedAt: pick(raw, 'completedAt', 'completed_at') as string | undefined,
+  };
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mapOrderItems(items: any): OrderItem[] {
+  if (!items || !Array.isArray(items)) return [];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return items.map((item: any) => ({
+    id: item['id'] as string,
+    orderId: (pick(item, 'orderId', 'order_id') ?? '') as string,
+    menuItemId: (pick(item, 'menuItemId', 'menu_item_id') ?? '') as string,
+    menuItemName: (pick(item, 'menuItemName', 'menu_item_name') ?? '') as string,
+    variantId: pick(item, 'variantId', 'variant_id') as string | undefined,
+    variantName: pick(item, 'variantName', 'variant_name') as string | undefined,
+    quantity: (item['quantity'] ?? 0) as number,
+    unitPrice: (pick(item, 'unitPrice', 'unit_price') ?? 0) as number,
+    totalPrice: (pick(item, 'totalPrice', 'total_price') ?? 0) as number,
+    status: normalizeStatus<OrderItemStatus>(item['status'] as string),
+    notes: item['notes'] as string | undefined,
+    options: (item['options'] ?? []) as OrderItem['options'],
+  }));
+}
+
 export const orderService = {
   /**
    * Create a new order
    */
   async create(data: CreateOrderRequest): Promise<Order> {
     const response = await api.post<OrderResponse>('/orders', data);
-    return response.data.order;
+    return mapOrder(response.data.order);
   },
   /**
    * List orders for a restaurant
    */
   async list(params: OrderListParams): Promise<OrderListResponse> {
-    const response = await api.get<OrderListResponse>('/orders', { params });
-    return response.data;
+    // Send status as lowercase to backend
+    const apiParams = {
+      ...params,
+      status: params.status ? toLowerStatus(params.status) : undefined,
+      payment_status: params.payment_status ? toLowerStatus(params.payment_status) : undefined,
+    };
+    const response = await api.get<OrderListResponse>('/orders', { params: apiParams });
+    const data = response.data;
+    return {
+      orders: (data.orders ?? []).map(mapOrder),
+      total: data.total ?? 0,
+    };
   },
 
   /**
@@ -69,7 +161,7 @@ export const orderService = {
     const response = await api.get<{ orders: Order[] }>('/orders/active', {
       params: { restaurant_id: restaurantId },
     });
-    return response.data.orders || [];
+    return (response.data.orders ?? []).map(mapOrder);
   },
 
   /**
@@ -77,15 +169,16 @@ export const orderService = {
    */
   async getById(orderId: string): Promise<Order> {
     const response = await api.get<OrderResponse>(`/orders/${orderId}`);
-    return response.data.order;
+    return mapOrder(response.data.order);
   },
 
   /**
    * Update order status
    */
   async updateStatus(orderId: string, status: OrderStatus): Promise<MessageResponse> {
+    // Send lowercase status to match backend DB CHECK constraint
     const response = await api.patch<MessageResponse>(`/orders/${orderId}/status`, {
-      status,
+      status: toLowerStatus(status),
     });
     return response.data;
   },
@@ -99,8 +192,8 @@ export const orderService = {
     method?: string
   ): Promise<MessageResponse> {
     const response = await api.patch<MessageResponse>(`/orders/${orderId}/payment`, {
-      status,
-      method,
+      status: toLowerStatus(status),
+      method: method ? method.toLowerCase() : undefined,
     });
     return response.data;
   },
@@ -123,7 +216,7 @@ export const orderService = {
   ): Promise<MessageResponse> {
     const response = await api.patch<MessageResponse>(
       `/orders/${orderId}/items/${itemId}/status`,
-      { status }
+      { status: toLowerStatus(status) }
     );
     return response.data;
   },
