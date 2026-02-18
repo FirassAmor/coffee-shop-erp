@@ -130,7 +130,8 @@ export function LoginPage() {
         >
           Sign in
         </Button>
-
+        {/* TODO: activate the full feature in the future */}
+        {/* 
         <p className="text-center text-sm text-gray-600">
           Don't have an account?{' '}
           <Link
@@ -139,7 +140,7 @@ export function LoginPage() {
           >
             Sign up
           </Link>
-        </p>
+        </p> */}
       </form>
     </div>
   );
