@@ -1,0 +1,2 @@
+DROP INDEX IF EXISTS idx_orders_paid;
+ALTER TABLE orders DROP COLUMN IF EXISTS paid_at, DROP COLUMN IF EXISTS paid_by_id, DROP COLUMN IF EXISTS payment_amount;

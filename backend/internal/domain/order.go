@@ -53,6 +53,8 @@ const (
 	PaymentMethodCash   PaymentMethod = "cash"
 	PaymentMethodCard   PaymentMethod = "card"
 	PaymentMethodMobile PaymentMethod = "mobile"
+	PaymentMethodCheck  PaymentMethod = "check"
+	PaymentMethodOther  PaymentMethod = "other"
 )
 
 // Order represents a customer order.
@@ -77,6 +79,11 @@ type Order struct {
 	UpdatedAt     time.Time     `db:"updated_at" json:"updated_at"`
 	CompletedAt   *time.Time    `db:"completed_at" json:"completed_at,omitempty"`
 	DeletedAt     *time.Time    `db:"deleted_at" json:"deleted_at,omitempty"`
+
+	// Payment tracking
+	PaidAt        *time.Time `db:"paid_at" json:"paid_at,omitempty"`
+	PaidByID      *uuid.UUID `db:"paid_by_id" json:"paid_by_id,omitempty"`
+	PaymentAmount *int64     `db:"payment_amount" json:"payment_amount,omitempty"`
 
 	// Bill request tracking
 	BillRequestedAt      *time.Time `db:"bill_requested_at" json:"bill_requested_at,omitempty"`
@@ -106,6 +113,30 @@ func (o *Order) CanBeCancelled() bool {
 // HasPendingBillRequest checks if bill was requested but not acknowledged.
 func (o *Order) HasPendingBillRequest() bool {
 	return o.BillRequestedAt != nil && o.BillAcknowledgedAt == nil
+}
+
+// CanBePaidFor returns true if the order is in a status that allows payment processing.
+func (o *Order) CanBePaidFor() bool {
+	return o.Status == OrderStatusReady || o.Status == OrderStatusServed
+}
+
+// PaymentInput represents the input for processing a payment on an order.
+type PaymentInput struct {
+	OrderID       uuid.UUID
+	PaymentMethod PaymentMethod
+	PaymentAmount int64
+	PaidByID      uuid.UUID
+}
+
+// CleaningRequest represents a table that needs cleaning after order completion.
+type CleaningRequest struct {
+	TableID        uuid.UUID
+	TableNumber    string
+	Location       string
+	OrderID        uuid.UUID
+	OrderTotal     int64
+	CompletedAt    time.Time
+	ElapsedMinutes int
 }
 
 // BillRequest represents a bill request notification for staff.
@@ -229,4 +260,8 @@ type OrderRepository interface {
 	RequestBill(ctx context.Context, orderID uuid.UUID) error
 	AcknowledgeBillRequest(ctx context.Context, orderID uuid.UUID, acknowledgedByID uuid.UUID) error
 	GetPendingBillRequests(ctx context.Context, restaurantID uuid.UUID) ([]*BillRequest, error)
+
+	// Payment operations
+	ProcessPayment(ctx context.Context, input *PaymentInput) error
+	GetPendingCleaningTables(ctx context.Context, restaurantID uuid.UUID) ([]*CleaningRequest, error)
 }

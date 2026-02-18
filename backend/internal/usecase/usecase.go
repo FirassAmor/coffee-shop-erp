@@ -936,6 +936,59 @@ func (uc *OrderUseCase) GetPendingBillRequests(ctx context.Context, restaurantID
 	return uc.orderRepo.GetPendingBillRequests(ctx, restaurantID)
 }
 
+// ProcessPayment processes payment for an order, completing it and triggering table lifecycle transitions.
+func (uc *OrderUseCase) ProcessPayment(ctx context.Context, input *domain.PaymentInput) error {
+	order, err := uc.orderRepo.GetByID(input.OrderID)
+	if err != nil {
+		return errors.Wrap(err, "order not found")
+	}
+
+	if order.PaidAt != nil {
+		return errors.New("ORDER_ALREADY_PAID", "order has already been paid")
+	}
+
+	if !order.CanBePaidFor() {
+		return errors.New("INVALID_STATUS", fmt.Sprintf("cannot process payment for order in %s status", order.Status))
+	}
+
+	if err := uc.orderRepo.ProcessPayment(ctx, input); err != nil {
+		return errors.Wrap(err, "failed to process payment")
+	}
+
+	// Handle table lifecycle for dine-in orders (graceful failure)
+	if order.TableID != nil && order.Type == domain.OrderTypeDineIn {
+		uc.handleOrderCompletedTableTransition(ctx, order)
+	}
+
+	// Broadcast updates
+	if uc.wsHub != nil {
+		uc.wsHub.Broadcast(order.RestaurantID.String(), websocket.MessageTypeOrderUpdated, map[string]interface{}{
+			"id":     order.ID,
+			"status": domain.OrderStatusCompleted,
+		})
+
+		if order.TableID != nil {
+			uc.wsHub.Broadcast(order.RestaurantID.String(), "table_updated", map[string]interface{}{
+				"id":     *order.TableID,
+				"status": domain.TableStatusCleaning,
+			})
+		}
+	}
+
+	uc.log.Info("payment processed",
+		zap.String("orderId", order.ID.String()),
+		zap.String("paymentMethod", string(input.PaymentMethod)),
+		zap.Int64("paymentAmount", input.PaymentAmount),
+	)
+
+	return nil
+}
+
+// GetPendingCleaningTables returns tables in cleaning status for a restaurant.
+func (uc *OrderUseCase) GetPendingCleaningTables(ctx context.Context, restaurantID uuid.UUID) ([]*domain.CleaningRequest, error) {
+	return uc.orderRepo.GetPendingCleaningTables(ctx, restaurantID)
+}
+
 // handleOrderCreatedTableOccupation occupies the table and creates a session when a dine-in order is created.
 func (uc *OrderUseCase) handleOrderCreatedTableOccupation(ctx context.Context, order *domain.Order, input *CreateOrderInput) {
 	tableID := *input.TableID

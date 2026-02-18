@@ -105,6 +105,37 @@ func (m *MockOrderRepository) RemoveItem(itemID uuid.UUID) error {
 	return args.Error(0)
 }
 
+func (m *MockOrderRepository) RequestBill(ctx context.Context, orderID uuid.UUID) error {
+	args := m.Called(ctx, orderID)
+	return args.Error(0)
+}
+
+func (m *MockOrderRepository) AcknowledgeBillRequest(ctx context.Context, orderID uuid.UUID, acknowledgedByID uuid.UUID) error {
+	args := m.Called(ctx, orderID, acknowledgedByID)
+	return args.Error(0)
+}
+
+func (m *MockOrderRepository) GetPendingBillRequests(ctx context.Context, restaurantID uuid.UUID) ([]*domain.BillRequest, error) {
+	args := m.Called(ctx, restaurantID)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).([]*domain.BillRequest), args.Error(1)
+}
+
+func (m *MockOrderRepository) ProcessPayment(ctx context.Context, input *domain.PaymentInput) error {
+	args := m.Called(ctx, input)
+	return args.Error(0)
+}
+
+func (m *MockOrderRepository) GetPendingCleaningTables(ctx context.Context, restaurantID uuid.UUID) ([]*domain.CleaningRequest, error) {
+	args := m.Called(ctx, restaurantID)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).([]*domain.CleaningRequest), args.Error(1)
+}
+
 type MockMenuRepository struct {
 	mock.Mock
 }

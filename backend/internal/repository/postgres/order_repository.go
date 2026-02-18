@@ -144,7 +144,8 @@ func (r *OrderRepository) GetByID(id uuid.UUID) (*domain.Order, error) {
 	query := `
 		SELECT id, restaurant_id, table_id, customer_id, order_number, type, status,
 			   payment_status, payment_method, subtotal, tax, discount, total, notes,
-			   customer_name, customer_phone, created_at, updated_at, completed_at, deleted_at
+			   customer_name, customer_phone, created_at, updated_at, completed_at, deleted_at,
+			   paid_at, paid_by_id, payment_amount
 		FROM orders
 		WHERE id = $1 AND deleted_at IS NULL
 	`
@@ -658,6 +659,109 @@ func (r *OrderRepository) AcknowledgeBillRequest(ctx context.Context, orderID uu
 	}
 
 	return nil
+}
+
+// ProcessPayment atomically marks an order as paid and completed.
+func (r *OrderRepository) ProcessPayment(ctx context.Context, input *domain.PaymentInput) error {
+	queryCtx, cancel := r.db.QueryContext(ctx)
+	defer cancel()
+
+	query := `
+		UPDATE orders
+		SET    status          = 'completed',
+		       payment_status  = 'paid',
+		       payment_method  = $1,
+		       payment_amount  = $2,
+		       paid_at         = NOW(),
+		       paid_by_id      = $3,
+		       completed_at    = NOW(),
+		       updated_at      = NOW()
+		WHERE  id = $4
+		  AND  deleted_at IS NULL
+		  AND  paid_at IS NULL
+	`
+
+	result, err := r.db.ExecContext(queryCtx, query,
+		input.PaymentMethod,
+		input.PaymentAmount,
+		input.PaidByID,
+		input.OrderID,
+	)
+	if err != nil {
+		return errors.Wrap(err, errors.CodeDBQuery, "failed to process payment")
+	}
+
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return errors.Wrap(err, errors.CodeDBQuery, "failed to check rows affected")
+	}
+	if rows == 0 {
+		return errors.New(errors.CodeOrderNotFound, "order not found or already paid")
+	}
+
+	return nil
+}
+
+// GetPendingCleaningTables returns tables in cleaning status with their last completed order info.
+func (r *OrderRepository) GetPendingCleaningTables(ctx context.Context, restaurantID uuid.UUID) ([]*domain.CleaningRequest, error) {
+	queryCtx, cancel := r.db.QueryContext(ctx)
+	defer cancel()
+
+	query := `
+		SELECT
+			t.id                                                    AS table_id,
+			CAST(t.table_number AS TEXT)                            AS table_number,
+			COALESCE(t.location, '')                                AS location,
+			COALESCE(lo.id, '00000000-0000-0000-0000-000000000000') AS order_id,
+			COALESCE(lo.total, 0)                                   AS order_total,
+			COALESCE(lo.completed_at, t.updated_at)                 AS completed_at,
+			EXTRACT(EPOCH FROM (NOW() - COALESCE(lo.completed_at, t.updated_at)))/60 AS elapsed_minutes
+		FROM tables t
+		LEFT JOIN LATERAL (
+			SELECT o.id, o.total, o.completed_at
+			FROM orders o
+			WHERE o.table_id = t.id
+			  AND o.status = 'completed'
+			  AND o.deleted_at IS NULL
+			ORDER BY o.completed_at DESC NULLS LAST
+			LIMIT 1
+		) lo ON true
+		WHERE t.restaurant_id = $1
+		  AND t.status = 'cleaning'
+		  AND t.deleted_at IS NULL
+		ORDER BY COALESCE(lo.completed_at, t.updated_at) ASC
+	`
+
+	type cleaningRow struct {
+		TableID        uuid.UUID `db:"table_id"`
+		TableNumber    string    `db:"table_number"`
+		Location       string    `db:"location"`
+		OrderID        uuid.UUID `db:"order_id"`
+		OrderTotal     int64     `db:"order_total"`
+		CompletedAt    time.Time `db:"completed_at"`
+		ElapsedMinutes float64   `db:"elapsed_minutes"`
+	}
+
+	var rows []cleaningRow
+	err := r.db.SelectContext(queryCtx, &rows, query, restaurantID)
+	if err != nil {
+		return nil, errors.Wrap(err, errors.CodeDBQuery, "failed to get pending cleaning tables")
+	}
+
+	requests := make([]*domain.CleaningRequest, len(rows))
+	for i, row := range rows {
+		requests[i] = &domain.CleaningRequest{
+			TableID:        row.TableID,
+			TableNumber:    row.TableNumber,
+			Location:       row.Location,
+			OrderID:        row.OrderID,
+			OrderTotal:     row.OrderTotal,
+			CompletedAt:    row.CompletedAt,
+			ElapsedMinutes: int(row.ElapsedMinutes),
+		}
+	}
+
+	return requests, nil
 }
 
 // GetPendingBillRequests returns all pending (unacknowledged) bill requests for a restaurant.

@@ -1,14 +1,16 @@
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import { orderService } from '@/services/orderService';
-import type { BillRequestResponse } from '@/services/orderService';
+import type { BillRequestResponse, CleaningRequestResponse } from '@/services/orderService';
 
 interface NotificationState {
   billRequests: BillRequestResponse[];
+  cleaningRequests: CleaningRequestResponse[];
   loading: boolean;
   pollingActive: boolean;
 
   fetchBillRequests: (restaurantId: string) => Promise<void>;
+  fetchCleaningRequests: (restaurantId: string) => Promise<void>;
   acknowledgeBillRequest: (orderId: string) => Promise<void>;
   startPolling: (restaurantId: string, intervalMs?: number) => void;
   stopPolling: () => void;
@@ -21,6 +23,7 @@ export const useNotificationStore = create<NotificationState>()(
   devtools(
     (set, get) => ({
       billRequests: [],
+      cleaningRequests: [],
       loading: false,
       pollingActive: false,
 
@@ -31,6 +34,15 @@ export const useNotificationStore = create<NotificationState>()(
         } catch (error) {
           console.error('Failed to fetch bill requests:', error);
           set({ loading: false });
+        }
+      },
+
+      fetchCleaningRequests: async (restaurantId: string) => {
+        try {
+          const requests = await orderService.getPendingCleaningTables(restaurantId);
+          set({ cleaningRequests: requests });
+        } catch (error) {
+          console.error('Failed to fetch cleaning requests:', error);
         }
       },
 
@@ -57,11 +69,13 @@ export const useNotificationStore = create<NotificationState>()(
         pollingRestaurantId = restaurantId;
 
         set({ loading: true });
-        get().fetchBillRequests(restaurantId);
+        void get().fetchBillRequests(restaurantId);
+        void get().fetchCleaningRequests(restaurantId);
 
         pollingInterval = setInterval(() => {
           if (pollingRestaurantId) {
-            get().fetchBillRequests(pollingRestaurantId);
+            void get().fetchBillRequests(pollingRestaurantId);
+            void get().fetchCleaningRequests(pollingRestaurantId);
           }
         }, intervalMs);
 

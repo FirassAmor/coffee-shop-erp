@@ -630,6 +630,120 @@ func (h *OrderHandler) GetPendingBillRequests(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"data": response})
 }
 
+// ProcessPaymentRequest represents the request body for processing a payment.
+type ProcessPaymentRequest struct {
+	PaymentMethod string `json:"paymentMethod" binding:"required"`
+	PaymentAmount int64  `json:"paymentAmount" binding:"required,min=1"`
+}
+
+// CleaningRequestResponse represents a table needing cleaning in API responses.
+type CleaningRequestResponse struct {
+	TableID        string `json:"tableId"`
+	TableNumber    string `json:"tableNumber"`
+	Location       string `json:"location"`
+	OrderID        string `json:"orderId"`
+	OrderTotal     int64  `json:"orderTotal"`
+	CompletedAt    string `json:"completedAt"`
+	ElapsedMinutes int    `json:"elapsedMinutes"`
+}
+
+// ProcessPayment processes payment for an order.
+// POST /api/v1/orders/:id/process-payment
+func (h *OrderHandler) ProcessPayment(c *gin.Context) {
+	orderID, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": gin.H{"code": "VALIDATION_ERROR", "message": "invalid order id"}})
+		return
+	}
+
+	var req ProcessPaymentRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": gin.H{"code": "VALIDATION_ERROR", "message": err.Error()}})
+		return
+	}
+
+	user, ok := middleware.GetUserFromContext(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": gin.H{"code": "UNAUTHORIZED", "message": "user not found in context"}})
+		return
+	}
+
+	input := &domain.PaymentInput{
+		OrderID:       orderID,
+		PaymentMethod: domain.PaymentMethod(req.PaymentMethod),
+		PaymentAmount: req.PaymentAmount,
+		PaidByID:      user.ID,
+	}
+
+	if err := h.useCase.ProcessPayment(c.Request.Context(), input); err != nil {
+		h.log.Error("failed to process payment", zap.Error(err))
+
+		errMsg := err.Error()
+		if len(errMsg) >= 18 && errMsg[:18] == "ORDER_ALREADY_PAID" {
+			c.JSON(http.StatusConflict, gin.H{"error": gin.H{"code": "ORDER_ALREADY_PAID", "message": "Order has already been paid"}})
+			return
+		}
+		if len(errMsg) >= 14 && errMsg[:14] == "INVALID_STATUS" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": gin.H{"code": "INVALID_STATUS", "message": errMsg}})
+			return
+		}
+
+		c.JSON(http.StatusInternalServerError, gin.H{"error": gin.H{"code": "PAYMENT_FAILED", "message": "failed to process payment"}})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "Payment processed successfully"})
+}
+
+// GetPendingCleaningTables returns tables needing cleaning for a restaurant.
+// GET /api/v1/orders/pending-cleaning
+func (h *OrderHandler) GetPendingCleaningTables(c *gin.Context) {
+	restaurantIDStr := c.Query("restaurant_id")
+	if restaurantIDStr == "" {
+		restaurantIDStr = c.Query("restaurantId")
+	}
+
+	if restaurantIDStr == "" {
+		user, ok := middleware.GetUserFromContext(c)
+		if ok && user.RestaurantID != nil {
+			restaurantIDStr = user.RestaurantID.String()
+		}
+	}
+
+	if restaurantIDStr == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": gin.H{"code": "VALIDATION_ERROR", "message": "restaurant_id is required"}})
+		return
+	}
+
+	restaurantID, err := uuid.Parse(restaurantIDStr)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": gin.H{"code": "VALIDATION_ERROR", "message": "invalid restaurant_id"}})
+		return
+	}
+
+	requests, err := h.useCase.GetPendingCleaningTables(c.Request.Context(), restaurantID)
+	if err != nil {
+		h.log.Error("failed to get pending cleaning tables", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, gin.H{"error": gin.H{"code": "FETCH_FAILED", "message": err.Error()}})
+		return
+	}
+
+	response := make([]CleaningRequestResponse, len(requests))
+	for i, req := range requests {
+		response[i] = CleaningRequestResponse{
+			TableID:        req.TableID.String(),
+			TableNumber:    req.TableNumber,
+			Location:       req.Location,
+			OrderID:        req.OrderID.String(),
+			OrderTotal:     req.OrderTotal,
+			CompletedAt:    req.CompletedAt.Format(time.RFC3339),
+			ElapsedMinutes: req.ElapsedMinutes,
+		}
+	}
+
+	c.JSON(http.StatusOK, gin.H{"data": response})
+}
+
 // UpdateItemStatus updates an order item's status.
 // PATCH /api/v1/orders/:id/items/:itemId/status
 // PATCH /api/v1/kitchen/orders/:id/items/:itemId/status

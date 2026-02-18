@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
-import { X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { X, CreditCard } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useOrderStore } from '@/store/orderStore';
 import { OrderStatusBadge } from './OrderStatusBadge';
+import { PaymentModal } from './PaymentModal';
 
 function formatCurrency(amount: number): string {
   return new Intl.NumberFormat('en-US', {
@@ -13,6 +14,7 @@ function formatCurrency(amount: number): string {
 
 export function OrderDetailModal() {
   const { selectedOrder, setSelectedOrder, fetchOrderById } = useOrderStore();
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
 
   // When modal opens, always refresh from server
   useEffect(() => {
@@ -22,6 +24,10 @@ export function OrderDetailModal() {
   }, [selectedOrder?.id, fetchOrderById]);
 
   if (!selectedOrder) return null;
+
+  const canProcessPayment =
+    (selectedOrder.status === 'READY' || selectedOrder.status === 'SERVED') &&
+    selectedOrder.paymentStatus !== 'PAID';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
@@ -142,7 +148,17 @@ export function OrderDetailModal() {
         </div>
 
         {/* Modal Footer */}
-        <div className="p-4 border-t bg-gray-50">
+        <div className="p-4 border-t bg-gray-50 space-y-2">
+          {canProcessPayment && (
+            <Button
+              variant="primary"
+              className="w-full"
+              onClick={() => setShowPaymentModal(true)}
+            >
+              <CreditCard className="h-4 w-4 mr-2" />
+              Process Payment
+            </Button>
+          )}
           <Button
             variant="outline"
             className="w-full"
@@ -152,6 +168,18 @@ export function OrderDetailModal() {
           </Button>
         </div>
       </div>
+
+      {/* Payment Modal */}
+      {showPaymentModal && (
+        <PaymentModal
+          order={selectedOrder}
+          onClose={() => setShowPaymentModal(false)}
+          onSuccess={() => {
+            setShowPaymentModal(false);
+            fetchOrderById(selectedOrder.id);
+          }}
+        />
+      )}
     </div>
   );
 }

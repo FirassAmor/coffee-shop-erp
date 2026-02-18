@@ -22,6 +22,7 @@ import { useRestaurantStore } from '@/store/restaurantStore';
 import { useNotificationStore } from '@/store/notificationStore';
 import { Button } from '@/components/ui/Button';
 import { BillRequestAlert } from '@/components/BillRequestAlert';
+import { CleaningRequestAlert } from '@/components/CleaningRequestAlert';
 import { NotificationBadge } from '@/components/NotificationBadge';
 
 const navigation = [
@@ -219,8 +220,11 @@ export function DashboardLayout() {
         </main>
       </div>
 
-      {/* Bill request alert (floating) */}
-      <BillRequestAlert />
+      {/* Floating alerts */}
+      <div className="fixed top-20 right-4 z-50 w-96 max-w-[calc(100vw-2rem)] space-y-3">
+        <BillRequestAlert />
+        <CleaningRequestAlert />
+      </div>
     </div>
   );
 }

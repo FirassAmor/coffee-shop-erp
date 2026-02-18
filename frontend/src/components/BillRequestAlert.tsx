@@ -19,7 +19,7 @@ export function BillRequestAlert() {
   };
 
   return (
-    <div className="fixed top-20 right-4 z-50 w-96 max-w-[calc(100vw-2rem)]">
+    <div>
       <div className="bg-amber-50 border-2 border-amber-400 rounded-2xl shadow-lg overflow-hidden">
         {/* Header */}
         <div className="bg-amber-500 px-4 py-2 flex items-center justify-between">
