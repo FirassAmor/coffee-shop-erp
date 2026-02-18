@@ -238,6 +238,31 @@ export const orderService = {
     const response = await api.post<MessageResponse>(`/orders/${orderId}/acknowledge-bill`);
     return response.data;
   },
+
+  /**
+   * Process payment for an order
+   */
+  async processPayment(
+    orderId: string,
+    data: { paymentMethod: string; paymentAmount: number }
+  ): Promise<MessageResponse> {
+    const response = await api.post<MessageResponse>(
+      `/orders/${orderId}/process-payment`,
+      data
+    );
+    return response.data;
+  },
+
+  /**
+   * Get tables pending cleaning for a restaurant
+   */
+  async getPendingCleaningTables(restaurantId: string): Promise<CleaningRequestResponse[]> {
+    const response = await api.get<{ data: CleaningRequestResponse[] }>(
+      '/orders/pending-cleaning',
+      { params: { restaurant_id: restaurantId } }
+    );
+    return response.data.data ?? [];
+  },
 };
 
 export interface BillRequestResponse {
@@ -247,6 +272,16 @@ export interface BillRequestResponse {
   tableId?: string;
   totalAmount: number;
   requestedAt: string;
+  elapsedMinutes: number;
+}
+
+export interface CleaningRequestResponse {
+  tableId: string;
+  tableNumber: string;
+  location: string;
+  orderId: string;
+  orderTotal: number;
+  completedAt: string;
   elapsedMinutes: number;
 }
 

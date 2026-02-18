@@ -592,6 +592,13 @@ func (uc *OrderUseCase) CancelWithReason(ctx context.Context, id uuid.UUID, reas
 		})
 	}
 
+	// Broadcast stock updated event so frontends refresh inventory
+	if uc.orderStockUC != nil && uc.wsHub != nil {
+		uc.wsHub.Broadcast(order.RestaurantID.String(), websocket.MessageTypeStockUpdated, map[string]interface{}{
+			"restaurantId": order.RestaurantID,
+		})
+	}
+
 	uc.log.Info("order cancelled",
 		zap.String("orderId", order.ID.String()),
 		zap.String("reason", reason),
@@ -835,19 +842,7 @@ func (uc *OrderUseCase) Create(ctx context.Context, input *CreateOrderInput) (*d
 		}
 	}
 
-	// Save order
-	if err := uc.orderRepo.Create(order); err != nil {
-		return nil, errors.Wrap(err, "failed to create order")
-	}
-
-	// Handle table occupation for dine-in orders
-	if input.TableID != nil && input.Type == domain.OrderTypeDineIn {
-		uc.handleOrderCreatedTableOccupation(ctx, order, input)
-	}
-
-	// Deduct stock if stock integration is enabled
-	// Note: This happens after order creation. In a production system,
-	// you might want to wrap both in a single transaction.
+	// Save order — atomic path when stock integration is enabled
 	if uc.orderStockUC != nil {
 		var performedBy *uuid.UUID
 		if input.CustomerID != nil {
@@ -855,18 +850,29 @@ func (uc *OrderUseCase) Create(ctx context.Context, input *CreateOrderInput) (*d
 		}
 
 		if err := uc.orderStockUC.CreateOrderWithStock(ctx, order, performedBy); err != nil {
-			// Log the error but don't fail the order creation
-			// Stock deduction failure is handled gracefully
-			uc.log.Warn("failed to deduct stock for order",
-				zap.String("orderId", order.ID.String()),
-				zap.Error(err),
-			)
+			return nil, err
 		}
+	} else {
+		if err := uc.orderRepo.Create(order); err != nil {
+			return nil, errors.Wrap(err, "failed to create order")
+		}
+	}
+
+	// Handle table occupation for dine-in orders
+	if input.TableID != nil && input.Type == domain.OrderTypeDineIn {
+		uc.handleOrderCreatedTableOccupation(ctx, order, input)
 	}
 
 	// Broadcast order created event
 	if uc.wsHub != nil {
 		uc.wsHub.Broadcast(input.RestaurantID.String(), websocket.MessageTypeOrderCreated, order)
+	}
+
+	// Broadcast stock updated event so frontends refresh inventory
+	if uc.orderStockUC != nil && uc.wsHub != nil {
+		uc.wsHub.Broadcast(input.RestaurantID.String(), websocket.MessageTypeStockUpdated, map[string]interface{}{
+			"restaurantId": input.RestaurantID,
+		})
 	}
 
 	uc.log.Info("order created",

@@ -5,7 +5,6 @@ package usecase
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
 	"time"
 
@@ -20,6 +19,7 @@ import (
 type OrderStockUseCase struct {
 	db                *postgres.DB
 	orderRepo         domain.OrderRepository
+	pgOrderRepo       *postgres.OrderRepository
 	recipeRepo        domain.RecipeRepository
 	ingredientRepo    *postgres.IngredientRepository
 	stockMovementRepo *postgres.StockMovementRepository
@@ -31,6 +31,7 @@ type OrderStockUseCase struct {
 func NewOrderStockUseCase(
 	db *postgres.DB,
 	orderRepo domain.OrderRepository,
+	pgOrderRepo *postgres.OrderRepository,
 	recipeRepo domain.RecipeRepository,
 	ingredientRepo *postgres.IngredientRepository,
 	stockMovementRepo *postgres.StockMovementRepository,
@@ -40,6 +41,7 @@ func NewOrderStockUseCase(
 	return &OrderStockUseCase{
 		db:                db,
 		orderRepo:         orderRepo,
+		pgOrderRepo:       pgOrderRepo,
 		recipeRepo:        recipeRepo,
 		ingredientRepo:    ingredientRepo,
 		stockMovementRepo: stockMovementRepo,
@@ -336,57 +338,31 @@ func (uc *OrderStockUseCase) UpdateMenuAvailabilityAfterOrder(
 	return nil
 }
 
-// CreateOrderWithStock creates an order with atomic stock deduction.
-// This is the main entry point for creating orders with stock integration.
+// CreateOrderWithStock creates an order and deducts stock in a single atomic transaction.
+// If stock deduction fails, the order is never persisted.
 func (uc *OrderStockUseCase) CreateOrderWithStock(
 	ctx context.Context,
 	order *domain.Order,
 	performedBy *uuid.UUID,
 ) error {
-	uc.logger.Info("creating order with stock deduction",
-		zap.String("order_id", order.ID.String()),
+	uc.logger.Info("creating order with atomic stock deduction",
+		zap.String("restaurant_id", order.RestaurantID.String()),
+		zap.Int("item_count", len(order.Items)),
 	)
 
-	// Build stock check items from order
-	checkItems := make([]OrderItemStockInput, len(order.Items))
-	for i, item := range order.Items {
-		optionIDs := make([]uuid.UUID, len(item.Options))
-		for j, opt := range item.Options {
-			optionIDs[j] = opt.OptionID
-		}
-		checkItems[i] = OrderItemStockInput{
-			MenuItemID: item.MenuItemID,
-			VariantID:  item.VariantID,
-			Quantity:   item.Quantity,
-			OptionIDs:  optionIDs,
-		}
-	}
-
-	// Pre-check stock availability
-	if err := uc.CheckStockForOrderItems(ctx, checkItems); err != nil {
-		return err
-	}
-
-	// Use serializable isolation to prevent concurrent overselling
-	txOpts := &sql.TxOptions{
-		Isolation: sql.LevelSerializable,
-	}
-
-	// Note: The actual transaction uses default isolation. For true serializable
-	// isolation, we would need to modify InTransaction or use BeginTxx directly.
-	// The pre-check + optimistic locking in UpdateStock provides sufficient
-	// protection against overselling for most use cases.
-	_ = txOpts // Acknowledge the unused variable - for future enhancement
-
 	return uc.db.InTransaction(ctx, func(tx *sqlx.Tx) error {
-		// Deduct stock
+		// Step 1: Insert order within transaction
+		if err := uc.pgOrderRepo.CreateTx(ctx, tx, order); err != nil {
+			return err
+		}
+
+		// Step 2: Deduct stock within the same transaction
 		if err := uc.DeductStockForOrder(ctx, tx, order, performedBy); err != nil {
 			return err
 		}
 
-		// Update menu availability
+		// Step 3: Update menu availability (non-critical)
 		if err := uc.UpdateMenuAvailabilityAfterOrder(ctx, tx, order.RestaurantID); err != nil {
-			// Log but don't fail - availability update is non-critical
 			uc.logger.Warn("failed to update menu availability", zap.Error(err))
 		}
 

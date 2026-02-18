@@ -7,6 +7,7 @@ import (
 	"github.com/coffee-shop-erp/backend/internal/domain"
 	"github.com/coffee-shop-erp/backend/internal/middleware"
 	"github.com/coffee-shop-erp/backend/internal/usecase"
+	"github.com/coffee-shop-erp/backend/pkg/errors"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -228,19 +229,16 @@ func (h *OrderHandler) Create(c *gin.Context) {
 		h.log.Error("failed to create order", zap.Error(err))
 
 		// Check for insufficient stock error
-		if appErr, ok := err.(interface{ Error() string }); ok {
-			errMsg := appErr.Error()
-			if errMsg == "INSUFFICIENT_STOCK: insufficient stock for order" || 
-			   (len(errMsg) >= 18 && errMsg[:18] == "INSUFFICIENT_STOCK") {
-				// Return 409 Conflict with stock details
-				c.JSON(http.StatusConflict, gin.H{
-					"error": gin.H{
-						"code":    "INSUFFICIENT_STOCK",
-						"message": "Not enough stock to fulfill order",
-					},
-				})
-				return
+		if appErr := errors.GetAppError(err); appErr != nil && appErr.Code == "INSUFFICIENT_STOCK" {
+			errorResponse := gin.H{
+				"code":    "INSUFFICIENT_STOCK",
+				"message": "Not enough stock to fulfill order",
 			}
+			if appErr.Details != nil {
+				errorResponse["details"] = appErr.Details
+			}
+			c.JSON(http.StatusConflict, gin.H{"error": errorResponse})
+			return
 		}
 
 		c.JSON(http.StatusInternalServerError, gin.H{"error": gin.H{"code": "ORDER_CREATE_FAILED", "message": err.Error()}})

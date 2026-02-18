@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { X, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/Button';
+import { ApiError } from '@/services/api';
 import { orderService } from '@/services/orderService';
 import { useRestaurantStore } from '@/store/restaurantStore';
+import { useInventoryAlertStore } from '@/store/inventoryAlertStore';
 import { CreateOrderStep1 } from './CreateOrderStep1';
 import { CreateOrderStep2 } from './CreateOrderStep2';
 import { CreateOrderStep3 } from './CreateOrderStep3';
@@ -130,14 +132,42 @@ export function CreateOrderModal({ open, onClose, onCreated }: CreateOrderModalP
       });
 
       toast.success('Order created successfully');
+
+      // Refresh inventory alerts to detect new low-stock warnings
+      const { fetchAlerts, alerts: alertsBefore } = useInventoryAlertStore.getState();
+      const prevCriticalCount = alertsBefore?.summary?.totalCritical ?? 0;
+      const prevLowCount = alertsBefore?.summary?.totalLow ?? 0;
+      await fetchAlerts(currentRestaurant.id);
+      const alertsAfter = useInventoryAlertStore.getState().alerts;
+      const newCriticalCount = alertsAfter?.summary?.totalCritical ?? 0;
+      const newLowCount = alertsAfter?.summary?.totalLow ?? 0;
+
+      if (newCriticalCount > prevCriticalCount) {
+        const criticalNames = alertsAfter?.critical?.map((a) => a.name).join(', ') ?? '';
+        toast.error(`Stock alert: ${criticalNames} out of stock!`);
+      } else if (newLowCount > prevLowCount) {
+        toast.error('Some ingredients are running low on stock');
+      }
+
       if (onCreated) {
         onCreated();
       }
       handleClose();
     } catch (error: unknown) {
-      const message =
-        error instanceof Error ? error.message : 'Failed to create order';
-      toast.error(message);
+      if (error instanceof ApiError && error.code === 'INSUFFICIENT_STOCK') {
+        const details = error.details as { insufficientIngredients?: Array<{ ingredientName?: string }> } | undefined;
+        const ingredients = details?.insufficientIngredients;
+        if (ingredients && ingredients.length > 0) {
+          const names = ingredients.map((i) => i.ingredientName).filter(Boolean).join(', ');
+          toast.error(`Cannot create order: ${names || 'some ingredients'} out of stock`);
+        } else {
+          toast.error('Cannot create order: insufficient stock');
+        }
+      } else {
+        const message =
+          error instanceof Error ? error.message : 'Failed to create order';
+        toast.error(message);
+      }
     } finally {
       setSubmitting(false);
     }

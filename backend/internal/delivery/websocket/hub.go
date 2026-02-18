@@ -21,6 +21,7 @@ const (
 	MessageTypeOrderStatusChanged MessageType = "order.status_changed"
 	MessageTypeItemStatusChanged  MessageType = "item.status_changed"
 	MessageTypeTableStatusChanged MessageType = "table.status_changed"
+	MessageTypeStockUpdated       MessageType = "stock.updated"
 	MessageTypePing               MessageType = "ping"
 	MessageTypePong               MessageType = "pong"
 )

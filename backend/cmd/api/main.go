@@ -155,6 +155,8 @@ func main() {
 	restaurantUseCase := usecase.NewRestaurantUseCase(restaurantRepo, userRepo, log)
 	menuUseCase := usecase.NewMenuUseCase(menuRepo, restaurantRepo, cacheRepo, log)
 	orderUseCase := usecase.NewOrderUseCase(orderRepo, menuRepo, tableRepo, wsHub, log)
+	orderStockUseCase := usecase.NewOrderStockUseCase(db, orderRepo, orderRepo, recipeRepo, ingredientRepo, stockMovementRepo, menuRepo, log)
+	orderUseCase.WithStockIntegration(orderStockUseCase)
 	tableUseCase := usecase.NewTableUseCase(tableRepo, restaurantRepo, qrGenerator, log)
 
 	// Inventory use cases

@@ -29,111 +29,131 @@ func (r *OrderRepository) Create(order *domain.Order) error {
 	defer cancel()
 
 	return r.db.InTransaction(ctx, func(tx *sqlx.Tx) error {
-		now := time.Now()
-		order.ID = uuid.New()
-		order.CreatedAt = now
-		order.UpdatedAt = now
+		return r.createInserts(ctx, tx, order)
+	})
+}
 
-		// Generate order number if not set
-		if order.OrderNumber == "" {
+// CreateTx inserts a new order with its items using an existing transaction.
+// Use this when the order insert must be part of a larger atomic operation.
+func (r *OrderRepository) CreateTx(ctx context.Context, tx *sqlx.Tx, order *domain.Order) error {
+	return r.createInserts(ctx, tx, order)
+}
+
+// createInserts performs the actual order + items + options inserts using the given executor.
+func (r *OrderRepository) createInserts(ctx context.Context, exec Executor, order *domain.Order) error {
+	now := time.Now()
+	order.ID = uuid.New()
+	order.CreatedAt = now
+	order.UpdatedAt = now
+
+	// Generate order number if not set
+	if order.OrderNumber == "" {
+		// Order number generation requires counting existing rows in the same tx
+		if tx, ok := exec.(*sqlx.Tx); ok {
 			orderNum, err := r.generateOrderNumberTx(tx, order.RestaurantID)
 			if err != nil {
 				return err
 			}
 			order.OrderNumber = orderNum
+		} else {
+			orderNum, err := r.generateOrderNumberCtx(ctx, order.RestaurantID)
+			if err != nil {
+				return err
+			}
+			order.OrderNumber = orderNum
 		}
+	}
 
-		// Insert order
-		query := `
-			INSERT INTO orders (
-				id, restaurant_id, table_id, customer_id, order_number, type, status,
-				payment_status, payment_method, subtotal, tax, discount, total, notes,
-				customer_name, customer_phone, created_at, updated_at
-			) VALUES (
-				$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18
-			)
+	// Insert order
+	query := `
+		INSERT INTO orders (
+			id, restaurant_id, table_id, customer_id, order_number, type, status,
+			payment_status, payment_method, subtotal, tax, discount, total, notes,
+			customer_name, customer_phone, created_at, updated_at
+		) VALUES (
+			$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18
+		)
+	`
+
+	_, err := exec.ExecContext(ctx, query,
+		order.ID,
+		order.RestaurantID,
+		order.TableID,
+		order.CustomerID,
+		order.OrderNumber,
+		order.Type,
+		order.Status,
+		order.PaymentStatus,
+		order.PaymentMethod,
+		order.Subtotal,
+		order.Tax,
+		order.Discount,
+		order.Total,
+		order.Notes,
+		order.CustomerName,
+		order.CustomerPhone,
+		order.CreatedAt,
+		order.UpdatedAt,
+	)
+	if err != nil {
+		return errors.Wrap(err, errors.CodeDBQuery, "failed to create order")
+	}
+
+	// Insert order items
+	for i := range order.Items {
+		item := &order.Items[i]
+		item.ID = uuid.New()
+		item.OrderID = order.ID
+		item.CreatedAt = now
+		item.UpdatedAt = now
+
+		itemQuery := `
+			INSERT INTO order_items (
+				id, order_id, menu_item_id, variant_id, name, quantity,
+				unit_price, total_price, notes, status, created_at, updated_at
+			) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 		`
 
-		_, err := tx.ExecContext(ctx, query,
-			order.ID,
-			order.RestaurantID,
-			order.TableID,
-			order.CustomerID,
-			order.OrderNumber,
-			order.Type,
-			order.Status,
-			order.PaymentStatus,
-			order.PaymentMethod,
-			order.Subtotal,
-			order.Tax,
-			order.Discount,
-			order.Total,
-			order.Notes,
-			order.CustomerName,
-			order.CustomerPhone,
-			order.CreatedAt,
-			order.UpdatedAt,
+		_, err := exec.ExecContext(ctx, itemQuery,
+			item.ID,
+			item.OrderID,
+			item.MenuItemID,
+			item.VariantID,
+			item.Name,
+			item.Quantity,
+			item.UnitPrice,
+			item.TotalPrice,
+			item.Notes,
+			item.Status,
+			item.CreatedAt,
+			item.UpdatedAt,
 		)
 		if err != nil {
-			return errors.Wrap(err, errors.CodeDBQuery, "failed to create order")
+			return errors.Wrap(err, errors.CodeDBQuery, "failed to create order item")
 		}
 
-		// Insert order items
-		for i := range order.Items {
-			item := &order.Items[i]
-			item.ID = uuid.New()
-			item.OrderID = order.ID
-			item.CreatedAt = now
-			item.UpdatedAt = now
+		// Insert item options
+		for j := range item.Options {
+			opt := &item.Options[j]
+			opt.ID = uuid.New()
+			opt.OrderItemID = item.ID
+			opt.CreatedAt = now
 
-			itemQuery := `
-				INSERT INTO order_items (
-					id, order_id, menu_item_id, variant_id, name, quantity,
-					unit_price, total_price, notes, status, created_at, updated_at
-				) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+			optQuery := `
+				INSERT INTO order_item_options (id, order_item_id, option_id, name, quantity, price, created_at)
+				VALUES ($1, $2, $3, $4, $5, $6, $7)
 			`
 
-			_, err := tx.ExecContext(ctx, itemQuery,
-				item.ID,
-				item.OrderID,
-				item.MenuItemID,
-				item.VariantID,
-				item.Name,
-				item.Quantity,
-				item.UnitPrice,
-				item.TotalPrice,
-				item.Notes,
-				item.Status,
-				item.CreatedAt,
-				item.UpdatedAt,
+			_, err := exec.ExecContext(ctx, optQuery,
+				opt.ID, opt.OrderItemID, opt.OptionID, opt.Name, opt.Quantity, opt.Price, opt.CreatedAt,
 			)
 			if err != nil {
-				return errors.Wrap(err, errors.CodeDBQuery, "failed to create order item")
-			}
-
-			// Insert item options
-			for j := range item.Options {
-				opt := &item.Options[j]
-				opt.ID = uuid.New()
-				opt.OrderItemID = item.ID
-				opt.CreatedAt = now
-
-				optQuery := `
-					INSERT INTO order_item_options (id, order_item_id, option_id, name, quantity, price, created_at)
-					VALUES ($1, $2, $3, $4, $5, $6, $7)
-				`
-
-				_, err := tx.ExecContext(ctx, optQuery,
-					opt.ID, opt.OrderItemID, opt.OptionID, opt.Name, opt.Quantity, opt.Price, opt.CreatedAt,
-				)
-				if err != nil {
-					return errors.Wrap(err, errors.CodeDBQuery, "failed to create order item option")
-				}
+				return errors.Wrap(err, errors.CodeDBQuery, "failed to create order item option")
 			}
 		}
+	}
 
-		return nil
-	})
+	return nil
 }
 
 // GetByID retrieves an order by ID with items.
