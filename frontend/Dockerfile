@@ -41,6 +41,13 @@ RUN npm ci
 # Copy source code
 COPY . .
 
+# Accept API URLs as build args for production builds
+# Falls back to .env defaults if not provided
+ARG VITE_API_URL
+ARG VITE_WS_URL
+ENV VITE_API_URL=${VITE_API_URL}
+ENV VITE_WS_URL=${VITE_WS_URL}
+
 # Build the application
 RUN npm run build
 
