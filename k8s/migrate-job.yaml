@@ -20,7 +20,23 @@ spec:
         # ---- Migration container (from Dockerfile.dbtools) ----
         - name: migrate
           image: DBTOOLS_IMAGE_PLACEHOLDER
-          args: ["up"]
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              echo "Waiting for Cloud SQL Proxy to be ready..."
+              for i in $(seq 1 30); do
+                if nc -z 127.0.0.1 5432 2>/dev/null; then
+                  echo "Proxy is ready!"
+                  break
+                fi
+                echo "Attempt $i/30: Proxy not ready, waiting 2s..."
+                sleep 2
+              done
+              ./migrate up
+              exit_code=$?
+              echo "Migration finished with exit code $exit_code. Signaling proxy to exit..."
+              curl -X POST http://localhost:9091/quitquitquit
+              exit $exit_code
           envFrom:
             - configMapRef:
                 name: backend-config
@@ -44,6 +60,7 @@ spec:
           args:
             - "--structured-logs"
             - "--port=5432"
+            - "--admin-port=9091"
             - "--quitquitquit"
             - "coffee-shop-erp:europe-west1:coffee-shop-erp-db"
           securityContext:
