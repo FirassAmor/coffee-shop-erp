@@ -1,0 +1,43 @@
+# =============================================================================
+# Coffee Shop ERP - Database Tools Dockerfile (migrate + seed)
+# Used as a Cloud Run Job for running migrations and seeding
+# =============================================================================
+
+FROM golang:1.21-alpine AS builder
+
+RUN apk add --no-cache git ca-certificates tzdata
+
+WORKDIR /app
+
+COPY go.mod go.sum ./
+RUN go mod download
+
+COPY . .
+
+# Build both migrate and seed binaries
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build \
+    -ldflags="-w -s" -a -installsuffix cgo \
+    -o /go/bin/migrate ./cmd/migrate
+
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build \
+    -ldflags="-w -s" -a -installsuffix cgo \
+    -o /go/bin/seed ./cmd/seed
+
+# Minimal runtime image
+FROM alpine:3.19
+
+RUN apk add --no-cache ca-certificates tzdata curl
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+
+WORKDIR /app
+
+COPY --from=builder /go/bin/migrate .
+COPY --from=builder /go/bin/seed .
+COPY --from=builder /app/migrations ./migrations
+
+RUN chown -R appuser:appgroup /app
+USER appuser
+
+# Default: run migrations up
+ENTRYPOINT ["./migrate"]
+CMD ["up"]

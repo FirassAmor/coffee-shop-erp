@@ -1,0 +1,25 @@
+# Dependencies
+node_modules
+
+# Test files
+**/*.test.ts
+**/*.test.tsx
+**/__tests__
+**/__mocks__
+src/setupTests.ts
+src/test-utils.tsx
+vitest.config.ts
+
+# Development files
+.env
+.env.local
+.env.development
+.git
+.gitignore
+.vscode
+.idea
+
+# Build output (we build inside Docker)
+dist
+build
+coverage

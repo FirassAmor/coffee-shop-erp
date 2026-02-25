@@ -1,0 +1,75 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate
+  namespace: coffee-shop
+  labels:
+    app: coffee-shop-erp
+    component: migrate
+spec:
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 300
+  template:
+    metadata:
+      labels:
+        app: coffee-shop-erp
+        component: migrate
+    spec:
+      restartPolicy: Never
+      serviceAccountName: coffee-shop-ksa
+      containers:
+        # ---- Migration container (from Dockerfile.dbtools) ----
+        - name: migrate
+          image: DBTOOLS_IMAGE_PLACEHOLDER
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              echo "Waiting for Cloud SQL Proxy to be ready..."
+              for i in $(seq 1 30); do
+                if nc -z 127.0.0.1 5432 2>/dev/null; then
+                  echo "Proxy is ready!"
+                  break
+                fi
+                echo "Attempt $i/30: Proxy not ready, waiting 2s..."
+                sleep 2
+              done
+              ./migrate up
+              exit_code=$?
+              echo "Migration finished with exit code $exit_code. Signaling proxy to exit..."
+              curl -X POST http://localhost:9091/quitquitquit
+              exit $exit_code
+          envFrom:
+            - configMapRef:
+                name: backend-config
+            - secretRef:
+                name: backend-secrets
+          env:
+            # Override DB_HOST to use the sidecar proxy
+            - name: DB_HOST
+              value: "127.0.0.1"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+
+        # ---- Cloud SQL Auth Proxy sidecar ----
+        - name: cloud-sql-proxy
+          image: gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.8.0
+          args:
+            - "--structured-logs"
+            - "--port=5432"
+            - "--admin-port=9091"
+            - "--quitquitquit"
+            - "coffee-shop-erp:europe-west1:coffee-shop-erp-db"
+          securityContext:
+            runAsNonRoot: true
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
