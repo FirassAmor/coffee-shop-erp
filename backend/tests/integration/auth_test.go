@@ -324,8 +324,8 @@ func parseJSONResponse(t *testing.T, w *httptest.ResponseRecorder, v interface{}
 	require.NoError(t, err)
 }
 
-// ExampleAuthFlow demonstrates a complete auth flow for documentation.
-func ExampleAuthFlow(t *testing.T) {
+// TestExampleAuthFlow demonstrates a complete auth flow for documentation.
+func TestExampleAuthFlow(t *testing.T) {
 	router := setupTestRouter()
 
 	// 1. Register

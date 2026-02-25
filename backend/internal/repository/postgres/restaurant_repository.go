@@ -835,10 +835,19 @@ func (r *RestaurantRepository) CountStaff(ctx context.Context, restaurantID uuid
 	return count, nil
 }
 
+// prefixColumns adds a table alias prefix to every column in a comma-separated column list.
+func prefixColumns(alias, columns string) string {
+	cols := strings.Split(columns, ",")
+	for i, col := range cols {
+		cols[i] = alias + "." + strings.TrimSpace(col)
+	}
+	return strings.Join(cols, ", ")
+}
+
 // GetUserRestaurants retrieves restaurants a user has access to.
 func (r *RestaurantRepository) GetUserRestaurants(ctx context.Context, userID uuid.UUID) ([]*domain.Restaurant, error) {
 	query := `
-		SELECT DISTINCT r.` + strings.Replace(restaurantColumns, "\n\t", "\n\tr.", -1) + `
+		SELECT DISTINCT ` + prefixColumns("r", restaurantColumns) + `
 		FROM restaurants r
 		LEFT JOIN restaurant_staff rs ON rs.restaurant_id = r.id
 		WHERE r.deleted_at IS NULL AND (r.owner_id = $1 OR rs.user_id = $1)

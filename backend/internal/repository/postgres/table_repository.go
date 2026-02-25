@@ -215,15 +215,14 @@ func (r *TableRepository) UpdateStatus(id uuid.UUID, status domain.TableStatus) 
 	return nil
 }
 
-// Delete soft-deletes a table.
+// Delete hard-deletes a table from the database.
 func (r *TableRepository) Delete(id uuid.UUID) error {
 	ctx, cancel := r.db.QueryContext(context.Background())
 	defer cancel()
 
-	now := time.Now()
-	query := `UPDATE tables SET deleted_at = $2, updated_at = $2 WHERE id = $1 AND deleted_at IS NULL`
+	query := `DELETE FROM tables WHERE id = $1`
 
-	result, err := r.db.ExecContext(ctx, query, id, now)
+	result, err := r.db.ExecContext(ctx, query, id)
 	if err != nil {
 		return errors.Wrap(err, errors.CodeDBQuery, "failed to delete table")
 	}

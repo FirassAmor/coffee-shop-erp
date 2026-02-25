@@ -543,9 +543,9 @@ func TestRestaurantAPI_SlugGeneration(t *testing.T) {
 // Example Complete Integration Test Flow
 // ============================================================================
 
-// ExampleRestaurantFlow demonstrates a complete restaurant management workflow.
+// TestExampleRestaurantFlow demonstrates a complete restaurant management workflow.
 // This would be run against a real test database.
-func ExampleRestaurantFlow(t *testing.T) {
+func TestExampleRestaurantFlow(t *testing.T) {
 	t.Skip("Example integration test - requires full setup")
 
 	// This demonstrates what a complete integration test would look like:
