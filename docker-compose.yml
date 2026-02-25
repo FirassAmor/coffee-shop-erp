@@ -84,8 +84,7 @@ services:
   frontend:
     build:
       context: ./frontend
-      dockerfile: Dockerfile
-      target: development
+      dockerfile: Dockerfile.dev
     container_name: coffee_shop_frontend
     restart: unless-stopped
     environment:
