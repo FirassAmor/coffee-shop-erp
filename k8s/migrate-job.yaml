@@ -21,28 +21,15 @@ spec:
         - name: migrate
           image: DBTOOLS_IMAGE_PLACEHOLDER
           args: ["up"]
+          envFrom:
+            - configMapRef:
+                name: backend-config
+            - secretRef:
+                name: backend-secrets
           env:
+            # Override DB_HOST to use the sidecar proxy
             - name: DB_HOST
               value: "127.0.0.1"
-            - name: DB_PORT
-              value: "5432"
-            - name: DB_USER
-              valueFrom:
-                configMapKeyRef:
-                  name: backend-config
-                  key: DB_USER
-            - name: DB_NAME
-              valueFrom:
-                configMapKeyRef:
-                  name: backend-config
-                  key: DB_NAME
-            - name: DB_SSL_MODE
-              value: "disable"
-            - name: DB_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: backend-secrets
-                  key: DB_PASSWORD
           resources:
             requests:
               cpu: 100m
