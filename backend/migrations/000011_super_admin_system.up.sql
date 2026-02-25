@@ -187,3 +187,14 @@ CREATE TABLE signup_attempts (
 
 CREATE INDEX idx_signup_ip_recent
     ON signup_attempts(ip_address, attempted_at DESC);
+
+
+-- Create first super admin
+-- Password: 'ChangeMe123!' hashed with bcrypt cost 12
+-- REPLACE THIS HASH IN PRODUCTION
+INSERT INTO admin_users (email, password_hash, full_name)
+VALUES (
+    'admin@yourplatform.com',
+    '$2a$12$LJ3m4ys3Lk0TSwHIeOUq3OOLp.QBDkyFOjcVl/7M3oiqyGEmVx44i',
+    'Platform Admin'
+) ON CONFLICT (email) DO NOTHING;
