@@ -314,7 +314,9 @@ func New(cfg *config.Config, h *handler.Handlers, mw *middleware.Middleware, log
 				restaurants := protected.Group("/restaurants")
 				{
 					restaurants.GET("", h.Admin.ListRestaurants)
+					restaurants.POST("", h.Admin.CreateRestaurant)
 					restaurants.GET("/:id", h.Admin.GetRestaurant)
+					restaurants.PUT("/:id", h.Admin.UpdateRestaurant)
 					restaurants.POST("/:id/suspend", h.Admin.SuspendRestaurant)
 					restaurants.POST("/:id/activate", h.Admin.ActivateRestaurant)
 					restaurants.DELETE("/:id", h.Admin.DeleteRestaurant)
@@ -344,6 +346,17 @@ func New(cfg *config.Config, h *handler.Handlers, mw *middleware.Middleware, log
 
 				// Audit logs
 				protected.GET("/audit-logs", h.Admin.GetAuditLogs)
+
+				// User management
+				users := protected.Group("/users")
+				{
+					users.GET("", h.Admin.ListUsers)
+					users.POST("", h.Admin.CreateUser)
+					users.GET("/:id", h.Admin.GetUser)
+					users.PUT("/:id", h.Admin.UpdateUser)
+					users.DELETE("/:id", h.Admin.DeleteUser)
+					users.PUT("/:id/restaurants", h.Admin.AssignUserRestaurants)
+				}
 			}
 		}
 	}

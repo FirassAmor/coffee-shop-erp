@@ -8,6 +8,7 @@ import { SubscriptionEditor } from '../components/SubscriptionEditor';
 import { StaffTable } from '../components/StaffTable';
 import { AddStaffModal } from '../components/AddStaffModal';
 import { SuspendModal } from '../components/SuspendModal';
+import { EditRestaurantModal } from '../components/EditRestaurantModal';
 import { AccessScheduleEditor } from '../components/AccessScheduleEditor';
 import toast from 'react-hot-toast';
 
@@ -31,6 +32,7 @@ export function RestaurantDetailPage() {
   const [activeTab, setActiveTab] = useState<Tab>('overview');
   const [showSuspendModal, setShowSuspendModal] = useState(false);
   const [showAddStaffModal, setShowAddStaffModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
   const [showAccessScheduleModal, setShowAccessScheduleModal] = useState(false);
 
   useEffect(() => {
@@ -127,6 +129,12 @@ export function RestaurantDetailPage() {
         </div>
 
         <div className="flex gap-2">
+          <button
+            onClick={() => setShowEditModal(true)}
+            className="px-4 py-2 text-sm font-medium text-indigo-600 bg-white border border-indigo-300 rounded-lg hover:bg-indigo-50"
+          >
+            Edit
+          </button>
           <button
             onClick={() => setShowAccessScheduleModal(true)}
             className="px-4 py-2 text-sm font-medium text-indigo-600 bg-white border border-indigo-300 rounded-lg hover:bg-indigo-50"
@@ -262,6 +270,15 @@ export function RestaurantDetailPage() {
         onClose={() => setShowAddStaffModal(false)}
         onSubmit={(data) => handleAddStaff(data)}
       />
+
+      {restaurant && (
+        <EditRestaurantModal
+          isOpen={showEditModal}
+          onClose={() => setShowEditModal(false)}
+          restaurant={restaurant}
+          onSaved={() => fetchRestaurant(id!)}
+        />
+      )}
 
       <AccessScheduleEditor
         restaurantId={id!}

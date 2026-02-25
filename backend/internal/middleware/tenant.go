@@ -155,7 +155,7 @@ func (m *TenantMiddleware) RequireOwnerAccess() gin.HandlerFunc {
 			return
 		}
 
-		if restaurant.OwnerID != user.ID {
+		if restaurant.OwnerID == nil || *restaurant.OwnerID != user.ID {
 			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
 				"error": gin.H{
 					"code":    "ACCESS_DENIED",
@@ -214,7 +214,7 @@ func (m *TenantMiddleware) RequireManagerAccess() gin.HandlerFunc {
 			return
 		}
 
-		if restaurant.OwnerID == user.ID {
+		if restaurant.OwnerID != nil && *restaurant.OwnerID == user.ID {
 			c.Set("restaurant_id", restaurantID)
 			c.Set("restaurant", restaurant)
 			c.Next()
@@ -309,7 +309,7 @@ func (m *TenantMiddleware) checkAccess(c *gin.Context, user *domain.User, restau
 		return false, nil
 	}
 
-	if restaurant.OwnerID == user.ID {
+	if restaurant.OwnerID != nil && *restaurant.OwnerID == user.ID {
 		return true, nil
 	}
 

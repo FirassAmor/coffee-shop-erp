@@ -297,7 +297,7 @@ func TestRestaurantUseCase_Create(t *testing.T) {
 		assert.NotNil(t, restaurant)
 		assert.Equal(t, "Test Restaurant", restaurant.Name)
 		assert.Equal(t, "test-restaurant", restaurant.Slug)
-		assert.Equal(t, ownerID, restaurant.OwnerID)
+		assert.Equal(t, &ownerID, restaurant.OwnerID)
 		assert.Equal(t, domain.TierFree, restaurant.SubscriptionTier)
 		assert.Equal(t, domain.SubscriptionTrial, restaurant.SubscriptionStatus)
 		assert.True(t, restaurant.IsActive)
@@ -698,7 +698,7 @@ func TestRestaurantUseCase_CanUserAccessRestaurant(t *testing.T) {
 		}
 		restaurant := &domain.Restaurant{
 			ID:      restaurantID,
-			OwnerID: userID,
+			OwnerID: &userID,
 		}
 
 		mockRestaurantRepo.On("GetByID", ctx, restaurantID).Return(restaurant, nil)
@@ -724,7 +724,7 @@ func TestRestaurantUseCase_CanUserAccessRestaurant(t *testing.T) {
 		}
 		restaurant := &domain.Restaurant{
 			ID:      restaurantID,
-			OwnerID: ownerID, // Different owner
+			OwnerID: &ownerID, // Different owner
 		}
 
 		mockRestaurantRepo.On("GetByID", ctx, restaurantID).Return(restaurant, nil)
@@ -751,7 +751,7 @@ func TestRestaurantUseCase_CanUserAccessRestaurant(t *testing.T) {
 		}
 		restaurant := &domain.Restaurant{
 			ID:      restaurantID,
-			OwnerID: ownerID,
+			OwnerID: &ownerID,
 		}
 
 		mockRestaurantRepo.On("GetByID", ctx, restaurantID).Return(restaurant, nil)

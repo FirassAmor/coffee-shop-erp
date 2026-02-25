@@ -71,6 +71,7 @@ export interface Restaurant {
   id: string;
   name: string;
   slug: string;
+  type?: string;
   status: string;
   phone: string;
   email: string;
@@ -143,6 +144,98 @@ export interface PaginatedResponse<T> {
   pageSize: number;
 }
 
+export interface CreateRestaurantData {
+  name: string;
+  type?: string;
+  phone?: string;
+  email?: string;
+  addressLine1?: string;
+  addressLine2?: string;
+  city?: string;
+  state?: string;
+  zipCode?: string;
+  country?: string;
+  timezone?: string;
+  currency?: string;
+  description?: string;
+  website?: string;
+  logoUrl?: string;
+}
+
+export interface UpdateRestaurantData {
+  name?: string;
+  type?: string;
+  phone?: string;
+  email?: string;
+  addressLine1?: string;
+  addressLine2?: string;
+  city?: string;
+  state?: string;
+  zipCode?: string;
+  country?: string;
+  description?: string;
+  website?: string;
+  logoUrl?: string;
+}
+
+export interface AdminUserListItem {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: string;
+  status: string;
+  isActive: boolean;
+  restaurantCount: number;
+  createdAt: string;
+  lastLoginAt?: string;
+}
+
+export interface UserDetail {
+  user: {
+    id: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+    phone?: string;
+    role: string;
+    status: string;
+    isActive: boolean;
+    createdAt: string;
+    updatedAt: string;
+    lastLoginAt?: string;
+  };
+  restaurants: UserRestaurantAssignment[];
+}
+
+export interface UserRestaurantAssignment {
+  restaurantId: string;
+  restaurantName: string;
+  role: string;
+}
+
+export interface CreateUserData {
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  phone?: string;
+  role: string;
+}
+
+export interface UpdateUserData {
+  firstName?: string;
+  lastName?: string;
+  phone?: string;
+  email?: string;
+  status?: string;
+  password?: string;
+}
+
+export interface AssignRestaurantsData {
+  assignments: { restaurantId: string; role: string }[];
+}
+
 // --- API Functions ---
 
 function extract<T>(res: AxiosResponse<T>): T {
@@ -164,6 +257,12 @@ export const adminService = {
 
   getRestaurant: (id: string) =>
     adminApi.get<Restaurant>(`/restaurants/${id}`).then(extract),
+
+  createRestaurant: (data: CreateRestaurantData) =>
+    adminApi.post<{ restaurant: Restaurant }>('/restaurants', data).then(extract),
+
+  updateRestaurant: (id: string, data: UpdateRestaurantData) =>
+    adminApi.put(`/restaurants/${id}`, data),
 
   suspendRestaurant: (id: string, reason: string) =>
     adminApi.post(`/restaurants/${id}/suspend`, { reason }),
@@ -204,6 +303,25 @@ export const adminService = {
   // Impersonation
   createImpersonationToken: (restaurantId: string, targetUserId: string) =>
     adminApi.post<{ token: string; expiresAt: string }>(`/impersonation/create`, { restaurantId, targetUserId }).then(extract),
+
+  // Users
+  listUsers: (params: { page?: number; pageSize?: number; search?: string; role?: string }) =>
+    adminApi.get<PaginatedResponse<AdminUserListItem>>('/users', { params }).then(extract),
+
+  getUser: (id: string) =>
+    adminApi.get<UserDetail>(`/users/${id}`).then(extract),
+
+  createUser: (data: CreateUserData) =>
+    adminApi.post<{ user: UserDetail['user'] }>('/users', data).then(extract),
+
+  updateUser: (id: string, data: UpdateUserData) =>
+    adminApi.put(`/users/${id}`, data),
+
+  deleteUser: (id: string) =>
+    adminApi.delete(`/users/${id}`),
+
+  assignUserRestaurants: (userId: string, data: AssignRestaurantsData) =>
+    adminApi.put(`/users/${userId}/restaurants`, data),
 
   // Audit
   getAuditLogs: (params: { page?: number; pageSize?: number; action?: string; targetType?: string }) =>

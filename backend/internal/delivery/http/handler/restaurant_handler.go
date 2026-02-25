@@ -778,7 +778,7 @@ func (h *RestaurantHandler) GetMyRestaurants(c *gin.Context) {
 func (h *RestaurantHandler) toRestaurantResponse(r *domain.Restaurant) RestaurantResponse {
 	resp := RestaurantResponse{
 		ID:                 r.ID.String(),
-		OwnerID:            r.OwnerID.String(),
+		OwnerID:            uuidPtrToString(r.OwnerID),
 		Name:               r.Name,
 		Slug:               r.Slug,
 		Description:        r.Description,
@@ -1041,4 +1041,11 @@ func (h *RestaurantHandler) respondValidationError(c *gin.Context, err error) {
 			"message": err.Error(),
 		},
 	})
+}
+
+func uuidPtrToString(id *uuid.UUID) string {
+	if id == nil {
+		return ""
+	}
+	return id.String()
 }

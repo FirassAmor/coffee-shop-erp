@@ -31,15 +31,15 @@ func NewRestaurantRepository(db *DB) *RestaurantRepository {
 func (r *RestaurantRepository) Create(ctx context.Context, restaurant *domain.Restaurant) error {
 	query := `
 		INSERT INTO restaurants (
-			id, owner_id, name, slug, description, logo_url, cover_image_url,
+			id, owner_id, name, slug, type, description, logo_url, cover_image_url,
 			email, phone, website, address, address_line1, address_line2, city, state, zip_code, country,
 			latitude, longitude, timezone, currency, tax_rate, service_charge_rate,
 			subscription_tier, subscription_status, subscription_expires_at, trial_ends_at,
 			table_count, max_staff_count, is_active, onboarding_completed, onboarding_step,
 			features_enabled, created_at, updated_at
 		) VALUES (
-			$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17,
-			$18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35
+			$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18,
+			$19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36
 		)
 	`
 
@@ -80,11 +80,17 @@ func (r *RestaurantRepository) Create(ctx context.Context, restaurant *domain.Re
 		fullAddress += " " + restaurant.Address.ZipCode
 	}
 
+	restaurantType := restaurant.Type
+	if restaurantType == "" {
+		restaurantType = "coffee_shop"
+	}
+
 	_, err := r.db.ExecContext(ctx, query,
 		restaurant.ID,
-		restaurant.OwnerID,
+		nullableUUID(restaurant.OwnerID),
 		restaurant.Name,
 		restaurant.Slug,
+		restaurantType,
 		NullStringVal(restaurant.Description),
 		NullStringVal(restaurant.LogoURL),
 		NullStringVal(restaurant.CoverImageURL),
@@ -127,16 +133,19 @@ func (r *RestaurantRepository) Create(ctx context.Context, restaurant *domain.Re
 	return nil
 }
 
+// restaurantColumns is the list of columns used in SELECT statements for restaurants.
+const restaurantColumns = `id, owner_id, name, slug, type, status, description, logo_url, cover_image_url,
+	email, phone, website, address_line1, address_line2, city, state, zip_code, country,
+	latitude, longitude, timezone, currency, tax_rate, service_charge_rate,
+	subscription_tier, subscription_status, subscription_expires_at, trial_ends_at,
+	table_count, max_staff_count, is_active, onboarding_completed, onboarding_step,
+	features_enabled, active_from, active_until, last_access_check,
+	created_at, updated_at`
+
 // GetByID retrieves a restaurant by ID.
 func (r *RestaurantRepository) GetByID(ctx context.Context, id uuid.UUID) (*domain.Restaurant, error) {
 	query := `
-		SELECT id, owner_id, name, slug, description, logo_url, cover_image_url,
-			email, phone, website, address_line1, address_line2, city, state, zip_code, country,
-			latitude, longitude, timezone, currency, tax_rate, service_charge_rate,
-			subscription_tier, subscription_status, subscription_expires_at, trial_ends_at,
-			table_count, max_staff_count, is_active, onboarding_completed, onboarding_step,
-			features_enabled, active_from, active_until, last_access_check,
-			created_at, updated_at
+		SELECT ` + restaurantColumns + `
 		FROM restaurants
 		WHERE id = $1 AND deleted_at IS NULL
 	`
@@ -155,13 +164,7 @@ func (r *RestaurantRepository) GetByID(ctx context.Context, id uuid.UUID) (*doma
 // GetBySlug retrieves a restaurant by slug.
 func (r *RestaurantRepository) GetBySlug(ctx context.Context, slug string) (*domain.Restaurant, error) {
 	query := `
-		SELECT id, owner_id, name, slug, description, logo_url, cover_image_url,
-			email, phone, website, address_line1, address_line2, city, state, zip_code, country,
-			latitude, longitude, timezone, currency, tax_rate, service_charge_rate,
-			subscription_tier, subscription_status, subscription_expires_at, trial_ends_at,
-			table_count, max_staff_count, is_active, onboarding_completed, onboarding_step,
-			features_enabled, active_from, active_until, last_access_check,
-			created_at, updated_at
+		SELECT ` + restaurantColumns + `
 		FROM restaurants
 		WHERE slug = $1 AND deleted_at IS NULL
 	`
@@ -180,13 +183,7 @@ func (r *RestaurantRepository) GetBySlug(ctx context.Context, slug string) (*dom
 // GetByOwnerID retrieves all restaurants owned by a user.
 func (r *RestaurantRepository) GetByOwnerID(ctx context.Context, ownerID uuid.UUID) ([]*domain.Restaurant, error) {
 	query := `
-		SELECT id, owner_id, name, slug, description, logo_url, cover_image_url,
-			email, phone, website, address_line1, address_line2, city, state, zip_code, country,
-			latitude, longitude, timezone, currency, tax_rate, service_charge_rate,
-			subscription_tier, subscription_status, subscription_expires_at, trial_ends_at,
-			table_count, max_staff_count, is_active, onboarding_completed, onboarding_step,
-			features_enabled, active_from, active_until, last_access_check,
-			created_at, updated_at
+		SELECT ` + restaurantColumns + `
 		FROM restaurants
 		WHERE owner_id = $1 AND deleted_at IS NULL
 		ORDER BY created_at DESC
@@ -270,15 +267,7 @@ func (r *RestaurantRepository) List(ctx context.Context, filter *domain.Restaura
 	}
 
 	// Build select query with ordering and pagination
-	selectQuery := `
-		SELECT id, owner_id, name, slug, description, logo_url, cover_image_url,
-			email, phone, website, address_line1, address_line2, city, state, zip_code, country,
-			latitude, longitude, timezone, currency, tax_rate, service_charge_rate,
-			subscription_tier, subscription_status, subscription_expires_at, trial_ends_at,
-			table_count, max_staff_count, is_active, onboarding_completed, onboarding_step,
-			features_enabled, active_from, active_until, last_access_check,
-			created_at, updated_at
-	` + baseQuery
+	selectQuery := `SELECT ` + restaurantColumns + ` ` + baseQuery
 
 	// Sorting
 	sortBy := "created_at"
@@ -321,15 +310,15 @@ func (r *RestaurantRepository) List(ctx context.Context, filter *domain.Restaura
 func (r *RestaurantRepository) Update(ctx context.Context, restaurant *domain.Restaurant) error {
 	query := `
 		UPDATE restaurants SET
-			name = $2, description = $3, logo_url = $4, cover_image_url = $5,
-			email = $6, phone = $7, website = $8,
-			address_line1 = $9, address_line2 = $10, city = $11, state = $12, zip_code = $13, country = $14,
-			latitude = $15, longitude = $16, timezone = $17, currency = $18, tax_rate = $19,
-			service_charge_rate = $20, subscription_tier = $21, subscription_status = $22,
-			subscription_expires_at = $23, table_count = $24, max_staff_count = $25,
-			is_active = $26, onboarding_completed = $27, onboarding_step = $28,
-			features_enabled = $29, active_from = $30, active_until = $31,
-			updated_at = $32
+			name = $2, type = $3, description = $4, logo_url = $5, cover_image_url = $6,
+			email = $7, phone = $8, website = $9,
+			address_line1 = $10, address_line2 = $11, city = $12, state = $13, zip_code = $14, country = $15,
+			latitude = $16, longitude = $17, timezone = $18, currency = $19, tax_rate = $20,
+			service_charge_rate = $21, subscription_tier = $22, subscription_status = $23,
+			subscription_expires_at = $24, table_count = $25, max_staff_count = $26,
+			is_active = $27, onboarding_completed = $28, onboarding_step = $29,
+			features_enabled = $30, active_from = $31, active_until = $32,
+			owner_id = $33, updated_at = $34
 		WHERE id = $1 AND deleted_at IS NULL
 	`
 
@@ -343,9 +332,15 @@ func (r *RestaurantRepository) Update(ctx context.Context, restaurant *domain.Re
 
 	featuresJSON, _ := json.Marshal(restaurant.FeaturesEnabled)
 
+	restaurantType := restaurant.Type
+	if restaurantType == "" {
+		restaurantType = "coffee_shop"
+	}
+
 	result, err := r.db.ExecContext(ctx, query,
 		restaurant.ID,
 		restaurant.Name,
+		restaurantType,
 		NullStringVal(restaurant.Description),
 		NullStringVal(restaurant.LogoURL),
 		NullStringVal(restaurant.CoverImageURL),
@@ -375,6 +370,7 @@ func (r *RestaurantRepository) Update(ctx context.Context, restaurant *domain.Re
 		featuresJSON,
 		restaurant.ActiveFrom,
 		restaurant.ActiveUntil,
+		nullableUUID(restaurant.OwnerID),
 		restaurant.UpdatedAt,
 	)
 	if err != nil {
@@ -842,13 +838,7 @@ func (r *RestaurantRepository) CountStaff(ctx context.Context, restaurantID uuid
 // GetUserRestaurants retrieves restaurants a user has access to.
 func (r *RestaurantRepository) GetUserRestaurants(ctx context.Context, userID uuid.UUID) ([]*domain.Restaurant, error) {
 	query := `
-		SELECT DISTINCT r.id, r.owner_id, r.name, r.slug, r.description, r.logo_url, r.cover_image_url,
-			r.email, r.phone, r.website, r.address_line1, r.address_line2, r.city, r.state, r.zip_code, r.country,
-			r.latitude, r.longitude, r.timezone, r.currency, r.tax_rate, r.service_charge_rate,
-			r.subscription_tier, r.subscription_status, r.subscription_expires_at, r.trial_ends_at,
-			r.table_count, r.max_staff_count, r.is_active, r.onboarding_completed, r.onboarding_step,
-			r.features_enabled, r.active_from, r.active_until, r.last_access_check,
-			r.created_at, r.updated_at
+		SELECT DISTINCT r.` + strings.Replace(restaurantColumns, "\n\t", "\n\tr.", -1) + `
 		FROM restaurants r
 		LEFT JOIN restaurant_staff rs ON rs.restaurant_id = r.id
 		WHERE r.deleted_at IS NULL AND (r.owner_id = $1 OR rs.user_id = $1)
@@ -894,6 +884,14 @@ func (r *RestaurantRepository) CanUserAccessRestaurant(ctx context.Context, user
 
 // Helper methods
 
+// nullableUUID converts a *uuid.UUID to an interface that can be nil for SQL.
+func nullableUUID(id *uuid.UUID) interface{} {
+	if id == nil {
+		return nil
+	}
+	return *id
+}
+
 func (r *RestaurantRepository) scanRestaurant(ctx context.Context, query string, args ...interface{}) (*domain.Restaurant, error) {
 	row := r.db.QueryRowContext(ctx, query, args...)
 	return r.scanRestaurantFromRow(row)
@@ -901,13 +899,16 @@ func (r *RestaurantRepository) scanRestaurant(ctx context.Context, query string,
 
 func (r *RestaurantRepository) scanRestaurantFromRow(row *sql.Row) (*domain.Restaurant, error) {
 	var restaurant domain.Restaurant
+	var ownerID sql.NullString
 	var latitude, longitude sql.NullFloat64
 	var featuresJSON []byte
 	var description, logoURL, coverImageURL, email, website, addressLine1, addressLine2, city, state, zipCode sql.NullString
+	var restaurantType sql.NullString
 	var activeFrom, activeUntil, lastAccessCheck sql.NullTime
 
 	err := row.Scan(
-		&restaurant.ID, &restaurant.OwnerID, &restaurant.Name, &restaurant.Slug,
+		&restaurant.ID, &ownerID, &restaurant.Name, &restaurant.Slug,
+		&restaurantType, &restaurant.Status,
 		&description, &logoURL, &coverImageURL, &email, &restaurant.Phone,
 		&website, &addressLine1, &addressLine2, &city,
 		&state, &zipCode, &restaurant.Address.Country,
@@ -923,6 +924,14 @@ func (r *RestaurantRepository) scanRestaurantFromRow(row *sql.Row) (*domain.Rest
 		return nil, err
 	}
 
+	if ownerID.Valid {
+		parsed, err := uuid.Parse(ownerID.String)
+		if err == nil {
+			restaurant.OwnerID = &parsed
+		}
+	}
+
+	restaurant.Type = restaurantType.String
 	restaurant.Description = description.String
 	restaurant.LogoURL = logoURL.String
 	restaurant.CoverImageURL = coverImageURL.String
@@ -960,13 +969,16 @@ func (r *RestaurantRepository) scanRestaurantFromRow(row *sql.Row) (*domain.Rest
 
 func (r *RestaurantRepository) scanRestaurantFromRows(rows *sql.Rows) (*domain.Restaurant, error) {
 	var restaurant domain.Restaurant
+	var ownerID sql.NullString
 	var latitude, longitude sql.NullFloat64
 	var featuresJSON []byte
 	var description, logoURL, coverImageURL, email, website, addressLine1, addressLine2, city, state, zipCode sql.NullString
+	var restaurantType sql.NullString
 	var activeFrom, activeUntil, lastAccessCheck sql.NullTime
 
 	err := rows.Scan(
-		&restaurant.ID, &restaurant.OwnerID, &restaurant.Name, &restaurant.Slug,
+		&restaurant.ID, &ownerID, &restaurant.Name, &restaurant.Slug,
+		&restaurantType, &restaurant.Status,
 		&description, &logoURL, &coverImageURL, &email, &restaurant.Phone,
 		&website, &addressLine1, &addressLine2, &city,
 		&state, &zipCode, &restaurant.Address.Country,
@@ -982,6 +994,14 @@ func (r *RestaurantRepository) scanRestaurantFromRows(rows *sql.Rows) (*domain.R
 		return nil, err
 	}
 
+	if ownerID.Valid {
+		parsed, err := uuid.Parse(ownerID.String)
+		if err == nil {
+			restaurant.OwnerID = &parsed
+		}
+	}
+
+	restaurant.Type = restaurantType.String
 	restaurant.Description = description.String
 	restaurant.LogoURL = logoURL.String
 	restaurant.CoverImageURL = coverImageURL.String
@@ -1020,13 +1040,16 @@ func (r *RestaurantRepository) scanRestaurantFromRows(rows *sql.Rows) (*domain.R
 // scanRestaurantFromSqlxRows is the same as scanRestaurantFromRows but for sqlx.Rows
 func (r *RestaurantRepository) scanRestaurantFromSqlxRows(rows *sqlx.Rows) (*domain.Restaurant, error) {
 	var restaurant domain.Restaurant
+	var ownerID sql.NullString
 	var latitude, longitude sql.NullFloat64
 	var featuresJSON []byte
 	var description, logoURL, coverImageURL, email, website, addressLine1, addressLine2, city, state, zipCode sql.NullString
+	var restaurantType sql.NullString
 	var activeFrom, activeUntil, lastAccessCheck sql.NullTime
 
 	err := rows.Scan(
-		&restaurant.ID, &restaurant.OwnerID, &restaurant.Name, &restaurant.Slug,
+		&restaurant.ID, &ownerID, &restaurant.Name, &restaurant.Slug,
+		&restaurantType, &restaurant.Status,
 		&description, &logoURL, &coverImageURL, &email, &restaurant.Phone,
 		&website, &addressLine1, &addressLine2, &city,
 		&state, &zipCode, &restaurant.Address.Country,
@@ -1042,6 +1065,14 @@ func (r *RestaurantRepository) scanRestaurantFromSqlxRows(rows *sqlx.Rows) (*dom
 		return nil, err
 	}
 
+	if ownerID.Valid {
+		parsed, err := uuid.Parse(ownerID.String)
+		if err == nil {
+			restaurant.OwnerID = &parsed
+		}
+	}
+
+	restaurant.Type = restaurantType.String
 	restaurant.Description = description.String
 	restaurant.LogoURL = logoURL.String
 	restaurant.CoverImageURL = coverImageURL.String
@@ -1095,15 +1126,15 @@ func (r *RestaurantRepository) NameExists(ctx context.Context, name string) (boo
 func (r *RestaurantRepository) CreateWithTx(ctx context.Context, tx *sqlx.Tx, restaurant *domain.Restaurant) error {
 	query := `
 		INSERT INTO restaurants (
-			id, owner_id, name, slug, description, logo_url, cover_image_url,
+			id, owner_id, name, slug, type, description, logo_url, cover_image_url,
 			email, phone, website, address, address_line1, address_line2, city, state, zip_code, country,
 			latitude, longitude, timezone, currency, tax_rate, service_charge_rate,
 			subscription_tier, subscription_status, subscription_expires_at, trial_ends_at,
 			table_count, max_staff_count, is_active, onboarding_completed, onboarding_step,
 			features_enabled, status, created_at, updated_at
 		) VALUES (
-			$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17,
-			$18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36
+			$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18,
+			$19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37
 		)
 	`
 
@@ -1142,11 +1173,17 @@ func (r *RestaurantRepository) CreateWithTx(ctx context.Context, tx *sqlx.Tx, re
 		status = restaurant.Status
 	}
 
+	restaurantType := restaurant.Type
+	if restaurantType == "" {
+		restaurantType = "coffee_shop"
+	}
+
 	_, err := tx.ExecContext(ctx, query,
 		restaurant.ID,
-		restaurant.OwnerID,
+		nullableUUID(restaurant.OwnerID),
 		restaurant.Name,
 		restaurant.Slug,
+		restaurantType,
 		NullStringVal(restaurant.Description),
 		NullStringVal(restaurant.LogoURL),
 		NullStringVal(restaurant.CoverImageURL),

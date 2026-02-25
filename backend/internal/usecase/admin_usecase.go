@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"github.com/coffee-shop-erp/backend/internal/domain"
@@ -13,14 +14,14 @@ import (
 
 // AdminUseCase handles super admin business logic.
 type AdminUseCase struct {
-	adminRepo          domain.AdminRepository
-	restaurantRepo     domain.RestaurantRepository
-	userRepo           domain.UserRepository
-	subscriptionRepo   domain.SubscriptionRepository
-	impersonationRepo  domain.ImpersonationRepository
-	auditRepo          domain.AuditRepository
-	jwtService         *security.JWTService
-	log                *zap.Logger
+	adminRepo         domain.AdminRepository
+	restaurantRepo    domain.RestaurantRepository
+	userRepo          domain.UserRepository
+	subscriptionRepo  domain.SubscriptionRepository
+	impersonationRepo domain.ImpersonationRepository
+	auditRepo         domain.AuditRepository
+	jwtService        *security.JWTService
+	log               *zap.Logger
 }
 
 // NewAdminUseCase creates a new AdminUseCase.
@@ -102,11 +103,16 @@ func (uc *AdminUseCase) AdminLogin(ctx context.Context, email, password, ipAddre
 	}, nil
 }
 
+// ════════════════════════════════════════════
+// Restaurant Management
+// ════════════════════════════════════════════
+
 // RestaurantListItem represents a restaurant in list views.
 type RestaurantListItem struct {
 	ID                 uuid.UUID  `json:"id"`
 	Name               string     `json:"name"`
 	Slug               string     `json:"slug"`
+	Type               string     `json:"type"`
 	Status             string     `json:"status"`
 	OwnerEmail         string     `json:"ownerEmail"`
 	OwnerName          string     `json:"ownerName"`
@@ -134,10 +140,15 @@ func (uc *AdminUseCase) ListRestaurants(ctx context.Context, filter *domain.Rest
 
 	items := make([]*RestaurantListItem, 0, len(restaurants))
 	for _, r := range restaurants {
-		owner, err := uc.userRepo.GetByID(ctx, r.OwnerID)
-		if err != nil {
-			uc.log.Warn("failed to get restaurant owner", zap.String("restaurant_id", r.ID.String()), zap.Error(err))
-			continue
+		var ownerEmail, ownerName string
+		if r.OwnerID != nil {
+			owner, err := uc.userRepo.GetByID(ctx, *r.OwnerID)
+			if err != nil {
+				uc.log.Warn("failed to get restaurant owner", zap.String("restaurant_id", r.ID.String()), zap.Error(err))
+			} else {
+				ownerEmail = owner.Email
+				ownerName = owner.FullName()
+			}
 		}
 
 		sub, _ := uc.subscriptionRepo.GetByRestaurantID(ctx, r.ID)
@@ -154,9 +165,10 @@ func (uc *AdminUseCase) ListRestaurants(ctx context.Context, filter *domain.Rest
 			ID:                 r.ID,
 			Name:               r.Name,
 			Slug:               r.Slug,
+			Type:               r.Type,
 			Status:             r.Status,
-			OwnerEmail:         owner.Email,
-			OwnerName:          owner.FullName(),
+			OwnerEmail:         ownerEmail,
+			OwnerName:          ownerName,
 			SubscriptionPlan:   planName,
 			SubscriptionStatus: subStatus,
 			ActiveFrom:         r.ActiveFrom,
@@ -175,13 +187,24 @@ func (uc *AdminUseCase) GetRestaurant(ctx context.Context, restaurantID uuid.UUI
 		return nil, err
 	}
 
-	owner, err := uc.userRepo.GetByID(ctx, restaurant.OwnerID)
-	if err != nil {
-		return nil, err
+	var owner *domain.User
+	if restaurant.OwnerID != nil {
+		owner, _ = uc.userRepo.GetByID(ctx, *restaurant.OwnerID)
+	}
+	// If no owner_id, try to find OWNER from restaurant_staff
+	if owner == nil {
+		staff, err := uc.restaurantRepo.GetStaff(ctx, restaurantID)
+		if err == nil {
+			for _, s := range staff {
+				if s.Role == domain.StaffRoleOwner && s.User != nil {
+					owner = s.User
+					break
+				}
+			}
+		}
 	}
 
 	sub, _ := uc.subscriptionRepo.GetByRestaurantID(ctx, restaurantID)
-
 	staffCount, _ := uc.restaurantRepo.CountStaff(ctx, restaurantID)
 
 	return &RestaurantDetail{
@@ -190,6 +213,174 @@ func (uc *AdminUseCase) GetRestaurant(ctx context.Context, restaurantID uuid.UUI
 		Subscription: sub,
 		StaffCount:   staffCount,
 	}, nil
+}
+
+// AdminCreateRestaurantInput contains the input for creating a restaurant from the admin panel.
+type AdminCreateRestaurantInput struct {
+	Name         string `json:"name"`
+	Type         string `json:"type"`
+	Phone        string `json:"phone"`
+	Email        string `json:"email"`
+	AddressLine1 string `json:"addressLine1"`
+	AddressLine2 string `json:"addressLine2"`
+	City         string `json:"city"`
+	State        string `json:"state"`
+	ZipCode      string `json:"zipCode"`
+	Country      string `json:"country"`
+	Timezone     string `json:"timezone"`
+	Currency     string `json:"currency"`
+	Description  string `json:"description"`
+	Website      string `json:"website"`
+	LogoURL      string `json:"logoUrl"`
+}
+
+// CreateRestaurant creates a new restaurant from the admin panel.
+func (uc *AdminUseCase) CreateRestaurant(ctx context.Context, adminID uuid.UUID, input *AdminCreateRestaurantInput, ipAddress, userAgent string) (*domain.Restaurant, error) {
+	// Check for duplicate name
+	exists, err := uc.restaurantRepo.NameExists(ctx, input.Name)
+	if err != nil {
+		return nil, err
+	}
+	if exists {
+		return nil, errors.Conflict("restaurant", "name", input.Name)
+	}
+
+	// Generate slug
+	slug, err := uc.restaurantRepo.GenerateSlug(ctx, input.Name)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to generate slug")
+	}
+
+	restaurantType := input.Type
+	if restaurantType == "" {
+		restaurantType = "coffee_shop"
+	}
+
+	tier := domain.TierFree
+	restaurant := &domain.Restaurant{
+		ID:   uuid.New(),
+		Name: strings.TrimSpace(input.Name),
+		Slug: slug,
+		Type: restaurantType,
+		Address: domain.Address{
+			Line1:   strings.TrimSpace(input.AddressLine1),
+			Line2:   strings.TrimSpace(input.AddressLine2),
+			City:    strings.TrimSpace(input.City),
+			State:   strings.TrimSpace(input.State),
+			ZipCode: strings.TrimSpace(input.ZipCode),
+			Country: strings.ToUpper(strings.TrimSpace(input.Country)),
+		},
+		Email:              strings.ToLower(strings.TrimSpace(input.Email)),
+		Phone:              strings.TrimSpace(input.Phone),
+		Website:            strings.TrimSpace(input.Website),
+		Description:        strings.TrimSpace(input.Description),
+		LogoURL:            input.LogoURL,
+		Timezone:           input.Timezone,
+		Currency:           strings.ToUpper(input.Currency),
+		SubscriptionTier:   tier,
+		SubscriptionStatus: domain.SubscriptionTrial,
+		TableCount:         domain.GetTierLimits(tier).MaxTables,
+		MaxStaffCount:      domain.GetTierLimits(tier).MaxStaff,
+		Status:             "active",
+		IsActive:           true,
+		FeaturesEnabled:    domain.GetTierLimits(tier).Features,
+		CreatedAt:          time.Now(),
+		UpdatedAt:          time.Now(),
+	}
+
+	if err := uc.restaurantRepo.Create(ctx, restaurant); err != nil {
+		return nil, err
+	}
+
+	afterState := map[string]interface{}{
+		"id":   restaurant.ID.String(),
+		"name": restaurant.Name,
+		"type": restaurant.Type,
+	}
+	uc.logAudit(ctx, &adminID, "restaurant.create", "RESTAURANT", &restaurant.ID, nil, afterState, ipAddress, userAgent)
+
+	return restaurant, nil
+}
+
+// AdminUpdateRestaurantInput contains partial update data for a restaurant.
+type AdminUpdateRestaurantInput struct {
+	Name         *string `json:"name"`
+	Type         *string `json:"type"`
+	Phone        *string `json:"phone"`
+	Email        *string `json:"email"`
+	AddressLine1 *string `json:"addressLine1"`
+	AddressLine2 *string `json:"addressLine2"`
+	City         *string `json:"city"`
+	State        *string `json:"state"`
+	ZipCode      *string `json:"zipCode"`
+	Country      *string `json:"country"`
+	Description  *string `json:"description"`
+	Website      *string `json:"website"`
+	LogoURL      *string `json:"logoUrl"`
+}
+
+// UpdateRestaurant performs a partial update of a restaurant from the admin panel.
+func (uc *AdminUseCase) UpdateRestaurant(ctx context.Context, adminID, restaurantID uuid.UUID, input *AdminUpdateRestaurantInput, ipAddress, userAgent string) error {
+	restaurant, err := uc.restaurantRepo.GetByID(ctx, restaurantID)
+	if err != nil {
+		return err
+	}
+
+	beforeState := map[string]interface{}{"name": restaurant.Name, "type": restaurant.Type}
+
+	if input.Name != nil {
+		restaurant.Name = strings.TrimSpace(*input.Name)
+		// Regenerate slug when name changes
+		slug, err := uc.restaurantRepo.GenerateSlug(ctx, restaurant.Name)
+		if err == nil {
+			restaurant.Slug = slug
+		}
+	}
+	if input.Type != nil {
+		restaurant.Type = *input.Type
+	}
+	if input.Phone != nil {
+		restaurant.Phone = strings.TrimSpace(*input.Phone)
+	}
+	if input.Email != nil {
+		restaurant.Email = strings.ToLower(strings.TrimSpace(*input.Email))
+	}
+	if input.AddressLine1 != nil {
+		restaurant.Address.Line1 = strings.TrimSpace(*input.AddressLine1)
+	}
+	if input.AddressLine2 != nil {
+		restaurant.Address.Line2 = strings.TrimSpace(*input.AddressLine2)
+	}
+	if input.City != nil {
+		restaurant.Address.City = strings.TrimSpace(*input.City)
+	}
+	if input.State != nil {
+		restaurant.Address.State = strings.TrimSpace(*input.State)
+	}
+	if input.ZipCode != nil {
+		restaurant.Address.ZipCode = strings.TrimSpace(*input.ZipCode)
+	}
+	if input.Country != nil {
+		restaurant.Address.Country = strings.ToUpper(strings.TrimSpace(*input.Country))
+	}
+	if input.Description != nil {
+		restaurant.Description = strings.TrimSpace(*input.Description)
+	}
+	if input.Website != nil {
+		restaurant.Website = strings.TrimSpace(*input.Website)
+	}
+	if input.LogoURL != nil {
+		restaurant.LogoURL = *input.LogoURL
+	}
+
+	if err := uc.restaurantRepo.Update(ctx, restaurant); err != nil {
+		return err
+	}
+
+	afterState := map[string]interface{}{"name": restaurant.Name, "type": restaurant.Type}
+	uc.logAudit(ctx, &adminID, "restaurant.update", "RESTAURANT", &restaurantID, beforeState, afterState, ipAddress, userAgent)
+
+	return nil
 }
 
 // SuspendRestaurant suspends a restaurant.
@@ -261,9 +452,12 @@ func (uc *AdminUseCase) DeleteRestaurant(ctx context.Context, adminID, restauran
 	return nil
 }
 
+// ════════════════════════════════════════════
+// Subscription Management
+// ════════════════════════════════════════════
+
 // UpdateSubscription updates a restaurant's subscription plan.
 func (uc *AdminUseCase) UpdateSubscription(ctx context.Context, adminID, restaurantID, planID uuid.UUID, status string, ipAddress, userAgent string) error {
-	// Verify plan exists
 	plan, err := uc.subscriptionRepo.GetPlanByID(ctx, planID)
 	if err != nil {
 		return err
@@ -306,6 +500,10 @@ func (uc *AdminUseCase) UpdateSubscription(ctx context.Context, adminID, restaur
 func (uc *AdminUseCase) GetSubscriptionPlans(ctx context.Context) ([]*domain.SubscriptionPlan, error) {
 	return uc.subscriptionRepo.ListPlans(ctx)
 }
+
+// ════════════════════════════════════════════
+// Staff Management
+// ════════════════════════════════════════════
 
 // StaffMember represents a staff member in admin views.
 type StaffMember struct {
@@ -367,6 +565,15 @@ func (uc *AdminUseCase) AddStaff(ctx context.Context, adminID, restaurantID uuid
 		return err
 	}
 
+	// If assigning OWNER role, also update restaurants.owner_id for backward compat
+	if role == domain.StaffRoleOwner {
+		restaurant, err := uc.restaurantRepo.GetByID(ctx, restaurantID)
+		if err == nil {
+			restaurant.OwnerID = &user.ID
+			_ = uc.restaurantRepo.Update(ctx, restaurant)
+		}
+	}
+
 	afterState := map[string]interface{}{
 		"userId": user.ID.String(),
 		"email":  email,
@@ -418,6 +625,350 @@ func (uc *AdminUseCase) ChangeStaffRole(ctx context.Context, adminID, restaurant
 	return nil
 }
 
+// ════════════════════════════════════════════
+// User Management
+// ════════════════════════════════════════════
+
+// AdminUserListItem represents a user in the admin user list.
+type AdminUserListItem struct {
+	ID              uuid.UUID  `json:"id"`
+	Email           string     `json:"email"`
+	FirstName       string     `json:"firstName"`
+	LastName        string     `json:"lastName"`
+	Role            string     `json:"role"`
+	Status          string     `json:"status"`
+	IsActive        bool       `json:"isActive"`
+	RestaurantCount int        `json:"restaurantCount"`
+	CreatedAt       time.Time  `json:"createdAt"`
+	LastLoginAt     *time.Time `json:"lastLoginAt,omitempty"`
+}
+
+// AdminUserDetail represents a detailed user view.
+type AdminUserDetail struct {
+	User        *domain.User                `json:"user"`
+	Restaurants []*UserRestaurantAssignment `json:"restaurants"`
+}
+
+// UserRestaurantAssignment represents a user's restaurant assignment.
+type UserRestaurantAssignment struct {
+	RestaurantID   uuid.UUID `json:"restaurantId"`
+	RestaurantName string    `json:"restaurantName"`
+	Role           string    `json:"role"`
+}
+
+// ListUsers retrieves users with pagination and filters.
+func (uc *AdminUseCase) ListUsers(ctx context.Context, filter domain.UserFilter) ([]*AdminUserListItem, int, error) {
+	users, total, err := uc.userRepo.List(ctx, filter)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	items := make([]*AdminUserListItem, 0, len(users))
+	for _, u := range users {
+		// Count restaurants assigned to this user
+		restaurants, _ := uc.restaurantRepo.GetUserRestaurants(ctx, u.ID)
+		restaurantCount := len(restaurants)
+
+		items = append(items, &AdminUserListItem{
+			ID:              u.ID,
+			Email:           u.Email,
+			FirstName:       u.FirstName,
+			LastName:        u.LastName,
+			Role:            string(u.Role),
+			Status:          string(u.Status),
+			IsActive:        u.IsActive,
+			RestaurantCount: restaurantCount,
+			CreatedAt:       u.CreatedAt,
+			LastLoginAt:     u.LastLoginAt,
+		})
+	}
+
+	return items, total, nil
+}
+
+// GetUser retrieves a user's details including restaurant assignments.
+func (uc *AdminUseCase) GetUser(ctx context.Context, userID uuid.UUID) (*AdminUserDetail, error) {
+	user, err := uc.userRepo.GetByID(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	// Get restaurant assignments from restaurant_staff
+	restaurants, _ := uc.restaurantRepo.GetUserRestaurants(ctx, userID)
+	var assignments []*UserRestaurantAssignment
+	for _, r := range restaurants {
+		staff, _ := uc.restaurantRepo.GetStaffByUserID(ctx, r.ID, userID)
+		role := "OWNER" // fallback if user is the owner
+		if staff != nil {
+			role = string(staff.Role)
+		}
+		assignments = append(assignments, &UserRestaurantAssignment{
+			RestaurantID:   r.ID,
+			RestaurantName: r.Name,
+			Role:           role,
+		})
+	}
+
+	return &AdminUserDetail{
+		User:        user,
+		Restaurants: assignments,
+	}, nil
+}
+
+// CreateUserInput contains the input for creating a user from the admin panel.
+type CreateUserInput struct {
+	Email     string `json:"email"`
+	Password  string `json:"password"`
+	FirstName string `json:"firstName"`
+	LastName  string `json:"lastName"`
+	Phone     string `json:"phone"`
+	Role      string `json:"role"`
+}
+
+// CreateUser creates a new user from the admin panel.
+func (uc *AdminUseCase) CreateUser(ctx context.Context, adminID uuid.UUID, input *CreateUserInput, ipAddress, userAgent string) (*domain.User, error) {
+	email := strings.ToLower(strings.TrimSpace(input.Email))
+
+	// If creating a super_admin, use admin_users table
+	if input.Role == "super_admin" {
+		// Check uniqueness across both tables
+		adminExists, _ := uc.adminRepo.ExistsByEmail(ctx, email)
+		if adminExists {
+			return nil, errors.Conflict("user", "email", email)
+		}
+		userExists, _ := uc.userRepo.ExistsByEmail(ctx, email)
+		if userExists {
+			return nil, errors.Conflict("user", "email", email)
+		}
+
+		hash, err := security.HashPassword(input.Password)
+		if err != nil {
+			return nil, errors.Internal("failed to hash password")
+		}
+
+		admin := &domain.AdminUser{
+			ID:           uuid.New(),
+			Email:        email,
+			PasswordHash: hash,
+			FullName:     strings.TrimSpace(input.FirstName) + " " + strings.TrimSpace(input.LastName),
+			IsActive:     true,
+		}
+
+		if err := uc.adminRepo.Create(ctx, admin); err != nil {
+			return nil, err
+		}
+
+		uc.logAudit(ctx, &adminID, "user.create", "ADMIN_USER", &admin.ID, nil,
+			map[string]interface{}{"email": email, "role": "super_admin"}, ipAddress, userAgent)
+
+		// Return as a User-shaped response for consistency
+		return &domain.User{
+			ID:        admin.ID,
+			Email:     admin.Email,
+			FirstName: strings.TrimSpace(input.FirstName),
+			LastName:  strings.TrimSpace(input.LastName),
+			Role:      domain.RoleSuperAdmin,
+			Status:    domain.UserStatusActive,
+			IsActive:  true,
+			CreatedAt: admin.CreatedAt,
+			UpdatedAt: admin.UpdatedAt,
+		}, nil
+	}
+
+	// Regular user creation
+	adminExists, _ := uc.adminRepo.ExistsByEmail(ctx, email)
+	if adminExists {
+		return nil, errors.Conflict("user", "email", email)
+	}
+	userExists, _ := uc.userRepo.ExistsByEmail(ctx, email)
+	if userExists {
+		return nil, errors.Conflict("user", "email", email)
+	}
+
+	hash, err := security.HashPassword(input.Password)
+	if err != nil {
+		return nil, errors.Internal("failed to hash password")
+	}
+
+	var phone *string
+	if input.Phone != "" {
+		p := strings.TrimSpace(input.Phone)
+		phone = &p
+	}
+
+	user := &domain.User{
+		ID:           uuid.New(),
+		Email:        email,
+		PasswordHash: hash,
+		FirstName:    strings.TrimSpace(input.FirstName),
+		LastName:     strings.TrimSpace(input.LastName),
+		Phone:        phone,
+		Role:         domain.UserRole(input.Role),
+		Status:       domain.UserStatusActive,
+		IsActive:     true,
+		CreatedAt:    time.Now(),
+		UpdatedAt:    time.Now(),
+	}
+
+	if err := uc.userRepo.Create(ctx, user); err != nil {
+		return nil, err
+	}
+
+	uc.logAudit(ctx, &adminID, "user.create", "USER", &user.ID, nil,
+		map[string]interface{}{"email": email, "role": input.Role}, ipAddress, userAgent)
+
+	return user, nil
+}
+
+// UpdateUserInput contains partial update data for a user.
+type UpdateUserInput struct {
+	FirstName *string `json:"firstName"`
+	LastName  *string `json:"lastName"`
+	Phone     *string `json:"phone"`
+	Email     *string `json:"email"`
+	Status    *string `json:"status"`
+	Password  *string `json:"password"`
+}
+
+// UpdateUser updates a user from the admin panel.
+func (uc *AdminUseCase) UpdateUser(ctx context.Context, adminID, userID uuid.UUID, input *UpdateUserInput, ipAddress, userAgent string) error {
+	user, err := uc.userRepo.GetByID(ctx, userID)
+	if err != nil {
+		return err
+	}
+
+	beforeState := map[string]interface{}{"email": user.Email, "status": string(user.Status)}
+
+	if input.FirstName != nil {
+		user.FirstName = strings.TrimSpace(*input.FirstName)
+	}
+	if input.LastName != nil {
+		user.LastName = strings.TrimSpace(*input.LastName)
+	}
+	if input.Phone != nil {
+		p := strings.TrimSpace(*input.Phone)
+		if p == "" {
+			user.Phone = nil
+		} else {
+			user.Phone = &p
+		}
+	}
+	if input.Email != nil {
+		user.Email = strings.ToLower(strings.TrimSpace(*input.Email))
+	}
+	if input.Status != nil {
+		user.Status = domain.UserStatus(*input.Status)
+		user.IsActive = user.Status == domain.UserStatusActive
+	}
+	if input.Password != nil && *input.Password != "" {
+		hash, err := security.HashPassword(*input.Password)
+		if err != nil {
+			return errors.Internal("failed to hash password")
+		}
+		user.PasswordHash = hash
+	}
+
+	if err := uc.userRepo.Update(ctx, user); err != nil {
+		return err
+	}
+
+	afterState := map[string]interface{}{"email": user.Email, "status": string(user.Status)}
+	uc.logAudit(ctx, &adminID, "user.update", "USER", &userID, beforeState, afterState, ipAddress, userAgent)
+
+	return nil
+}
+
+// DeleteUser soft-deletes a user.
+func (uc *AdminUseCase) DeleteUser(ctx context.Context, adminID, userID uuid.UUID, ipAddress, userAgent string) error {
+	user, err := uc.userRepo.GetByID(ctx, userID)
+	if err != nil {
+		return err
+	}
+
+	beforeState := map[string]interface{}{"email": user.Email, "status": string(user.Status)}
+
+	if err := uc.userRepo.Delete(ctx, userID); err != nil {
+		return err
+	}
+
+	uc.logAudit(ctx, &adminID, "user.delete", "USER", &userID, beforeState, nil, ipAddress, userAgent)
+
+	return nil
+}
+
+// AssignRestaurantsInput contains the input for assigning restaurants to a user.
+type AssignRestaurantsInput struct {
+	Assignments []RestaurantRoleAssignment `json:"assignments"`
+}
+
+// RestaurantRoleAssignment represents a single restaurant-role pair.
+type RestaurantRoleAssignment struct {
+	RestaurantID uuid.UUID `json:"restaurantId"`
+	Role         string    `json:"role"`
+}
+
+// AssignUserRestaurants replaces all restaurant assignments for a user.
+func (uc *AdminUseCase) AssignUserRestaurants(ctx context.Context, adminID, userID uuid.UUID, input *AssignRestaurantsInput, ipAddress, userAgent string) error {
+	user, err := uc.userRepo.GetByID(ctx, userID)
+	if err != nil {
+		return err
+	}
+
+	// Get current assignments
+	currentRestaurants, _ := uc.restaurantRepo.GetUserRestaurants(ctx, userID)
+
+	// Remove all existing assignments
+	for _, r := range currentRestaurants {
+		_ = uc.restaurantRepo.RemoveStaff(ctx, r.ID, userID)
+		// Clear owner_id if this user was the owner
+		if r.OwnerID != nil && *r.OwnerID == userID {
+			r.OwnerID = nil
+			_ = uc.restaurantRepo.Update(ctx, r)
+		}
+	}
+
+	// Add new assignments
+	for _, a := range input.Assignments {
+		now := time.Now()
+		staff := &domain.RestaurantStaff{
+			ID:           uuid.New(),
+			RestaurantID: a.RestaurantID,
+			UserID:       userID,
+			Role:         domain.StaffRole(a.Role),
+			AssignedAt:   now,
+			CreatedAt:    now,
+			UpdatedAt:    now,
+		}
+
+		if err := uc.restaurantRepo.AssignStaff(ctx, staff); err != nil {
+			uc.log.Warn("failed to assign restaurant", zap.Error(err), zap.String("restaurant_id", a.RestaurantID.String()))
+			continue
+		}
+
+		// Backward compat: set owner_id if role is OWNER
+		if domain.StaffRole(a.Role) == domain.StaffRoleOwner {
+			restaurant, err := uc.restaurantRepo.GetByID(ctx, a.RestaurantID)
+			if err == nil {
+				restaurant.OwnerID = &userID
+				_ = uc.restaurantRepo.Update(ctx, restaurant)
+			}
+		}
+	}
+
+	afterState := map[string]interface{}{
+		"userId":      userID.String(),
+		"email":       user.Email,
+		"assignments": input.Assignments,
+	}
+	uc.logAudit(ctx, &adminID, "user.assign_restaurants", "USER", &userID, nil, afterState, ipAddress, userAgent)
+
+	return nil
+}
+
+// ════════════════════════════════════════════
+// Impersonation
+// ════════════════════════════════════════════
+
 // ImpersonationResult contains the result of creating an impersonation token.
 type ImpersonationResult struct {
 	Token     string    `json:"token"`
@@ -431,9 +982,30 @@ func (uc *AdminUseCase) CreateImpersonationToken(ctx context.Context, adminID, r
 		return nil, err
 	}
 
-	owner, err := uc.userRepo.GetByID(ctx, restaurant.OwnerID)
-	if err != nil {
-		return nil, err
+	// Find owner: first try owner_id, then look for OWNER in restaurant_staff
+	var owner *domain.User
+	if restaurant.OwnerID != nil {
+		owner, err = uc.userRepo.GetByID(ctx, *restaurant.OwnerID)
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		staff, err := uc.restaurantRepo.GetStaff(ctx, restaurantID)
+		if err != nil {
+			return nil, err
+		}
+		for _, s := range staff {
+			if s.Role == domain.StaffRoleOwner {
+				owner, err = uc.userRepo.GetByID(ctx, s.UserID)
+				if err != nil {
+					return nil, err
+				}
+				break
+			}
+		}
+	}
+	if owner == nil {
+		return nil, errors.NotFound("owner for restaurant")
 	}
 
 	tokenStr, err := security.GenerateRandomToken(32)
@@ -502,6 +1074,10 @@ func (uc *AdminUseCase) UseImpersonationToken(ctx context.Context, tokenStr stri
 	return accessToken, expiresAt, nil
 }
 
+// ════════════════════════════════════════════
+// Dashboard & Audit
+// ════════════════════════════════════════════
+
 // GetAuditLogs retrieves audit logs with filtering.
 func (uc *AdminUseCase) GetAuditLogs(ctx context.Context, filter *domain.AuditFilter) ([]*domain.AuditLog, int, error) {
 	return uc.auditRepo.List(ctx, filter)
@@ -509,12 +1085,12 @@ func (uc *AdminUseCase) GetAuditLogs(ctx context.Context, filter *domain.AuditFi
 
 // DashboardStats contains admin dashboard statistics.
 type DashboardStats struct {
-	TotalRestaurants    int            `json:"totalRestaurants"`
-	ActiveRestaurants   int            `json:"activeRestaurants"`
-	SuspendedRestaurants int           `json:"suspendedRestaurants"`
-	PendingRestaurants  int            `json:"pendingRestaurants"`
-	TotalUsers          int            `json:"totalUsers"`
-	PlanDistribution    map[string]int `json:"planDistribution"`
+	TotalRestaurants     int            `json:"totalRestaurants"`
+	ActiveRestaurants    int            `json:"activeRestaurants"`
+	SuspendedRestaurants int            `json:"suspendedRestaurants"`
+	PendingRestaurants   int            `json:"pendingRestaurants"`
+	TotalUsers           int            `json:"totalUsers"`
+	PlanDistribution     map[string]int `json:"planDistribution"`
 }
 
 // GetDashboardStats retrieves admin dashboard statistics.
@@ -523,7 +1099,6 @@ func (uc *AdminUseCase) GetDashboardStats(ctx context.Context) (*DashboardStats,
 		PlanDistribution: make(map[string]int),
 	}
 
-	// Get all restaurants with different status filters
 	allFilter := &domain.RestaurantFilter{PageSize: 1, Page: 1}
 	_, total, err := uc.restaurantRepo.List(ctx, allFilter)
 	if err != nil {
@@ -552,14 +1127,12 @@ func (uc *AdminUseCase) GetDashboardStats(ctx context.Context) (*DashboardStats,
 		stats.PendingRestaurants = pendingTotal
 	}
 
-	// Get total users
 	userFilter := domain.UserFilter{Limit: 1, Offset: 0}
 	_, userTotal, err := uc.userRepo.List(ctx, userFilter)
 	if err == nil {
 		stats.TotalUsers = userTotal
 	}
 
-	// Get plan distribution
 	plans, err := uc.subscriptionRepo.ListPlans(ctx)
 	if err == nil {
 		for _, plan := range plans {
@@ -569,6 +1142,10 @@ func (uc *AdminUseCase) GetDashboardStats(ctx context.Context) (*DashboardStats,
 
 	return stats, nil
 }
+
+// ════════════════════════════════════════════
+// Access Scheduling
+// ════════════════════════════════════════════
 
 // SetAccessScheduleInput represents the input for setting a restaurant's access schedule.
 type SetAccessScheduleInput struct {

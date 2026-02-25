@@ -95,7 +95,7 @@ func (uc *RestaurantUseCase) Create(ctx context.Context, input *CreateRestaurant
 	// Create restaurant
 	restaurant := &domain.Restaurant{
 		ID:                 uuid.New(),
-		OwnerID:            input.OwnerID,
+		OwnerID:            &input.OwnerID,
 		Name:               strings.TrimSpace(input.Name),
 		Slug:               slug,
 		Description:        strings.TrimSpace(input.Description),
@@ -145,7 +145,7 @@ func (uc *RestaurantUseCase) Create(ctx context.Context, input *CreateRestaurant
 		zap.String("id", restaurant.ID.String()),
 		zap.String("name", restaurant.Name),
 		zap.String("slug", restaurant.Slug),
-		zap.String("ownerId", restaurant.OwnerID.String()),
+		zap.String("ownerId", fmt.Sprintf("%v", restaurant.OwnerID)),
 	)
 
 	return restaurant, nil
@@ -507,7 +507,7 @@ func (uc *RestaurantUseCase) CanUserAccessRestaurant(ctx context.Context, userID
 	if err != nil {
 		return false, nil
 	}
-	if restaurant.OwnerID == userID {
+	if restaurant.OwnerID != nil && *restaurant.OwnerID == userID {
 		return true, nil
 	}
 

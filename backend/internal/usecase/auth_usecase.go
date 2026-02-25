@@ -286,7 +286,7 @@ func (uc *AuthUseCase) SignUpRestaurant(ctx context.Context, input *domain.SignU
 
 	restaurant := &domain.Restaurant{
 		ID:                 restaurantID,
-		OwnerID:            userID,
+		OwnerID:            &userID,
 		Name:               restaurantName,
 		Slug:               slug,
 		Currency:           "USD",

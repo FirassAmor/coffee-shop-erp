@@ -50,12 +50,12 @@ type UpdateSubscriptionRequest struct {
 // AddStaffRequest represents the add staff request body.
 type AddStaffRequest struct {
 	Email string `json:"email" binding:"required,email"`
-	Role  string `json:"role" binding:"required,oneof=MANAGER STAFF KITCHEN CASHIER"`
+	Role  string `json:"role" binding:"required,oneof=OWNER MANAGER STAFF KITCHEN CASHIER"`
 }
 
 // ChangeStaffRoleRequest represents the change staff role request body.
 type ChangeStaffRoleRequest struct {
-	Role string `json:"role" binding:"required,oneof=MANAGER STAFF KITCHEN CASHIER"`
+	Role string `json:"role" binding:"required,oneof=OWNER MANAGER STAFF KITCHEN CASHIER"`
 }
 
 // PaginatedResponse wraps a list response with pagination metadata.
@@ -510,6 +510,341 @@ func (h *AdminHandler) GetDashboardStats(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, stats)
+}
+
+// --- Restaurant Create/Update DTOs ---
+
+// AdminCreateRestaurantRequest represents the admin create restaurant request body.
+type AdminCreateRestaurantRequest struct {
+	Name         string `json:"name" binding:"required,min=1,max=200"`
+	Type         string `json:"type" binding:"omitempty,oneof=coffee_shop restaurant"`
+	Phone        string `json:"phone" binding:"omitempty"`
+	Email        string `json:"email" binding:"omitempty,email"`
+	AddressLine1 string `json:"addressLine1" binding:"omitempty"`
+	AddressLine2 string `json:"addressLine2" binding:"omitempty"`
+	City         string `json:"city" binding:"omitempty"`
+	State        string `json:"state" binding:"omitempty"`
+	ZipCode      string `json:"zipCode" binding:"omitempty"`
+	Country      string `json:"country" binding:"omitempty"`
+	Timezone     string `json:"timezone" binding:"omitempty"`
+	Currency     string `json:"currency" binding:"omitempty"`
+	Description  string `json:"description" binding:"omitempty"`
+	Website      string `json:"website" binding:"omitempty"`
+	LogoURL      string `json:"logoUrl" binding:"omitempty"`
+}
+
+// AdminUpdateRestaurantRequest represents the admin update restaurant request body.
+type AdminUpdateRestaurantRequest struct {
+	Name         *string `json:"name" binding:"omitempty,min=1,max=200"`
+	Type         *string `json:"type" binding:"omitempty,oneof=coffee_shop restaurant"`
+	Phone        *string `json:"phone" binding:"omitempty"`
+	Email        *string `json:"email" binding:"omitempty,email"`
+	AddressLine1 *string `json:"addressLine1" binding:"omitempty"`
+	AddressLine2 *string `json:"addressLine2" binding:"omitempty"`
+	City         *string `json:"city" binding:"omitempty"`
+	State        *string `json:"state" binding:"omitempty"`
+	ZipCode      *string `json:"zipCode" binding:"omitempty"`
+	Country      *string `json:"country" binding:"omitempty"`
+	Description  *string `json:"description" binding:"omitempty"`
+	Website      *string `json:"website" binding:"omitempty"`
+	LogoURL      *string `json:"logoUrl" binding:"omitempty"`
+}
+
+// --- User CRUD DTOs ---
+
+// AdminCreateUserRequest represents the admin create user request body.
+type AdminCreateUserRequest struct {
+	Email     string `json:"email" binding:"required,email"`
+	Password  string `json:"password" binding:"required,min=8"`
+	FirstName string `json:"firstName" binding:"required,min=1"`
+	LastName  string `json:"lastName" binding:"required,min=1"`
+	Phone     string `json:"phone" binding:"omitempty"`
+	Role      string `json:"role" binding:"required,oneof=super_admin owner manager staff kitchen cashier"`
+}
+
+// AdminUpdateUserRequest represents the admin update user request body.
+type AdminUpdateUserRequest struct {
+	FirstName *string `json:"firstName" binding:"omitempty,min=1"`
+	LastName  *string `json:"lastName" binding:"omitempty,min=1"`
+	Phone     *string `json:"phone" binding:"omitempty"`
+	Email     *string `json:"email" binding:"omitempty,email"`
+	Status    *string `json:"status" binding:"omitempty,oneof=active inactive suspended"`
+	Password  *string `json:"password" binding:"omitempty,min=8"`
+}
+
+// AdminAssignRestaurantsRequest represents the assign restaurants request body.
+type AdminAssignRestaurantsRequest struct {
+	Assignments []AdminAssignmentEntry `json:"assignments" binding:"required,dive"`
+}
+
+// AdminAssignmentEntry represents a single restaurant-role assignment.
+type AdminAssignmentEntry struct {
+	RestaurantID string `json:"restaurantId" binding:"required,uuid"`
+	Role         string `json:"role" binding:"required,oneof=OWNER MANAGER STAFF KITCHEN CASHIER"`
+}
+
+// --- Restaurant Create/Update Handlers ---
+
+// CreateRestaurant handles creating a restaurant from the admin panel.
+func (h *AdminHandler) CreateRestaurant(c *gin.Context) {
+	var req AdminCreateRestaurantRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		h.respondValidationError(c, err)
+		return
+	}
+
+	adminID := c.MustGet("admin_id").(uuid.UUID)
+
+	input := &usecase.AdminCreateRestaurantInput{
+		Name:         req.Name,
+		Type:         req.Type,
+		Phone:        req.Phone,
+		Email:        req.Email,
+		AddressLine1: req.AddressLine1,
+		AddressLine2: req.AddressLine2,
+		City:         req.City,
+		State:        req.State,
+		ZipCode:      req.ZipCode,
+		Country:      req.Country,
+		Timezone:     req.Timezone,
+		Currency:     req.Currency,
+		Description:  req.Description,
+		Website:      req.Website,
+		LogoURL:      req.LogoURL,
+	}
+
+	restaurant, err := h.adminUC.CreateRestaurant(c.Request.Context(), adminID, input, c.ClientIP(), c.Request.UserAgent())
+	if err != nil {
+		h.respondError(c, err)
+		return
+	}
+
+	c.JSON(http.StatusCreated, gin.H{"restaurant": restaurant})
+}
+
+// UpdateRestaurant handles updating a restaurant from the admin panel.
+func (h *AdminHandler) UpdateRestaurant(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": errors.BadRequest("invalid restaurant ID")})
+		return
+	}
+
+	var req AdminUpdateRestaurantRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		h.respondValidationError(c, err)
+		return
+	}
+
+	adminID := c.MustGet("admin_id").(uuid.UUID)
+
+	input := &usecase.AdminUpdateRestaurantInput{
+		Name:         req.Name,
+		Type:         req.Type,
+		Phone:        req.Phone,
+		Email:        req.Email,
+		AddressLine1: req.AddressLine1,
+		AddressLine2: req.AddressLine2,
+		City:         req.City,
+		State:        req.State,
+		ZipCode:      req.ZipCode,
+		Country:      req.Country,
+		Description:  req.Description,
+		Website:      req.Website,
+		LogoURL:      req.LogoURL,
+	}
+
+	if err := h.adminUC.UpdateRestaurant(c.Request.Context(), adminID, id, input, c.ClientIP(), c.Request.UserAgent()); err != nil {
+		h.respondError(c, err)
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "restaurant updated successfully"})
+}
+
+// --- User CRUD Handlers ---
+
+// ListUsers handles listing users for admin.
+func (h *AdminHandler) ListUsers(c *gin.Context) {
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
+	search := c.Query("search")
+	role := c.Query("role")
+
+	if page < 1 {
+		page = 1
+	}
+	if pageSize < 1 || pageSize > 100 {
+		pageSize = 20
+	}
+
+	filter := domain.UserFilter{
+		Limit:  pageSize,
+		Offset: (page - 1) * pageSize,
+	}
+	if search != "" {
+		filter.Search = &search
+	}
+	if role != "" {
+		r := domain.UserRole(role)
+		filter.Role = &r
+	}
+
+	items, total, err := h.adminUC.ListUsers(c.Request.Context(), filter)
+	if err != nil {
+		h.respondError(c, err)
+		return
+	}
+
+	totalPages := total / pageSize
+	if total%pageSize > 0 {
+		totalPages++
+	}
+
+	c.JSON(http.StatusOK, PaginatedResponse{
+		Data:       items,
+		Total:      total,
+		Page:       page,
+		PageSize:   pageSize,
+		TotalPages: totalPages,
+	})
+}
+
+// GetUser handles getting a user's details.
+func (h *AdminHandler) GetUser(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": errors.BadRequest("invalid user ID")})
+		return
+	}
+
+	detail, err := h.adminUC.GetUser(c.Request.Context(), id)
+	if err != nil {
+		h.respondError(c, err)
+		return
+	}
+
+	c.JSON(http.StatusOK, detail)
+}
+
+// CreateUser handles creating a user from the admin panel.
+func (h *AdminHandler) CreateUser(c *gin.Context) {
+	var req AdminCreateUserRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		h.respondValidationError(c, err)
+		return
+	}
+
+	adminID := c.MustGet("admin_id").(uuid.UUID)
+
+	input := &usecase.CreateUserInput{
+		Email:     req.Email,
+		Password:  req.Password,
+		FirstName: req.FirstName,
+		LastName:  req.LastName,
+		Phone:     req.Phone,
+		Role:      req.Role,
+	}
+
+	user, err := h.adminUC.CreateUser(c.Request.Context(), adminID, input, c.ClientIP(), c.Request.UserAgent())
+	if err != nil {
+		h.respondError(c, err)
+		return
+	}
+
+	c.JSON(http.StatusCreated, gin.H{"user": user})
+}
+
+// UpdateUser handles updating a user from the admin panel.
+func (h *AdminHandler) UpdateUser(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": errors.BadRequest("invalid user ID")})
+		return
+	}
+
+	var req AdminUpdateUserRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		h.respondValidationError(c, err)
+		return
+	}
+
+	adminID := c.MustGet("admin_id").(uuid.UUID)
+
+	input := &usecase.UpdateUserInput{
+		FirstName: req.FirstName,
+		LastName:  req.LastName,
+		Phone:     req.Phone,
+		Email:     req.Email,
+		Status:    req.Status,
+		Password:  req.Password,
+	}
+
+	if err := h.adminUC.UpdateUser(c.Request.Context(), adminID, id, input, c.ClientIP(), c.Request.UserAgent()); err != nil {
+		h.respondError(c, err)
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "user updated successfully"})
+}
+
+// DeleteUser handles deleting a user from the admin panel.
+func (h *AdminHandler) DeleteUser(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": errors.BadRequest("invalid user ID")})
+		return
+	}
+
+	adminID := c.MustGet("admin_id").(uuid.UUID)
+
+	if err := h.adminUC.DeleteUser(c.Request.Context(), adminID, id, c.ClientIP(), c.Request.UserAgent()); err != nil {
+		h.respondError(c, err)
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "user deleted successfully"})
+}
+
+// AssignUserRestaurants handles assigning restaurants to a user.
+func (h *AdminHandler) AssignUserRestaurants(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": errors.BadRequest("invalid user ID")})
+		return
+	}
+
+	var req AdminAssignRestaurantsRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		h.respondValidationError(c, err)
+		return
+	}
+
+	adminID := c.MustGet("admin_id").(uuid.UUID)
+
+	assignments := make([]usecase.RestaurantRoleAssignment, 0, len(req.Assignments))
+	for _, a := range req.Assignments {
+		restaurantID, err := uuid.Parse(a.RestaurantID)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": errors.BadRequest("invalid restaurant ID: " + a.RestaurantID)})
+			return
+		}
+		assignments = append(assignments, usecase.RestaurantRoleAssignment{
+			RestaurantID: restaurantID,
+			Role:         a.Role,
+		})
+	}
+
+	input := &usecase.AssignRestaurantsInput{
+		Assignments: assignments,
+	}
+
+	if err := h.adminUC.AssignUserRestaurants(c.Request.Context(), adminID, id, input, c.ClientIP(), c.Request.UserAgent()); err != nil {
+		h.respondError(c, err)
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "restaurant assignments updated successfully"})
 }
 
 // respondError writes an error response.

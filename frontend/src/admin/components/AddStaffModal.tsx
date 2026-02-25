@@ -6,7 +6,7 @@ interface Props {
   onSubmit: (data: { email: string; firstName: string; lastName: string; role: string; password: string }) => Promise<void>;
 }
 
-const ROLES = ['MANAGER', 'STAFF', 'KITCHEN'];
+const ROLES = ['OWNER', 'MANAGER', 'STAFF', 'KITCHEN', 'CASHIER'];
 
 export function AddStaffModal({ isOpen, onClose, onSubmit }: Props) {
   const [form, setForm] = useState({ email: '', firstName: '', lastName: '', role: 'STAFF', password: '' });

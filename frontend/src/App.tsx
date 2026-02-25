@@ -46,6 +46,8 @@ const AdminDashboardPage = lazy(() => import('@/admin/pages/AdminDashboardPage')
 const RestaurantListPage = lazy(() => import('@/admin/pages/RestaurantListPage'));
 const RestaurantDetailPage = lazy(() => import('@/admin/pages/RestaurantDetailPage'));
 const AuditLogPage = lazy(() => import('@/admin/pages/AuditLogPage'));
+const UserListPage = lazy(() => import('@/admin/pages/UserListPage'));
+const UserDetailPage = lazy(() => import('@/admin/pages/UserDetailPage'));
 const AdminGuard = lazy(() => import('@/admin/components/AdminGuard'));
 const AdminLayout = lazy(() => import('@/admin/components/AdminLayout'));
 
@@ -69,9 +71,9 @@ function App() {
     initApp();
   }, [initialize]);
 
-  // Fetch restaurants when authenticated
+  // Fetch restaurants when authenticated (skip on admin pages)
   useEffect(() => {
-    if (isAuthenticated && isInitialized) {
+    if (isAuthenticated && isInitialized && !window.location.pathname.startsWith('/admin')) {
       fetchMyRestaurants();
     }
   }, [isAuthenticated, isInitialized, fetchMyRestaurants]);
@@ -150,6 +152,8 @@ function App() {
             <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
             <Route path="/admin/restaurants" element={<RestaurantListPage />} />
             <Route path="/admin/restaurants/:id" element={<RestaurantDetailPage />} />
+            <Route path="/admin/users" element={<UserListPage />} />
+            <Route path="/admin/users/:id" element={<UserDetailPage />} />
             <Route path="/admin/audit-logs" element={<AuditLogPage />} />
           </Route>
         </Route>

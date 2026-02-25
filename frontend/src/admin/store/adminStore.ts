@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { adminService, type DashboardStats, type Restaurant, type SubscriptionPlan, type StaffMember, type AuditLog } from '../services/adminService';
+import { adminService, type DashboardStats, type Restaurant, type SubscriptionPlan, type StaffMember, type AuditLog, type AdminUserListItem, type UserDetail, type CreateRestaurantData, type UpdateRestaurantData, type CreateUserData, type UpdateUserData, type AssignRestaurantsData } from '../services/adminService';
 
 interface AdminState {
   // Auth
@@ -17,6 +17,9 @@ interface AdminState {
   selectedRestaurant: Restaurant | null;
   plans: SubscriptionPlan[];
   staff: StaffMember[];
+  users: AdminUserListItem[];
+  userTotal: number;
+  selectedUser: UserDetail | null;
   auditLogs: AuditLog[];
   auditTotal: number;
 
@@ -28,6 +31,8 @@ interface AdminState {
   fetchStats: () => Promise<void>;
   fetchRestaurants: (params?: { page?: number; pageSize?: number; status?: string; search?: string }) => Promise<void>;
   fetchRestaurant: (id: string) => Promise<void>;
+  createRestaurant: (data: CreateRestaurantData) => Promise<void>;
+  updateRestaurant: (id: string, data: UpdateRestaurantData) => Promise<void>;
   suspendRestaurant: (id: string, reason: string) => Promise<void>;
   activateRestaurant: (id: string) => Promise<void>;
   deleteRestaurant: (id: string) => Promise<void>;
@@ -39,6 +44,13 @@ interface AdminState {
   addStaff: (restaurantId: string, data: { email: string; firstName: string; lastName: string; role: string; password: string }) => Promise<void>;
   removeStaff: (restaurantId: string, userId: string) => Promise<void>;
   changeStaffRole: (restaurantId: string, userId: string, role: string) => Promise<void>;
+
+  fetchUsers: (params?: { page?: number; pageSize?: number; search?: string; role?: string }) => Promise<void>;
+  fetchUser: (id: string) => Promise<void>;
+  createUser: (data: CreateUserData) => Promise<void>;
+  updateUser: (id: string, data: UpdateUserData) => Promise<void>;
+  deleteUser: (id: string) => Promise<void>;
+  assignUserRestaurants: (userId: string, data: AssignRestaurantsData) => Promise<void>;
 
   fetchAuditLogs: (params?: { page?: number; pageSize?: number; action?: string; targetType?: string }) => Promise<void>;
 
@@ -60,6 +72,9 @@ export const useAdminStore = create<AdminState>()(
       selectedRestaurant: null,
       plans: [],
       staff: [],
+      users: [],
+      userTotal: 0,
+      selectedUser: null,
       auditLogs: [],
       auditTotal: 0,
 
@@ -95,6 +110,9 @@ export const useAdminStore = create<AdminState>()(
           selectedRestaurant: null,
           plans: [],
           staff: [],
+          users: [],
+          userTotal: 0,
+          selectedUser: null,
           auditLogs: [],
           auditTotal: 0,
           error: null,
@@ -137,6 +155,31 @@ export const useAdminStore = create<AdminState>()(
           set({ error: message });
         } finally {
           set({ isLoading: false });
+        }
+      },
+
+      createRestaurant: async (data) => {
+        try {
+          await adminService.createRestaurant(data);
+          await get().fetchRestaurants();
+        } catch (err: unknown) {
+          const message = err instanceof Error ? err.message : 'Failed to create restaurant';
+          set({ error: message });
+          throw err;
+        }
+      },
+
+      updateRestaurant: async (id, data) => {
+        try {
+          await adminService.updateRestaurant(id, data);
+          const { selectedRestaurant } = get();
+          if (selectedRestaurant?.id === id) {
+            await get().fetchRestaurant(id);
+          }
+        } catch (err: unknown) {
+          const message = err instanceof Error ? err.message : 'Failed to update restaurant';
+          set({ error: message });
+          throw err;
         }
       },
 
@@ -248,6 +291,86 @@ export const useAdminStore = create<AdminState>()(
           }));
         } catch (err: unknown) {
           const message = err instanceof Error ? err.message : 'Failed to change role';
+          set({ error: message });
+          throw err;
+        }
+      },
+
+      fetchUsers: async (params) => {
+        set({ isLoading: true });
+        try {
+          const res = await adminService.listUsers(params || {});
+          set({ users: res.data, userTotal: res.total });
+        } catch (err: unknown) {
+          const message = err instanceof Error ? err.message : 'Failed to fetch users';
+          set({ error: message });
+        } finally {
+          set({ isLoading: false });
+        }
+      },
+
+      fetchUser: async (id) => {
+        set({ isLoading: true });
+        try {
+          const detail = await adminService.getUser(id);
+          set({ selectedUser: detail });
+        } catch (err: unknown) {
+          const message = err instanceof Error ? err.message : 'Failed to fetch user';
+          set({ error: message });
+        } finally {
+          set({ isLoading: false });
+        }
+      },
+
+      createUser: async (data) => {
+        try {
+          await adminService.createUser(data);
+          await get().fetchUsers();
+        } catch (err: unknown) {
+          const message = err instanceof Error ? err.message : 'Failed to create user';
+          set({ error: message });
+          throw err;
+        }
+      },
+
+      updateUser: async (id, data) => {
+        try {
+          await adminService.updateUser(id, data);
+          const { selectedUser } = get();
+          if (selectedUser?.user?.id === id) {
+            await get().fetchUser(id);
+          }
+        } catch (err: unknown) {
+          const message = err instanceof Error ? err.message : 'Failed to update user';
+          set({ error: message });
+          throw err;
+        }
+      },
+
+      deleteUser: async (id) => {
+        try {
+          await adminService.deleteUser(id);
+          set((state) => ({
+            users: state.users.filter((u) => u.id !== id),
+            userTotal: state.userTotal - 1,
+            selectedUser: state.selectedUser?.user?.id === id ? null : state.selectedUser,
+          }));
+        } catch (err: unknown) {
+          const message = err instanceof Error ? err.message : 'Failed to delete user';
+          set({ error: message });
+          throw err;
+        }
+      },
+
+      assignUserRestaurants: async (userId, data) => {
+        try {
+          await adminService.assignUserRestaurants(userId, data);
+          const { selectedUser } = get();
+          if (selectedUser?.user?.id === userId) {
+            await get().fetchUser(userId);
+          }
+        } catch (err: unknown) {
+          const message = err instanceof Error ? err.message : 'Failed to assign restaurants';
           set({ error: message });
           throw err;
         }

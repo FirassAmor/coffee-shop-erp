@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useAdminStore } from '../store/adminStore';
 import { RestaurantTable } from '../components/RestaurantTable';
+import { CreateRestaurantModal } from '../components/CreateRestaurantModal';
 
 export function RestaurantListPage() {
   const restaurants = useAdminStore((s) => s.restaurants);
@@ -11,6 +12,7 @@ export function RestaurantListPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [showCreateModal, setShowCreateModal] = useState(false);
   const pageSize = 20;
 
   const loadData = useCallback(() => {
@@ -39,9 +41,17 @@ export function RestaurantListPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">Restaurants</h1>
-        <p className="text-sm text-gray-500 mt-1">Manage all restaurants on the platform</p>
+      <div className="flex items-start justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Restaurants</h1>
+          <p className="text-sm text-gray-500 mt-1">Manage all restaurants on the platform</p>
+        </div>
+        <button
+          onClick={() => setShowCreateModal(true)}
+          className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700"
+        >
+          Create Restaurant
+        </button>
       </div>
 
       {/* Filters */}
@@ -79,6 +89,12 @@ export function RestaurantListPage() {
           onPageChange={setPage}
         />
       )}
+
+      <CreateRestaurantModal
+        isOpen={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
+        onCreated={loadData}
+      />
     </div>
   );
 }

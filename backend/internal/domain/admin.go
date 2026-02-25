@@ -50,6 +50,14 @@ type AuditLog struct {
 	CreatedAt   time.Time              `json:"createdAt" db:"created_at"`
 }
 
+// AdminFilter defines filters for querying admin users.
+type AdminFilter struct {
+	Search   string
+	IsActive *bool
+	Page     int
+	PageSize int
+}
+
 // AdminRepository defines the interface for admin user data access.
 type AdminRepository interface {
 	// GetByEmail retrieves an admin user by email.
@@ -60,6 +68,21 @@ type AdminRepository interface {
 
 	// UpdateLastLogin updates the admin's last login timestamp.
 	UpdateLastLogin(ctx context.Context, id uuid.UUID) error
+
+	// Create inserts a new admin user.
+	Create(ctx context.Context, admin *AdminUser) error
+
+	// List retrieves admin users with filters and pagination.
+	List(ctx context.Context, filter *AdminFilter) ([]*AdminUser, int, error)
+
+	// Update updates an admin user.
+	Update(ctx context.Context, admin *AdminUser) error
+
+	// Delete soft-deletes an admin user (sets is_active = false).
+	Delete(ctx context.Context, id uuid.UUID) error
+
+	// ExistsByEmail checks if an admin user with the given email exists.
+	ExistsByEmail(ctx context.Context, email string) (bool, error)
 }
 
 // ImpersonationRepository defines the interface for impersonation token management.

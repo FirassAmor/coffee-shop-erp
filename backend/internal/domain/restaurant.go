@@ -42,6 +42,7 @@ const (
 type StaffRole string
 
 const (
+	StaffRoleOwner   StaffRole = "OWNER"
 	StaffRoleManager StaffRole = "MANAGER"
 	StaffRoleStaff   StaffRole = "STAFF"
 	StaffRoleKitchen StaffRole = "KITCHEN"
@@ -82,8 +83,9 @@ func (l *Location) IsSet() bool {
 // Restaurant represents a restaurant/shop in the system.
 type Restaurant struct {
 	ID                    uuid.UUID           `json:"id" db:"id"`
-	OwnerID               uuid.UUID           `json:"ownerId" db:"owner_id"`
+	OwnerID               *uuid.UUID          `json:"ownerId" db:"owner_id"`
 	Name                  string              `json:"name" db:"name"`
+	Type                  string              `json:"type" db:"type"`
 	Slug                  string              `json:"slug" db:"slug"`
 	Description           string              `json:"description,omitempty" db:"description"`
 	LogoURL               string              `json:"logoUrl,omitempty" db:"logo_url"`
