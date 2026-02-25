@@ -16,6 +16,11 @@
 secrets/
 credentials.json
 service-account.json
+gha-sa-key.json
+
+# Cloud Build (legacy - now using GKE + GitHub Actions)
+cloudbuild.yaml
+cloudbuild-db-reset.yaml
 
 # =============================================================================
 # Go Backend

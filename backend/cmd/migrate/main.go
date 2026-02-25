@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 
 	"github.com/coffee-shop-erp/backend/internal/config"
 	"github.com/golang-migrate/migrate/v4"
@@ -36,15 +37,29 @@ func main() {
 	}
 
 	// Build database URL
-	dbURL := fmt.Sprintf(
-		"postgres://%s:%s@%s:%d/%s?sslmode=%s",
-		cfg.Database.User,
-		cfg.Database.Password,
-		cfg.Database.Host,
-		cfg.Database.Port,
-		cfg.Database.Name,
-		cfg.Database.SSLMode,
-	)
+	var dbURL string
+	if strings.HasPrefix(cfg.Database.Host, "/") {
+		// Unix socket connection (Cloud SQL)
+		dbURL = fmt.Sprintf(
+			"postgres://%s:%s@/%s?host=%s&sslmode=%s",
+			cfg.Database.User,
+			cfg.Database.Password,
+			cfg.Database.Name,
+			cfg.Database.Host,
+			cfg.Database.SSLMode,
+		)
+	} else {
+		// TCP connection (local / Docker)
+		dbURL = fmt.Sprintf(
+			"postgres://%s:%s@%s:%d/%s?sslmode=%s",
+			cfg.Database.User,
+			cfg.Database.Password,
+			cfg.Database.Host,
+			cfg.Database.Port,
+			cfg.Database.Name,
+			cfg.Database.SSLMode,
+		)
+	}
 
 	// Create migrate instance
 	m, err := migrate.New(migrationsPath, dbURL)
