@@ -146,13 +146,13 @@ func Load() (*Config, error) {
 		},
 		CORS: CORSConfig{
 			// NOTE: In production, remove "*" and only allow specific origins
-			AllowedOrigins: getEnvSlice("CORS_ALLOWED_ORIGINS", []string{ "*"}),
+			AllowedOrigins: getEnvSlice("CORS_ALLOWED_ORIGINS", []string{"*"}),
 			AllowedMethods: getEnvSlice("CORS_ALLOWED_METHODS", []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"}),
 			AllowedHeaders: getEnvSlice("CORS_ALLOWED_HEADERS", []string{"Origin", "Content-Type", "Accept", "Authorization", "X-Request-ID"}),
 			MaxAge:         getEnvInt("CORS_MAX_AGE", 86400),
 		},
 		RateLimit: RateLimitConfig{
-			RequestsPerMinute: getEnvInt("RATE_LIMIT_RPM", 100),
+			RequestsPerMinute: getEnvInt("RATE_LIMIT_RPM", 1000),
 			Burst:             getEnvInt("RATE_LIMIT_BURST", 20),
 		},
 		Log: LogConfig{

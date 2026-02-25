@@ -213,6 +213,14 @@ type OrderStats struct {
 	AverageOrder    int64 `json:"average_order"`
 }
 
+// PopularItem represents a menu item's sales aggregate for a period.
+type PopularItem struct {
+	MenuItemID uuid.UUID `db:"menu_item_id" json:"menu_item_id"`
+	Name      string    `db:"name" json:"name"`
+	Quantity  int       `db:"quantity" json:"quantity"`
+	Revenue   int64      `db:"revenue" json:"revenue"` // cents
+}
+
 // OrderRepository defines the interface for order data access.
 type OrderRepository interface {
 	// Create inserts a new order with its items.
@@ -250,6 +258,9 @@ type OrderRepository interface {
 
 	// GetStats retrieves order statistics for a restaurant.
 	GetStats(restaurantID uuid.UUID, dateFrom, dateTo time.Time) (*OrderStats, error)
+
+	// GetPopularItems returns top-selling menu items for completed orders in a date range.
+	GetPopularItems(restaurantID uuid.UUID, dateFrom, dateTo time.Time, limit int) ([]PopularItem, error)
 
 	// Item operations
 	UpdateItemStatus(itemID uuid.UUID, status OrderItemStatus) error

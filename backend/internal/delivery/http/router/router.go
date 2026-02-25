@@ -105,6 +105,7 @@ func New(cfg *config.Config, h *handler.Handlers, mw *middleware.Middleware, log
 				restaurants.PUT("/:id", h.Restaurant.Update)
 				restaurants.DELETE("/:id", mw.RequireRole(domain.RoleOwner), h.Restaurant.Delete)
 				restaurants.GET("/:id/stats", h.Restaurant.GetStats)
+				restaurants.GET("/:id/sales/popular-items", h.Restaurant.GetPopularItems)
 				restaurants.GET("/:id/qrcodes", h.Table.DownloadAllQRCodes)
 
 				// Restaurant settings

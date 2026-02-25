@@ -14,10 +14,15 @@ interface MessageResponse {
   message: string;
 }
 
+export type OrderTypeFilter = 'dine_in' | 'takeout' | 'delivery';
+
 interface OrderListParams {
   restaurant_id: string;
   status?: OrderStatus;
   payment_status?: PaymentStatus;
+  type?: OrderTypeFilter;
+  date_from?: string;
+  date_to?: string;
   limit?: number;
   offset?: number;
 }
@@ -140,11 +145,16 @@ export const orderService = {
    * List orders for a restaurant
    */
   async list(params: OrderListParams): Promise<OrderListResponse> {
-    // Send status as lowercase to backend
-    const apiParams = {
-      ...params,
+    // Send status/payment_status as lowercase; type is already lowercase (dine_in, takeout, delivery)
+    const apiParams: Record<string, string | number | undefined> = {
+      restaurant_id: params.restaurant_id,
+      limit: params.limit,
+      offset: params.offset,
       status: params.status ? toLowerStatus(params.status) : undefined,
       payment_status: params.payment_status ? toLowerStatus(params.payment_status) : undefined,
+      type: params.type,
+      date_from: params.date_from,
+      date_to: params.date_to,
     };
     const response = await api.get<OrderListResponse>('/orders', { params: apiParams });
     const data = response.data;

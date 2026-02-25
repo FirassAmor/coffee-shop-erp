@@ -577,6 +577,35 @@ func (r *OrderRepository) GetStats(restaurantID uuid.UUID, dateFrom, dateTo time
 	return &stats, nil
 }
 
+// GetPopularItems returns top-selling menu items for completed orders in a date range.
+func (r *OrderRepository) GetPopularItems(restaurantID uuid.UUID, dateFrom, dateTo time.Time, limit int) ([]domain.PopularItem, error) {
+	ctx, cancel := r.db.QueryContext(context.Background())
+	defer cancel()
+
+	if limit <= 0 {
+		limit = 10
+	}
+
+	query := `
+		SELECT oi.menu_item_id, oi.name,
+			COALESCE(SUM(oi.quantity), 0)::int AS quantity,
+			COALESCE(SUM(oi.total_price), 0) AS revenue
+		FROM order_items oi
+		INNER JOIN orders o ON o.id = oi.order_id
+		WHERE o.restaurant_id = $1 AND o.created_at >= $2 AND o.created_at <= $3
+		  AND o.status = 'completed' AND o.deleted_at IS NULL
+		GROUP BY oi.menu_item_id, oi.name
+		ORDER BY quantity DESC
+		LIMIT $4
+	`
+
+	var items []domain.PopularItem
+	if err := r.db.SelectContext(ctx, &items, query, restaurantID, dateFrom, dateTo, limit); err != nil {
+		return nil, errors.Wrap(err, errors.CodeDBQuery, "failed to get popular items")
+	}
+	return items, nil
+}
+
 // UpdateItemStatus updates the status of an order item.
 func (r *OrderRepository) UpdateItemStatus(itemID uuid.UUID, status domain.OrderItemStatus) error {
 	ctx, cancel := r.db.QueryContext(context.Background())

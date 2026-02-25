@@ -90,6 +90,14 @@ func (m *MockOrderRepository) GetStats(restaurantID uuid.UUID, dateFrom, dateTo 
 	return args.Get(0).(*domain.OrderStats), args.Error(1)
 }
 
+func (m *MockOrderRepository) GetPopularItems(restaurantID uuid.UUID, dateFrom, dateTo time.Time, limit int) ([]domain.PopularItem, error) {
+	args := m.Called(restaurantID, dateFrom, dateTo, limit)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).([]domain.PopularItem), args.Error(1)
+}
+
 func (m *MockOrderRepository) UpdateItemStatus(itemID uuid.UUID, status domain.OrderItemStatus) error {
 	args := m.Called(itemID, status)
 	return args.Error(0)

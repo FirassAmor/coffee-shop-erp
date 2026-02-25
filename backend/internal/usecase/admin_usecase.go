@@ -955,6 +955,20 @@ func (uc *AdminUseCase) AssignUserRestaurants(ctx context.Context, adminID, user
 		}
 	}
 
+	// Update user's restaurant_id to the first assignment so tenant middleware can resolve it
+	if len(input.Assignments) > 0 {
+		restID := input.Assignments[0].RestaurantID
+		user.RestaurantID = &restID
+		if err := uc.userRepo.Update(ctx, user); err != nil {
+			uc.log.Warn("failed to update user restaurant_id", zap.Error(err))
+		}
+	} else {
+		user.RestaurantID = nil
+		if err := uc.userRepo.Update(ctx, user); err != nil {
+			uc.log.Warn("failed to clear user restaurant_id", zap.Error(err))
+		}
+	}
+
 	afterState := map[string]interface{}{
 		"userId":      userID.String(),
 		"email":       user.Email,

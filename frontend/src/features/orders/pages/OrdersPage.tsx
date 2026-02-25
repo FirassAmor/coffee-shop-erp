@@ -4,7 +4,11 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { useOrderStore } from '@/store/orderStore';
-import type { OrderFilterStatus } from '@/store/orderStore';
+import type {
+  OrderFilterStatus,
+  OrderDateRangeFilter,
+  OrderTypeFilter,
+} from '@/store/orderStore';
 import { CreateOrderModal } from '../components/CreateOrderModal';
 import { OrderDetailModal } from '../components/OrderDetailModal';
 import { OrderStatusBadge } from '../components/OrderStatusBadge';
@@ -25,6 +29,20 @@ const STATUS_FILTER_OPTIONS: { value: OrderFilterStatus; label: string }[] = [
   { value: 'READY', label: 'Ready' },
   { value: 'SERVED', label: 'Served' },
   { value: 'COMPLETED', label: 'Completed' },
+];
+
+const DATE_RANGE_OPTIONS: { value: OrderDateRangeFilter; label: string }[] = [
+  { value: 'all', label: 'All time' },
+  { value: 'today', label: 'Today' },
+  { value: 'last7', label: 'Last 7 days' },
+  { value: 'last30', label: 'Last 30 days' },
+];
+
+const ORDER_TYPE_OPTIONS: { value: OrderTypeFilter; label: string }[] = [
+  { value: 'all', label: 'All types' },
+  { value: 'dine_in', label: 'Dine-in' },
+  { value: 'takeout', label: 'Takeout' },
+  { value: 'delivery', label: 'Delivery' },
 ];
 
 export default function OrdersPage() {
@@ -55,6 +73,13 @@ export default function OrdersPage() {
     }
     return () => stopPolling();
   }, [currentRestaurant?.id, startPolling, stopPolling]);
+
+  // Refetch when filters change (date range, order type, status)
+  useEffect(() => {
+    if (currentRestaurant?.id) {
+      fetchOrders(currentRestaurant.id);
+    }
+  }, [currentRestaurant?.id, filters.dateRange, filters.orderType, filters.status, filters.page]);
 
   const handleUpdateStatus = async (orderId: string, newStatus: OrderStatus) => {
     try {
@@ -122,27 +147,55 @@ export default function OrdersPage() {
         </div>
       </div>
 
-      {/* Status filter tabs */}
-      <div className="flex gap-2 flex-wrap">
-        {STATUS_FILTER_OPTIONS.map((opt) => (
-          <button
-            key={opt.value}
-            onClick={() => setFilters({ status: opt.value })}
-            className={`
-              px-4 py-1.5 rounded-full text-sm font-medium
-              border transition-colors
-              ${
-                filters.status === opt.value
-                  ? 'bg-amber-600 text-white border-amber-600'
-                  : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300'
-              }
-            `}
+      {/* Filters */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between flex-wrap">
+        <div className="flex gap-2 flex-wrap items-center">
+          <span className="text-sm text-gray-500">Date:</span>
+          <select
+            className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+            value={filters.dateRange}
+            onChange={(e) => setFilters({ dateRange: e.target.value as OrderDateRangeFilter })}
           >
-            {opt.label}
-            {opt.value === 'ALL' && ` (${orders.length})`}
-            {opt.value === 'PENDING' && ` (${activeCount})`}
-          </button>
-        ))}
+            {DATE_RANGE_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+          <span className="text-sm text-gray-500 ml-2">Type:</span>
+          <select
+            className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+            value={filters.orderType}
+            onChange={(e) => setFilters({ orderType: e.target.value as OrderTypeFilter })}
+          >
+            {ORDER_TYPE_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="flex gap-2 flex-wrap">
+          {STATUS_FILTER_OPTIONS.map((opt) => (
+            <button
+              key={opt.value}
+              onClick={() => setFilters({ status: opt.value })}
+              className={`
+                px-4 py-1.5 rounded-full text-sm font-medium
+                border transition-colors
+                ${
+                  filters.status === opt.value
+                    ? 'bg-amber-600 text-white border-amber-600'
+                    : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300'
+                }
+              `}
+            >
+              {opt.label}
+              {opt.value === 'ALL' && ` (${orders.length})`}
+              {opt.value === 'PENDING' && ` (${activeCount})`}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Error display */}

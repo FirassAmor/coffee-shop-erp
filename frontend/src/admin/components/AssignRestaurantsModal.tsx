@@ -37,7 +37,8 @@ export function AssignRestaurantsModal({ isOpen, onClose, userId, currentAssignm
         }))
       );
     }
-  }, [isOpen, currentAssignments, fetchRestaurants]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
 
   if (!isOpen) return null;
 

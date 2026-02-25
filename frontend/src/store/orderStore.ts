@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import { orderService } from '@/services/orderService';
 import type { Order, OrderStatus } from '@/types';
+import type { OrderTypeFilter as ApiOrderTypeFilter } from '@/services/orderService';
 
 // ============================================================================
 // Filter Types
@@ -9,11 +10,41 @@ import type { Order, OrderStatus } from '@/types';
 
 export type OrderFilterStatus = OrderStatus | 'ALL';
 
+export type OrderDateRangeFilter = 'all' | 'today' | 'last7' | 'last30';
+export type OrderTypeFilter = 'all' | 'dine_in' | 'takeout' | 'delivery';
+
 export interface OrderFilters {
   status: OrderFilterStatus;
   tableId?: string;
+  dateRange: OrderDateRangeFilter;
+  orderType: OrderTypeFilter;
   page: number;
   pageSize: number;
+}
+
+function getDateRangeForOrderFilter(dateRange: OrderDateRangeFilter): { from?: string; to?: string } {
+  if (dateRange === 'all') return {};
+  const now = new Date();
+  const to = new Date(now);
+  const from = new Date(now);
+  to.setHours(23, 59, 59, 999);
+  from.setHours(0, 0, 0, 0);
+  switch (dateRange) {
+    case 'today':
+      break;
+    case 'last7':
+      from.setDate(from.getDate() - 6);
+      break;
+    case 'last30':
+      from.setDate(from.getDate() - 29);
+      break;
+    default:
+      return {};
+  }
+  return {
+    from: from.toISOString().slice(0, 19) + 'Z',
+    to: to.toISOString().slice(0, 19) + 'Z',
+  };
 }
 
 // ============================================================================
@@ -68,7 +99,7 @@ export const useOrderStore = create<OrderState>()(
       loading: false,
       error: null,
       totalOrders: 0,
-      filters: { status: 'ALL', page: 1, pageSize: 50 },
+      filters: { status: 'ALL', dateRange: 'all', orderType: 'all', page: 1, pageSize: 50 },
       pollingActive: false,
       lastFetchedAt: null,
       updatingOrders: new Set(),
@@ -90,9 +121,13 @@ export const useOrderStore = create<OrderState>()(
 
         try {
           const { filters } = get();
+          const { from: date_from, to: date_to } = getDateRangeForOrderFilter(filters.dateRange);
           const result = await orderService.list({
             restaurant_id: restaurantId,
             status: filters.status !== 'ALL' ? filters.status : undefined,
+            type: filters.orderType !== 'all' ? (filters.orderType as ApiOrderTypeFilter) : undefined,
+            date_from,
+            date_to,
             limit: filters.pageSize,
             offset: (filters.page - 1) * filters.pageSize,
           });

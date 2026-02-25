@@ -4,6 +4,7 @@ package handler
 import (
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/coffee-shop-erp/backend/internal/domain"
 	"github.com/coffee-shop-erp/backend/internal/middleware"
@@ -336,9 +337,29 @@ func (h *RestaurantHandler) List(c *gin.Context) {
 		filter.SortOrder = sortOrder
 	}
 
-	// Non-admin users can only see their own restaurants
+	// Non-admin users see restaurants they own OR are assigned to via restaurant_staff
 	if user.Role != domain.RoleSuperAdmin {
-		filter.OwnerID = &user.ID
+		userRestaurants, err := h.restaurantUC.GetUserRestaurants(c.Request.Context(), user.ID)
+		if err != nil {
+			h.respondError(c, err)
+			return
+		}
+
+		var response []RestaurantResponse
+		for _, r := range userRestaurants {
+			response = append(response, h.toRestaurantResponse(r))
+		}
+
+		c.JSON(http.StatusOK, gin.H{
+			"restaurants": response,
+			"pagination": gin.H{
+				"page":       1,
+				"pageSize":   len(response),
+				"totalItems": len(response),
+				"totalPages": 1,
+			},
+		})
+		return
 	}
 
 	restaurants, total, err := h.restaurantUC.List(c.Request.Context(), filter)
@@ -371,6 +392,7 @@ func (h *RestaurantHandler) Get(c *gin.Context) {
 
 // GetStats retrieves restaurant statistics.
 // GET /api/v1/restaurants/:id/stats
+// Query params: from, to (optional, ISO8601 date or datetime) — when set, stats are for that range; otherwise today.
 func (h *RestaurantHandler) GetStats(c *gin.Context) {
 	id, err := uuid.Parse(c.Param("id"))
 	if err != nil {
@@ -378,39 +400,34 @@ func (h *RestaurantHandler) GetStats(c *gin.Context) {
 		return
 	}
 
-	// Get active orders count
+	dateFrom, dateTo := h.parseStatsDateRange(c)
+
+	// Order stats for the date range (completed revenue, counts)
+	orderStats, err := h.orderUC.GetStats(c.Request.Context(), id, dateFrom, dateTo)
+	if err != nil {
+		h.logger.Error("failed to get order stats", zap.Error(err))
+		orderStats = &domain.OrderStats{}
+	}
+
+	// Previous period stats for comparison (same duration, ending just before dateFrom)
+	var prevStats *domain.OrderStats
+	if c.Query("from") != "" && c.Query("to") != "" {
+		dur := dateTo.Sub(dateFrom)
+		prevEnd := dateFrom.Add(-time.Second)
+		prevStart := prevEnd.Add(-dur)
+		if prevStart.Before(prevEnd) {
+			prevStats, _ = h.orderUC.GetStats(c.Request.Context(), id, prevStart, prevEnd)
+		}
+	}
+
+	// Active orders count (real-time, not filtered by date)
 	activeOrders, err := h.orderUC.GetActiveOrders(c.Request.Context(), id)
 	if err != nil {
 		h.logger.Error("failed to get active orders", zap.Error(err))
 		activeOrders = nil
 	}
 
-	// Get all orders
-	orderFilter := domain.OrderFilter{
-		RestaurantID: &id,
-		Limit:        1000,
-	}
-	allOrders, total, err := h.orderUC.List(c.Request.Context(), orderFilter)
-	if err != nil {
-		h.logger.Error("failed to get orders", zap.Error(err))
-		allOrders = nil
-	}
-
-	// Calculate stats
-	var ordersToday int64
-	var revenueToday, totalRevenue int64
-	now := c.Request.Context().Value("requestTime")
-	today := now
-	_ = today // Use today's date for filtering if needed
-
-	for _, order := range allOrders {
-		totalRevenue += order.Total
-		// Count all orders as today for now (proper date filtering would need time range)
-		ordersToday++
-		revenueToday += order.Total
-	}
-
-	// Get tables stats
+	// Tables stats
 	tableFilter := domain.TableFilter{
 		RestaurantID: &id,
 		Limit:        100,
@@ -427,17 +444,86 @@ func (h *RestaurantHandler) GetStats(c *gin.Context) {
 		}
 	}
 
-	c.JSON(http.StatusOK, gin.H{
+	resp := gin.H{
 		"restaurantId": id,
+		"from":         dateFrom.Format(time.RFC3339),
+		"to":           dateTo.Format(time.RFC3339),
 		"stats": gin.H{
-			"totalOrders":  total,
-			"totalRevenue": totalRevenue,
-			"ordersToday":  ordersToday,
-			"revenueToday": revenueToday,
-			"activeOrders": len(activeOrders),
-			"tablesInUse":  tablesInUse,
+			"totalOrders":     orderStats.TotalOrders,
+			"completedOrders": orderStats.CompletedOrders,
+			"ordersToday":     orderStats.TotalOrders,
+			"revenueToday":    orderStats.TotalRevenue,
+			"activeOrders":    len(activeOrders),
+			"tablesInUse":     tablesInUse,
+			"averageOrder":    orderStats.AverageOrder,
 		},
-	})
+	}
+	if prevStats != nil {
+		resp["previousPeriod"] = gin.H{
+			"totalOrders":  prevStats.TotalOrders,
+			"totalRevenue": prevStats.TotalRevenue,
+		}
+	}
+	c.JSON(http.StatusOK, resp)
+}
+
+// parseStatsDateRange parses optional from/to query params; defaults to today (UTC).
+func (h *RestaurantHandler) parseStatsDateRange(c *gin.Context) (dateFrom, dateTo time.Time) {
+	now := time.Now()
+	dateFrom = time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	dateTo = time.Date(now.Year(), now.Month(), now.Day(), 23, 59, 59, 999999999, time.UTC)
+	if fromStr := c.Query("from"); fromStr != "" {
+		if t, err := time.Parse(time.RFC3339, fromStr); err == nil {
+			dateFrom = t
+		} else if t, err := time.Parse("2006-01-02", fromStr); err == nil {
+			dateFrom = time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)
+		}
+	}
+	if toStr := c.Query("to"); toStr != "" {
+		if t, err := time.Parse(time.RFC3339, toStr); err == nil {
+			dateTo = t
+		} else if t, err := time.Parse("2006-01-02", toStr); err == nil {
+			dateTo = time.Date(t.Year(), t.Month(), t.Day(), 23, 59, 59, 999999999, time.UTC)
+		}
+	}
+	if dateTo.Before(dateFrom) {
+		dateTo = dateFrom
+	}
+	return dateFrom, dateTo
+}
+
+// GetPopularItems returns top-selling menu items for completed orders in a date range.
+// GET /api/v1/restaurants/:id/sales/popular-items?from=...&to=...&limit=10
+func (h *RestaurantHandler) GetPopularItems(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		h.respondError(c, errors.Validation("id", "invalid restaurant ID"))
+		return
+	}
+	dateFrom, dateTo := h.parseStatsDateRange(c)
+	limit := 10
+	if l := c.Query("limit"); l != "" {
+		if n, err := strconv.Atoi(l); err == nil && n > 0 && n <= 100 {
+			limit = n
+		}
+	}
+	items, err := h.orderUC.GetPopularItems(c.Request.Context(), id, dateFrom, dateTo, limit)
+	if err != nil {
+		h.logger.Error("failed to get popular items", zap.Error(err))
+		h.respondError(c, errors.Internal("failed to get popular items"))
+		return
+	}
+	// Map to JSON-friendly shape (menu_item_id as string)
+	response := make([]gin.H, 0, len(items))
+	for _, it := range items {
+		response = append(response, gin.H{
+			"menu_item_id": it.MenuItemID.String(),
+			"name":         it.Name,
+			"quantity":     it.Quantity,
+			"revenue":      it.Revenue,
+		})
+	}
+	c.JSON(http.StatusOK, gin.H{"items": response})
 }
 
 // GetByID retrieves a restaurant by ID.

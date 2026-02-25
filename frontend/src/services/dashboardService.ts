@@ -20,13 +20,20 @@ export interface PopularItem {
 
 interface RestaurantStatsResponse {
   restaurantId: string;
+  from?: string;
+  to?: string;
   stats: {
     totalOrders: number;
-    totalRevenue: number;
+    completedOrders?: number;
     ordersToday: number;
     revenueToday: number;
     activeOrders: number;
     tablesInUse: number;
+    averageOrder?: number;
+  };
+  previousPeriod?: {
+    totalOrders: number;
+    totalRevenue: number;
   };
 }
 
@@ -34,29 +41,77 @@ interface RecentOrdersResponse {
   orders: Order[];
 }
 
+export type DashboardPeriod = 'today' | 'yesterday' | 'last7' | 'last30' | 'thisMonth';
+
+export function getDateRangeForPeriod(period: DashboardPeriod): { from: string; to: string } {
+  const now = new Date();
+  const to = new Date(now);
+  const from = new Date(now);
+  to.setHours(23, 59, 59, 999);
+  from.setHours(0, 0, 0, 0);
+
+  switch (period) {
+    case 'today':
+      break;
+    case 'yesterday':
+      from.setDate(from.getDate() - 1);
+      to.setDate(to.getDate() - 1);
+      break;
+    case 'last7':
+      from.setDate(from.getDate() - 6);
+      break;
+    case 'last30':
+      from.setDate(from.getDate() - 29);
+      break;
+    case 'thisMonth':
+      from.setDate(1);
+      break;
+    default:
+      break;
+  }
+  return {
+    from: from.toISOString().slice(0, 19) + 'Z',
+    to: to.toISOString().slice(0, 19) + 'Z',
+  };
+}
+
 export const dashboardService = {
   /**
-   * Get dashboard stats for a restaurant
+   * Get dashboard stats for a restaurant. Optional from/to as ISO date strings for date range.
    */
-  async getStats(restaurantId: string): Promise<DashboardStats> {
+  async getStats(
+    restaurantId: string,
+    options?: { from?: string; to?: string }
+  ): Promise<DashboardStats> {
+    const params: Record<string, string> = {};
+    if (options?.['from']) params['from'] = options['from'];
+    if (options?.['to']) params['to'] = options['to'];
+
     const response = await api.get<RestaurantStatsResponse>(
-      `/restaurants/${restaurantId}/stats`
+      `/restaurants/${restaurantId}/stats`,
+      { params: Object.keys(params).length ? params : undefined }
     );
 
-    const { stats } = response.data;
+    const { stats, previousPeriod } = response.data;
+    const avgOrderCents = stats.averageOrder ?? (stats.ordersToday > 0 ? Math.round(stats.revenueToday / stats.ordersToday) : 0);
 
-    // Calculate changes (mock for now since we don't have historical data)
-    const revenueChange = stats.revenueToday > 0 ? 12 : 0;
-    const ordersChange = stats.ordersToday > 0 ? 3 : 0;
+    let revenueChange = 0;
+    let ordersChange = 0;
+    if (previousPeriod && previousPeriod.totalRevenue > 0) {
+      revenueChange = Math.round(
+        ((stats.revenueToday - previousPeriod.totalRevenue) / previousPeriod.totalRevenue) * 100
+      );
+    }
+    if (previousPeriod && previousPeriod.totalOrders > 0) {
+      ordersChange = stats.ordersToday - previousPeriod.totalOrders;
+    }
 
     return {
       todayRevenue: stats.revenueToday / 100, // Convert from cents
       activeOrders: stats.activeOrders,
       tablesOccupied: stats.tablesInUse,
-      totalTables: 15, // Will be fetched from tables endpoint
-      averageOrderValue: stats.ordersToday > 0
-        ? (stats.revenueToday / stats.ordersToday) / 100
-        : 0,
+      totalTables: 0, // Filled by caller from getTableStats
+      averageOrderValue: avgOrderCents / 100,
       revenueChange,
       ordersChange,
     };
@@ -93,12 +148,27 @@ export const dashboardService = {
   },
 
   /**
-   * Get popular items (placeholder - would need a dedicated endpoint)
+   * Get popular items for a date range (completed orders only).
    */
-  async getPopularItems(restaurantId: string): Promise<PopularItem[]> {
-    // For now, return empty array since we don't have this endpoint
-    // In the future, this would call /restaurants/:id/popular-items
-    return [];
+  async getPopularItems(
+    restaurantId: string,
+    options?: { from?: string; to?: string; limit?: number }
+  ): Promise<PopularItem[]> {
+    const params: Record<string, string | number> = {};
+    if (options?.['from']) params['from'] = options['from'];
+    if (options?.['to']) params['to'] = options['to'];
+    if (options?.['limit'] != null) params['limit'] = options['limit'];
+    const response = await api.get<{ items: Array<{ menu_item_id: string; name: string; quantity: number; revenue: number }> }>(
+      `/restaurants/${restaurantId}/sales/popular-items`,
+      { params: Object.keys(params).length ? params : undefined }
+    );
+    const items = response.data.items ?? [];
+    return items.map((it) => ({
+      id: it.menu_item_id,
+      name: it.name,
+      quantity: it.quantity,
+      revenue: it.revenue,
+    }));
   },
 };
 

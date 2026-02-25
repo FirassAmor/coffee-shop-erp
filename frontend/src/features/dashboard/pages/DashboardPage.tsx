@@ -1,10 +1,24 @@
 import { useEffect, useState, useCallback } from 'react';
-import { DollarSign, ShoppingCart, Users, TrendingUp, Loader2, RefreshCw, AlertCircle } from 'lucide-react';
+import { DollarSign, ShoppingCart, Users, TrendingUp, Loader2, RefreshCw, AlertCircle, Calendar } from 'lucide-react';
 import { Card, CardHeader, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useRestaurantStore } from '@/store/restaurantStore';
-import { dashboardService, DashboardStats } from '@/services/dashboardService';
+import {
+  dashboardService,
+  type DashboardStats,
+  type DashboardPeriod,
+  type PopularItem,
+  getDateRangeForPeriod,
+} from '@/services/dashboardService';
 import type { Order } from '@/types';
+
+const PERIOD_OPTIONS: { value: DashboardPeriod; label: string }[] = [
+  { value: 'today', label: 'Today' },
+  { value: 'yesterday', label: 'Yesterday' },
+  { value: 'last7', label: 'Last 7 Days' },
+  { value: 'last30', label: 'Last 30 Days' },
+  { value: 'thisMonth', label: 'This Month' },
+];
 
 function formatCurrency(amount: number): string {
   return new Intl.NumberFormat('en-US', {
@@ -35,9 +49,15 @@ const orderStatusColors: Record<string, string> = {
   cancelled: 'bg-red-100 text-red-800',
 };
 
+function periodLabel(period: DashboardPeriod): string {
+  return PERIOD_OPTIONS.find((o) => o.value === period)?.label ?? period;
+}
+
 export default function DashboardPage() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [recentOrders, setRecentOrders] = useState<Order[]>([]);
+  const [popularItems, setPopularItems] = useState<PopularItem[]>([]);
+  const [period, setPeriod] = useState<DashboardPeriod>('today');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -49,11 +69,14 @@ export default function DashboardPage() {
     setIsLoading(true);
     setError(null);
 
+    const { from, to } = getDateRangeForPeriod(period);
+
     try {
-      const [statsData, tableData, ordersData] = await Promise.all([
-        dashboardService.getStats(currentRestaurant.id),
+      const [statsData, tableData, ordersData, popularData] = await Promise.all([
+        dashboardService.getStats(currentRestaurant.id, { from, to }),
         dashboardService.getTableStats(currentRestaurant.id),
         dashboardService.getRecentOrders(currentRestaurant.id, 5),
+        dashboardService.getPopularItems(currentRestaurant.id, { from, to, limit: 10 }),
       ]);
 
       setStats({
@@ -62,13 +85,14 @@ export default function DashboardPage() {
         totalTables: tableData.total,
       });
       setRecentOrders(ordersData);
+      setPopularItems(popularData);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to load dashboard data';
       setError(message);
     } finally {
       setIsLoading(false);
     }
-  }, [currentRestaurant?.id]);
+  }, [currentRestaurant?.id, period]);
 
   useEffect(() => {
     fetchDashboardData();
@@ -89,20 +113,33 @@ export default function DashboardPage() {
     );
   }
 
+  const periodTitle = period === 'today' ? "Today's" : periodLabel(period);
   const statCards = stats
     ? [
         {
-          name: "Today's Revenue",
+          name: `${periodTitle} Revenue`,
           value: formatCurrency(stats.todayRevenue),
-          change: stats.revenueChange > 0 ? `+${stats.revenueChange}%` : '—',
-          changeColor: stats.revenueChange > 0 ? 'text-green-600' : 'text-gray-500',
+          change:
+            stats.revenueChange !== 0
+              ? stats.revenueChange > 0
+                ? `+${stats.revenueChange}%`
+                : `${stats.revenueChange}%`
+              : '—',
+          changeColor:
+            stats.revenueChange > 0 ? 'text-green-600' : stats.revenueChange < 0 ? 'text-red-600' : 'text-gray-500',
           icon: DollarSign,
         },
         {
           name: 'Active Orders',
           value: stats.activeOrders.toString(),
-          change: stats.ordersChange > 0 ? `+${stats.ordersChange}` : '—',
-          changeColor: stats.ordersChange > 0 ? 'text-green-600' : 'text-gray-500',
+          change:
+            stats.ordersChange !== 0
+              ? stats.ordersChange > 0
+                ? `+${stats.ordersChange}`
+                : `${stats.ordersChange}`
+              : '—',
+          changeColor:
+            stats.ordersChange > 0 ? 'text-green-600' : stats.ordersChange < 0 ? 'text-red-600' : 'text-gray-500',
           icon: ShoppingCart,
         },
         {
@@ -117,8 +154,8 @@ export default function DashboardPage() {
         {
           name: 'Avg Order Value',
           value: formatCurrency(stats.averageOrderValue),
-          change: stats.averageOrderValue > 0 ? '+8%' : '—',
-          changeColor: stats.averageOrderValue > 0 ? 'text-green-600' : 'text-gray-500',
+          change: '—',
+          changeColor: 'text-gray-500',
           icon: TrendingUp,
         },
       ]
@@ -126,17 +163,33 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
           <p className="mt-1 text-gray-500">
             Welcome back! Here&apos;s what&apos;s happening at {currentRestaurant.name}.
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={fetchDashboardData} disabled={isLoading}>
-          <RefreshCw className={`h-4 w-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
-          Refresh
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2">
+            <Calendar className="h-4 w-4 text-gray-500" />
+            <select
+              className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+              value={period}
+              onChange={(e) => setPeriod(e.target.value as DashboardPeriod)}
+            >
+              {PERIOD_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <Button variant="outline" size="sm" onClick={fetchDashboardData} disabled={isLoading}>
+            <RefreshCw className={`h-4 w-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
+            Refresh
+          </Button>
+        </div>
       </div>
 
       {/* Error display */}
@@ -245,14 +298,37 @@ export default function DashboardPage() {
         <Card>
           <CardHeader
             title="Popular Items"
-            description="Best selling items today"
+            description={period === 'today' ? 'Best selling items today' : `Best selling items (${periodLabel(period)})`}
           />
           <CardContent>
-            <div className="text-center py-8 text-gray-500">
-              <TrendingUp className="h-12 w-12 mx-auto mb-3 text-gray-300" />
-              <p>No data available</p>
-              <p className="text-sm">Popular items will be displayed here</p>
-            </div>
+            {isLoading && popularItems.length === 0 ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-6 w-6 animate-spin text-primary-500" />
+              </div>
+            ) : popularItems.length > 0 ? (
+              <div className="space-y-3">
+                {popularItems.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
+                  >
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">{item.name}</p>
+                      <p className="text-xs text-gray-500">{item.quantity} sold</p>
+                    </div>
+                    <p className="text-sm font-medium text-gray-900">
+                      {formatCurrency(item.revenue / 100)}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-8 text-gray-500">
+                <TrendingUp className="h-12 w-12 mx-auto mb-3 text-gray-300" />
+                <p>No data available</p>
+                <p className="text-sm">Popular items will appear when orders are completed</p>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

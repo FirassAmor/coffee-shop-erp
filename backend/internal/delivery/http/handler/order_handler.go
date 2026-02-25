@@ -2,6 +2,7 @@ package handler
 
 import (
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/coffee-shop-erp/backend/internal/domain"
@@ -248,8 +249,8 @@ func (h *OrderHandler) Create(c *gin.Context) {
 	c.JSON(http.StatusCreated, gin.H{"order": h.toOrderResponse(order)})
 }
 
-// List lists orders for a restaurant.
-// GET /api/v1/orders
+// List lists orders for a restaurant with optional filters.
+// GET /api/v1/orders?restaurant_id=...&status=...&type=...&payment_status=...&date_from=...&date_to=...&limit=...&offset=...
 func (h *OrderHandler) List(c *gin.Context) {
 	restaurantIDStr := c.Query("restaurant_id")
 	if restaurantIDStr == "" {
@@ -269,7 +270,47 @@ func (h *OrderHandler) List(c *gin.Context) {
 
 	filter := domain.OrderFilter{
 		RestaurantID: &restaurantID,
-		Limit:        50,
+		Limit:       50,
+		Offset:      0,
+	}
+
+	if s := c.Query("status"); s != "" {
+		st := domain.OrderStatus(s)
+		filter.Status = &st
+	}
+	if s := c.Query("payment_status"); s != "" {
+		ps := domain.PaymentStatus(s)
+		filter.PaymentStatus = &ps
+	}
+	if s := c.Query("type"); s != "" {
+		ot := domain.OrderType(s)
+		filter.Type = &ot
+	}
+	if s := c.Query("date_from"); s != "" {
+		if t, err := time.Parse(time.RFC3339, s); err == nil {
+			filter.DateFrom = &t
+		} else if t, err := time.Parse("2006-01-02", s); err == nil {
+			start := time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)
+			filter.DateFrom = &start
+		}
+	}
+	if s := c.Query("date_to"); s != "" {
+		if t, err := time.Parse(time.RFC3339, s); err == nil {
+			filter.DateTo = &t
+		} else if t, err := time.Parse("2006-01-02", s); err == nil {
+			end := time.Date(t.Year(), t.Month(), t.Day(), 23, 59, 59, 999999999, time.UTC)
+			filter.DateTo = &end
+		}
+	}
+	if l := c.Query("limit"); l != "" {
+		if n, err := strconv.Atoi(l); err == nil && n >= 1 && n <= 500 {
+			filter.Limit = n
+		}
+	}
+	if o := c.Query("offset"); o != "" {
+		if n, err := strconv.Atoi(o); err == nil && n >= 0 {
+			filter.Offset = n
+		}
 	}
 
 	orders, total, err := h.useCase.List(c.Request.Context(), filter)

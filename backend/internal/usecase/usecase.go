@@ -9,6 +9,7 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"fmt"
+	"time"
 
 	"github.com/coffee-shop-erp/backend/internal/delivery/websocket"
 	"github.com/coffee-shop-erp/backend/internal/domain"
@@ -430,6 +431,16 @@ func (uc *OrderUseCase) GetByID(ctx context.Context, id uuid.UUID) (*domain.Orde
 // List retrieves orders with filters.
 func (uc *OrderUseCase) List(ctx context.Context, filter domain.OrderFilter) ([]*domain.Order, int, error) {
 	return uc.orderRepo.List(filter)
+}
+
+// GetStats retrieves order statistics for a restaurant in a date range.
+func (uc *OrderUseCase) GetStats(ctx context.Context, restaurantID uuid.UUID, dateFrom, dateTo time.Time) (*domain.OrderStats, error) {
+	return uc.orderRepo.GetStats(restaurantID, dateFrom, dateTo)
+}
+
+// GetPopularItems returns top-selling menu items for completed orders in a date range.
+func (uc *OrderUseCase) GetPopularItems(ctx context.Context, restaurantID uuid.UUID, dateFrom, dateTo time.Time, limit int) ([]domain.PopularItem, error) {
+	return uc.orderRepo.GetPopularItems(restaurantID, dateFrom, dateTo, limit)
 }
 
 // UpdateStatus updates an order's status and manages table lifecycle transitions.
