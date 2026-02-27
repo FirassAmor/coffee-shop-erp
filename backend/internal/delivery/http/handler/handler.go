@@ -26,6 +26,9 @@ type Handlers struct {
 	// Kitchen display handler
 	Kitchen *KitchenHandler
 
+	// Notification handler
+	Notification *NotificationHandler
+
 	// Admin handler
 	Admin *AdminHandler
 }

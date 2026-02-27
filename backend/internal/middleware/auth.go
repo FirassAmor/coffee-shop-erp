@@ -44,8 +44,14 @@ func NewAuthMiddleware(jwtService *security.JWTService, userRepo domain.UserRepo
 // Authenticate validates the JWT token and sets the user in context.
 func (m *AuthMiddleware) Authenticate() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		// Extract token from Authorization header
+		// Extract token from Authorization header or query parameter (for WebSocket)
 		authHeader := c.GetHeader("Authorization")
+		if authHeader == "" {
+			// Fallback: check query parameter for WebSocket connections
+			if token := c.Query("token"); token != "" {
+				authHeader = "Bearer " + token
+			}
+		}
 		if authHeader == "" {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
 				"error": gin.H{

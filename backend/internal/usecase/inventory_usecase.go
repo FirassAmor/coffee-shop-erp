@@ -31,6 +31,7 @@ type IngredientUseCase struct {
 	ingredientRepo domain.IngredientRepository
 	movementRepo   domain.StockMovementRepository
 	logger         *zap.Logger
+	notifUC        *NotificationUseCase // Optional: for notification integration
 }
 
 // NewIngredientUseCase creates a new IngredientUseCase.
@@ -44,6 +45,62 @@ func NewIngredientUseCase(
 		movementRepo:   movementRepo,
 		logger:         logger,
 	}
+}
+
+// WithNotifications adds notification integration to the ingredient use case.
+func (uc *IngredientUseCase) WithNotifications(notifUC *NotificationUseCase) *IngredientUseCase {
+	uc.notifUC = notifUC
+	return uc
+}
+
+// checkAndNotifyStockLevel checks if an ingredient's stock is low or critical and creates a notification.
+func (uc *IngredientUseCase) checkAndNotifyStockLevel(ctx context.Context, ingredient *domain.Ingredient) {
+	if uc.notifUC == nil {
+		return
+	}
+
+	if ingredient.CurrentPortions > ingredient.MinimumAlertPortions {
+		return
+	}
+
+	// Deduplicate: check for recent unread notification for the same ingredient
+	notifType := domain.NotificationTypeStockLow
+	severity := domain.NotificationSeverityWarning
+	title := "Low Stock Alert"
+
+	if ingredient.CurrentPortions == 0 {
+		notifType = domain.NotificationTypeStockCritical
+		severity = domain.NotificationSeverityCritical
+		title = "Out of Stock"
+	}
+
+	exists, err := uc.notifUC.notifRepo.HasRecentUnread(ctx, ingredient.RestaurantID, notifType, ingredient.ID)
+	if err != nil {
+		uc.logger.Warn("failed to check for recent stock notification", zap.Error(err))
+		return
+	}
+	if exists {
+		return
+	}
+
+	refType := "ingredient"
+	go func() {
+		_, _ = uc.notifUC.Create(context.Background(), &CreateNotificationInput{
+			RestaurantID:  ingredient.RestaurantID,
+			Type:          notifType,
+			Title:         title,
+			Message:       fmt.Sprintf("%s: %d portions remaining (min: %d)", ingredient.Name, ingredient.CurrentPortions, ingredient.MinimumAlertPortions),
+			Severity:      severity,
+			TargetRoles:   []string{"MANAGER", "OWNER"},
+			ReferenceType: &refType,
+			ReferenceID:   &ingredient.ID,
+			Metadata: map[string]interface{}{
+				"ingredientName":   ingredient.Name,
+				"currentPortions":  ingredient.CurrentPortions,
+				"minimumPortions":  ingredient.MinimumAlertPortions,
+			},
+		})
+	}()
 }
 
 // CreateIngredientInput defines input for creating an ingredient.
@@ -317,8 +374,14 @@ func (uc *IngredientUseCase) ReduceStock(ctx context.Context, input ReduceStockI
 		uc.logger.Warn(logMsgFailedStockMovement, zap.Error(err))
 	}
 
-	// Return updated ingredient
-	return uc.ingredientRepo.GetByID(ctx, input.IngredientID)
+	// Check stock level and notify if low
+	updated, err := uc.ingredientRepo.GetByID(ctx, input.IngredientID)
+	if err != nil {
+		return nil, err
+	}
+	uc.checkAndNotifyStockLevel(ctx, updated)
+
+	return updated, nil
 }
 
 // DeductForOrderInput defines input for auto-deducting stock for an order.

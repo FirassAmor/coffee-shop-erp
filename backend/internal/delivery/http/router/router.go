@@ -213,6 +213,17 @@ func New(cfg *config.Config, h *handler.Handlers, mw *middleware.Middleware, log
 				tables.GET("/:id/qrcode", mw.RequireRole(domain.RoleOwner, domain.RoleManager), h.Table.DownloadQRCode)
 			}
 
+			// Notification management
+			notifications := protected.Group("/notifications")
+			notifications.Use(mw.RequireRole(domain.RoleOwner, domain.RoleManager, domain.RoleStaff, domain.RoleKitchen))
+			{
+				notifications.GET("", h.Notification.List)
+				notifications.GET("/unread-count", h.Notification.GetUnreadCount)
+				notifications.PATCH("/:id/read", h.Notification.MarkRead)
+				notifications.POST("/mark-all-read", h.Notification.MarkAllRead)
+				notifications.DELETE("/:id", h.Notification.Delete)
+			}
+
 			// User management (owner only)
 			users := protected.Group("/users")
 			users.Use(mw.RequireRole(domain.RoleOwner))

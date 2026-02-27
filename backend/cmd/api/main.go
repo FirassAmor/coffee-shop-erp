@@ -101,6 +101,9 @@ func main() {
 	// Kitchen repository
 	kitchenRepo := postgres.NewKitchenRepository(db)
 
+	// Notification repository
+	notificationRepo := postgres.NewNotificationRepository(db)
+
 	// Super admin repositories
 	signupRepo := postgres.NewSignupRepository(db)
 	subscriptionRepo := postgres.NewSubscriptionRepository(db)
@@ -157,6 +160,7 @@ func main() {
 	orderUseCase := usecase.NewOrderUseCase(orderRepo, menuRepo, tableRepo, wsHub, log)
 	orderStockUseCase := usecase.NewOrderStockUseCase(db, orderRepo, orderRepo, recipeRepo, ingredientRepo, stockMovementRepo, menuRepo, log)
 	orderUseCase.WithStockIntegration(orderStockUseCase)
+	// Notification integration will be set after notificationUseCase is created (see below)
 	tableUseCase := usecase.NewTableUseCase(tableRepo, restaurantRepo, qrGenerator, log)
 
 	// Inventory use cases
@@ -166,6 +170,11 @@ func main() {
 	inventoryAlertUseCase := usecase.NewInventoryAlertUseCase(ingredientRepo, supplyRepo, log)
 	recipeUseCase := usecase.NewRecipeUseCase(recipeRepo, ingredientRepo, log)
 	kitchenUseCase := usecase.NewKitchenUseCase(kitchenRepo, orderRepo, wsHub, log)
+	notificationUseCase := usecase.NewNotificationUseCase(notificationRepo, wsHub, log)
+
+	// Wire notification integration into order and ingredient use cases
+	orderUseCase.WithNotifications(notificationUseCase)
+	ingredientUseCase.WithNotifications(notificationUseCase)
 
 	// Admin use case
 	adminUseCase := usecase.NewAdminUseCase(
@@ -201,6 +210,9 @@ func main() {
 
 		// Kitchen display handler
 		Kitchen: handler.NewKitchenHandler(kitchenUseCase, log),
+
+		// Notification handler
+		Notification: handler.NewNotificationHandler(notificationUseCase, log),
 
 		// Admin handler
 		Admin: handler.NewAdminHandler(adminUseCase, log),

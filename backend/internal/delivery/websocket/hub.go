@@ -21,9 +21,11 @@ const (
 	MessageTypeOrderStatusChanged MessageType = "order.status_changed"
 	MessageTypeItemStatusChanged  MessageType = "item.status_changed"
 	MessageTypeTableStatusChanged MessageType = "table.status_changed"
-	MessageTypeStockUpdated       MessageType = "stock.updated"
-	MessageTypePing               MessageType = "ping"
-	MessageTypePong               MessageType = "pong"
+	MessageTypeStockUpdated           MessageType = "stock.updated"
+	MessageTypeNotificationCreated    MessageType = "notification.created"
+	MessageTypeNotificationRead       MessageType = "notification.read"
+	MessageTypePing                   MessageType = "ping"
+	MessageTypePong                   MessageType = "pong"
 )
 
 // Message represents a WebSocket message.
@@ -190,6 +192,93 @@ func (h *Hub) SendToClient(clientID string, messageType MessageType, payload int
 	case client.Send <- msgBytes:
 	default:
 		h.unregisterClient(client)
+	}
+}
+
+// SendToUser sends a message to all connections of a specific user in a restaurant.
+func (h *Hub) SendToUser(restaurantID string, userID uuid.UUID, messageType MessageType, payload interface{}) {
+	payloadBytes, err := json.Marshal(payload)
+	if err != nil {
+		h.log.Error("failed to marshal user payload", zap.Error(err))
+		return
+	}
+
+	msg := Message{
+		Type:      messageType,
+		Payload:   payloadBytes,
+		Timestamp: time.Now().UTC(),
+	}
+
+	msgBytes, err := json.Marshal(msg)
+	if err != nil {
+		h.log.Error("failed to marshal user message", zap.Error(err))
+		return
+	}
+
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+
+	clients, ok := h.clients[restaurantID]
+	if !ok {
+		return
+	}
+
+	for client := range clients {
+		if client.UserID == userID {
+			select {
+			case client.Send <- msgBytes:
+			default:
+				go func(c *Client) {
+					h.unregister <- c
+				}(client)
+			}
+		}
+	}
+}
+
+// BroadcastToRoles sends a message to all clients in a restaurant whose role matches any in the list.
+func (h *Hub) BroadcastToRoles(restaurantID string, roles []string, messageType MessageType, payload interface{}) {
+	payloadBytes, err := json.Marshal(payload)
+	if err != nil {
+		h.log.Error("failed to marshal roles payload", zap.Error(err))
+		return
+	}
+
+	msg := Message{
+		Type:      messageType,
+		Payload:   payloadBytes,
+		Timestamp: time.Now().UTC(),
+	}
+
+	msgBytes, err := json.Marshal(msg)
+	if err != nil {
+		h.log.Error("failed to marshal roles message", zap.Error(err))
+		return
+	}
+
+	roleSet := make(map[string]bool, len(roles))
+	for _, r := range roles {
+		roleSet[r] = true
+	}
+
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+
+	clients, ok := h.clients[restaurantID]
+	if !ok {
+		return
+	}
+
+	for client := range clients {
+		if roleSet[client.Role] {
+			select {
+			case client.Send <- msgBytes:
+			default:
+				go func(c *Client) {
+					h.unregister <- c
+				}(client)
+			}
+		}
 	}
 }
 

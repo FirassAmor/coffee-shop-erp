@@ -380,7 +380,8 @@ type OrderUseCase struct {
 	tableRepo     domain.TableRepository
 	wsHub         *websocket.Hub
 	log           *zap.Logger
-	orderStockUC  *OrderStockUseCase // Optional: for stock integration
+	orderStockUC  *OrderStockUseCase    // Optional: for stock integration
+	notifUC       *NotificationUseCase  // Optional: for notification integration
 }
 
 // NewOrderUseCase creates a new OrderUseCase.
@@ -405,6 +406,12 @@ func NewOrderUseCase(
 // and restore stock on cancellation.
 func (uc *OrderUseCase) WithStockIntegration(stockUC *OrderStockUseCase) *OrderUseCase {
 	uc.orderStockUC = stockUC
+	return uc
+}
+
+// WithNotifications adds notification integration to the order use case.
+func (uc *OrderUseCase) WithNotifications(notifUC *NotificationUseCase) *OrderUseCase {
+	uc.notifUC = notifUC
 	return uc
 }
 
@@ -477,6 +484,27 @@ func (uc *OrderUseCase) UpdateStatus(ctx context.Context, id uuid.UUID, status d
 		})
 	}
 
+	// Create notification for status change
+	if uc.notifUC != nil {
+		refType := "order"
+		go func() {
+			_, _ = uc.notifUC.Create(context.Background(), &CreateNotificationInput{
+				RestaurantID:  order.RestaurantID,
+				Type:          domain.NotificationTypeOrderStatus,
+				Title:         "Order Status Updated",
+				Message:       fmt.Sprintf("Order %s is now %s", order.OrderNumber, string(status)),
+				Severity:      domain.NotificationSeverityInfo,
+				TargetRoles:   []string{"STAFF", "MANAGER"},
+				ReferenceType: &refType,
+				ReferenceID:   &order.ID,
+				Metadata: map[string]interface{}{
+					"orderNumber": order.OrderNumber,
+					"status":      status,
+				},
+			})
+		}()
+	}
+
 	return nil
 }
 
@@ -544,6 +572,27 @@ func (uc *OrderUseCase) handleOrderCompletedTableTransition(ctx context.Context,
 			"id":     tableID,
 			"status": domain.TableStatusCleaning,
 		})
+	}
+
+	// Create notification for table needing cleaning
+	if uc.notifUC != nil {
+		refType := "table"
+		go func() {
+			_, _ = uc.notifUC.Create(context.Background(), &CreateNotificationInput{
+				RestaurantID:  order.RestaurantID,
+				Type:          domain.NotificationTypeTableCleaning,
+				Title:         "Table Needs Cleaning",
+				Message:       fmt.Sprintf("Table %s needs cleaning after order %s", table.ID.String(), order.OrderNumber),
+				Severity:      domain.NotificationSeverityInfo,
+				TargetRoles:   []string{"STAFF"},
+				ReferenceType: &refType,
+				ReferenceID:   &tableID,
+				Metadata: map[string]interface{}{
+					"tableNumber": table.TableNumber,
+					"orderNumber": order.OrderNumber,
+				},
+			})
+		}()
 	}
 }
 
@@ -886,6 +935,34 @@ func (uc *OrderUseCase) Create(ctx context.Context, input *CreateOrderInput) (*d
 		})
 	}
 
+	// Create notification for new order
+	if uc.notifUC != nil {
+		tableInfo := ""
+		if order.TableID != nil {
+			if t, err := uc.tableRepo.GetByID(*order.TableID); err == nil {
+				tableInfo = fmt.Sprintf(" (Table %d)", t.TableNumber)
+			}
+		}
+		refType := "order"
+		go func() {
+			_, _ = uc.notifUC.Create(context.Background(), &CreateNotificationInput{
+				RestaurantID:  input.RestaurantID,
+				Type:          domain.NotificationTypeOrderNew,
+				Title:         "New Order",
+				Message:       fmt.Sprintf("Order %s%s — %s", order.OrderNumber, tableInfo, string(order.Type)),
+				Severity:      domain.NotificationSeverityInfo,
+				TargetRoles:   []string{"KITCHEN", "STAFF", "MANAGER"},
+				ReferenceType: &refType,
+				ReferenceID:   &order.ID,
+				Metadata: map[string]interface{}{
+					"orderNumber": order.OrderNumber,
+					"orderType":   order.Type,
+					"total":       order.Total,
+				},
+			})
+		}()
+	}
+
 	uc.log.Info("order created",
 		zap.String("orderId", order.ID.String()),
 		zap.String("orderNumber", order.OrderNumber),
@@ -925,6 +1002,26 @@ func (uc *OrderUseCase) RequestBill(ctx context.Context, orderID uuid.UUID) erro
 		uc.wsHub.Broadcast(order.RestaurantID.String(), "bill_requested", map[string]interface{}{
 			"orderId": orderID,
 		})
+	}
+
+	// Create notification for bill request
+	if uc.notifUC != nil {
+		refType := "order"
+		go func() {
+			_, _ = uc.notifUC.Create(context.Background(), &CreateNotificationInput{
+				RestaurantID:  order.RestaurantID,
+				Type:          domain.NotificationTypeBillRequested,
+				Title:         "Bill Requested",
+				Message:       fmt.Sprintf("Order %s has requested the bill", order.OrderNumber),
+				Severity:      domain.NotificationSeverityWarning,
+				TargetRoles:   []string{"STAFF", "MANAGER"},
+				ReferenceType: &refType,
+				ReferenceID:   &orderID,
+				Metadata: map[string]interface{}{
+					"orderNumber": order.OrderNumber,
+				},
+			})
+		}()
 	}
 
 	uc.log.Info("bill requested",

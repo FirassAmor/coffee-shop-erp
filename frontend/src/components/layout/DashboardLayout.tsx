@@ -17,13 +17,18 @@ import {
 } from 'lucide-react';
 import { clsx } from 'clsx';
 
+import toast from 'react-hot-toast';
+
 import { useAuthStore } from '@/store/authStore';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { useNotificationStore } from '@/store/notificationStore';
 import { Button } from '@/components/ui/Button';
 import { BillRequestAlert } from '@/components/BillRequestAlert';
 import { CleaningRequestAlert } from '@/components/CleaningRequestAlert';
-import { NotificationBadge } from '@/components/NotificationBadge';
+import { NotificationDropdown } from '@/components/NotificationDropdown';
+import { useWebSocket } from '@/hooks/useWebSocket';
+import { websocketService } from '@/services/websocketService';
+import type { Notification } from '@/types';
 
 const navigation = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
@@ -39,12 +44,44 @@ export function DashboardLayout() {
   const [restaurantSelectorOpen, setRestaurantSelectorOpen] = useState(false);
   const { user, logout } = useAuthStore();
   const { currentRestaurant, restaurants, setCurrentRestaurant } = useRestaurantStore();
-  const { startPolling, stopPolling } = useNotificationStore();
+  const { startPolling, stopPolling, addNotification, fetchUnreadCount } = useNotificationStore();
   const navigate = useNavigate();
 
+  // Connect WebSocket
+  useWebSocket();
+
+  // Listen for real-time notifications via WebSocket
+  useEffect(() => {
+    const unsubNotification = websocketService.onMessage('notification.created', (payload) => {
+      const notification = payload as Notification;
+      addNotification(notification);
+
+      // Show toast for critical/warning severity
+      if (notification.severity === 'critical' || notification.severity === 'warning') {
+        toast(notification.title + ': ' + notification.message, {
+          icon: notification.severity === 'critical' ? '🚨' : '⚠️',
+          duration: 6000,
+        });
+      }
+    });
+
+    // On reconnect, refetch unread count from API
+    const unsubConnection = websocketService.onConnectionChange((connected) => {
+      if (connected && currentRestaurant?.id) {
+        void fetchUnreadCount(currentRestaurant.id);
+      }
+    });
+
+    return () => {
+      unsubNotification();
+      unsubConnection();
+    };
+  }, [addNotification, fetchUnreadCount, currentRestaurant?.id]);
+
+  // Fallback polling (longer interval since WebSocket handles real-time)
   useEffect(() => {
     if (currentRestaurant?.id) {
-      startPolling(currentRestaurant.id, 10000);
+      startPolling(currentRestaurant.id, 30000);
     }
     return () => stopPolling();
   }, [currentRestaurant?.id, startPolling, stopPolling]);
@@ -207,7 +244,7 @@ export function DashboardLayout() {
           
           <div className="flex-1" />
           <div className="flex items-center gap-4">
-            <NotificationBadge />
+            <NotificationDropdown />
             <span className="text-sm text-gray-500">
               {user?.firstName} {user?.lastName}
             </span>

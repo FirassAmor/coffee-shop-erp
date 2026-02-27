@@ -314,17 +314,20 @@ export interface FilterOption {
 // ============================================================================
 
 export type WebSocketMessageType =
-  | 'ORDER_CREATED'
-  | 'ORDER_UPDATED'
-  | 'ORDER_STATUS_CHANGED'
-  | 'TABLE_STATUS_CHANGED'
-  | 'MENU_ITEM_UPDATED'
-  | 'NOTIFICATION';
+  | 'order.created'
+  | 'order.updated'
+  | 'order.status_changed'
+  | 'item.status_changed'
+  | 'table.status_changed'
+  | 'stock.updated'
+  | 'notification.created'
+  | 'notification.read'
+  | 'ping'
+  | 'pong';
 
 export interface WebSocketMessage<T = unknown> {
   type: WebSocketMessageType;
   payload: T;
-  restaurantId: string;
   timestamp: string;
 }
 
@@ -334,6 +337,47 @@ export interface OrderNotification {
   tableNumber?: string;
   status: OrderStatus;
   message: string;
+}
+
+// ============================================================================
+// Notification Types
+// ============================================================================
+
+export type NotificationType =
+  | 'order.new'
+  | 'order.status'
+  | 'bill.requested'
+  | 'table.cleaning'
+  | 'stock.low'
+  | 'stock.critical';
+
+export type NotificationSeverity = 'info' | 'warning' | 'critical';
+
+export interface Notification {
+  id: string;
+  restaurantId: string;
+  userId?: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  severity: NotificationSeverity;
+  targetRoles?: string[];
+  referenceType?: string;
+  referenceId?: string;
+  metadata?: Record<string, unknown>;
+  isRead: boolean;
+  readAt?: string;
+  createdAt: string;
+  expiresAt?: string;
+}
+
+export interface NotificationListResponse {
+  notifications: Notification[];
+  total: number;
+}
+
+export interface UnreadCountResponse {
+  count: number;
 }
 
 // ============================================================================
