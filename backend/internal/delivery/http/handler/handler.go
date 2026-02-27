@@ -29,6 +29,9 @@ type Handlers struct {
 	// Notification handler
 	Notification *NotificationHandler
 
+	// File upload handler
+	Upload *UploadHandler
+
 	// Admin handler
 	Admin *AdminHandler
 }

@@ -4,6 +4,7 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { useOrderStore } from '@/store/orderStore';
+import { useTableStore } from '@/store/tableStore';
 import type {
   OrderFilterStatus,
   OrderDateRangeFilter,
@@ -49,6 +50,7 @@ export default function OrdersPage() {
   const [showCreateModal, setShowCreateModal] = useState(false);
 
   const { currentRestaurant } = useRestaurantStore();
+  const { tables, fetchTables } = useTableStore();
 
   const {
     orders,
@@ -66,6 +68,16 @@ export default function OrdersPage() {
     clearError,
   } = useOrderStore();
 
+  // Load tables for the filter dropdown
+  useEffect(() => {
+    if (currentRestaurant?.id) {
+      fetchTables(currentRestaurant.id);
+    }
+  }, [currentRestaurant?.id, fetchTables]);
+
+  // Build a tableId → tableNumber lookup
+  const tableNumberMap = new Map(tables.map((t) => [t.id, t.tableNumber]));
+
   // Start polling on mount, stop on unmount
   useEffect(() => {
     if (currentRestaurant?.id) {
@@ -74,12 +86,12 @@ export default function OrdersPage() {
     return () => stopPolling();
   }, [currentRestaurant?.id, startPolling, stopPolling]);
 
-  // Refetch when filters change (date range, order type, status)
+  // Refetch when filters change (date range, order type, status, tableId)
   useEffect(() => {
     if (currentRestaurant?.id) {
       fetchOrders(currentRestaurant.id);
     }
-  }, [currentRestaurant?.id, filters.dateRange, filters.orderType, filters.status, filters.page]);
+  }, [currentRestaurant?.id, filters.dateRange, filters.orderType, filters.status, filters.tableId, filters.page]);
 
   const handleUpdateStatus = async (orderId: string, newStatus: OrderStatus) => {
     try {
@@ -174,6 +186,22 @@ export default function OrdersPage() {
               </option>
             ))}
           </select>
+          <span className="text-sm text-gray-500 ml-2">Table:</span>
+          <select
+            className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+            value={filters.tableId ?? ''}
+            onChange={(e) => setFilters({ tableId: e.target.value || undefined })}
+          >
+            <option value="">All tables</option>
+            {tables
+              .slice()
+              .sort((a, b) => a.tableNumber - b.tableNumber)
+              .map((t) => (
+                <option key={t.id} value={t.id}>
+                  Table {t.tableNumber}
+                </option>
+              ))}
+          </select>
         </div>
         <div className="flex gap-2 flex-wrap">
           {STATUS_FILTER_OPTIONS.map((opt) => (
@@ -245,7 +273,11 @@ export default function OrdersPage() {
                 <div className="flex items-start justify-between mb-4">
                   <div>
                     <p className="font-mono font-bold text-gray-900">#{order.orderNumber}</p>
-                    {order.tableId && <p className="text-sm text-gray-500">Table Order</p>}
+                    {order.tableId && (
+                      <p className="text-sm text-gray-500">
+                        Table {tableNumberMap.get(order.tableId) ?? '—'}
+                      </p>
+                    )}
                     <p className="text-xs text-gray-400">{order.type}</p>
                   </div>
                   {/* Status read directly from order object in store */}

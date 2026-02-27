@@ -8,6 +8,7 @@ import { TableForm } from './TableForm';
 import { QRCodeCard } from './QRCodeCard';
 import { useTableStore } from '@/store/tableStore';
 import { useRestaurantStore } from '@/store/restaurantStore';
+import { useOrderStore } from '@/store/orderStore';
 import type { Table } from '@/types';
 
 interface TableDetailModalProps {
@@ -32,6 +33,7 @@ export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
 
   const { updateTableStatus, markTableAsClean, markTableForCleaning, deleteTable, updateTable, downloadQRCode, isDownloading } = useTableStore();
   const { currentRestaurant } = useRestaurantStore();
+  const { fetchOrderById } = useOrderStore();
   const slug = currentRestaurant?.slug ?? 'restaurant';
   const orderUrl = `${window.location.origin}/order/${slug}/${table.qrCode}`;
 
@@ -166,7 +168,11 @@ export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
                 {table.status === 'occupied' && (
                   <>
                     {table.currentOrderId && (
-                      <Button variant="outline" className="w-full" onClick={() => { /* navigate to order */ }}>
+                      <Button variant="outline" className="w-full" onClick={() => {
+                        fetchOrderById(table.currentOrderId!);
+                        onClose();
+                        navigate('/orders');
+                      }}>
                         View Current Order
                       </Button>
                     )}

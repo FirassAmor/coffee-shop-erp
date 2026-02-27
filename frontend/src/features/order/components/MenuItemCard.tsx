@@ -1,4 +1,5 @@
 import { Coffee, Plus } from 'lucide-react';
+import { resolveImageUrl } from '@/utils/imageUrl';
 import type { MenuItem } from '@/types';
 
 interface MenuItemCardProps {
@@ -15,7 +16,7 @@ export function MenuItemCard({ item, onAdd }: MenuItemCardProps) {
         <div className="w-20 h-20 bg-gradient-to-br from-amber-50 to-amber-100 rounded-lg flex-shrink-0 flex items-center justify-center overflow-hidden">
           {item.imageUrl ? (
             <img
-              src={item.imageUrl}
+              src={resolveImageUrl(item.imageUrl)}
               alt={item.name}
               className="w-full h-full object-cover rounded-lg"
             />

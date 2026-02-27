@@ -8,6 +8,7 @@ import { RecipeBuilder } from './RecipeBuilder';
 import type { RecipeRow } from './RecipeBuilder';
 import { CanMakePreview } from './CanMakePreview';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { ImageUpload } from '@/components/ui/ImageUpload';
 import { priceToCents, centsToPrice } from '@/types/menu';
 import type { MenuItem, MenuCategory, CreateItemInput, UpdateItemInput } from '@/types/menu';
 
@@ -366,20 +367,11 @@ export function MenuItemFormModal({
               />
             </div>
 
-            {/* Image URL */}
-            <div>
-              <label htmlFor="image" className="mb-1 block text-sm font-medium text-gray-700">
-                Image URL
-              </label>
-              <input
-                id="image"
-                type="url"
-                value={formData.image}
-                onChange={(e) => { setFormData({ ...formData, image: e.target.value }); }}
-                placeholder="https://example.com/image.jpg"
-                className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
-              />
-            </div>
+            {/* Image Upload */}
+            <ImageUpload
+              value={formData.image}
+              onChange={(url) => { setFormData({ ...formData, image: url }); }}
+            />
           </div>
 
           {/* Details */}

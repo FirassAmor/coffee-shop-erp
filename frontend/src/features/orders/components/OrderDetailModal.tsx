@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { X, CreditCard } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useOrderStore } from '@/store/orderStore';
+import { useTableStore } from '@/store/tableStore';
 import { OrderStatusBadge } from './OrderStatusBadge';
 import { PaymentModal } from './PaymentModal';
 
@@ -14,6 +15,7 @@ function formatCurrency(amount: number): string {
 
 export function OrderDetailModal() {
   const { selectedOrder, setSelectedOrder, fetchOrderById } = useOrderStore();
+  const { tables } = useTableStore();
   const [showPaymentModal, setShowPaymentModal] = useState(false);
 
   // When modal opens, always refresh from server
@@ -65,7 +67,9 @@ export function OrderDetailModal() {
           {selectedOrder.tableId && (
             <div className="flex items-center justify-between">
               <span className="text-gray-600">Table</span>
-              <span className="font-medium">Table Order</span>
+              <span className="font-medium">
+                Table {tables.find((t) => t.id === selectedOrder.tableId)?.tableNumber ?? '—'}
+              </span>
             </div>
           )}
 

@@ -21,6 +21,7 @@ interface OrderListParams {
   status?: OrderStatus;
   payment_status?: PaymentStatus;
   type?: OrderTypeFilter;
+  table_id?: string;
   date_from?: string;
   date_to?: string;
   limit?: number;
@@ -153,6 +154,7 @@ export const orderService = {
       status: params.status ? toLowerStatus(params.status) : undefined,
       payment_status: params.payment_status ? toLowerStatus(params.payment_status) : undefined,
       type: params.type,
+      table_id: params.table_id,
       date_from: params.date_from,
       date_to: params.date_to,
     };

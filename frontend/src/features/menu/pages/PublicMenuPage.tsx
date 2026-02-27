@@ -4,6 +4,7 @@ import { ShoppingCart, Plus, Minus, Coffee, Bell, Loader2, AlertCircle, Check, X
 import { Button } from '@/components/ui/Button';
 import { useCartStore } from '@/store/cartStore';
 import { publicService } from '@/services/publicService';
+import { resolveImageUrl } from '@/utils/imageUrl';
 import type { MenuItem, MenuCategory, Table } from '@/types';
 
 interface TableSession {
@@ -419,7 +420,7 @@ function MenuItemCard({ item, formatPrice, onAddToCart }: MenuItemCardProps) {
       <div className="flex gap-4">
         <div className="w-20 h-20 bg-gradient-to-br from-coffee-100 to-coffee-200 rounded-lg flex-shrink-0 flex items-center justify-center">
           {item.imageUrl ? (
-            <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover rounded-lg" />
+            <img src={resolveImageUrl(item.imageUrl)} alt={item.name} className="w-full h-full object-cover rounded-lg" />
           ) : (
             <Coffee className="h-8 w-8 text-coffee-400" />
           )}

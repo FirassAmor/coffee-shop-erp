@@ -302,6 +302,12 @@ func (h *OrderHandler) List(c *gin.Context) {
 			filter.DateTo = &end
 		}
 	}
+	if s := c.Query("table_id"); s != "" {
+		tableID, err := uuid.Parse(s)
+		if err == nil {
+			filter.TableID = &tableID
+		}
+	}
 	if l := c.Query("limit"); l != "" {
 		if n, err := strconv.Atoi(l); err == nil && n >= 1 && n <= 500 {
 			filter.Limit = n

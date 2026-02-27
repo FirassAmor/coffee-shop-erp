@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Edit2, Trash2, MoreVertical, Star, Eye, EyeOff } from 'lucide-react';
 import { useMenuStore } from '@/store/menuStore';
 import { formatPrice } from '@/types/menu';
+import { resolveImageUrl } from '@/utils/imageUrl';
 import type { MenuItem, CanMakeResult } from '@/types/menu';
 
 interface MenuItemCardProps {
@@ -45,7 +46,7 @@ export function MenuItemCard({ item, onEdit, onView, canMake }: MenuItemCardProp
       >
         {item.image ? (
           <img
-            src={item.image}
+            src={resolveImageUrl(item.image)}
             alt={item.name}
             className="h-full w-full object-cover"
           />

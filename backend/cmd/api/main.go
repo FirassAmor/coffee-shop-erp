@@ -214,6 +214,9 @@ func main() {
 		// Notification handler
 		Notification: handler.NewNotificationHandler(notificationUseCase, log),
 
+		// File upload handler
+		Upload: handler.NewUploadHandler(&cfg.Upload, log),
+
 		// Admin handler
 		Admin: handler.NewAdminHandler(adminUseCase, log),
 	}

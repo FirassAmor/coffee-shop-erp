@@ -126,6 +126,7 @@ export const useOrderStore = create<OrderState>()(
             restaurant_id: restaurantId,
             status: filters.status !== 'ALL' ? filters.status : undefined,
             type: filters.orderType !== 'all' ? (filters.orderType as ApiOrderTypeFilter) : undefined,
+            table_id: filters.tableId,
             date_from,
             date_to,
             limit: filters.pageSize,

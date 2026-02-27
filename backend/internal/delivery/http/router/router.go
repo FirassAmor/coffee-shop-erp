@@ -47,6 +47,9 @@ func New(cfg *config.Config, h *handler.Handlers, mw *middleware.Middleware, log
 	r.Use(mw.SecurityHeaders())
 	r.Use(mw.ErrorHandler())
 
+	// Serve uploaded files
+	r.Static("/uploads", cfg.Upload.Dir)
+
 	// Health check - no auth required
 	r.GET("/health", h.Health.Check)
 	r.GET("/health/ready", h.Health.Ready)
@@ -131,6 +134,13 @@ func New(cfg *config.Config, h *handler.Handlers, mw *middleware.Middleware, log
 			{
 				waiterRequests.PATCH("/:id/acknowledge", h.Table.AcknowledgeWaiterRequest)
 				waiterRequests.PATCH("/:id/complete", h.Table.CompleteWaiterRequest)
+			}
+
+			// File uploads
+			uploads := protected.Group("/uploads")
+			uploads.Use(mw.RequireRole(domain.RoleOwner, domain.RoleManager))
+			{
+				uploads.POST("/images", h.Upload.UploadImage)
 			}
 
 			// Menu management
