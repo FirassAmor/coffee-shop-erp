@@ -1,14 +1,31 @@
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import { orderService } from '@/services/orderService';
+import { notificationService } from '@/services/notificationService';
 import type { BillRequestResponse, CleaningRequestResponse } from '@/services/orderService';
+import type { Notification } from '@/types';
 
 interface NotificationState {
+  // Persistent notifications from API
+  notifications: Notification[];
+  unreadCount: number;
+  total: number;
+  loading: boolean;
+
+  // Legacy polling-based alerts (kept for backward compat)
   billRequests: BillRequestResponse[];
   cleaningRequests: CleaningRequestResponse[];
-  loading: boolean;
   pollingActive: boolean;
 
+  // Actions — persistent notifications
+  fetchNotifications: (restaurantId: string) => Promise<void>;
+  fetchUnreadCount: (restaurantId: string) => Promise<void>;
+  addNotification: (notification: Notification) => void;
+  markRead: (id: string) => Promise<void>;
+  markAllRead: (restaurantId: string) => Promise<void>;
+  deleteNotification: (id: string) => Promise<void>;
+
+  // Actions — legacy polling
   fetchBillRequests: (restaurantId: string) => Promise<void>;
   fetchCleaningRequests: (restaurantId: string) => Promise<void>;
   acknowledgeBillRequest: (orderId: string) => Promise<void>;
@@ -22,10 +39,105 @@ let pollingRestaurantId: string | null = null;
 export const useNotificationStore = create<NotificationState>()(
   devtools(
     (set, get) => ({
+      notifications: [],
+      unreadCount: 0,
+      total: 0,
+      loading: false,
+
       billRequests: [],
       cleaningRequests: [],
-      loading: false,
       pollingActive: false,
+
+      // ========== Persistent notification actions ==========
+
+      fetchNotifications: async (restaurantId: string) => {
+        try {
+          set({ loading: true });
+          const data = await notificationService.list({
+            restaurantId,
+            limit: 50,
+          });
+          set({
+            notifications: data.notifications ?? [],
+            total: data.total,
+            loading: false,
+          });
+        } catch (error) {
+          console.error('Failed to fetch notifications:', error);
+          set({ loading: false });
+        }
+      },
+
+      fetchUnreadCount: async (restaurantId: string) => {
+        try {
+          const count = await notificationService.getUnreadCount(restaurantId);
+          set({ unreadCount: count });
+        } catch (error) {
+          console.error('Failed to fetch unread count:', error);
+        }
+      },
+
+      addNotification: (notification: Notification) => {
+        set((state) => ({
+          notifications: [notification, ...state.notifications],
+          unreadCount: state.unreadCount + 1,
+        }));
+      },
+
+      markRead: async (id: string) => {
+        // Optimistic update
+        const prev = get().notifications;
+        const prevCount = get().unreadCount;
+        set((state) => ({
+          notifications: state.notifications.map((n) =>
+            n.id === id ? { ...n, isRead: true, readAt: new Date().toISOString() } : n
+          ),
+          unreadCount: Math.max(0, state.unreadCount - 1),
+        }));
+
+        try {
+          await notificationService.markRead(id);
+        } catch {
+          // Rollback
+          set({ notifications: prev, unreadCount: prevCount });
+        }
+      },
+
+      markAllRead: async (restaurantId: string) => {
+        const prev = get().notifications;
+        const prevCount = get().unreadCount;
+        set((state) => ({
+          notifications: state.notifications.map((n) => ({
+            ...n,
+            isRead: true,
+            readAt: n.readAt || new Date().toISOString(),
+          })),
+          unreadCount: 0,
+        }));
+
+        try {
+          await notificationService.markAllRead(restaurantId);
+        } catch {
+          set({ notifications: prev, unreadCount: prevCount });
+        }
+      },
+
+      deleteNotification: async (id: string) => {
+        const prev = get().notifications;
+        const wasUnread = prev.find((n) => n.id === id && !n.isRead);
+        set((state) => ({
+          notifications: state.notifications.filter((n) => n.id !== id),
+          unreadCount: wasUnread ? Math.max(0, state.unreadCount - 1) : state.unreadCount,
+        }));
+
+        try {
+          await notificationService.delete(id);
+        } catch {
+          set({ notifications: prev, unreadCount: get().unreadCount + (wasUnread ? 1 : 0) });
+        }
+      },
+
+      // ========== Legacy polling actions (backward compat) ==========
 
       fetchBillRequests: async (restaurantId: string) => {
         try {
@@ -48,32 +160,31 @@ export const useNotificationStore = create<NotificationState>()(
 
       acknowledgeBillRequest: async (orderId: string) => {
         const previous = get().billRequests;
-        // Optimistic removal
         set((state) => ({
-          billRequests: state.billRequests.filter(
-            (r) => r.orderId !== orderId
-          ),
+          billRequests: state.billRequests.filter((r) => r.orderId !== orderId),
         }));
 
         try {
           await orderService.acknowledgeBillRequest(orderId);
         } catch (error) {
-          // Rollback on failure
           set({ billRequests: previous });
           throw error;
         }
       },
 
-      startPolling: (restaurantId: string, intervalMs = 10000) => {
+      startPolling: (restaurantId: string, intervalMs = 30000) => {
         get().stopPolling();
         pollingRestaurantId = restaurantId;
 
         set({ loading: true });
+        void get().fetchNotifications(restaurantId);
+        void get().fetchUnreadCount(restaurantId);
         void get().fetchBillRequests(restaurantId);
         void get().fetchCleaningRequests(restaurantId);
 
         pollingInterval = setInterval(() => {
           if (pollingRestaurantId) {
+            void get().fetchUnreadCount(pollingRestaurantId);
             void get().fetchBillRequests(pollingRestaurantId);
             void get().fetchCleaningRequests(pollingRestaurantId);
           }
