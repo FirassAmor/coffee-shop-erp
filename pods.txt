@@ -1,0 +1,7 @@
+﻿NAME                        READY   STATUS      RESTARTS        AGE
+backend-6b98498c6f-hjs6m    0/2     Pending     0               21m
+backend-6f699bcc75-8zldr    2/2     Running     1 (3d13h ago)   3d13h
+backend-6f699bcc75-s8qmk    2/2     Running     2 (3d13h ago)   3d13h
+frontend-7c57c66f8f-8txc2   1/1     Running     0               24h
+frontend-7c57c66f8f-zptlg   1/1     Running     0               24h
+migrate-484r7               0/2     Completed   0               50s

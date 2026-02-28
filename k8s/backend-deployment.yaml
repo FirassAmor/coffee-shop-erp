@@ -8,6 +8,11 @@ metadata:
     component: backend
 spec:
   replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 0
   selector:
     matchLabels:
       app: coffee-shop-erp
@@ -33,11 +38,11 @@ spec:
                 name: backend-secrets
           resources:
             requests:
-              cpu: 250m
-              memory: 256Mi
+              cpu: 100m
+              memory: 128Mi
             limits:
-              cpu: "1"
-              memory: 512Mi
+              cpu: 500m
+              memory: 256Mi
           livenessProbe:
             httpGet:
               path: /health

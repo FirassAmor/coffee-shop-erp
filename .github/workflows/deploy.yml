@@ -176,10 +176,10 @@ jobs:
       - name: Wait for rollout
         run: |
           echo "Waiting for backend rollout..."
-          kubectl rollout status deployment/backend --namespace=coffee-shop --timeout=120s
+          kubectl rollout status deployment/backend --namespace=coffee-shop 
 
           echo "Waiting for frontend rollout..."
-          kubectl rollout status deployment/frontend --namespace=coffee-shop --timeout=120s
+          kubectl rollout status deployment/frontend --namespace=coffee-shop
 
       - name: Print deployment info
         run: |
