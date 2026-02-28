@@ -69,6 +69,7 @@ interface OrderState {
   updateOrderStatus: (id: string, status: OrderStatus) => Promise<void>;
   setSelectedOrder: (order: Order | null) => void;
   setFilters: (filters: Partial<OrderFilters>) => void;
+  setPage: (page: number) => void;
   refreshSelectedOrder: () => Promise<void>;
 
   // Polling
@@ -99,7 +100,7 @@ export const useOrderStore = create<OrderState>()(
       loading: false,
       error: null,
       totalOrders: 0,
-      filters: { status: 'ALL', dateRange: 'all', orderType: 'all', page: 1, pageSize: 50 },
+      filters: { status: 'ALL', dateRange: 'today', orderType: 'all', page: 1, pageSize: 18 },
       pollingActive: false,
       lastFetchedAt: null,
       updatingOrders: new Set(),
@@ -246,6 +247,12 @@ export const useOrderStore = create<OrderState>()(
         if (pollingRestaurantId) {
           get().fetchOrders(pollingRestaurantId);
         }
+      },
+
+      setPage: (page: number) => {
+        set((state) => ({
+          filters: { ...state.filters, page },
+        }));
       },
 
       // ====================================================================
