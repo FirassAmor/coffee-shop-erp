@@ -1,0 +1,257 @@
+﻿Name:             backend-6b98498c6f-hjs6m
+Namespace:        coffee-shop
+Priority:         0
+Service Account:  coffee-shop-ksa
+Node:             <none>
+Labels:           app=coffee-shop-erp
+                  component=backend
+                  pod-template-hash=6b98498c6f
+Annotations:      cloud.google.com/cluster_autoscaler_unhelpable_since: 2026-02-28T15:00:11+0000
+                  cloud.google.com/cluster_autoscaler_unhelpable_until: Inf
+Status:           Pending
+IP:               
+IPs:              <none>
+Controlled By:    ReplicaSet/backend-6b98498c6f
+Containers:
+  backend:
+    Image:      europe-west1-docker.pkg.dev/coffee-shop-erp/coffee-shop-erp/backend:afcd6e1ec0e6e6a353741f05b391ee86699cd1c5
+    Port:       8080/TCP
+    Host Port:  0/TCP
+    Limits:
+      cpu:     1
+      memory:  512Mi
+    Requests:
+      cpu:      250m
+      memory:   256Mi
+    Liveness:   http-get http://:8080/health delay=10s timeout=3s period=15s #success=1 #failure=3
+    Readiness:  http-get http://:8080/health delay=5s timeout=3s period=10s #success=1 #failure=3
+    Environment Variables from:
+      backend-config   ConfigMap  Optional: false
+      backend-secrets  Secret     Optional: false
+    Environment:       <none>
+    Mounts:
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-gh9nk (ro)
+  cloud-sql-proxy:
+    Image:      gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.8.0
+    Port:       <none>
+    Host Port:  <none>
+    Args:
+      --structured-logs
+      --port=5432
+      coffee-shop-erp:europe-west1:coffee-shop-erp-db
+    Limits:
+      cpu:     200m
+      memory:  128Mi
+    Requests:
+      cpu:        50m
+      memory:     64Mi
+    Environment:  <none>
+    Mounts:
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-gh9nk (ro)
+Readiness Gates:
+  Type                                       Status
+  cloud.google.com/load-balancer-neg-ready   True 
+Conditions:
+  Type                                       Status
+  PodScheduled                               False 
+  cloud.google.com/load-balancer-neg-ready   True 
+Volumes:
+  kube-api-access-gh9nk:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   Burstable
+Node-Selectors:              <none>
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+Events:
+  Type     Reason                   Age                    From                     Message
+  ----     ------                   ----                   ----                     -------
+  Warning  FailedScheduling         21m                    default-scheduler        0/4 nodes are available: 4 Insufficient cpu. no new claims to deallocate, preemption: 0/4 nodes are available: 4 No preemption victims found for incoming pod.
+  Warning  FailedScheduling         12m (x2 over 18m)      default-scheduler        0/4 nodes are available: 4 Insufficient cpu. no new claims to deallocate, preemption: 0/4 nodes are available: 4 No preemption victims found for incoming pod.
+  Warning  FailedScheduling         2m59s (x2 over 7m59s)  default-scheduler        0/4 nodes are available: 4 Insufficient cpu. no new claims to deallocate, preemption: 0/4 nodes are available: 4 No preemption victims found for incoming pod.
+  Normal   LoadBalancerNegNotReady  21m (x2 over 21m)      neg-readiness-reflector  Waiting for pod to become healthy in at least one of the NEG(s): [k8s1-cfc189ad-coffee-shop-backend-80-4153a6fe]
+  Normal   LoadBalancerNegTimeout   8m31s                  neg-readiness-reflector  Timeout waiting for pod to become healthy in at least one of the NEG(s): [k8s1-cfc189ad-coffee-shop-backend-80-4153a6fe]. Marking condition "cloud.google.com/load-balancer-neg-ready" to True.
+  Normal   NotTriggerScaleUp        88s (x123 over 21m)    cluster-autoscaler       Pod didn't trigger scale-up: 1 max node group size reached
+  Normal   TriggeredScaleUp         55s                    cluster-autoscaler       Pod triggered scale-up: [{https://www.googleapis.com/compute/v1/projects/coffee-shop-erp/zones/europe-west1-b/instanceGroups/gke-coffee-shop-gke-default-pool-17c7c541-grp 4->5 (max: 6)}]
+  Warning  FailedScaleUp            44s                    cluster-autoscaler       Node scale up in zones europe-west1-b associated with this pod failed: GCE quota exceeded. Pod is at risk of not being scheduled.
+
+
+Name:             backend-6f699bcc75-8zldr
+Namespace:        coffee-shop
+Priority:         0
+Service Account:  coffee-shop-ksa
+Node:             gke-coffee-shop-gke-default-pool-17c7c541-d2ht/10.132.0.5
+Start Time:       Wed, 25 Feb 2026 02:36:46 +0100
+Labels:           app=coffee-shop-erp
+                  component=backend
+                  pod-template-hash=6f699bcc75
+Annotations:      <none>
+Status:           Running
+IP:               10.44.2.2
+IPs:
+  IP:           10.44.2.2
+Controlled By:  ReplicaSet/backend-6f699bcc75
+Containers:
+  backend:
+    Container ID:   containerd://41aa0da725311d921c825f2412a4991ec4b4ff99ef1f0cb27bb22b2a3f6ce412
+    Image:          europe-west1-docker.pkg.dev/coffee-shop-erp/coffee-shop-erp/backend:5dc33212179d472ea4f31ed25ce5e2375edd7b08
+    Image ID:       europe-west1-docker.pkg.dev/coffee-shop-erp/coffee-shop-erp/backend@sha256:5f3752087a38738e408a1bcfb5fe33a1686d57348d8d02561019e495129ed7e3
+    Port:           8080/TCP
+    Host Port:      0/TCP
+    State:          Running
+      Started:      Wed, 25 Feb 2026 02:37:16 +0100
+    Last State:     Terminated
+      Reason:       Error
+      Exit Code:    1
+      Started:      Wed, 25 Feb 2026 02:36:55 +0100
+      Finished:     Wed, 25 Feb 2026 02:36:55 +0100
+    Ready:          True
+    Restart Count:  1
+    Limits:
+      cpu:     1
+      memory:  512Mi
+    Requests:
+      cpu:      250m
+      memory:   256Mi
+    Liveness:   http-get http://:8080/health delay=10s timeout=3s period=15s #success=1 #failure=3
+    Readiness:  http-get http://:8080/health delay=5s timeout=3s period=10s #success=1 #failure=3
+    Environment Variables from:
+      backend-config   ConfigMap  Optional: false
+      backend-secrets  Secret     Optional: false
+    Environment:       <none>
+    Mounts:
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-q2ktd (ro)
+  cloud-sql-proxy:
+    Container ID:  containerd://1d9c991a9efb0baddad3491beb3f63b88972175521fc890e90b6b0cfa07dc915
+    Image:         gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.8.0
+    Image ID:      gcr.io/cloud-sql-connectors/cloud-sql-proxy@sha256:9c84401d9c31d18809b02155e74920d0434a7d8780d2b63b8de7a690fea6f1bf
+    Port:          <none>
+    Host Port:     <none>
+    Args:
+      --structured-logs
+      --port=5432
+      coffee-shop-erp:europe-west1:coffee-shop-erp-db
+    State:          Running
+      Started:      Wed, 25 Feb 2026 02:37:15 +0100
+    Ready:          True
+    Restart Count:  0
+    Limits:
+      cpu:     200m
+      memory:  128Mi
+    Requests:
+      cpu:        50m
+      memory:     64Mi
+    Environment:  <none>
+    Mounts:
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-q2ktd (ro)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   True 
+  Initialized                 True 
+  Ready                       True 
+  ContainersReady             True 
+  PodScheduled                True 
+Volumes:
+  kube-api-access-q2ktd:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   Burstable
+Node-Selectors:              <none>
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+Events:                      <none>
+
+
+Name:             backend-6f699bcc75-s8qmk
+Namespace:        coffee-shop
+Priority:         0
+Service Account:  coffee-shop-ksa
+Node:             gke-coffee-shop-gke-default-pool-17c7c541-cx29/10.132.0.6
+Start Time:       Wed, 25 Feb 2026 02:36:41 +0100
+Labels:           app=coffee-shop-erp
+                  component=backend
+                  pod-template-hash=6f699bcc75
+Annotations:      <none>
+Status:           Running
+IP:               10.44.3.2
+IPs:
+  IP:           10.44.3.2
+Controlled By:  ReplicaSet/backend-6f699bcc75
+Containers:
+  backend:
+    Container ID:   containerd://c845f0c43b871bc28b9e219b7df407935be10f464e4e98176d8a10c47dabd3ae
+    Image:          europe-west1-docker.pkg.dev/coffee-shop-erp/coffee-shop-erp/backend:5dc33212179d472ea4f31ed25ce5e2375edd7b08
+    Image ID:       europe-west1-docker.pkg.dev/coffee-shop-erp/coffee-shop-erp/backend@sha256:5f3752087a38738e408a1bcfb5fe33a1686d57348d8d02561019e495129ed7e3
+    Port:           8080/TCP
+    Host Port:      0/TCP
+    State:          Running
+      Started:      Wed, 25 Feb 2026 02:37:20 +0100
+    Last State:     Terminated
+      Reason:       Error
+      Exit Code:    1
+      Started:      Wed, 25 Feb 2026 02:37:08 +0100
+      Finished:     Wed, 25 Feb 2026 02:37:08 +0100
+    Ready:          True
+    Restart Count:  2
+    Limits:
+      cpu:     1
+      memory:  512Mi
+    Requests:
+      cpu:      250m
+      memory:   256Mi
+    Liveness:   http-get http://:8080/health delay=10s timeout=3s period=15s #success=1 #failure=3
+    Readiness:  http-get http://:8080/health delay=5s timeout=3s period=10s #success=1 #failure=3
+    Environment Variables from:
+      backend-config   ConfigMap  Optional: false
+      backend-secrets  Secret     Optional: false
+    Environment:       <none>
+    Mounts:
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-9pjj6 (ro)
+  cloud-sql-proxy:
+    Container ID:  containerd://6d96d130127a54b2070752987b404f2c8ab05e479aa1cad18fa2761166d7f37e
+    Image:         gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.8.0
+    Image ID:      gcr.io/cloud-sql-connectors/cloud-sql-proxy@sha256:9c84401d9c31d18809b02155e74920d0434a7d8780d2b63b8de7a690fea6f1bf
+    Port:          <none>
+    Host Port:     <none>
+    Args:
+      --structured-logs
+      --port=5432
+      coffee-shop-erp:europe-west1:coffee-shop-erp-db
+    State:          Running
+      Started:      Wed, 25 Feb 2026 02:37:07 +0100
+    Ready:          True
+    Restart Count:  0
+    Limits:
+      cpu:     200m
+      memory:  128Mi
+    Requests:
+      cpu:        50m
+      memory:     64Mi
+    Environment:  <none>
+    Mounts:
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-9pjj6 (ro)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   True 
+  Initialized                 True 
+  Ready                       True 
+  ContainersReady             True 
+  PodScheduled                True 
+Volumes:
+  kube-api-access-9pjj6:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   Burstable
+Node-Selectors:              <none>
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+Events:                      <none>
