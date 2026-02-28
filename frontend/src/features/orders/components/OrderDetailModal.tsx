@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
-import { X, CreditCard } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { X, CreditCard, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useOrderStore } from '@/store/orderStore';
 import { useTableStore } from '@/store/tableStore';
+import { useRestaurantStore } from '@/store/restaurantStore';
 import { OrderStatusBadge } from './OrderStatusBadge';
 import { PaymentModal } from './PaymentModal';
+import { OrderReceipt } from './OrderReceipt';
 
 function formatCurrency(amount: number): string {
   return new Intl.NumberFormat('en-US', {
@@ -16,7 +18,9 @@ function formatCurrency(amount: number): string {
 export function OrderDetailModal() {
   const { selectedOrder, setSelectedOrder, fetchOrderById } = useOrderStore();
   const { tables } = useTableStore();
+  const { currentRestaurant } = useRestaurantStore();
   const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const receiptRef = useRef<HTMLDivElement>(null);
 
   // When modal opens, always refresh from server
   useEffect(() => {
@@ -30,6 +34,14 @@ export function OrderDetailModal() {
   const canProcessPayment =
     (selectedOrder.status === 'READY' || selectedOrder.status === 'SERVED') &&
     selectedOrder.paymentStatus !== 'PAID';
+
+  const tableNumber = selectedOrder.tableId
+    ? tables.find((t) => t.id === selectedOrder.tableId)?.tableNumber
+    : undefined;
+
+  const handlePrint = () => {
+    window.print();
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
@@ -166,12 +178,28 @@ export function OrderDetailModal() {
           <Button
             variant="outline"
             className="w-full"
+            onClick={handlePrint}
+          >
+            <Printer className="h-4 w-4 mr-2" />
+            Print Bill
+          </Button>
+          <Button
+            variant="outline"
+            className="w-full"
             onClick={() => setSelectedOrder(null)}
           >
             Close
           </Button>
         </div>
       </div>
+
+      {/* Hidden receipt for printing */}
+      <OrderReceipt
+        ref={receiptRef}
+        order={selectedOrder}
+        restaurant={currentRestaurant}
+        tableNumber={tableNumber}
+      />
 
       {/* Payment Modal */}
       {showPaymentModal && (

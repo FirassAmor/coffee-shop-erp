@@ -562,9 +562,9 @@ func (r *OrderRepository) GetStats(restaurantID uuid.UUID, dateFrom, dateTo time
 		SELECT
 			COUNT(*) as total_orders,
 			COUNT(*) FILTER (WHERE status IN ('pending', 'confirmed', 'preparing')) as pending_orders,
-			COUNT(*) FILTER (WHERE status = 'completed') as completed_orders,
-			COALESCE(SUM(total) FILTER (WHERE status = 'completed'), 0) as total_revenue,
-			COALESCE(AVG(total) FILTER (WHERE status = 'completed'), 0) as average_order
+			COUNT(*) FILTER (WHERE status IN ('served', 'completed')) as completed_orders,
+			COALESCE(SUM(total) FILTER (WHERE status IN ('served', 'completed')), 0) as total_revenue,
+			COALESCE(AVG(total) FILTER (WHERE status IN ('served', 'completed')), 0) as average_order
 		FROM orders
 		WHERE restaurant_id = $1 AND created_at >= $2 AND created_at <= $3 AND deleted_at IS NULL
 	`
@@ -577,7 +577,7 @@ func (r *OrderRepository) GetStats(restaurantID uuid.UUID, dateFrom, dateTo time
 	return &stats, nil
 }
 
-// GetPopularItems returns top-selling menu items for completed orders in a date range.
+// GetPopularItems returns top-selling menu items for fulfilled orders in a date range.
 func (r *OrderRepository) GetPopularItems(restaurantID uuid.UUID, dateFrom, dateTo time.Time, limit int) ([]domain.PopularItem, error) {
 	ctx, cancel := r.db.QueryContext(context.Background())
 	defer cancel()
@@ -593,7 +593,7 @@ func (r *OrderRepository) GetPopularItems(restaurantID uuid.UUID, dateFrom, date
 		FROM order_items oi
 		INNER JOIN orders o ON o.id = oi.order_id
 		WHERE o.restaurant_id = $1 AND o.created_at >= $2 AND o.created_at <= $3
-		  AND o.status = 'completed' AND o.deleted_at IS NULL
+		  AND o.status IN ('served', 'completed') AND o.deleted_at IS NULL
 		GROUP BY oi.menu_item_id, oi.name
 		ORDER BY quantity DESC
 		LIMIT $4

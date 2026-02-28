@@ -597,6 +597,25 @@ func (h *OrderHandler) RequestBill(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "Bill requested. Staff will bring it shortly."})
 }
 
+// GetBillStatus returns the bill request/acknowledgment status for an order.
+// GET /orders/:id/bill-status (public, no auth required)
+func (h *OrderHandler) GetBillStatus(c *gin.Context) {
+	orderID, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": gin.H{"code": "VALIDATION_ERROR", "message": "invalid order id"}})
+		return
+	}
+
+	status, err := h.useCase.GetBillStatus(c.Request.Context(), orderID)
+	if err != nil {
+		h.log.Error("failed to get bill status", zap.Error(err))
+		c.JSON(http.StatusNotFound, gin.H{"error": gin.H{"code": "NOT_FOUND", "message": "order not found"}})
+		return
+	}
+
+	c.JSON(http.StatusOK, status)
+}
+
 // AcknowledgeBillRequest handles a staff member acknowledging a bill request.
 // POST /api/v1/orders/:id/acknowledge-bill
 func (h *OrderHandler) AcknowledgeBillRequest(c *gin.Context) {

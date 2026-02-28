@@ -322,6 +322,8 @@ export type WebSocketMessageType =
   | 'stock.updated'
   | 'notification.created'
   | 'notification.read'
+  | 'bill_requested'
+  | 'bill_acknowledged'
   | 'ping'
   | 'pong';
 
@@ -347,6 +349,7 @@ export type NotificationType =
   | 'order.new'
   | 'order.status'
   | 'bill.requested'
+  | 'bill.acknowledged'
   | 'table.cleaning'
   | 'stock.low'
   | 'stock.critical';

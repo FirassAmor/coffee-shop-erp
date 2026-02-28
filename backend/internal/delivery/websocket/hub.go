@@ -3,6 +3,7 @@ package websocket
 
 import (
 	"encoding/json"
+	"strings"
 	"sync"
 	"time"
 
@@ -24,6 +25,8 @@ const (
 	MessageTypeStockUpdated           MessageType = "stock.updated"
 	MessageTypeNotificationCreated    MessageType = "notification.created"
 	MessageTypeNotificationRead       MessageType = "notification.read"
+	MessageTypeBillRequested          MessageType = "bill_requested"
+	MessageTypeBillAcknowledged       MessageType = "bill_acknowledged"
 	MessageTypePing                   MessageType = "ping"
 	MessageTypePong                   MessageType = "pong"
 )
@@ -258,7 +261,7 @@ func (h *Hub) BroadcastToRoles(restaurantID string, roles []string, messageType 
 
 	roleSet := make(map[string]bool, len(roles))
 	for _, r := range roles {
-		roleSet[r] = true
+		roleSet[strings.ToUpper(r)] = true
 	}
 
 	h.mu.RLock()
@@ -270,7 +273,7 @@ func (h *Hub) BroadcastToRoles(restaurantID string, roles []string, messageType 
 	}
 
 	for client := range clients {
-		if roleSet[client.Role] {
+		if roleSet[strings.ToUpper(client.Role)] {
 			select {
 			case client.Send <- msgBytes:
 			default:

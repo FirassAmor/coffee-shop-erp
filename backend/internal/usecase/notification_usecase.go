@@ -106,6 +106,18 @@ func (uc *NotificationUseCase) Delete(ctx context.Context, id uuid.UUID) error {
 	return uc.notifRepo.Delete(ctx, id)
 }
 
+// CleanupExpired deletes notifications that have passed their expiration time.
+func (uc *NotificationUseCase) CleanupExpired(ctx context.Context) {
+	count, err := uc.notifRepo.DeleteExpired(ctx)
+	if err != nil {
+		uc.log.Error("failed to cleanup expired notifications", zap.Error(err))
+		return
+	}
+	if count > 0 {
+		uc.log.Info("cleaned up expired notifications", zap.Int("count", count))
+	}
+}
+
 // pushNotification sends the notification via WebSocket to the appropriate recipients.
 func (uc *NotificationUseCase) pushNotification(n *domain.Notification) {
 	if uc.wsHub == nil {

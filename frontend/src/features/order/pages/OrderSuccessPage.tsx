@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { CheckCircle, Receipt } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -14,6 +14,8 @@ export default function OrderSuccessPage() {
   const tableInfo = useCustomerOrderStore((s) => s.tableInfo);
   const [requestingBill, setRequestingBill] = useState(false);
   const [billRequested, setBillRequested] = useState(false);
+  const [billAcknowledged, setBillAcknowledged] = useState(false);
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const handleRequestBill = async () => {
     if (!orderId) {
@@ -31,6 +33,36 @@ export default function OrderSuccessPage() {
       setRequestingBill(false);
     }
   };
+
+  // Poll for bill acknowledgment when bill is requested but not yet acknowledged
+  useEffect(() => {
+    if (!orderId || !billRequested || billAcknowledged) {
+      return;
+    }
+
+    const checkStatus = async () => {
+      try {
+        const status = await publicService.getBillStatus(orderId);
+        if (status.billAcknowledged) {
+          setBillAcknowledged(true);
+          toast.success('Staff is on the way with your bill!');
+        }
+      } catch {
+        // Silently ignore polling errors
+      }
+    };
+
+    // Check immediately, then poll every 5 seconds
+    void checkStatus();
+    pollRef.current = setInterval(() => { void checkStatus(); }, 5000);
+
+    return () => {
+      if (pollRef.current) {
+        clearInterval(pollRef.current);
+        pollRef.current = null;
+      }
+    };
+  }, [orderId, billRequested, billAcknowledged]);
 
   const steps = [
     { label: 'Order Received', active: true },
@@ -117,17 +149,21 @@ export default function OrderSuccessPage() {
               className="w-full"
             >
               <Receipt className="w-5 h-5 mr-2" />
-              {billRequested
-                ? 'Bill Requested'
-                : requestingBill
-                  ? 'Requesting...'
-                  : 'Request Bill'}
+              {billAcknowledged
+                ? 'Bill On The Way'
+                : billRequested
+                  ? 'Bill Requested'
+                  : requestingBill
+                    ? 'Requesting...'
+                    : 'Request Bill'}
             </Button>
           )}
 
           {billRequested && (
             <p className="text-center text-sm text-gray-500">
-              A staff member will bring your bill shortly
+              {billAcknowledged
+                ? 'Staff is on the way with your bill!'
+                : 'A staff member will bring your bill shortly'}
             </p>
           )}
         </div>

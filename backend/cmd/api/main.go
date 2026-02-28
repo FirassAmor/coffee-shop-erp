@@ -176,6 +176,21 @@ func main() {
 	orderUseCase.WithNotifications(notificationUseCase)
 	ingredientUseCase.WithNotifications(notificationUseCase)
 
+	// Start background notification cleanup (every hour)
+	notifCleanupDone := make(chan struct{})
+	go func() {
+		ticker := time.NewTicker(1 * time.Hour)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ticker.C:
+				notificationUseCase.CleanupExpired(context.Background())
+			case <-notifCleanupDone:
+				return
+			}
+		}
+	}()
+
 	// Admin use case
 	adminUseCase := usecase.NewAdminUseCase(
 		adminRepo,
@@ -254,6 +269,9 @@ func main() {
 	// Create shutdown context with timeout
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
+
+	// Stop notification cleanup ticker
+	close(notifCleanupDone)
 
 	// Stop accepting new WebSocket connections and close existing ones
 	wsHub.Shutdown()

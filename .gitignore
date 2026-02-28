@@ -50,6 +50,10 @@ go.work
 # Air hot reload temp directory
 backend/tmp/
 
+# Uploaded files
+backend/uploads/
+uploads/
+
 # Go build cache
 backend/.cache/
 
@@ -229,3 +233,6 @@ temp/
 
 # Stores VSCode versions used for testing VSCode extensions
 .vscode-test
+
+# Local dev PID files
+.pids/

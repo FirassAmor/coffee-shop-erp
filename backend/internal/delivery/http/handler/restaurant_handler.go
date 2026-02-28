@@ -411,13 +411,11 @@ func (h *RestaurantHandler) GetStats(c *gin.Context) {
 
 	// Previous period stats for comparison (same duration, ending just before dateFrom)
 	var prevStats *domain.OrderStats
-	if c.Query("from") != "" && c.Query("to") != "" {
-		dur := dateTo.Sub(dateFrom)
-		prevEnd := dateFrom.Add(-time.Second)
-		prevStart := prevEnd.Add(-dur)
-		if prevStart.Before(prevEnd) {
-			prevStats, _ = h.orderUC.GetStats(c.Request.Context(), id, prevStart, prevEnd)
-		}
+	dur := dateTo.Sub(dateFrom)
+	prevEnd := dateFrom.Add(-time.Second)
+	prevStart := prevEnd.Add(-dur)
+	if prevStart.Before(prevEnd) {
+		prevStats, _ = h.orderUC.GetStats(c.Request.Context(), id, prevStart, prevEnd)
 	}
 
 	// Active orders count (real-time, not filtered by date)
@@ -451,7 +449,7 @@ func (h *RestaurantHandler) GetStats(c *gin.Context) {
 		"stats": gin.H{
 			"totalOrders":     orderStats.TotalOrders,
 			"completedOrders": orderStats.CompletedOrders,
-			"ordersToday":     orderStats.TotalOrders,
+			"ordersToday":     orderStats.CompletedOrders,
 			"revenueToday":    orderStats.TotalRevenue,
 			"activeOrders":    len(activeOrders),
 			"tablesInUse":     tablesInUse,
@@ -460,7 +458,7 @@ func (h *RestaurantHandler) GetStats(c *gin.Context) {
 	}
 	if prevStats != nil {
 		resp["previousPeriod"] = gin.H{
-			"totalOrders":  prevStats.TotalOrders,
+			"totalOrders":  prevStats.CompletedOrders,
 			"totalRevenue": prevStats.TotalRevenue,
 		}
 	}

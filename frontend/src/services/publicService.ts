@@ -66,8 +66,27 @@ export const publicService = {
 
   // Get public menu for a restaurant
   async getPublicMenu(slug: string): Promise<PublicMenuResponse> {
-    const response = await api.get<PublicMenuResponse>(`/public/restaurants/${slug}/menu`);
-    return response.data;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const response = await api.get<any>(`/public/restaurants/${slug}/menu`);
+    const data = response.data;
+    // Map backend field names (snake_case) to frontend types (camelCase)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const categories = (data.categories || []).map((cat: any) => ({
+      ...cat,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      items: (cat.items || []).map((item: any) => ({
+        ...item,
+        categoryId: item.category_id ?? item.categoryId,
+        imageUrl: item.image ?? item.imageUrl,
+        displayOrder: item.sort_order ?? item.displayOrder ?? 0,
+        isActive: item.is_available ?? item.isActive ?? true,
+        isAvailable: item.is_available ?? item.isAvailable ?? true,
+        preparationTime: item.prep_time ?? item.preparationTime ?? 0,
+        createdAt: item.created_at ?? item.createdAt ?? '',
+        updatedAt: item.updated_at ?? item.updatedAt ?? '',
+      })),
+    }));
+    return { categories } as PublicMenuResponse;
   },
 
   // Claim a table (start a session)
@@ -96,6 +115,20 @@ export const publicService = {
   // Request bill for an order (public, no auth required)
   async requestBill(orderId: string): Promise<{ message: string }> {
     const response = await api.post<{ message: string }>(`/orders/${orderId}/request-bill`);
+    return response.data;
+  },
+
+  // Get bill status for an order (public, no auth required)
+  async getBillStatus(orderId: string): Promise<{
+    billRequested: boolean;
+    billAcknowledged: boolean;
+    billAcknowledgedAt?: string;
+  }> {
+    const response = await api.get<{
+      billRequested: boolean;
+      billAcknowledged: boolean;
+      billAcknowledgedAt?: string;
+    }>(`/orders/${orderId}/bill-status`);
     return response.data;
   },
 };

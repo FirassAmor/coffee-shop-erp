@@ -36,23 +36,30 @@ export function MenuItemCard({ item, onEdit, onView, canMake }: MenuItemCardProp
   return (
     <div
       className={`group relative rounded-xl border bg-white shadow-sm transition-all hover:shadow-md ${
-        item.isAvailable ? 'border-gray-200' : 'border-gray-300 opacity-75'
+        item.isAvailable ? 'border-gray-200' : 'border-red-200 bg-gray-50'
       }`}
     >
       {/* Image */}
       <div
         onClick={() => { onView(item); }}
-        className="cursor-pointer aspect-video overflow-hidden rounded-t-xl bg-gradient-to-br from-coffee-100 to-coffee-200"
+        className="cursor-pointer aspect-video overflow-hidden rounded-t-xl bg-gradient-to-br from-coffee-100 to-coffee-200 relative"
       >
         {item.image ? (
           <img
             src={resolveImageUrl(item.image)}
             alt={item.name}
-            className="h-full w-full object-cover"
+            className={`h-full w-full object-cover ${!item.isAvailable ? 'grayscale opacity-50' : ''}`}
           />
         ) : (
-          <div className="flex h-full items-center justify-center text-coffee-300">
+          <div className={`flex h-full items-center justify-center text-coffee-300 ${!item.isAvailable ? 'opacity-40' : ''}`}>
             <span className="text-4xl">☕</span>
+          </div>
+        )}
+        {!item.isAvailable && (
+          <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+            <span className="rounded-full bg-red-600 px-3 py-1 text-sm font-semibold text-white">
+              Unavailable
+            </span>
           </div>
         )}
       </div>
@@ -81,7 +88,7 @@ export function MenuItemCard({ item, onEdit, onView, canMake }: MenuItemCardProp
 
       {/* Content */}
       <div className="p-4" onClick={() => { onView(item); }}>
-        <h3 className="font-semibold text-gray-900 cursor-pointer hover:text-primary-600">
+        <h3 className={`font-semibold cursor-pointer hover:text-primary-600 ${item.isAvailable ? 'text-gray-900' : 'text-gray-400'}`}>
           {item.name}
         </h3>
         {item.description && (
@@ -107,7 +114,7 @@ export function MenuItemCard({ item, onEdit, onView, canMake }: MenuItemCardProp
 
         {/* Footer */}
         <div className="mt-3 flex items-center justify-between">
-          <span className="text-lg font-bold text-primary-600">{formatPrice(item.price)}</span>
+          <span className={`text-lg font-bold ${item.isAvailable ? 'text-primary-600' : 'text-gray-400 line-through'}`}>{formatPrice(item.price)}</span>
           <div className="flex items-center gap-2">
             {item.prepTime && (
               <span className="text-xs text-gray-400">{item.prepTime} min</span>
@@ -129,7 +136,7 @@ export function MenuItemCard({ item, onEdit, onView, canMake }: MenuItemCardProp
               className={`rounded-full px-2 py-0.5 text-xs font-medium ${
                 item.isAvailable
                   ? 'bg-green-50 text-green-600'
-                  : 'bg-gray-100 text-gray-500'
+                  : 'bg-red-50 text-red-600'
               }`}
             >
               {item.isAvailable ? 'Available' : 'Unavailable'}

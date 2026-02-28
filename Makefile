@@ -1,7 +1,7 @@
 # Coffee Shop ERP - Makefile
 # Common commands for development, testing, and deployment
 
-.PHONY: help setup dev dev-backend dev-frontend stop clean test test-backend test-frontend lint lint-backend lint-frontend migrate-up migrate-down migrate-create seed build docker-build docker-up docker-down logs
+.PHONY: help setup dev dev-backend dev-frontend stop clean test test-backend test-frontend lint lint-backend lint-frontend migrate-up migrate-down migrate-create seed build docker-build docker-up docker-down logs check-local-deps dev-local dev-local-stop
 
 # Default target
 .DEFAULT_GOAL := help
@@ -294,6 +294,175 @@ health: ## Check health of running services
 	@echo ""
 	@echo "Frontend:"
 	@curl -s -o /dev/null -w "  Status: %{http_code}\n" http://localhost:3003 || echo "  ${RED}Frontend not responding${NC}"
+
+#==============================================================================
+# LOCAL DEVELOPMENT (DB in Docker, backend+frontend local)
+#==============================================================================
+
+check-local-deps: ## Check all dependencies needed for local development
+	@echo "${CYAN}Checking local development dependencies...${NC}"
+	@echo ""
+	@MISSING=0; \
+	\
+	echo "${YELLOW}[1/7] Docker...${NC}"; \
+	if ! command -v docker >/dev/null 2>&1; then \
+		echo "  ${RED}MISSING: docker${NC}"; \
+		echo "  Install: https://docs.docker.com/get-docker/"; \
+		MISSING=1; \
+	else \
+		echo "  ${GREEN}OK${NC} - $$(docker --version)"; \
+	fi; \
+	\
+	echo "${YELLOW}[2/7] Docker Compose...${NC}"; \
+	if ! docker compose version >/dev/null 2>&1; then \
+		echo "  ${RED}MISSING: docker compose${NC}"; \
+		echo "  Install: https://docs.docker.com/compose/install/"; \
+		MISSING=1; \
+	else \
+		echo "  ${GREEN}OK${NC} - $$(docker compose version)"; \
+	fi; \
+	\
+	echo "${YELLOW}[3/7] Go (>= 1.21)...${NC}"; \
+	if ! command -v go >/dev/null 2>&1; then \
+		echo "  ${RED}MISSING: go${NC}"; \
+		echo "  Install: brew install go"; \
+		MISSING=1; \
+	else \
+		GO_VER=$$(go version | grep -oE 'go[0-9]+\.[0-9]+' | head -1 | sed 's/go//'); \
+		GO_MAJOR=$$(echo $$GO_VER | cut -d. -f1); \
+		GO_MINOR=$$(echo $$GO_VER | cut -d. -f2); \
+		if [ "$$GO_MAJOR" -lt 1 ] || ([ "$$GO_MAJOR" -eq 1 ] && [ "$$GO_MINOR" -lt 21 ]); then \
+			echo "  ${RED}OUTDATED: go $$GO_VER (need >= 1.21)${NC}"; \
+			echo "  Upgrade: brew upgrade go"; \
+			MISSING=1; \
+		else \
+			echo "  ${GREEN}OK${NC} - go$$GO_VER"; \
+		fi; \
+	fi; \
+	\
+	echo "${YELLOW}[4/7] Air (Go hot reload)...${NC}"; \
+	if ! command -v air >/dev/null 2>&1; then \
+		echo "  ${RED}MISSING: air${NC}"; \
+		echo "  Install: go install github.com/air-verse/air@latest"; \
+		MISSING=1; \
+	else \
+		echo "  ${GREEN}OK${NC} - air found"; \
+	fi; \
+	\
+	echo "${YELLOW}[5/7] Node.js (>= 18)...${NC}"; \
+	if ! command -v node >/dev/null 2>&1; then \
+		echo "  ${RED}MISSING: node${NC}"; \
+		echo "  Install: brew install node"; \
+		MISSING=1; \
+	else \
+		NODE_MAJOR=$$(node -v | sed 's/v//' | cut -d. -f1); \
+		if [ "$$NODE_MAJOR" -lt 18 ]; then \
+			echo "  ${RED}OUTDATED: node $$(node -v) (need >= 18)${NC}"; \
+			echo "  Upgrade: brew upgrade node"; \
+			MISSING=1; \
+		else \
+			echo "  ${GREEN}OK${NC} - node $$(node -v)"; \
+		fi; \
+	fi; \
+	\
+	echo "${YELLOW}[6/7] Backend Go modules...${NC}"; \
+	if [ ! -d "$(BACKEND_DIR)/vendor" ] && [ ! -f "$$(go env GOMODCACHE)/cache/download/sumdb/sum.golang.org/lookup/github.com/gin-gonic/gin@v1.9.1" ] 2>/dev/null; then \
+		echo "  ${YELLOW}Go modules may need downloading${NC}"; \
+		echo "  Run: cd backend && go mod download"; \
+	else \
+		echo "  ${GREEN}OK${NC} - modules available"; \
+	fi; \
+	\
+	echo "${YELLOW}[7/7] Frontend node_modules...${NC}"; \
+	if [ ! -d "$(FRONTEND_DIR)/node_modules" ]; then \
+		echo "  ${RED}MISSING: frontend/node_modules${NC}"; \
+		echo "  Install: cd frontend && npm install"; \
+		MISSING=1; \
+	else \
+		echo "  ${GREEN}OK${NC} - node_modules present"; \
+	fi; \
+	\
+	echo ""; \
+	if [ ! -f "$(BACKEND_DIR)/.env" ]; then \
+		echo "  ${RED}MISSING: backend/.env${NC}"; \
+		echo "  Run: cp backend/.env.example backend/.env"; \
+		MISSING=1; \
+	fi; \
+	if [ ! -f "$(FRONTEND_DIR)/.env" ]; then \
+		echo "  ${RED}MISSING: frontend/.env${NC}"; \
+		echo "  Run: cp frontend/.env.example frontend/.env"; \
+		MISSING=1; \
+	fi; \
+	\
+	if [ "$$MISSING" -eq 1 ]; then \
+		echo ""; \
+		echo "${RED}Some dependencies are missing. Please install them and try again.${NC}"; \
+		exit 1; \
+	fi; \
+	echo "${GREEN}All dependencies are present!${NC}"
+
+dev-local: check-local-deps ## Start DB/Redis in Docker, seed full data, run backend & frontend locally
+	@echo ""
+	@echo "${CYAN}========================================${NC}"
+	@echo "${CYAN}  Starting Local Development Environment${NC}"
+	@echo "${CYAN}========================================${NC}"
+	@echo ""
+	@echo "${YELLOW}[1/5] Starting PostgreSQL and Redis in Docker...${NC}"
+	@$(DOCKER_COMPOSE) up -d postgres redis
+	@echo ""
+	@echo "${YELLOW}[2/5] Waiting for services to be healthy...${NC}"
+	@until docker inspect --format='{{.State.Health.Status}}' coffee_shop_postgres 2>/dev/null | grep -q "healthy"; do \
+		printf "."; sleep 1; \
+	done; echo " ${GREEN}PostgreSQL ready${NC}"
+	@until docker inspect --format='{{.State.Health.Status}}' coffee_shop_redis 2>/dev/null | grep -q "healthy"; do \
+		printf "."; sleep 1; \
+	done; echo " ${GREEN}Redis ready${NC}"
+	@echo ""
+	@echo "${YELLOW}[3/5] Running database migrations...${NC}"
+	@cd $(BACKEND_DIR) && go run cmd/migrate/main.go up
+	@echo ""
+	@echo "${YELLOW}[4/5] Seeding database...${NC}"
+	@cd $(BACKEND_DIR) && go run cmd/seed/main.go
+	@$(DOCKER_COMPOSE) exec -T postgres psql -U $(DB_USER) -d $(DB_NAME) < $(BACKEND_DIR)/migrations/seed_full_data.sql
+	@echo "${GREEN}Database seeded with full data!${NC}"
+	@echo ""
+	@echo "${YELLOW}[5/5] Starting backend and frontend...${NC}"
+	@echo ""
+	@mkdir -p .pids
+	@echo "${CYAN}Starting backend (air)...${NC}"
+	@cd $(BACKEND_DIR) && air -c .air.toml & echo $$! > .pids/backend.pid
+	@echo "${CYAN}Starting frontend (vite)...${NC}"
+	@cd $(FRONTEND_DIR) && npm run dev & echo $$! > .pids/frontend.pid
+	@sleep 3
+	@echo ""
+	@echo "${GREEN}========================================${NC}"
+	@echo "${GREEN}  Local dev environment is running!${NC}"
+	@echo "${GREEN}========================================${NC}"
+	@echo ""
+	@echo "  Frontend: ${CYAN}http://localhost:3003${NC}"
+	@echo "  Backend:  ${CYAN}http://localhost:8083${NC}"
+	@echo "  Postgres: ${CYAN}localhost:5436${NC}"
+	@echo "  Redis:    ${CYAN}localhost:6382${NC}"
+	@echo ""
+	@echo "  Stop with: ${YELLOW}make dev-local-stop${NC}"
+	@echo ""
+	@wait
+
+dev-local-stop: ## Stop local dev environment (backend, frontend, Docker DB/Redis)
+	@echo "${CYAN}Stopping local development environment...${NC}"
+	@if [ -f .pids/backend.pid ]; then \
+		kill $$(cat .pids/backend.pid) 2>/dev/null || true; \
+		rm -f .pids/backend.pid; \
+		echo "  ${GREEN}Backend stopped${NC}"; \
+	fi
+	@if [ -f .pids/frontend.pid ]; then \
+		kill $$(cat .pids/frontend.pid) 2>/dev/null || true; \
+		rm -f .pids/frontend.pid; \
+		echo "  ${GREEN}Frontend stopped${NC}"; \
+	fi
+	@$(DOCKER_COMPOSE) stop postgres redis
+	@rm -rf .pids
+	@echo "${GREEN}Local dev environment stopped.${NC}"
 
 #==============================================================================
 # QUICK COMMANDS

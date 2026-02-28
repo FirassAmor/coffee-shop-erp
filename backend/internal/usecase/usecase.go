@@ -999,8 +999,9 @@ func (uc *OrderUseCase) RequestBill(ctx context.Context, orderID uuid.UUID) erro
 
 	// Broadcast bill request event
 	if uc.wsHub != nil {
-		uc.wsHub.Broadcast(order.RestaurantID.String(), "bill_requested", map[string]interface{}{
-			"orderId": orderID,
+		uc.wsHub.Broadcast(order.RestaurantID.String(), websocket.MessageTypeBillRequested, map[string]interface{}{
+			"orderId":     orderID,
+			"orderNumber": order.OrderNumber,
 		})
 	}
 
@@ -1037,12 +1038,67 @@ func (uc *OrderUseCase) AcknowledgeBillRequest(ctx context.Context, orderID uuid
 		return errors.Wrap(err, "failed to acknowledge bill request")
 	}
 
+	// Fetch order for broadcast details
+	order, err := uc.orderRepo.GetByID(orderID)
+	if err != nil {
+		uc.log.Warn("failed to fetch order after bill acknowledgment", zap.Error(err))
+	}
+
+	// Broadcast bill acknowledged event via WebSocket
+	if uc.wsHub != nil && order != nil {
+		uc.wsHub.Broadcast(order.RestaurantID.String(), websocket.MessageTypeBillAcknowledged, map[string]interface{}{
+			"orderId":     orderID,
+			"orderNumber": order.OrderNumber,
+		})
+	}
+
+	// Create notification for bill acknowledgment
+	if uc.notifUC != nil && order != nil {
+		refType := "order"
+		go func() {
+			_, _ = uc.notifUC.Create(context.Background(), &CreateNotificationInput{
+				RestaurantID:  order.RestaurantID,
+				Type:          domain.NotificationTypeBillAcknowledged,
+				Title:         "Bill Acknowledged",
+				Message:       fmt.Sprintf("Bill for order %s has been acknowledged", order.OrderNumber),
+				Severity:      domain.NotificationSeverityInfo,
+				TargetRoles:   []string{"STAFF", "MANAGER"},
+				ReferenceType: &refType,
+				ReferenceID:   &orderID,
+				Metadata: map[string]interface{}{
+					"orderNumber": order.OrderNumber,
+				},
+			})
+		}()
+	}
+
 	uc.log.Info("bill request acknowledged",
 		zap.String("orderId", orderID.String()),
 		zap.String("staffUserId", staffUserID.String()),
 	)
 
 	return nil
+}
+
+// BillStatusResponse represents the bill status for an order.
+type BillStatusResponse struct {
+	BillRequested      bool       `json:"billRequested"`
+	BillAcknowledged   bool       `json:"billAcknowledged"`
+	BillAcknowledgedAt *time.Time `json:"billAcknowledgedAt,omitempty"`
+}
+
+// GetBillStatus returns the bill request/acknowledgment status for an order.
+func (uc *OrderUseCase) GetBillStatus(ctx context.Context, orderID uuid.UUID) (*BillStatusResponse, error) {
+	order, err := uc.orderRepo.GetByID(orderID)
+	if err != nil {
+		return nil, errors.Wrap(err, "order not found")
+	}
+
+	return &BillStatusResponse{
+		BillRequested:      order.BillRequestedAt != nil,
+		BillAcknowledged:   order.BillAcknowledgedAt != nil,
+		BillAcknowledgedAt: order.BillAcknowledgedAt,
+	}, nil
 }
 
 // GetPendingBillRequests returns all pending bill requests for a restaurant.

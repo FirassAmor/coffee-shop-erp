@@ -93,17 +93,26 @@ export const dashboardService = {
     );
 
     const { stats, previousPeriod } = response.data;
-    const avgOrderCents = stats.averageOrder ?? (stats.ordersToday > 0 ? Math.round(stats.revenueToday / stats.ordersToday) : 0);
+    const fulfilledOrders = stats.completedOrders ?? stats.ordersToday;
+    const avgOrderCents = stats.averageOrder ?? (fulfilledOrders > 0 ? Math.round(stats.revenueToday / fulfilledOrders) : 0);
 
     let revenueChange = 0;
     let ordersChange = 0;
-    if (previousPeriod && previousPeriod.totalRevenue > 0) {
-      revenueChange = Math.round(
-        ((stats.revenueToday - previousPeriod.totalRevenue) / previousPeriod.totalRevenue) * 100
-      );
-    }
-    if (previousPeriod && previousPeriod.totalOrders > 0) {
-      ordersChange = stats.ordersToday - previousPeriod.totalOrders;
+    if (previousPeriod) {
+      if (previousPeriod.totalRevenue > 0) {
+        revenueChange = Math.round(
+          ((stats.revenueToday - previousPeriod.totalRevenue) / previousPeriod.totalRevenue) * 100
+        );
+      } else if (stats.revenueToday > 0) {
+        revenueChange = 100;
+      }
+      if (previousPeriod.totalOrders > 0) {
+        ordersChange = Math.round(
+          ((fulfilledOrders - previousPeriod.totalOrders) / previousPeriod.totalOrders) * 100
+        );
+      } else if (fulfilledOrders > 0) {
+        ordersChange = 100;
+      }
     }
 
     return {

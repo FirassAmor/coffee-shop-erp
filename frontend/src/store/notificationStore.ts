@@ -29,6 +29,7 @@ interface NotificationState {
   fetchBillRequests: (restaurantId: string) => Promise<void>;
   fetchCleaningRequests: (restaurantId: string) => Promise<void>;
   acknowledgeBillRequest: (orderId: string) => Promise<void>;
+  refreshBillRequests: () => void;
   startPolling: (restaurantId: string, intervalMs?: number) => void;
   stopPolling: () => void;
 }
@@ -169,6 +170,12 @@ export const useNotificationStore = create<NotificationState>()(
         } catch (error) {
           set({ billRequests: previous });
           throw error;
+        }
+      },
+
+      refreshBillRequests: () => {
+        if (pollingRestaurantId) {
+          void get().fetchBillRequests(pollingRestaurantId);
         }
       },
 

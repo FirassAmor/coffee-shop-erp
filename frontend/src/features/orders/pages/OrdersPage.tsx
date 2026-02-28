@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertCircle, Loader2, RefreshCw, ShoppingCart, Eye, Plus } from 'lucide-react';
+import { AlertCircle, Loader2, RefreshCw, ShoppingCart, Eye, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useRestaurantStore } from '@/store/restaurantStore';
@@ -57,12 +57,14 @@ export default function OrdersPage() {
     loading,
     error,
     filters,
+    totalOrders,
     lastFetchedAt,
     updatingOrders,
     startPolling,
     stopPolling,
     fetchOrders,
     setFilters,
+    setPage,
     setSelectedOrder,
     updateOrderStatus,
     clearError,
@@ -347,6 +349,45 @@ export default function OrdersPage() {
           })}
         </div>
       )}
+
+      {/* Pagination */}
+      {totalOrders > 0 && (() => {
+        const totalPages = Math.ceil(totalOrders / filters.pageSize);
+        const from = (filters.page - 1) * filters.pageSize + 1;
+        const to = Math.min(filters.page * filters.pageSize, totalOrders);
+        return (
+          <div className="flex items-center justify-between border-t border-gray-200 pt-4">
+            <p className="text-sm text-gray-500">
+              Showing {from}–{to} of {totalOrders} orders
+            </p>
+            {totalPages > 1 && (
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPage(filters.page - 1)}
+                  disabled={filters.page <= 1}
+                >
+                  <ChevronLeft className="h-4 w-4 mr-1" />
+                  Previous
+                </Button>
+                <span className="text-sm text-gray-600">
+                  Page {filters.page} of {totalPages}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPage(filters.page + 1)}
+                  disabled={filters.page >= totalPages}
+                >
+                  Next
+                  <ChevronRight className="h-4 w-4 ml-1" />
+                </Button>
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Create Order Modal */}
       <CreateOrderModal

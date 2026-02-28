@@ -14,8 +14,9 @@ const (
 	NotificationTypeOrderStatus   = "order.status"
 	NotificationTypeBillRequested = "bill.requested"
 	NotificationTypeTableCleaning = "table.cleaning"
-	NotificationTypeStockLow      = "stock.low"
-	NotificationTypeStockCritical = "stock.critical"
+	NotificationTypeBillAcknowledged = "bill.acknowledged"
+	NotificationTypeStockLow        = "stock.low"
+	NotificationTypeStockCritical   = "stock.critical"
 )
 
 // Notification severity constants.

@@ -44,7 +44,7 @@ export function DashboardLayout() {
   const [restaurantSelectorOpen, setRestaurantSelectorOpen] = useState(false);
   const { user, logout } = useAuthStore();
   const { currentRestaurant, restaurants, setCurrentRestaurant } = useRestaurantStore();
-  const { startPolling, stopPolling, addNotification, fetchUnreadCount } = useNotificationStore();
+  const { startPolling, stopPolling, addNotification, fetchUnreadCount, refreshBillRequests } = useNotificationStore();
   const navigate = useNavigate();
 
   // Connect WebSocket
@@ -56,6 +56,11 @@ export function DashboardLayout() {
       const notification = payload as Notification;
       addNotification(notification);
 
+      // Refresh bill requests immediately when a bill-related notification arrives
+      if (notification.type === 'bill.requested' || notification.type === 'bill.acknowledged') {
+        refreshBillRequests();
+      }
+
       // Show toast for critical/warning severity
       if (notification.severity === 'critical' || notification.severity === 'warning') {
         toast(notification.title + ': ' + notification.message, {
@@ -63,6 +68,15 @@ export function DashboardLayout() {
           duration: 6000,
         });
       }
+    });
+
+    // Refresh bill requests when bill WebSocket events arrive
+    const unsubBillReq = websocketService.onMessage('bill_requested', () => {
+      refreshBillRequests();
+    });
+
+    const unsubBillAck = websocketService.onMessage('bill_acknowledged', () => {
+      refreshBillRequests();
     });
 
     // On reconnect, refetch unread count from API
@@ -74,9 +88,11 @@ export function DashboardLayout() {
 
     return () => {
       unsubNotification();
+      unsubBillReq();
+      unsubBillAck();
       unsubConnection();
     };
-  }, [addNotification, fetchUnreadCount, currentRestaurant?.id]);
+  }, [addNotification, fetchUnreadCount, refreshBillRequests, currentRestaurant?.id]);
 
   // Fallback polling (longer interval since WebSocket handles real-time)
   useEffect(() => {

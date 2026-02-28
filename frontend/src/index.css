@@ -129,12 +129,13 @@
   }
 }
 
-/* Print styles for QR tent cards */
+/* Print styles for QR tent cards and receipts */
 @media print {
   body * {
     visibility: hidden;
   }
 
+  /* QR tent card print */
   .qr-tent,
   .qr-tent * {
     visibility: visible;
@@ -146,6 +147,21 @@
     page-break-inside: avoid;
   }
 
+  /* Receipt print */
+  .order-receipt,
+  .order-receipt * {
+    visibility: visible !important;
+  }
+
+  .order-receipt {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 80mm;
+    background: white;
+    z-index: 9999;
+  }
+
   * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
@@ -155,4 +171,150 @@
     size: A4 landscape;
     margin: 1cm;
   }
+}
+
+/* Receipt component styles (hidden on screen, visible on print) */
+.order-receipt {
+  display: none;
+}
+
+@media print {
+  .order-receipt {
+    display: block;
+  }
+}
+
+/* Receipt layout styles */
+.receipt-inner {
+  padding: 4mm;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #000;
+}
+
+.receipt-header {
+  text-align: center;
+  margin-bottom: 4px;
+}
+
+.receipt-restaurant-name {
+  font-size: 18px;
+  font-weight: bold;
+  margin: 0 0 4px 0;
+}
+
+.receipt-address {
+  font-size: 11px;
+  margin-bottom: 2px;
+}
+
+.receipt-address p {
+  margin: 0;
+}
+
+.receipt-phone {
+  font-size: 11px;
+  margin: 2px 0;
+}
+
+.receipt-custom-header {
+  font-size: 11px;
+  font-style: italic;
+  margin: 4px 0 0 0;
+}
+
+.receipt-divider {
+  border-top: 1px dashed #000;
+  margin: 6px 0;
+}
+
+.receipt-divider-thin {
+  border-top: 1px solid #000;
+  margin: 4px 0;
+}
+
+.receipt-order-info {
+  font-size: 11px;
+}
+
+.receipt-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.receipt-items {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.receipt-items th {
+  text-align: left;
+  font-weight: bold;
+  border-bottom: 1px solid #000;
+  padding: 2px 0;
+}
+
+.receipt-item-qty {
+  width: 28px;
+  text-align: center;
+}
+
+.receipt-item-name {
+  text-align: left;
+}
+
+.receipt-item-price {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.receipt-items td {
+  padding: 2px 0;
+  vertical-align: top;
+}
+
+.receipt-variant {
+  font-size: 10px;
+}
+
+.receipt-option-row td {
+  font-size: 10px;
+  color: #333;
+  padding: 0;
+}
+
+.receipt-option-name {
+  padding-left: 8px !important;
+}
+
+.receipt-note {
+  font-size: 10px;
+  font-style: italic;
+  color: #555;
+}
+
+.receipt-totals {
+  font-size: 12px;
+}
+
+.receipt-total {
+  font-weight: bold;
+  font-size: 14px;
+}
+
+.receipt-payment {
+  font-size: 11px;
+}
+
+.receipt-footer {
+  text-align: center;
+  font-size: 11px;
+  margin-top: 4px;
+}
+
+.receipt-footer p {
+  margin: 0;
 }

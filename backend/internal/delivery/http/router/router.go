@@ -80,6 +80,7 @@ func New(cfg *config.Config, h *handler.Handlers, mw *middleware.Middleware, log
 			public.POST("/orders", mw.OptionalAuth(), h.Order.Create)
 			public.GET("/orders/:id/status", h.Order.GetStatus)
 			public.POST("/orders/:id/request-bill", h.Order.RequestBill)
+			public.GET("/orders/:id/bill-status", h.Order.GetBillStatus)
 
 			// Public table operations (for customers)
 			public.POST("/public/tables/:id/claim", h.Table.ClaimTable)

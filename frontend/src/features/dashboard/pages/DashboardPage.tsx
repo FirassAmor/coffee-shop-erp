@@ -135,8 +135,8 @@ export default function DashboardPage() {
           change:
             stats.ordersChange !== 0
               ? stats.ordersChange > 0
-                ? `+${stats.ordersChange}`
-                : `${stats.ordersChange}`
+                ? `+${stats.ordersChange}%`
+                : `${stats.ordersChange}%`
               : '—',
           changeColor:
             stats.ordersChange > 0 ? 'text-green-600' : stats.ordersChange < 0 ? 'text-red-600' : 'text-gray-500',
