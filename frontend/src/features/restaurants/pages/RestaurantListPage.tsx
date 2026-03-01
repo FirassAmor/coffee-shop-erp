@@ -6,6 +6,7 @@ import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import type { Restaurant, SubscriptionTier, SubscriptionStatus } from '@/types/restaurant';
 
 export function RestaurantListPage() {
@@ -23,6 +24,7 @@ export function RestaurantListPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [tierFilter, setTierFilter] = useState<SubscriptionTier | ''>('');
   const [statusFilter, setStatusFilter] = useState<SubscriptionStatus | ''>('');
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
 
   const isAdmin = user?.role === 'SUPER_ADMIN';
 
@@ -34,15 +36,13 @@ export function RestaurantListPage() {
     }
   }, [isAdmin, fetchRestaurants, fetchMyRestaurants]);
 
-  const handleDelete = async (id: string, name: string) => {
-    if (!confirm(`Are you sure you want to delete "${name}"? This action cannot be undone.`)) {
-      return;
-    }
-
+  const handleDelete = async (id: string) => {
     try {
       await deleteRestaurant(id);
     } catch {
       // Error handled in store
+    } finally {
+      setDeleteTarget(null);
     }
   };
 
@@ -91,7 +91,7 @@ export function RestaurantListPage() {
         <Card className="mb-6">
           <CardContent className="py-4">
             <div className="flex flex-wrap gap-4">
-              <div className="flex-1 min-w-[200px]">
+              <div className="flex-1 min-w-0 sm:min-w-[200px]">
                 <Input
                   placeholder="Search restaurants..."
                   value={searchTerm}
@@ -155,12 +155,22 @@ export function RestaurantListPage() {
                 key={restaurant.id}
                 restaurant={restaurant}
                 isAdmin={isAdmin}
-                onDelete={() => handleDelete(restaurant.id, restaurant.name)}
+                onDelete={() => setDeleteTarget({ id: restaurant.id, name: restaurant.name })}
               />
             ))}
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title="Delete Restaurant"
+        description={`Are you sure you want to delete "${deleteTarget?.name}"? This action cannot be undone.`}
+        confirmLabel="Delete"
+        variant="danger"
+        onConfirm={() => deleteTarget && handleDelete(deleteTarget.id)}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }
