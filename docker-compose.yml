@@ -66,7 +66,7 @@ services:
       - REDIS_PASSWORD=${REDIS_PASSWORD:-redis_secret_2024}
       - JWT_SECRET=${JWT_SECRET:-your-super-secret-jwt-key-change-in-production}
       - JWT_EXPIRY_HOURS=${JWT_EXPIRY_HOURS:-24}
-      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-http://localhost:3003,http://localhost:5173}
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-http://localhost:3003,http://localhost:5173,http://34.120.124.71}
       - LOG_LEVEL=${LOG_LEVEL:-debug}
     volumes:
       - ./backend:/app
