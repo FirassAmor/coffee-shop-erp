@@ -2,6 +2,7 @@ import type { StaffMember } from '../services/adminService';
 import toast from 'react-hot-toast';
 import { useAdminStore } from '../store/adminStore';
 import { useState } from 'react';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 
 interface Props {
   restaurantId: string;
@@ -15,6 +16,7 @@ export function StaffTable({ restaurantId, staff, onImpersonate }: Props) {
   const removeStaff = useAdminStore((s) => s.removeStaff);
   const changeStaffRole = useAdminStore((s) => s.changeStaffRole);
   const [changingRole, setChangingRole] = useState<string | null>(null);
+  const [removeTarget, setRemoveTarget] = useState<{ userId: string; name: string } | null>(null);
 
   const handleRoleChange = async (userId: string, role: string) => {
     setChangingRole(userId);
@@ -28,13 +30,15 @@ export function StaffTable({ restaurantId, staff, onImpersonate }: Props) {
     }
   };
 
-  const handleRemove = async (userId: string, name: string) => {
-    if (!window.confirm(`Remove ${name} from this restaurant?`)) return;
+  const handleRemove = async () => {
+    if (!removeTarget) return;
     try {
-      await removeStaff(restaurantId, userId);
+      await removeStaff(restaurantId, removeTarget.userId);
       toast.success('Staff removed');
     } catch {
       toast.error('Failed to remove staff');
+    } finally {
+      setRemoveTarget(null);
     }
   };
 
@@ -89,7 +93,7 @@ export function StaffTable({ restaurantId, staff, onImpersonate }: Props) {
                     Impersonate
                   </button>
                   <button
-                    onClick={() => handleRemove(s.id, `${s.firstName} ${s.lastName}`)}
+                    onClick={() => setRemoveTarget({ userId: s.id, name: `${s.firstName} ${s.lastName}` })}
                     className="text-sm text-red-600 hover:text-red-800 font-medium"
                   >
                     Remove
@@ -100,6 +104,15 @@ export function StaffTable({ restaurantId, staff, onImpersonate }: Props) {
           )}
         </tbody>
       </table>
+      <ConfirmDialog
+        open={!!removeTarget}
+        title="Remove Staff Member"
+        description={`Remove ${removeTarget?.name} from this restaurant?`}
+        confirmLabel="Remove"
+        variant="danger"
+        onConfirm={handleRemove}
+        onCancel={() => setRemoveTarget(null)}
+      />
     </div>
   );
 }

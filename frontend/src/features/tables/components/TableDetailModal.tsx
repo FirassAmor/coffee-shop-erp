@@ -109,6 +109,7 @@ export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
           <button
             onClick={onClose}
             className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+            aria-label="Close table details"
           >
             <X className="h-5 w-5" />
           </button>

@@ -63,6 +63,7 @@ export function OrderCartSidebar({
                   type="button"
                   onClick={() => { onRemove(item.menuItemId); }}
                   className="text-gray-400 hover:text-red-500 transition-colors shrink-0"
+                  aria-label={`Remove ${item.menuItemName}`}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -74,6 +75,7 @@ export function OrderCartSidebar({
                     type="button"
                     onClick={() => { onUpdateQuantity(item.menuItemId, item.quantity - 1); }}
                     className="w-6 h-6 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-100 transition-colors"
+                    aria-label="Decrease quantity"
                   >
                     <Minus className="w-3 h-3" />
                   </button>
@@ -84,6 +86,7 @@ export function OrderCartSidebar({
                     type="button"
                     onClick={() => { onUpdateQuantity(item.menuItemId, item.quantity + 1); }}
                     className="w-6 h-6 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-100 transition-colors"
+                    aria-label="Increase quantity"
                   >
                     <Plus className="w-3 h-3" />
                   </button>

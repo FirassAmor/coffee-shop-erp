@@ -188,6 +188,7 @@ export function CreateOrderModal({ open, onClose, onCreated }: CreateOrderModalP
               type="button"
               onClick={handleClose}
               className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+              aria-label="Close dialog"
             >
               <X className="h-5 w-5 text-gray-500" />
             </button>

@@ -18,6 +18,7 @@ import { StockStatusBadge } from './StockStatusBadge';
 import { AddStockModal } from './AddStockModal';
 import { ReduceStockModal } from './ReduceStockModal';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import type { Ingredient, StockMovement } from '@/types/inventory';
 
 // ============================================================================
@@ -185,6 +186,7 @@ export function IngredientDetail() {
 
   const [showAddStockModal, setShowAddStockModal] = useState(false);
   const [showReduceStockModal, setShowReduceStockModal] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [ingredient, setIngredient] = useState<Ingredient | null>(null);
 
   // Set restaurant and fetch data
@@ -213,10 +215,9 @@ export function IngredientDetail() {
   // Handlers
   const handleDelete = async () => {
     if (!ingredient) return;
-    if (globalThis.confirm(`Are you sure you want to delete "${ingredient.name}"? This action cannot be undone.`)) {
-      await deleteIngredient(ingredient.id);
-      navigate('/inventory/ingredients');
-    }
+    await deleteIngredient(ingredient.id);
+    setShowDeleteConfirm(false);
+    navigate('/inventory/ingredients');
   };
 
   const handleStockUpdated = () => {
@@ -292,7 +293,7 @@ export function IngredientDetail() {
             Edit
           </Link>
           <button
-            onClick={handleDelete}
+            onClick={() => setShowDeleteConfirm(true)}
             className="flex items-center gap-2 rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
           >
             <Trash2 className="h-4 w-4" />
@@ -436,6 +437,16 @@ export function IngredientDetail() {
           }}
         />
       )}
+
+      <ConfirmDialog
+        open={showDeleteConfirm}
+        title="Delete Ingredient"
+        description={`Are you sure you want to delete "${ingredient?.name}"? This action cannot be undone.`}
+        confirmLabel="Delete"
+        variant="danger"
+        onConfirm={handleDelete}
+        onCancel={() => setShowDeleteConfirm(false)}
+      />
     </div>
   );
 }

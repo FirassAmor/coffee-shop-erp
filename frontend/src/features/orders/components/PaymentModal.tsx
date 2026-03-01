@@ -52,7 +52,7 @@ export function PaymentModal({ order, onClose, onSuccess }: PaymentModalProps) {
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b">
           <h2 className="text-lg font-bold text-gray-900">Process Payment</h2>
-          <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-full">
+          <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-full" aria-label="Close dialog">
             <X className="h-5 w-5 text-gray-500" />
           </button>
         </div>

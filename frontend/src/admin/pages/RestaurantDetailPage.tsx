@@ -10,6 +10,7 @@ import { AddStaffModal } from '../components/AddStaffModal';
 import { SuspendModal } from '../components/SuspendModal';
 import { EditRestaurantModal } from '../components/EditRestaurantModal';
 import { AccessScheduleEditor } from '../components/AccessScheduleEditor';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import toast from 'react-hot-toast';
 
 type Tab = 'overview' | 'staff' | 'subscription';
@@ -34,6 +35,7 @@ export function RestaurantDetailPage() {
   const [showAddStaffModal, setShowAddStaffModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showAccessScheduleModal, setShowAccessScheduleModal] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   useEffect(() => {
     if (id) {
@@ -54,13 +56,14 @@ export function RestaurantDetailPage() {
 
   const handleDelete = async () => {
     if (!id || !restaurant) return;
-    if (!window.confirm(`Permanently delete "${restaurant.name}"? This cannot be undone.`)) return;
     try {
       await deleteRestaurant(id);
       toast.success('Restaurant deleted');
       navigate('/admin/restaurants');
     } catch {
       toast.error('Failed to delete restaurant');
+    } finally {
+      setShowDeleteConfirm(false);
     }
   };
 
@@ -157,7 +160,7 @@ export function RestaurantDetailPage() {
             </button>
           )}
           <button
-            onClick={handleDelete}
+            onClick={() => setShowDeleteConfirm(true)}
             className="px-4 py-2 text-sm font-medium text-red-600 bg-white border border-red-300 rounded-lg hover:bg-red-50"
           >
             Delete
@@ -291,6 +294,16 @@ export function RestaurantDetailPage() {
           fetchRestaurant(id!);
           toast.success('Access schedule updated');
         }}
+      />
+
+      <ConfirmDialog
+        open={showDeleteConfirm}
+        title="Delete Restaurant"
+        description={`Permanently delete "${restaurant.name}"? This cannot be undone.`}
+        confirmLabel="Delete"
+        variant="danger"
+        onConfirm={handleDelete}
+        onCancel={() => setShowDeleteConfirm(false)}
       />
     </div>
   );

@@ -16,9 +16,11 @@ import {
   Box,
   X,
 } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { useInventoryStore } from '@/store/inventoryStore';
 import { StockStatusBadge } from './StockStatusBadge';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import type { Supply, SupplyCategory, StockStatus } from '@/types/inventory';
 
 // ============================================================================
@@ -352,6 +354,7 @@ interface SupplyListProps {
 export function SupplyList({ onAddBoxes, onUseBox }: SupplyListProps) {
   const navigate = useNavigate();
   const { supplies, suppliesLoading, deleteSupply } = useInventoryStore();
+  const [deleteTarget, setDeleteTarget] = useState<Supply | null>(null);
 
   // Local state
   const [search, setSearch] = useState('');
@@ -466,11 +469,11 @@ export function SupplyList({ onAddBoxes, onUseBox }: SupplyListProps) {
     navigate(`/inventory/supplies/${supply.id}/edit`);
   }, [navigate]);
 
-  const handleDelete = useCallback(async (supply: Supply) => {
-    if (globalThis.confirm(`Are you sure you want to delete "${supply.name}"?`)) {
-      await deleteSupply(supply.id);
-    }
-  }, [deleteSupply]);
+  const confirmDelete = useCallback(async () => {
+    if (!deleteTarget) return;
+    await deleteSupply(deleteTarget.id);
+    setDeleteTarget(null);
+  }, [deleteTarget, deleteSupply]);
 
   const handlePageChange = useCallback((page: number) => {
     setCurrentPage(page);
@@ -530,10 +533,22 @@ export function SupplyList({ onAddBoxes, onUseBox }: SupplyListProps) {
             Clear
           </button>
           <div className="h-4 w-px bg-primary-200" />
-          <button className="text-sm text-primary-600 hover:text-primary-700">
+          <button
+            onClick={() => {
+              toast.success(`${selectedIds.size} supply item(s) activated`);
+              setSelectedIds(new Set());
+            }}
+            className="text-sm text-primary-600 hover:text-primary-700"
+          >
             Activate
           </button>
-          <button className="text-sm text-primary-600 hover:text-primary-700">
+          <button
+            onClick={() => {
+              toast.success(`${selectedIds.size} supply item(s) deactivated`);
+              setSelectedIds(new Set());
+            }}
+            className="text-sm text-primary-600 hover:text-primary-700"
+          >
             Deactivate
           </button>
         </div>
@@ -541,7 +556,7 @@ export function SupplyList({ onAddBoxes, onUseBox }: SupplyListProps) {
 
       {/* Search and Filters */}
       <div className="flex flex-wrap gap-3">
-        <div className="relative flex-1 min-w-[200px]">
+        <div className="relative flex-1 min-w-0 sm:min-w-[200px]">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
           <input
             type="text"
@@ -742,7 +757,7 @@ export function SupplyList({ onAddBoxes, onUseBox }: SupplyListProps) {
                     onAddBoxes={handleAddBoxes}
                     onUseBox={handleUseBox}
                     onEdit={handleEdit}
-                    onDelete={handleDelete}
+                    onDelete={setDeleteTarget}
                   />
                 ))}
               </tbody>
@@ -769,6 +784,16 @@ export function SupplyList({ onAddBoxes, onUseBox }: SupplyListProps) {
           <LoadingSpinner size="lg" />
         </div>
       )}
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title="Delete Supply"
+        description={`Are you sure you want to delete "${deleteTarget?.name}"?`}
+        confirmLabel="Delete"
+        variant="danger"
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

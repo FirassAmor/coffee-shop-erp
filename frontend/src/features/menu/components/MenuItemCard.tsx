@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Edit2, Trash2, MoreVertical, Star, Eye, EyeOff } from 'lucide-react';
 import { useMenuStore } from '@/store/menuStore';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { formatPrice } from '@/types/menu';
 import { resolveImageUrl } from '@/utils/imageUrl';
 import type { MenuItem, CanMakeResult } from '@/types/menu';
@@ -16,11 +17,11 @@ export function MenuItemCard({ item, onEdit, onView, canMake }: MenuItemCardProp
   const { deleteItem, toggleItemAvailability } = useMenuStore();
   const [menuOpen, setMenuOpen] = useState(false);
   const [isToggling, setIsToggling] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const handleDelete = async () => {
-    if (globalThis.confirm(`Delete "${item.name}"? This action cannot be undone.`)) {
-      await deleteItem(item.id);
-    }
+    await deleteItem(item.id);
+    setShowDeleteConfirm(false);
     setMenuOpen(false);
   };
 
@@ -82,6 +83,7 @@ export function MenuItemCard({ item, onEdit, onView, canMake }: MenuItemCardProp
             : 'bg-gray-200 text-gray-500 hover:bg-gray-300'
         }`}
         title={item.isAvailable ? 'Mark as unavailable' : 'Mark as available'}
+        aria-label={item.isAvailable ? 'Mark as unavailable' : 'Mark as available'}
       >
         {item.isAvailable ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
       </button>
@@ -153,6 +155,7 @@ export function MenuItemCard({ item, onEdit, onView, canMake }: MenuItemCardProp
             setMenuOpen(!menuOpen);
           }}
           className="rounded p-1 text-gray-400 opacity-0 group-hover:opacity-100 hover:bg-gray-100 hover:text-gray-600"
+          aria-label="Item actions menu"
         >
           <MoreVertical className="h-4 w-4" />
         </button>
@@ -172,7 +175,10 @@ export function MenuItemCard({ item, onEdit, onView, canMake }: MenuItemCardProp
                 Edit
               </button>
               <button
-                onClick={handleDelete}
+                onClick={() => {
+                  setShowDeleteConfirm(true);
+                  setMenuOpen(false);
+                }}
                 className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50"
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -182,6 +188,16 @@ export function MenuItemCard({ item, onEdit, onView, canMake }: MenuItemCardProp
           </>
         )}
       </div>
+
+      <ConfirmDialog
+        open={showDeleteConfirm}
+        title="Delete Menu Item"
+        description={`Delete "${item.name}"? This action cannot be undone.`}
+        confirmLabel="Delete"
+        variant="danger"
+        onConfirm={handleDelete}
+        onCancel={() => setShowDeleteConfirm(false)}
+      />
     </div>
   );
 }

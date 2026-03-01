@@ -1,4 +1,4 @@
-import { useEffect, useCallback, useMemo } from 'react';
+import { useEffect, useCallback, useMemo, useState } from 'react';
 import {
   ChefHat,
   AlertCircle,
@@ -20,16 +20,16 @@ import type { Order, OrderItem, OrderItemStatus } from '@/types';
 // ============================================================================
 
 function ElapsedTimer({ createdAt }: { createdAt: string }) {
-  const elapsed = useMemo(() => {
-    const diff = Date.now() - new Date(createdAt).getTime();
-    const mins = Math.floor(diff / 60000);
-    if (mins < 1) { return '< 1m'; }
-    if (mins < 60) { return `${mins}m`; }
-    const hrs = Math.floor(mins / 60);
-    return `${hrs}h ${mins % 60}m`;
-  }, [createdAt]);
+  const [now, setNow] = useState(Date.now());
 
-  const mins = Math.floor((Date.now() - new Date(createdAt).getTime()) / 60000);
+  useEffect(() => {
+    const interval = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const diff = now - new Date(createdAt).getTime();
+  const mins = Math.floor(diff / 60000);
+  const elapsed = mins < 1 ? '< 1m' : mins < 60 ? `${mins}m` : `${Math.floor(mins / 60)}h ${mins % 60}m`;
   const urgencyColor =
     mins >= 15 ? 'text-red-400' : mins >= 8 ? 'text-amber-400' : 'text-gray-400';
 
@@ -157,6 +157,10 @@ function KitchenItemRow({
             onClick={handleAction}
             disabled={isUpdating}
             className="p-1.5 rounded-lg bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white transition-colors disabled:opacity-50"
+            aria-label={
+              upperStatus === 'PENDING' ? 'Start preparing' :
+              upperStatus === 'PREPARING' ? 'Mark as ready' : 'Mark as served'
+            }
           >
             {isUpdating ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -298,7 +302,8 @@ function KitchenColumn({
       {/* Cards */}
       <div className="flex-1 space-y-3 overflow-y-auto pr-1 scrollbar-thin">
         {orders.length === 0 ? (
-          <div className="flex items-center justify-center h-32 rounded-xl border border-dashed border-gray-800">
+          <div className="flex flex-col items-center justify-center h-32 rounded-xl border border-dashed border-gray-800">
+            <ChefHat className="h-6 w-6 text-gray-600 mb-1" />
             <p className="text-gray-600 text-sm">No orders</p>
           </div>
         ) : (
@@ -410,6 +415,7 @@ export default function KitchenPage() {
             onClick={toggleSound}
             className="p-2 rounded-lg bg-gray-800 text-gray-400 hover:text-white transition-colors"
             title={soundEnabled ? 'Mute notifications' : 'Enable notifications'}
+            aria-label={soundEnabled ? 'Mute notifications' : 'Enable notifications'}
           >
             {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
           </button>
@@ -418,6 +424,7 @@ export default function KitchenPage() {
             onClick={handleRefresh}
             disabled={isLoading}
             className="p-2 rounded-lg bg-gray-800 text-gray-400 hover:text-white transition-colors disabled:opacity-50"
+            aria-label="Refresh orders"
           >
             <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
           </button>

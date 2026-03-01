@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { RefreshCw, Download, AlertCircle } from 'lucide-react';
+import { RefreshCw, Download, AlertCircle, BarChart3 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { useAnalyticsStore } from '@/store/analyticsStore';
@@ -155,8 +155,12 @@ export default function DashboardPage() {
 
       {/* No data state */}
       {!loading && !analytics && !error && (
-        <div className="text-center py-20 text-gray-500">
-          <p>No data available for the selected period</p>
+        <div className="flex flex-col items-center justify-center py-20 text-center">
+          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-gray-100">
+            <BarChart3 className="h-7 w-7 text-gray-400" />
+          </div>
+          <p className="text-base font-semibold text-gray-900">No data available</p>
+          <p className="mt-1 text-sm text-gray-500">Try selecting a different time period</p>
         </div>
       )}
 

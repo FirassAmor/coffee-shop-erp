@@ -17,6 +17,7 @@ import {
 import { useInventoryStore } from '@/store/inventoryStore';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import type { Ingredient, IngredientCategory } from '@/types/inventory';
 
 // ============================================================================
@@ -163,6 +164,7 @@ function IngredientRow({ ingredient, onEdit, onDelete, onAddStock, onReduceStock
 // ============================================================================
 
 export function IngredientsPage() {
+  const [deleteTarget, setDeleteTarget] = useState<Ingredient | null>(null);
   const { currentRestaurant } = useRestaurantStore();
   const {
     ingredients,
@@ -202,10 +204,10 @@ export function IngredientsPage() {
     console.log('Edit:', ingredient);
   };
 
-  const handleDelete = async (ingredient: Ingredient) => {
-    if (globalThis.confirm(`Are you sure you want to delete "${ingredient.name}"?`)) {
-      await deleteIngredient(ingredient.id);
-    }
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    await deleteIngredient(deleteTarget.id);
+    setDeleteTarget(null);
   };
 
   const handleAddStock = (ingredient: Ingredient) => {
@@ -350,7 +352,7 @@ export function IngredientsPage() {
                   key={ingredient.id}
                   ingredient={ingredient}
                   onEdit={handleEdit}
-                  onDelete={handleDelete}
+                  onDelete={(ingredient: Ingredient) => setDeleteTarget(ingredient)}
                   onAddStock={handleAddStock}
                   onReduceStock={handleReduceStock}
                 />
@@ -401,6 +403,16 @@ export function IngredientsPage() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title="Delete Ingredient"
+        description={`Are you sure you want to delete "${deleteTarget?.name}"?`}
+        confirmLabel="Delete"
+        variant="danger"
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

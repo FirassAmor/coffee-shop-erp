@@ -4,6 +4,7 @@ import { useAdminStore } from '../store/adminStore';
 import { RoleBadge } from '../components/RoleBadge';
 import { EditUserModal } from '../components/EditUserModal';
 import { AssignRestaurantsModal } from '../components/AssignRestaurantsModal';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import toast from 'react-hot-toast';
 
 type Tab = 'overview' | 'restaurants';
@@ -20,6 +21,7 @@ export function UserDetailPage() {
   const [activeTab, setActiveTab] = useState<Tab>('overview');
   const [showEditModal, setShowEditModal] = useState(false);
   const [showAssignModal, setShowAssignModal] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   useEffect(() => {
     if (id) {
@@ -29,13 +31,14 @@ export function UserDetailPage() {
 
   const handleDelete = async () => {
     if (!id || !selectedUser) return;
-    if (!window.confirm(`Delete user "${selectedUser.user.firstName} ${selectedUser.user.lastName}"? This cannot be undone.`)) return;
     try {
       await deleteUser(id);
       toast.success('User deleted');
       navigate('/admin/users');
     } catch {
       toast.error('Failed to delete user');
+    } finally {
+      setShowDeleteConfirm(false);
     }
   };
 
@@ -94,7 +97,7 @@ export function UserDetailPage() {
             Edit
           </button>
           <button
-            onClick={handleDelete}
+            onClick={() => setShowDeleteConfirm(true)}
             className="px-4 py-2 text-sm font-medium text-red-600 bg-white border border-red-300 rounded-lg hover:bg-red-50"
           >
             Delete
@@ -224,6 +227,18 @@ export function UserDetailPage() {
         currentAssignments={restaurants || []}
         onSaved={() => fetchUser(id!)}
       />
+
+      {selectedUser && (
+        <ConfirmDialog
+          open={showDeleteConfirm}
+          title="Delete User"
+          description={`Delete user "${selectedUser.user.firstName} ${selectedUser.user.lastName}"? This cannot be undone.`}
+          confirmLabel="Delete"
+          variant="danger"
+          onConfirm={handleDelete}
+          onCancel={() => setShowDeleteConfirm(false)}
+        />
+      )}
     </div>
   );
 }

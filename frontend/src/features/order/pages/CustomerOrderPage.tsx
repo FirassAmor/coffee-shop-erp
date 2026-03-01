@@ -261,9 +261,9 @@ export default function CustomerOrderPage() {
       <div className="max-w-lg mx-auto px-4 py-4 pb-36 space-y-3">
         {/* Menu Items */}
         {activeItems.length === 0 ? (
-          <p className="text-center text-gray-500 py-8">
-            No items in this category
-          </p>
+          <div className="flex flex-col items-center justify-center py-12 text-center">
+            <p className="text-sm text-gray-500">No items in this category</p>
+          </div>
         ) : (
           activeItems.map((item) => (
             <MenuItemCard

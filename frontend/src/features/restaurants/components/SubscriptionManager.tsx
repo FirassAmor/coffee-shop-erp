@@ -1,6 +1,7 @@
 import { Card, CardHeader, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { SUBSCRIPTION_LIMITS, FEATURE_DESCRIPTIONS, type Restaurant } from '@/types/restaurant';
+import toast from 'react-hot-toast';
 
 interface SubscriptionManagerProps {
   restaurant: Restaurant;
@@ -186,7 +187,12 @@ export function SubscriptionManager({ restaurant }: SubscriptionManagerProps) {
                         <li>Up to {formatLimit(limits.maxStaff)} staff</li>
                         <li>Up to {formatLimit(limits.maxMenuItems)} menu items</li>
                       </ul>
-                      <Button className="mt-4 w-full">Upgrade to {tier}</Button>
+                      <Button
+                        className="mt-4 w-full"
+                        onClick={() => toast('Subscription upgrades coming soon. Contact support for assistance.', { icon: 'i' })}
+                      >
+                        Upgrade to {tier}
+                      </Button>
                     </div>
                   );
                 })}

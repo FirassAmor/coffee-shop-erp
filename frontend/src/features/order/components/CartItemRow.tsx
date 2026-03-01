@@ -52,6 +52,7 @@ export function CartItemRow({
               onRemove(index);
             }}
             className="p-1.5 rounded-full bg-red-50 text-red-500 hover:bg-red-100"
+            aria-label="Remove item from cart"
           >
             <Trash2 className="h-4 w-4" />
           </button>
@@ -61,6 +62,7 @@ export function CartItemRow({
               onUpdateQuantity(index, item.quantity - 1);
             }}
             className="p-1.5 rounded-full bg-gray-100 hover:bg-gray-200"
+            aria-label="Decrease quantity"
           >
             <Minus className="h-4 w-4" />
           </button>
@@ -73,6 +75,7 @@ export function CartItemRow({
             onUpdateQuantity(index, item.quantity + 1);
           }}
           className="p-1.5 rounded-full bg-amber-100 text-amber-600 hover:bg-amber-200"
+          aria-label="Increase quantity"
         >
           <Plus className="h-4 w-4" />
         </button>

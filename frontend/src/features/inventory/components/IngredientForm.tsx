@@ -289,6 +289,7 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
         <button
           onClick={() => navigate(-1)}
           className="rounded-lg p-2 text-gray-600 hover:bg-gray-100"
+          aria-label="Go back"
         >
           <ArrowLeft className="h-5 w-5" />
         </button>

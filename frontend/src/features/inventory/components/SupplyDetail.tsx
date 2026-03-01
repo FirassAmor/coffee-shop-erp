@@ -18,6 +18,7 @@ import { StockStatusBadge } from './StockStatusBadge';
 import { AddBoxesModal } from './AddBoxesModal';
 import { UseBoxModal } from './UseBoxModal';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import type { Supply, StockMovement } from '@/types/inventory';
 
 // ============================================================================
@@ -184,6 +185,7 @@ export function SupplyDetail() {
 
   const [showAddBoxesModal, setShowAddBoxesModal] = useState(false);
   const [showUseBoxModal, setShowUseBoxModal] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [supply, setSupply] = useState<Supply | null>(null);
 
   // Set restaurant and fetch data
@@ -211,10 +213,9 @@ export function SupplyDetail() {
   // Handlers
   const handleDelete = async () => {
     if (!supply) return;
-    if (globalThis.confirm(`Are you sure you want to delete "${supply.name}"? This action cannot be undone.`)) {
-      await deleteSupply(supply.id);
-      navigate('/inventory/supplies');
-    }
+    await deleteSupply(supply.id);
+    setShowDeleteConfirm(false);
+    navigate('/inventory/supplies');
   };
 
   const handleStockUpdated = () => {
@@ -291,7 +292,7 @@ export function SupplyDetail() {
             Edit
           </Link>
           <button
-            onClick={handleDelete}
+            onClick={() => setShowDeleteConfirm(true)}
             className="flex items-center gap-2 rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
           >
             <Trash2 className="h-4 w-4" />
@@ -434,6 +435,16 @@ export function SupplyDetail() {
           }}
         />
       )}
+
+      <ConfirmDialog
+        open={showDeleteConfirm}
+        title="Delete Supply"
+        description={`Are you sure you want to delete "${supply?.name}"? This action cannot be undone.`}
+        confirmLabel="Delete"
+        variant="danger"
+        onConfirm={handleDelete}
+        onCancel={() => setShowDeleteConfirm(false)}
+      />
     </div>
   );
 }

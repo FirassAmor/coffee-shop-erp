@@ -17,6 +17,7 @@ import {
 import { useInventoryStore } from '@/store/inventoryStore';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import type { Supply, SupplyCategory } from '@/types/inventory';
 
 // ============================================================================
@@ -160,6 +161,7 @@ function SupplyRow({ supply, onEdit, onDelete, onAddBoxes, onUseBox }: SupplyRow
 // ============================================================================
 
 export function SuppliesPage() {
+  const [deleteTarget, setDeleteTarget] = useState<Supply | null>(null);
   const { currentRestaurant } = useRestaurantStore();
   const {
     supplies,
@@ -198,10 +200,10 @@ export function SuppliesPage() {
     console.log('Edit:', supply);
   };
 
-  const handleDelete = async (supply: Supply) => {
-    if (globalThis.confirm(`Are you sure you want to delete "${supply.name}"?`)) {
-      await deleteSupply(supply.id);
-    }
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    await deleteSupply(deleteTarget.id);
+    setDeleteTarget(null);
   };
 
   const handleAddBoxes = (supply: Supply) => {
@@ -342,7 +344,7 @@ export function SuppliesPage() {
                   key={supply.id}
                   supply={supply}
                   onEdit={handleEdit}
-                  onDelete={handleDelete}
+                  onDelete={(supply: Supply) => setDeleteTarget(supply)}
                   onAddBoxes={handleAddBoxes}
                   onUseBox={handleUseBox}
                 />
@@ -393,6 +395,16 @@ export function SuppliesPage() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title="Delete Supply"
+        description={`Are you sure you want to delete "${deleteTarget?.name}"?`}
+        confirmLabel="Delete"
+        variant="danger"
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

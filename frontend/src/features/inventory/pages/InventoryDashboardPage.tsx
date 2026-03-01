@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Package,
   Coffee,
@@ -214,6 +214,7 @@ function QuickAction({ icon, label, onClick, href }: QuickActionProps) {
 // ============================================================================
 
 export function InventoryDashboardPage() {
+  const navigate = useNavigate();
   const { currentRestaurant } = useRestaurantStore();
   const {
     ingredients,
@@ -364,14 +365,14 @@ export function InventoryDashboardPage() {
             <AlertCard
               type="critical"
               items={criticalItems}
-              onViewAll={() => {}}
+              onViewAll={() => navigate('/inventory/ingredients')}
             />
           )}
           {lowStockItems.length > 0 && (
             <AlertCard
               type="low"
               items={lowStockItems}
-              onViewAll={() => {}}
+              onViewAll={() => navigate('/inventory/ingredients')}
             />
           )}
         </div>

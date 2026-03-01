@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/Button';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { useClaimStore } from '@/store/claimStore';
 import type { Claim, ClaimStatus, ClaimPriority, ClaimCategory } from '@/types';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import toast from 'react-hot-toast';
 
 const STATUS_OPTIONS: { value: ClaimStatus | ''; label: string }[] = [
@@ -365,6 +366,7 @@ function ClaimDetailModal({
 export default function ClaimsPage() {
   const [selectedClaimId, setSelectedClaimId] = useState<string | null>(null);
   const [searchInput, setSearchInput] = useState('');
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
   const { currentRestaurant } = useRestaurantStore();
   const searchTimerRef = useRef<ReturnType<typeof setTimeout>>();
 
@@ -446,12 +448,13 @@ export default function ClaimsPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this claim?')) return;
     try {
       await deleteClaim(id);
       toast.success('Claim deleted');
     } catch {
       toast.error('Failed to delete claim');
+    } finally {
+      setDeleteTargetId(null);
     }
   };
 
@@ -622,7 +625,7 @@ export default function ClaimsPage() {
                     <Eye className="h-4 w-4" />
                   </button>
                   <button
-                    onClick={() => handleDelete(claim.id)}
+                    onClick={() => setDeleteTargetId(claim.id)}
                     className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                     title="Delete"
                   >
@@ -680,6 +683,16 @@ export default function ClaimsPage() {
           onAddResponse={addResponse}
         />
       )}
+
+      <ConfirmDialog
+        open={!!deleteTargetId}
+        title="Delete Claim"
+        description="Are you sure you want to delete this claim?"
+        confirmLabel="Delete"
+        variant="danger"
+        onConfirm={() => deleteTargetId && handleDelete(deleteTargetId)}
+        onCancel={() => setDeleteTargetId(null)}
+      />
     </div>
   );
 }

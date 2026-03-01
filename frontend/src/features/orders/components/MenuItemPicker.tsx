@@ -21,9 +21,9 @@ function formatCurrency(cents: number): string {
 export function MenuItemPicker({ items, cartItems, onAdd }: MenuItemPickerProps) {
   if (items.length === 0) {
     return (
-      <div className="text-center py-16 text-gray-400">
-        <p className="font-medium">No items found</p>
-        <p className="text-sm mt-1">Try a different category or search</p>
+      <div className="flex flex-col items-center justify-center py-16 text-center">
+        <p className="text-base font-semibold text-gray-900">No items found</p>
+        <p className="mt-1 text-sm text-gray-500">Try a different category or search</p>
       </div>
     );
   }

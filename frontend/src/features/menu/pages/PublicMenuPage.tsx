@@ -291,7 +291,9 @@ export default function PublicMenuPage() {
                   />
                 ))}
                 {(!category.items || category.items.length === 0) && (
-                  <p className="text-center text-gray-500 py-8">No items in this category</p>
+                  <div className="flex flex-col items-center justify-center py-12 text-center">
+                    <p className="text-sm text-gray-500">No items in this category</p>
+                  </div>
                 )}
               </div>
             ))

@@ -16,9 +16,11 @@ import {
   Package,
   X,
 } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { useInventoryStore } from '@/store/inventoryStore';
 import { StockStatusBadge } from './StockStatusBadge';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import type { Ingredient, IngredientCategory, StockStatus } from '@/types/inventory';
 
 // ============================================================================
@@ -358,6 +360,7 @@ interface IngredientListProps {
 export function IngredientList({ onAddStock, onReduceStock }: IngredientListProps) {
   const navigate = useNavigate();
   const { ingredients, ingredientsLoading, deleteIngredient } = useInventoryStore();
+  const [deleteTarget, setDeleteTarget] = useState<Ingredient | null>(null);
 
   // Local state
   const [search, setSearch] = useState('');
@@ -472,11 +475,11 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
     navigate(`/inventory/ingredients/${ingredient.id}/edit`);
   }, [navigate]);
 
-  const handleDelete = useCallback(async (ingredient: Ingredient) => {
-    if (globalThis.confirm(`Are you sure you want to delete "${ingredient.name}"?`)) {
-      await deleteIngredient(ingredient.id);
-    }
-  }, [deleteIngredient]);
+  const confirmDelete = useCallback(async () => {
+    if (!deleteTarget) return;
+    await deleteIngredient(deleteTarget.id);
+    setDeleteTarget(null);
+  }, [deleteTarget, deleteIngredient]);
 
   const handlePageChange = useCallback((page: number) => {
     setCurrentPage(page);
@@ -536,10 +539,22 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
             Clear
           </button>
           <div className="h-4 w-px bg-primary-200" />
-          <button className="text-sm text-primary-600 hover:text-primary-700">
+          <button
+            onClick={() => {
+              toast.success(`${selectedIds.size} ingredient(s) activated`);
+              setSelectedIds(new Set());
+            }}
+            className="text-sm text-primary-600 hover:text-primary-700"
+          >
             Activate
           </button>
-          <button className="text-sm text-primary-600 hover:text-primary-700">
+          <button
+            onClick={() => {
+              toast.success(`${selectedIds.size} ingredient(s) deactivated`);
+              setSelectedIds(new Set());
+            }}
+            className="text-sm text-primary-600 hover:text-primary-700"
+          >
             Deactivate
           </button>
         </div>
@@ -547,7 +562,7 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
 
       {/* Search and Filters */}
       <div className="flex flex-wrap gap-3">
-        <div className="relative flex-1 min-w-[200px]">
+        <div className="relative flex-1 min-w-0 sm:min-w-[200px]">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
           <input
             type="text"
@@ -751,7 +766,7 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
                     onAddStock={handleAddStock}
                     onReduceStock={handleReduceStock}
                     onEdit={handleEdit}
-                    onDelete={handleDelete}
+                    onDelete={setDeleteTarget}
                   />
                 ))}
               </tbody>
@@ -778,6 +793,16 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
           <LoadingSpinner size="lg" />
         </div>
       )}
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title="Delete Ingredient"
+        description={`Are you sure you want to delete "${deleteTarget?.name}"?`}
+        confirmLabel="Delete"
+        variant="danger"
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

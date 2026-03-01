@@ -238,7 +238,7 @@ export function DashboardLayout() {
             </button>
             
             {restaurantSelectorOpen && (
-              <div className="absolute top-full left-0 mt-1 w-64 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
+              <div className="absolute top-full left-0 mt-1 w-64 max-w-[calc(100vw-2rem)] bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
                 {restaurants.length === 0 ? (
                   <div className="px-4 py-3 text-sm text-gray-500">
                     No restaurants found

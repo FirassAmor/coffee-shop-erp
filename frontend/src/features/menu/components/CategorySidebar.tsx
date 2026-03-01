@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Plus, Edit2, Trash2, MoreVertical, GripVertical } from 'lucide-react';
 import { useMenuStore } from '@/store/menuStore';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import type { MenuCategory } from '@/types/menu';
 
 interface CategorySidebarProps {
@@ -22,15 +23,15 @@ export function CategorySidebar({
 }: CategorySidebarProps) {
   const { deleteCategory } = useMenuStore();
   const [menuOpen, setMenuOpen] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<MenuCategory | null>(null);
 
-  const handleDelete = async (category: MenuCategory) => {
-    if (globalThis.confirm(`Delete "${category.name}"? Items in this category will also be deleted.`)) {
-      await deleteCategory(category.id);
-      if (selectedCategoryId === category.id) {
-        onSelectCategory(null);
-      }
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    await deleteCategory(deleteTarget.id);
+    if (selectedCategoryId === deleteTarget.id) {
+      onSelectCategory(null);
     }
-    setMenuOpen(null);
+    setDeleteTarget(null);
   };
 
   // Count items per category
@@ -116,7 +117,10 @@ export function CategorySidebar({
                   Edit
                 </button>
                 <button
-                  onClick={() => handleDelete(category)}
+                  onClick={() => {
+                    setDeleteTarget(category);
+                    setMenuOpen(null);
+                  }}
                   className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -138,6 +142,16 @@ export function CategorySidebar({
           Add Category
         </button>
       </div>
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title="Delete Category"
+        description={`Delete "${deleteTarget?.name}"? Items in this category will also be deleted.`}
+        confirmLabel="Delete"
+        variant="danger"
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { Card, CardHeader, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import type { RestaurantStaff, StaffRole } from '@/types/restaurant';
 import toast from 'react-hot-toast';
 
@@ -17,6 +18,7 @@ export function StaffManagement({ restaurantId }: StaffManagementProps) {
   const [showAddModal, setShowAddModal] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
 
+  const [removeTarget, setRemoveTarget] = useState<{ userId: string; name: string } | null>(null);
   const { fetchStaff, removeStaff, assignStaff } = useRestaurantStore();
 
   useEffect(() => {
@@ -34,15 +36,16 @@ export function StaffManagement({ restaurantId }: StaffManagementProps) {
     loadStaff();
   }, [restaurantId, fetchStaff]);
 
-  const handleRemoveStaff = async (userId: string, name: string) => {
-    if (!confirm(`Are you sure you want to remove ${name} from staff?`)) return;
-
+  const handleRemoveStaff = async () => {
+    if (!removeTarget) return;
     try {
-      await removeStaff(restaurantId, userId);
-      setStaff((prev) => prev.filter((s) => s.userId !== userId));
+      await removeStaff(restaurantId, removeTarget.userId);
+      setStaff((prev) => prev.filter((s) => s.userId !== removeTarget.userId));
       toast.success('Staff member removed');
     } catch {
       toast.error('Failed to remove staff member');
+    } finally {
+      setRemoveTarget(null);
     }
   };
 
@@ -163,17 +166,23 @@ export function StaffManagement({ restaurantId }: StaffManagementProps) {
 
                   {/* Actions */}
                   <div className="flex items-center gap-2">
-                    <Button variant="outline" size="sm">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        toast('Staff editing coming soon', { icon: 'i' })
+                      }
+                    >
                       Edit
                     </Button>
                     <Button
                       variant="ghost"
                       size="sm"
                       onClick={() =>
-                        handleRemoveStaff(
-                          member.userId,
-                          `${member.firstName} ${member.lastName}`
-                        )
+                        setRemoveTarget({
+                          userId: member.userId,
+                          name: `${member.firstName} ${member.lastName}`,
+                        })
                       }
                     >
                       Remove
@@ -185,6 +194,16 @@ export function StaffManagement({ restaurantId }: StaffManagementProps) {
           )}
         </CardContent>
       </Card>
+
+      <ConfirmDialog
+        open={!!removeTarget}
+        title="Remove Staff Member"
+        description={`Are you sure you want to remove ${removeTarget?.name} from staff?`}
+        confirmLabel="Remove"
+        variant="danger"
+        onConfirm={handleRemoveStaff}
+        onCancel={() => setRemoveTarget(null)}
+      />
 
       {/* Add Staff Modal */}
       {showAddModal && (
@@ -274,7 +293,7 @@ function AddStaffModal({ restaurantId, onClose, onSuccess }: AddStaffModalProps)
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
+      <div className="mx-4 w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
         <h3 className="text-lg font-semibold text-gray-900">Add Staff Member</h3>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">

@@ -29,7 +29,7 @@ export function Card({ children, className, padding = 'md', ...props }: CardProp
 }
 
 interface CardHeaderProps extends HTMLAttributes<HTMLDivElement> {
-  title: string;
+  title?: string;
   description?: string;
   action?: ReactNode;
 }
@@ -38,7 +38,7 @@ export function CardHeader({ title, description, action, className, ...props }: 
   return (
     <div className={clsx('flex items-start justify-between', className)} {...props}>
       <div>
-        <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
+        {title && <h3 className="text-lg font-semibold text-gray-900">{title}</h3>}
         {description && <p className="mt-1 text-sm text-gray-500">{description}</p>}
       </div>
       {action && <div className="flex-shrink-0 ml-4">{action}</div>}

@@ -59,6 +59,7 @@ export function OrderDetailModal() {
             <button
               onClick={() => setSelectedOrder(null)}
               className="p-2 hover:bg-gray-100 rounded-full"
+              aria-label="Close order details"
             >
               <X className="h-5 w-5 text-gray-500" />
             </button>
