@@ -262,6 +262,7 @@ export const TIMEZONES = [
 
 // Currency list (simplified)
 export const CURRENCIES = [
+  { value: 'TND', label: 'Tunisian Dinar (DT)', symbol: 'DT' },
   { value: 'USD', label: 'US Dollar ($)', symbol: '$' },
   { value: 'EUR', label: 'Euro (€)', symbol: '€' },
   { value: 'GBP', label: 'British Pound (£)', symbol: '£' },

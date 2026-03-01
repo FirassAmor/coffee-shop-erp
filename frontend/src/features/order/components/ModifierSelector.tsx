@@ -14,7 +14,7 @@ interface ModifierSelectorProps {
   onClose: () => void;
 }
 
-const formatPrice = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+import { formatPrice } from '@/utils/format';
 
 export function ModifierSelector({
   item,

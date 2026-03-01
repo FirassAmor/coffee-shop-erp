@@ -17,6 +17,7 @@ import { useInventoryStore } from '@/store/inventoryStore';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { DashboardSkeleton } from '../components/DashboardSkeleton';
+import { ReceiveStockModal } from '../components/ReceiveStockModal';
 import type { StockMovement } from '@/types/inventory';
 
 // ============================================================================
@@ -238,6 +239,7 @@ export function InventoryDashboardPage() {
   } = useInventoryStore();
 
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [showReceiveStock, setShowReceiveStock] = useState(false);
 
   // Set restaurant ID and fetch data
   useEffect(() => {
@@ -408,7 +410,7 @@ export function InventoryDashboardPage() {
           <QuickAction
             icon={<TrendingUp className="h-5 w-5" />}
             label="Receive Stock"
-            href="/inventory/receive"
+            onClick={() => setShowReceiveStock(true)}
           />
           <QuickAction
             icon={<Clock className="h-5 w-5" />}
@@ -490,6 +492,15 @@ export function InventoryDashboardPage() {
           })}
         </div>
       </div>
+
+      {showReceiveStock && (
+        <ReceiveStockModal
+          onClose={() => {
+            setShowReceiveStock(false);
+            void handleRefresh();
+          }}
+        />
+      )}
     </div>
   );
 }

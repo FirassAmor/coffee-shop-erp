@@ -10,7 +10,7 @@ interface CartDrawerProps {
   onOrderPlaced: (orderId: string) => void;
 }
 
-const formatPrice = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+import { formatPrice } from '@/utils/format';
 
 export function CartDrawer({ open, onClose, onOrderPlaced }: CartDrawerProps) {
   const [step, setStep] = useState<'review' | 'confirm'>('review');

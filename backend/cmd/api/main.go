@@ -176,9 +176,10 @@ func main() {
 	notificationUseCase := usecase.NewNotificationUseCase(notificationRepo, wsHub, log)
 	claimUseCase := usecase.NewClaimUseCase(claimRepo, log)
 
-	// Wire notification integration into order and ingredient use cases
+	// Wire notification integration into order, ingredient, and table use cases
 	orderUseCase.WithNotifications(notificationUseCase)
 	ingredientUseCase.WithNotifications(notificationUseCase)
+	tableUseCase.WithNotifications(wsHub, notificationUseCase)
 
 	// Start background notification cleanup (every hour)
 	notifCleanupDone := make(chan struct{})

@@ -8,7 +8,7 @@ interface MenuItemCardProps {
   onAdd: () => void;
 }
 
-const formatPrice = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+import { formatPrice } from '@/utils/format';
 
 export function MenuItemCard({ item, onAdd }: MenuItemCardProps) {
   const [justAdded, setJustAdded] = useState(false);

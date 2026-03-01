@@ -107,6 +107,13 @@ export const publicService = {
     return response.data;
   },
 
+  // Get waiter request status
+  async getWaiterRequestStatus(tableId: string): Promise<WaiterRequestResponse | null> {
+    const response = await api.get<{ request: WaiterRequestResponse['request'] | null }>(`/public/tables/${tableId}/waiter-request`);
+    if (!response.data.request) return null;
+    return { request: response.data.request };
+  },
+
   // Cancel a waiter request
   async cancelWaiterRequest(tableId: string): Promise<void> {
     await api.delete(`/public/tables/${tableId}/waiter-request`);

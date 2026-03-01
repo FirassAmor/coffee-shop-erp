@@ -2,7 +2,9 @@ import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import { orderService } from '@/services/orderService';
 import { notificationService } from '@/services/notificationService';
+import { tableService } from '@/services/tableService';
 import type { BillRequestResponse, CleaningRequestResponse } from '@/services/orderService';
+import type { WaiterRequestResponse } from '@/services/tableService';
 import type { Notification } from '@/types';
 
 interface NotificationState {
@@ -15,6 +17,7 @@ interface NotificationState {
   // Legacy polling-based alerts (kept for backward compat)
   billRequests: BillRequestResponse[];
   cleaningRequests: CleaningRequestResponse[];
+  waiterRequests: WaiterRequestResponse[];
   pollingActive: boolean;
 
   // Actions — persistent notifications
@@ -28,8 +31,11 @@ interface NotificationState {
   // Actions — legacy polling
   fetchBillRequests: (restaurantId: string) => Promise<void>;
   fetchCleaningRequests: (restaurantId: string) => Promise<void>;
+  fetchWaiterRequests: (restaurantId: string) => Promise<void>;
   acknowledgeBillRequest: (orderId: string) => Promise<void>;
+  acknowledgeWaiterRequest: (id: string) => Promise<void>;
   refreshBillRequests: () => void;
+  refreshWaiterRequests: () => void;
   startPolling: (restaurantId: string, intervalMs?: number) => void;
   stopPolling: () => void;
 }
@@ -47,6 +53,7 @@ export const useNotificationStore = create<NotificationState>()(
 
       billRequests: [],
       cleaningRequests: [],
+      waiterRequests: [],
       pollingActive: false,
 
       // ========== Persistent notification actions ==========
@@ -159,6 +166,15 @@ export const useNotificationStore = create<NotificationState>()(
         }
       },
 
+      fetchWaiterRequests: async (restaurantId: string) => {
+        try {
+          const requests = await tableService.listWaiterRequests(restaurantId, 'pending');
+          set({ waiterRequests: requests });
+        } catch (error) {
+          console.error('Failed to fetch waiter requests:', error);
+        }
+      },
+
       acknowledgeBillRequest: async (orderId: string) => {
         const previous = get().billRequests;
         set((state) => ({
@@ -173,9 +189,29 @@ export const useNotificationStore = create<NotificationState>()(
         }
       },
 
+      acknowledgeWaiterRequest: async (id: string) => {
+        const previous = get().waiterRequests;
+        set((state) => ({
+          waiterRequests: state.waiterRequests.filter((r) => r.id !== id),
+        }));
+
+        try {
+          await tableService.acknowledgeWaiterRequest(id);
+        } catch (error) {
+          set({ waiterRequests: previous });
+          throw error;
+        }
+      },
+
       refreshBillRequests: () => {
         if (pollingRestaurantId) {
           void get().fetchBillRequests(pollingRestaurantId);
+        }
+      },
+
+      refreshWaiterRequests: () => {
+        if (pollingRestaurantId) {
+          void get().fetchWaiterRequests(pollingRestaurantId);
         }
       },
 
@@ -188,12 +224,14 @@ export const useNotificationStore = create<NotificationState>()(
         void get().fetchUnreadCount(restaurantId);
         void get().fetchBillRequests(restaurantId);
         void get().fetchCleaningRequests(restaurantId);
+        void get().fetchWaiterRequests(restaurantId);
 
         pollingInterval = setInterval(() => {
           if (pollingRestaurantId) {
             void get().fetchUnreadCount(pollingRestaurantId);
             void get().fetchBillRequests(pollingRestaurantId);
             void get().fetchCleaningRequests(pollingRestaurantId);
+            void get().fetchWaiterRequests(pollingRestaurantId);
           }
         }, intervalMs);
 

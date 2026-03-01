@@ -88,6 +88,13 @@ export const useCustomerOrderStore = create<CustomerOrderState>()(
         set({ tableLoading: true, tableError: null });
         try {
           const response = await publicService.getTableByQRCode(tableId);
+          if (response.table.status === 'out_of_service') {
+            set({
+              tableError: 'This table is currently unavailable. Please ask a staff member for assistance.',
+              tableLoading: false,
+            });
+            return;
+          }
           set({ tableInfo: response.table, tableLoading: false });
         } catch (err) {
           set({

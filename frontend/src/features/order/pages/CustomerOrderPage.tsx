@@ -327,6 +327,7 @@ export default function CustomerOrderPage() {
       {showClaimForm && tableInfo && (
         <CustomerClaimForm
           restaurantId={tableInfo.restaurantId}
+          restaurantSlug={slug}
           onClose={() => setShowClaimForm(false)}
         />
       )}

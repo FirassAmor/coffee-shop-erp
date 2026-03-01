@@ -1,6 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ShoppingCart, Plus, Minus, Coffee, Bell, Loader2, AlertCircle, Check, X } from 'lucide-react';
+import { ShoppingCart, Plus, Minus, Coffee, Bell, Loader2, AlertCircle, Check, X, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useCartStore } from '@/store/cartStore';
 import { publicService } from '@/services/publicService';
@@ -21,6 +21,8 @@ interface WaiterRequest {
   type: string;
 }
 
+const COOLDOWN_MS = 60000;
+
 export default function PublicMenuPage() {
   const { slug, qrCode } = useParams();
   const navigate = useNavigate();
@@ -37,6 +39,8 @@ export default function PublicMenuPage() {
   const [showClaimModal, setShowClaimModal] = useState(false);
   const [claimName, setClaimName] = useState('');
   const [claimPartySize, setClaimPartySize] = useState(2);
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
+  const cooldownEndRef = useRef<number>(0);
 
   // Cart
   const { addItem, setRestaurant, getItemCount, getSubtotal } = useCartStore();
@@ -84,6 +88,39 @@ export default function PublicMenuPage() {
     loadData();
   }, [qrCode, slug, setRestaurant]);
 
+  // Cooldown timer
+  useEffect(() => {
+    if (cooldownSeconds <= 0) return;
+    const timer = setInterval(() => {
+      const remaining = Math.ceil((cooldownEndRef.current - Date.now()) / 1000);
+      if (remaining <= 0) {
+        setCooldownSeconds(0);
+        clearInterval(timer);
+      } else {
+        setCooldownSeconds(remaining);
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [cooldownSeconds > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Poll for waiter request status when pending
+  useEffect(() => {
+    if (!table || !waiterRequest || waiterRequest.status !== 'pending') return;
+    const poll = setInterval(async () => {
+      try {
+        const result = await publicService.getWaiterRequestStatus(table.id);
+        if (!result) {
+          setWaiterRequest(null);
+        } else if (result.request.status !== 'pending') {
+          setWaiterRequest({ id: result.request.id, status: result.request.status, type: result.request.type });
+        }
+      } catch {
+        // ignore polling errors
+      }
+    }, 5000);
+    return () => clearInterval(poll);
+  }, [table, waiterRequest]);
+
   // Claim table
   const handleClaimTable = async () => {
     if (!table) return;
@@ -102,12 +139,14 @@ export default function PublicMenuPage() {
 
   // Request waiter
   const handleRequestWaiter = async (type: 'assistance' | 'bill' = 'assistance') => {
-    if (!table) return;
+    if (!table || cooldownSeconds > 0) return;
 
     setIsRequestingWaiter(true);
     try {
       const result = await publicService.requestWaiter(table.id, { type });
       setWaiterRequest(result.request);
+      cooldownEndRef.current = Date.now() + COOLDOWN_MS;
+      setCooldownSeconds(Math.ceil(COOLDOWN_MS / 1000));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to request waiter');
     } finally {
@@ -135,7 +174,7 @@ export default function PublicMenuPage() {
   }, [addItem]);
 
   // Format price
-  const formatPrice = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+  const formatPrice = (cents: number) => `${(cents / 1000).toFixed(3)} DT`;
 
   if (isLoading) {
     return (
@@ -174,7 +213,12 @@ export default function PublicMenuPage() {
           </div>
           <div className="flex items-center gap-2">
             {/* Waiter Request Button */}
-            {waiterRequest?.status === 'pending' ? (
+            {waiterRequest?.status === 'acknowledged' ? (
+              <div className="flex items-center gap-1 px-3 py-1.5 bg-green-100 text-green-700 rounded-full text-xs font-medium">
+                <Check className="h-4 w-4" />
+                Waiter is on the way!
+              </div>
+            ) : waiterRequest?.status === 'pending' ? (
               <button
                 onClick={handleCancelWaiterRequest}
                 className="p-2 bg-yellow-100 text-yellow-700 rounded-full animate-pulse"
@@ -182,6 +226,11 @@ export default function PublicMenuPage() {
               >
                 <Bell className="h-5 w-5" />
               </button>
+            ) : cooldownSeconds > 0 ? (
+              <div className="flex items-center gap-1 px-2 py-1.5 text-gray-400 text-xs">
+                <Clock className="h-4 w-4" />
+                {cooldownSeconds}s
+              </div>
             ) : (
               <button
                 onClick={() => handleRequestWaiter('assistance')}
@@ -250,6 +299,14 @@ export default function PublicMenuPage() {
       )}
 
       {/* Waiter request notification */}
+      {waiterRequest?.status === 'acknowledged' && (
+        <div className="max-w-lg mx-auto px-4 py-2">
+          <div className="bg-green-50 border border-green-200 text-green-800 rounded-lg px-4 py-2 text-sm flex items-center gap-2">
+            <Check className="h-4 w-4 flex-shrink-0" />
+            <span>A waiter is on the way to your table!</span>
+          </div>
+        </div>
+      )}
       {waiterRequest?.status === 'pending' && (
         <div className="max-w-lg mx-auto px-4 py-2">
           <div className="bg-yellow-50 border border-yellow-200 text-yellow-800 rounded-lg px-4 py-2 text-sm flex items-center justify-between">
@@ -319,8 +376,8 @@ export default function PublicMenuPage() {
       <div className="fixed bottom-20 right-4 flex flex-col gap-2">
         <button
           onClick={() => handleRequestWaiter('bill')}
-          disabled={isRequestingWaiter || waiterRequest?.status === 'pending'}
-          className="bg-white shadow-lg rounded-full px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 border"
+          disabled={isRequestingWaiter || waiterRequest?.status === 'pending' || cooldownSeconds > 0}
+          className="bg-white shadow-lg rounded-full px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 border disabled:opacity-50"
         >
           Request Bill
         </button>

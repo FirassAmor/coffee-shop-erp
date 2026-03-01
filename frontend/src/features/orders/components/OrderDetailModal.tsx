@@ -8,11 +8,10 @@ import { OrderStatusBadge } from './OrderStatusBadge';
 import { PaymentModal } from './PaymentModal';
 import { OrderReceipt } from './OrderReceipt';
 
+import { formatPrice } from '@/utils/format';
+
 function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-  }).format(amount / 100);
+  return formatPrice(amount);
 }
 
 export function OrderDetailModal() {

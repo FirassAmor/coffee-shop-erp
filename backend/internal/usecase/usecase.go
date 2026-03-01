@@ -1246,6 +1246,8 @@ type TableUseCase struct {
 	restaurantRepo domain.RestaurantRepository
 	qrGenerator    *qrcode.Generator
 	log            *zap.Logger
+	wsHub          *websocket.Hub
+	notificationUC *NotificationUseCase
 }
 
 // NewTableUseCase creates a new TableUseCase.
@@ -1261,6 +1263,12 @@ func NewTableUseCase(
 		qrGenerator:    qrGenerator,
 		log:            log,
 	}
+}
+
+// WithNotifications injects WebSocket hub and notification use case for real-time waiter request alerts.
+func (uc *TableUseCase) WithNotifications(wsHub *websocket.Hub, notificationUC *NotificationUseCase) {
+	uc.wsHub = wsHub
+	uc.notificationUC = notificationUC
 }
 
 // CreateTableInput represents the input for creating a table.
@@ -1908,6 +1916,55 @@ func (uc *TableUseCase) RequestWaiter(ctx context.Context, input *RequestWaiterI
 		zap.String("type", string(input.Type)),
 	)
 
+	// Create notification and broadcast via WebSocket (use background context since this runs async)
+	go uc.notifyWaiterRequested(context.Background(), table, request)
+
+	return request, nil
+}
+
+func (uc *TableUseCase) notifyWaiterRequested(ctx context.Context, table *domain.Table, request *domain.WaiterRequest) {
+	if uc.notificationUC != nil {
+		refType := "waiter_request"
+		_, err := uc.notificationUC.Create(ctx, &CreateNotificationInput{
+			RestaurantID:  table.RestaurantID,
+			Type:          domain.NotificationTypeWaiterRequested,
+			Title:         fmt.Sprintf("Table %d needs assistance", table.TableNumber),
+			Message:       fmt.Sprintf("Table %d requested a waiter (%s)", table.TableNumber, request.Type),
+			Severity:      domain.NotificationSeverityWarning,
+			TargetRoles:   []string{"OWNER", "MANAGER", "STAFF"},
+			ReferenceType: &refType,
+			ReferenceID:   &request.ID,
+			Metadata: map[string]interface{}{
+				"tableId":     table.ID.String(),
+				"tableNumber": table.TableNumber,
+				"requestType": string(request.Type),
+				"requestId":   request.ID.String(),
+			},
+		})
+		if err != nil {
+			uc.log.Error("failed to create waiter request notification", zap.Error(err))
+		}
+	} else if uc.wsHub != nil {
+		uc.wsHub.BroadcastToRoles(
+			table.RestaurantID.String(),
+			[]string{"OWNER", "MANAGER", "STAFF"},
+			websocket.MessageTypeWaiterRequested,
+			map[string]interface{}{
+				"requestId":   request.ID.String(),
+				"tableId":     table.ID.String(),
+				"tableNumber": table.TableNumber,
+				"requestType": string(request.Type),
+			},
+		)
+	}
+}
+
+// GetPendingWaiterRequest returns the current pending or acknowledged waiter request for a table.
+func (uc *TableUseCase) GetPendingWaiterRequest(ctx context.Context, tableID uuid.UUID) (*domain.WaiterRequest, error) {
+	request, err := uc.tableRepo.GetPendingWaiterRequest(tableID)
+	if err != nil {
+		return nil, err
+	}
 	return request, nil
 }
 
@@ -1917,6 +1974,14 @@ func (uc *TableUseCase) ListWaiterRequests(ctx context.Context, filter domain.Wa
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to list waiter requests")
 	}
+
+	for _, r := range requests {
+		table, err := uc.tableRepo.GetByID(r.TableID)
+		if err == nil {
+			r.Table = table
+		}
+	}
+
 	return requests, nil
 }
 
@@ -1925,6 +1990,22 @@ func (uc *TableUseCase) AcknowledgeWaiterRequest(ctx context.Context, requestID 
 	if err := uc.tableRepo.UpdateWaiterRequestStatus(requestID, domain.WaiterRequestStatusAcknowledged, &userID); err != nil {
 		return errors.Wrap(err, "failed to acknowledge waiter request")
 	}
+
+	if uc.wsHub != nil {
+		request, err := uc.tableRepo.GetWaiterRequest(requestID)
+		if err == nil {
+			uc.wsHub.Broadcast(
+				request.RestaurantID.String(),
+				websocket.MessageTypeWaiterAcknowledged,
+				map[string]interface{}{
+					"requestId":    request.ID.String(),
+					"tableId":      request.TableID.String(),
+					"acknowledgedBy": userID.String(),
+				},
+			)
+		}
+	}
+
 	return nil
 }
 

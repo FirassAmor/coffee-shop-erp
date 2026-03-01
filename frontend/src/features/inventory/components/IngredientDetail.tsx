@@ -337,7 +337,7 @@ export function IngredientDetail() {
         />
         <StatsCard
           title="Cost per Unit"
-          value={`$${ingredient.costPerUnit.toFixed(2)}`}
+          value={`${ingredient.costPerUnit.toFixed(3)} DT`}
           subtitle={ingredient.purchaseUnit}
           icon={<DollarSign className="h-5 w-5" />}
           color="purple"

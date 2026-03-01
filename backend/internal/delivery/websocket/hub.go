@@ -27,6 +27,8 @@ const (
 	MessageTypeNotificationRead       MessageType = "notification.read"
 	MessageTypeBillRequested          MessageType = "bill_requested"
 	MessageTypeBillAcknowledged       MessageType = "bill_acknowledged"
+	MessageTypeWaiterRequested        MessageType = "waiter.requested"
+	MessageTypeWaiterAcknowledged     MessageType = "waiter.acknowledged"
 	MessageTypePing                   MessageType = "ping"
 	MessageTypePong                   MessageType = "pong"
 )

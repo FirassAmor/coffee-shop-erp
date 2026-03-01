@@ -16,8 +16,10 @@ interface OrderCartSidebarProps {
   onNotesChange: (notes: string) => void;
 }
 
+import { formatPrice } from '@/utils/format';
+
 function formatCurrency(cents: number): string {
-  return `$${(cents / 100).toFixed(2)}`;
+  return formatPrice(cents);
 }
 
 export function OrderCartSidebar({

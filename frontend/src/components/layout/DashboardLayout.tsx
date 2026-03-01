@@ -26,6 +26,7 @@ import { useNotificationStore } from '@/store/notificationStore';
 import { Button } from '@/components/ui/Button';
 import { BillRequestAlert } from '@/components/BillRequestAlert';
 import { CleaningRequestAlert } from '@/components/CleaningRequestAlert';
+import { WaiterRequestAlert } from '@/components/WaiterRequestAlert';
 import { NotificationDropdown } from '@/components/NotificationDropdown';
 import { ClaimsBadge } from '@/components/ClaimsBadge';
 import { useWebSocket } from '@/hooks/useWebSocket';
@@ -47,7 +48,7 @@ export function DashboardLayout() {
   const [restaurantSelectorOpen, setRestaurantSelectorOpen] = useState(false);
   const { user, logout } = useAuthStore();
   const { currentRestaurant, restaurants, setCurrentRestaurant } = useRestaurantStore();
-  const { startPolling, stopPolling, addNotification, fetchUnreadCount, refreshBillRequests } = useNotificationStore();
+  const { startPolling, stopPolling, addNotification, fetchUnreadCount, refreshBillRequests, refreshWaiterRequests } = useNotificationStore();
   const navigate = useNavigate();
 
   // Connect WebSocket
@@ -82,6 +83,14 @@ export function DashboardLayout() {
       refreshBillRequests();
     });
 
+    const unsubWaiterReq = websocketService.onMessage('waiter.requested', () => {
+      refreshWaiterRequests();
+    });
+
+    const unsubWaiterAck = websocketService.onMessage('waiter.acknowledged', () => {
+      refreshWaiterRequests();
+    });
+
     // On reconnect, refetch unread count from API
     const unsubConnection = websocketService.onConnectionChange((connected) => {
       if (connected && currentRestaurant?.id) {
@@ -93,9 +102,11 @@ export function DashboardLayout() {
       unsubNotification();
       unsubBillReq();
       unsubBillAck();
+      unsubWaiterReq();
+      unsubWaiterAck();
       unsubConnection();
     };
-  }, [addNotification, fetchUnreadCount, refreshBillRequests, currentRestaurant?.id]);
+  }, [addNotification, fetchUnreadCount, refreshBillRequests, refreshWaiterRequests, currentRestaurant?.id]);
 
   // Fallback polling (longer interval since WebSocket handles real-time)
   useEffect(() => {
@@ -279,6 +290,7 @@ export function DashboardLayout() {
 
       {/* Floating alerts */}
       <div className="fixed top-20 right-4 z-50 w-96 max-w-[calc(100vw-2rem)] space-y-3">
+        <WaiterRequestAlert />
         <BillRequestAlert />
         <CleaningRequestAlert />
       </div>

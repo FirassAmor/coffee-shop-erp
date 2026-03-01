@@ -30,7 +30,7 @@ export default function CheckoutPage() {
   const tax = Math.round(subtotal * 0.08); // 8% tax
   const total = subtotal + tax;
 
-  const formatPrice = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+  const formatPrice = (cents: number) => `${(cents / 1000).toFixed(3)} DT`;
 
   const handleSubmitOrder = async () => {
     if (!restaurantId || items.length === 0) return;

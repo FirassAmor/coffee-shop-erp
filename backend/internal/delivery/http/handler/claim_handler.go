@@ -29,6 +29,8 @@ type claimResponse struct {
 	ID              string  `json:"id"`
 	RestaurantID    string  `json:"restaurantId"`
 	OrderID         *string `json:"orderId,omitempty"`
+	MenuItemID      *string `json:"menuItemId,omitempty"`
+	MenuItemName    string  `json:"menuItemName,omitempty"`
 	ClaimType       string  `json:"claimType"`
 	Category        string  `json:"category"`
 	Priority        string  `json:"priority"`
@@ -88,6 +90,11 @@ func toClaimResponse(c *domain.Claim) claimResponse {
 		s := c.OrderID.String()
 		resp.OrderID = &s
 	}
+	if c.MenuItemID != nil {
+		s := c.MenuItemID.String()
+		resp.MenuItemID = &s
+	}
+	resp.MenuItemName = c.MenuItemName
 	if c.AssignedToID != nil {
 		s := c.AssignedToID.String()
 		resp.AssignedToID = &s
@@ -117,6 +124,8 @@ func toClaimResponse(c *domain.Claim) claimResponse {
 type createClaimRequest struct {
 	RestaurantID  string   `json:"restaurantId" binding:"required"`
 	OrderID       *string  `json:"orderId"`
+	MenuItemID    *string  `json:"menuItemId"`
+	MenuItemName  string   `json:"menuItemName"`
 	ClaimType     string   `json:"claimType" binding:"required"`
 	Category      string   `json:"category" binding:"required"`
 	Priority      string   `json:"priority"`
@@ -178,6 +187,14 @@ func (h *ClaimHandler) Create(c *gin.Context) {
 		orderID, err := uuid.Parse(*req.OrderID)
 		if err == nil {
 			claim.OrderID = &orderID
+		}
+	}
+
+	if req.MenuItemID != nil {
+		menuItemID, err := uuid.Parse(*req.MenuItemID)
+		if err == nil {
+			claim.MenuItemID = &menuItemID
+			claim.MenuItemName = req.MenuItemName
 		}
 	}
 

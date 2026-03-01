@@ -256,5 +256,5 @@ export function priceToCents(price: number): number {
  * Format price for display
  */
 export function formatPrice(cents: number): string {
-  return `$${(cents / 100).toFixed(2)}`;
+  return `${(cents / 1000).toFixed(3)} DT`;
 }

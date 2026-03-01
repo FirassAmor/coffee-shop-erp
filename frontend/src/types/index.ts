@@ -324,6 +324,8 @@ export type WebSocketMessageType =
   | 'notification.read'
   | 'bill_requested'
   | 'bill_acknowledged'
+  | 'waiter.requested'
+  | 'waiter.acknowledged'
   | 'ping'
   | 'pong';
 
@@ -405,6 +407,8 @@ export interface Claim {
   id: string;
   restaurantId: string;
   orderId?: string;
+  menuItemId?: string;
+  menuItemName?: string;
   claimType: ClaimType;
   category: ClaimCategory;
   priority: ClaimPriority;
@@ -442,6 +446,7 @@ export interface ClaimStats {
   resolvedClaims: number;
   byCategory: Record<string, number>;
   byPriority: Record<string, number>;
+  byMenuItem: Record<string, number>;
   avgResolutionHours: number;
 }
 

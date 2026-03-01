@@ -17,6 +17,7 @@ const (
 	NotificationTypeBillAcknowledged = "bill.acknowledged"
 	NotificationTypeStockLow        = "stock.low"
 	NotificationTypeStockCritical   = "stock.critical"
+	NotificationTypeWaiterRequested = "waiter.requested"
 )
 
 // Notification severity constants.

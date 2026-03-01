@@ -23,8 +23,10 @@ const SOURCE_LABELS: Record<string, string> = {
   DELIVERY: 'Delivery',
 };
 
+import { formatPrice } from '@/utils/format';
+
 function formatCurrency(cents: number): string {
-  return `$${(cents / 100).toFixed(2)}`;
+  return formatPrice(cents);
 }
 
 export function CreateOrderStep3({

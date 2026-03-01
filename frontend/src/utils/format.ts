@@ -3,17 +3,12 @@
  */
 
 /**
- * Format price from cents to display string
- * @param cents - Price in cents
- * @param currency - Currency code (default: USD)
+ * Format price from cents/millimes to display string (Tunisian Dinar)
+ * @param cents - Price in millimes (1 DT = 1000 millimes)
  * @returns Formatted price string
  */
-export function formatPrice(cents: number, currency = 'USD'): string {
-  const amount = cents / 100;
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency,
-  }).format(amount);
+export function formatPrice(cents: number): string {
+  return `${(cents / 1000).toFixed(3)} DT`;
 }
 
 /**

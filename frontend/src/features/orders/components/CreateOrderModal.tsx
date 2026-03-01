@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/Button';
 import { ApiError } from '@/services/api';
 import { orderService } from '@/services/orderService';
+import { formatPrice } from '@/utils/format';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { useInventoryAlertStore } from '@/store/inventoryAlertStore';
 import { CreateOrderStep1 } from './CreateOrderStep1';
@@ -277,7 +278,7 @@ export function CreateOrderModal({ open, onClose, onCreated }: CreateOrderModalP
               {cartItems.length} item{cartItems.length !== 1 ? 's' : ''}
               {' -- '}
               <span className="font-semibold text-gray-900">
-                {`$${(cartTotal / 100).toFixed(2)}`}
+                {formatPrice(cartTotal)}
               </span>
             </div>
           ) : (

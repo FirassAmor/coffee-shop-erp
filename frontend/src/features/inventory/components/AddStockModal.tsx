@@ -204,10 +204,10 @@ export function AddStockModal({ ingredient, onClose, onSuccess }: AddStockModalP
           {reason === 'PURCHASE' && (
             <div>
               <label htmlFor="add-cost" className="block text-sm font-medium text-gray-700">
-                Total Cost ($)
+                Total Cost (DT)
               </label>
               <div className="relative mt-1">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500">$</span>
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500">DT</span>
                 <input
                   id="add-cost"
                   type="number"

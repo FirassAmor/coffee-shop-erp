@@ -19,6 +19,20 @@ interface SessionsResponse {
   total: number;
 }
 
+export interface WaiterRequestResponse {
+  id: string;
+  tableId: string;
+  restaurantId: string;
+  type: string;
+  status: string;
+  notes?: string;
+  requestedAt: string;
+  acknowledgedAt?: string;
+  acknowledgedBy?: string;
+  completedAt?: string;
+  tableNumber?: number;
+}
+
 // ============================================================================
 // Request Types
 // ============================================================================
@@ -178,6 +192,23 @@ export const tableService = {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+  },
+
+  async listWaiterRequests(restaurantId: string, status?: string): Promise<WaiterRequestResponse[]> {
+    const params = new URLSearchParams();
+    if (status) params.append('status', status);
+    const response = await api.get<{ requests: WaiterRequestResponse[] }>(
+      `/restaurants/${restaurantId}/waiter-requests?${params.toString()}`
+    );
+    return response.data.requests ?? [];
+  },
+
+  async acknowledgeWaiterRequest(id: string): Promise<void> {
+    await api.patch(`/waiter-requests/${id}/acknowledge`);
+  },
+
+  async completeWaiterRequest(id: string): Promise<void> {
+    await api.patch(`/waiter-requests/${id}/complete`);
   },
 
   async downloadAllQRCodes(restaurantId: string, size?: number): Promise<void> {

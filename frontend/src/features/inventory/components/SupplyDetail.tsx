@@ -336,7 +336,7 @@ export function SupplyDetail() {
         />
         <StatsCard
           title="Cost per Unit"
-          value={`$${supply.costPerUnit.toFixed(2)}`}
+          value={`${supply.costPerUnit.toFixed(3)} DT`}
           subtitle={`per ${supply.unit}`}
           icon={<DollarSign className="h-5 w-5" />}
           color="green"

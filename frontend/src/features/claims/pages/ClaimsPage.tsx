@@ -235,6 +235,12 @@ function ClaimDetailModal({
                 <span className="text-gray-500">Order</span>
                 <p className="font-medium">{claim.orderNumber ? `#${claim.orderNumber}` : '-'}</p>
               </div>
+              {claim.menuItemName && (
+                <div>
+                  <span className="text-gray-500">Product</span>
+                  <p className="font-medium">{claim.menuItemName}</p>
+                </div>
+              )}
               {claim.assignedToName && (
                 <div>
                   <span className="text-gray-500">Assigned to</span>
@@ -508,6 +514,26 @@ export default function ClaimsPage() {
         </div>
       )}
 
+      {/* Top Reported Products */}
+      {stats?.byMenuItem && Object.keys(stats.byMenuItem).length > 0 && (
+        <Card className="p-4">
+          <h3 className="text-sm font-semibold text-gray-700 mb-3">Top Reported Products</h3>
+          <div className="space-y-2">
+            {Object.entries(stats.byMenuItem)
+              .sort(([, a], [, b]) => b - a)
+              .slice(0, 5)
+              .map(([name, count]) => (
+                <div key={name} className="flex items-center justify-between text-sm">
+                  <span className="text-gray-700">{name}</span>
+                  <span className="font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full text-xs">
+                    {count} {count === 1 ? 'complaint' : 'complaints'}
+                  </span>
+                </div>
+              ))}
+          </div>
+        </Card>
+      )}
+
       {/* Filters */}
       <div className="flex flex-wrap gap-3 items-center">
         {/* Search */}
@@ -609,6 +635,7 @@ export default function ClaimsPage() {
                     <span className="px-1.5 py-0.5 bg-gray-100 rounded text-xs">
                       {claim.category.replace(/_/g, ' ')}
                     </span>
+                    {claim.menuItemName && <span className="text-amber-600">Product: {claim.menuItemName}</span>}
                     {claim.orderNumber && <span>Order #{claim.orderNumber}</span>}
                     <span>{relativeTime(claim.createdAt)}</span>
                     {claim.assignedToName && (

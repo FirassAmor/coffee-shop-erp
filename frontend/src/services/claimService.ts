@@ -24,6 +24,8 @@ interface ListParams {
 interface CreateClaimInput {
   restaurantId: string;
   orderId?: string;
+  menuItemId?: string;
+  menuItemName?: string;
   claimType: ClaimType;
   category: ClaimCategory;
   priority?: ClaimPriority;

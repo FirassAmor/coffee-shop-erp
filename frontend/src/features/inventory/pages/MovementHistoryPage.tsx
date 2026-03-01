@@ -127,7 +127,7 @@ function MovementRow({ movement, ingredients, supplies }: MovementRowProps) {
         {movement.notes || '-'}
       </td>
       <td className="whitespace-nowrap px-4 py-3 text-sm text-gray-500">
-        {movement.cost ? `$${movement.cost.toFixed(2)}` : '-'}
+        {movement.cost ? `${movement.cost.toFixed(3)} DT` : '-'}
       </td>
     </tr>
   );
@@ -329,7 +329,7 @@ export function MovementHistoryPage() {
         `${isAdd ? '+' : '-'}${quantity}`,
         m.reason,
         m.notes || '',
-        m.cost ? `$${m.cost.toFixed(2)}` : '',
+        m.cost ? `${m.cost.toFixed(3)} DT` : '',
       ].join(',');
     });
 

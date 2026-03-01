@@ -15,11 +15,10 @@ import { OrderDetailModal } from '../components/OrderDetailModal';
 import { OrderStatusBadge } from '../components/OrderStatusBadge';
 import type { OrderStatus } from '@/types';
 
+import { formatPrice } from '@/utils/format';
+
 function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-  }).format(amount / 100);
+  return formatPrice(amount);
 }
 
 const STATUS_FILTER_OPTIONS: { value: OrderFilterStatus; label: string }[] = [

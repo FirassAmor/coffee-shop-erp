@@ -34,6 +34,8 @@ interface ClaimState {
   submitClaim: (data: {
     restaurantId: string;
     orderId?: string;
+    menuItemId?: string;
+    menuItemName?: string;
     claimType: ClaimType;
     category: ClaimCategory;
     title: string;

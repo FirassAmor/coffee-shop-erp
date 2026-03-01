@@ -89,6 +89,7 @@ func New(cfg *config.Config, h *handler.Handlers, mw *middleware.Middleware, log
 			public.POST("/public/tables/:id/claim", h.Table.ClaimTable)
 			public.GET("/public/tables/:id/session", h.Table.GetTableSession)
 			public.POST("/public/tables/:id/request-waiter", h.Table.RequestWaiter)
+			public.GET("/public/tables/:id/waiter-request", h.Table.GetWaiterRequestStatus)
 			public.DELETE("/public/tables/:id/waiter-request", h.Table.CancelWaiterRequest)
 		}
 

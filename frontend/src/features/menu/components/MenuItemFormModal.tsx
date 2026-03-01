@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { X, Coffee, DollarSign, Clock, Flame, Star, FlaskConical } from 'lucide-react';
+import { X, Coffee, Clock, Flame, Star, FlaskConical } from 'lucide-react';
 import { useMenuStore } from '@/store/menuStore';
 import { useInventoryStore } from '@/store/inventoryStore';
 import { useRestaurantStore } from '@/store/restaurantStore';
@@ -332,7 +332,7 @@ export function MenuItemFormModal({
                   Price <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
-                  <DollarSign className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium text-gray-400">DT</span>
                   <input
                     id="price"
                     type="number"

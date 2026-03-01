@@ -38,18 +38,21 @@ func (r *ClaimRepository) Create(ctx context.Context, claim *domain.Claim) error
 
 	query := `
 		INSERT INTO claims (
-			restaurant_id, order_id, claim_type, category, priority, status,
+			restaurant_id, order_id, menu_item_id, menu_item_name,
+			claim_type, category, priority, status,
 			customer_name, customer_email, customer_phone,
 			title, description, images
 		) VALUES (
-			$1, $2, $3, $4, $5, $6,
-			$7, $8, $9,
-			$10, $11, $12
+			$1, $2, $3, $4,
+			$5, $6, $7, $8,
+			$9, $10, $11,
+			$12, $13, $14
 		) RETURNING id, created_at, updated_at
 	`
 
 	err := r.db.QueryRowxContext(ctx, query,
-		claim.RestaurantID, claim.OrderID, claim.ClaimType, claim.Category, claim.Priority, claim.Status,
+		claim.RestaurantID, claim.OrderID, claim.MenuItemID, claim.MenuItemName,
+		claim.ClaimType, claim.Category, claim.Priority, claim.Status,
 		claim.CustomerName, claim.CustomerEmail, claim.CustomerPhone,
 		claim.Title, claim.Description, imagesJSON,
 	).Scan(&claim.ID, &claim.CreatedAt, &claim.UpdatedAt)
@@ -68,6 +71,7 @@ func (r *ClaimRepository) GetByID(ctx context.Context, id uuid.UUID) (*domain.Cl
 	query := `
 		SELECT
 			c.id, c.restaurant_id, c.order_id,
+			c.menu_item_id, COALESCE(c.menu_item_name, '') AS menu_item_name,
 			c.claim_type, c.category, c.priority, c.status,
 			c.customer_name, c.customer_email, c.customer_phone,
 			c.title, c.description, c.images,
@@ -87,6 +91,7 @@ func (r *ClaimRepository) GetByID(ctx context.Context, id uuid.UUID) (*domain.Cl
 
 	err := r.db.QueryRowxContext(ctx, query, id).Scan(
 		&claim.ID, &claim.RestaurantID, &claim.OrderID,
+		&claim.MenuItemID, &claim.MenuItemName,
 		&claim.ClaimType, &claim.Category, &claim.Priority, &claim.Status,
 		&claim.CustomerName, &claim.CustomerEmail, &claim.CustomerPhone,
 		&claim.Title, &claim.Description, &imagesJSON,
@@ -209,6 +214,11 @@ func (r *ClaimRepository) List(ctx context.Context, filter domain.ClaimFilter) (
 		args = append(args, *filter.OrderID)
 		argIdx++
 	}
+	if filter.MenuItemID != nil {
+		conditions = append(conditions, fmt.Sprintf("c.menu_item_id = $%d", argIdx))
+		args = append(args, *filter.MenuItemID)
+		argIdx++
+	}
 	if filter.Search != "" {
 		conditions = append(conditions, fmt.Sprintf("(c.title ILIKE $%d OR c.customer_name ILIKE $%d)", argIdx, argIdx))
 		args = append(args, "%"+filter.Search+"%")
@@ -235,6 +245,7 @@ func (r *ClaimRepository) List(ctx context.Context, filter domain.ClaimFilter) (
 	dataQuery := fmt.Sprintf(`
 		SELECT
 			c.id, c.restaurant_id, c.order_id,
+			c.menu_item_id, COALESCE(c.menu_item_name, '') AS menu_item_name,
 			c.claim_type, c.category, c.priority, c.status,
 			c.customer_name, c.customer_email, c.customer_phone,
 			c.title, c.description,
@@ -270,6 +281,7 @@ func (r *ClaimRepository) List(ctx context.Context, filter domain.ClaimFilter) (
 		var claim domain.Claim
 		err := rows.Scan(
 			&claim.ID, &claim.RestaurantID, &claim.OrderID,
+			&claim.MenuItemID, &claim.MenuItemName,
 			&claim.ClaimType, &claim.Category, &claim.Priority, &claim.Status,
 			&claim.CustomerName, &claim.CustomerEmail, &claim.CustomerPhone,
 			&claim.Title, &claim.Description,
@@ -404,6 +416,7 @@ func (r *ClaimRepository) GetStats(ctx context.Context, restaurantID uuid.UUID) 
 	stats := &domain.ClaimStats{
 		ByCategory: make(map[string]int),
 		ByPriority: make(map[string]int),
+		ByMenuItem: make(map[string]int),
 	}
 
 	// Totals by status
@@ -474,6 +487,29 @@ func (r *ClaimRepository) GetStats(ctx context.Context, restaurantID uuid.UUID) 
 	}
 	for _, row := range prioRows {
 		stats.ByPriority[row.Priority] = row.Count
+	}
+
+	// By menu item (only for product quality claims)
+	menuItemQuery := `
+		SELECT COALESCE(menu_item_name, 'Unknown') AS item_name, COUNT(*) AS cnt
+		FROM claims
+		WHERE restaurant_id = $1 AND deleted_at IS NULL
+			AND menu_item_id IS NOT NULL AND menu_item_name != ''
+		GROUP BY menu_item_name
+		ORDER BY cnt DESC
+		LIMIT 20
+	`
+	type menuItemRow struct {
+		ItemName string `db:"item_name"`
+		Count    int    `db:"cnt"`
+	}
+	var menuItemRows []menuItemRow
+	err = r.db.SelectContext(ctx, &menuItemRows, menuItemQuery, restaurantID)
+	if err != nil {
+		return nil, fmt.Errorf("claim stats by menu item: %w", err)
+	}
+	for _, row := range menuItemRows {
+		stats.ByMenuItem[row.ItemName] = row.Count
 	}
 
 	return stats, nil

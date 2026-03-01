@@ -1,8 +1,9 @@
-import { useState } from 'react';
-import { X, Loader2, CheckCircle, AlertTriangle, MessageSquare, ThumbsUp } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import { X, Loader2, CheckCircle, AlertTriangle, MessageSquare, ThumbsUp, Search, Coffee } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useClaimStore } from '@/store/claimStore';
-import type { ClaimType, ClaimCategory } from '@/types';
+import { publicService } from '@/services/publicService';
+import type { ClaimType, ClaimCategory, MenuItem } from '@/types';
 
 const CLAIM_TYPES: { value: ClaimType; label: string; icon: typeof AlertTriangle; description: string }[] = [
   { value: 'PRODUCT_QUALITY', label: 'Product Issue', icon: AlertTriangle, description: 'Wrong item, quality, or missing' },
@@ -31,10 +32,11 @@ const CATEGORIES_BY_TYPE: Record<ClaimType, { value: ClaimCategory; label: strin
 interface CustomerClaimFormProps {
   restaurantId: string;
   orderId?: string;
+  restaurantSlug?: string;
   onClose: () => void;
 }
 
-export function CustomerClaimForm({ restaurantId, orderId, onClose }: CustomerClaimFormProps) {
+export function CustomerClaimForm({ restaurantId, orderId, restaurantSlug, onClose }: CustomerClaimFormProps) {
   const submitClaim = useClaimStore((s) => s.submitClaim);
 
   const [claimType, setClaimType] = useState<ClaimType>('PRODUCT_QUALITY');
@@ -44,9 +46,41 @@ export function CustomerClaimForm({ restaurantId, orderId, onClose }: CustomerCl
   const [customerName, setCustomerName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
+  const [selectedMenuItemId, setSelectedMenuItemId] = useState('');
+  const [selectedMenuItemName, setSelectedMenuItemName] = useState('');
+  const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
+  const [menuItemSearch, setMenuItemSearch] = useState('');
+  const [menuItemsLoading, setMenuItemsLoading] = useState(false);
+
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
+
+  // Load menu items for product picker
+  useEffect(() => {
+    if (claimType !== 'PRODUCT_QUALITY' || !restaurantSlug) return;
+    let cancelled = false;
+    setMenuItemsLoading(true);
+    publicService.getPublicMenu(restaurantSlug).then((res) => {
+      if (cancelled) return;
+      const items: MenuItem[] = [];
+      for (const cat of res.categories) {
+        if (cat.items) items.push(...cat.items);
+      }
+      setMenuItems(items);
+    }).catch(() => {
+      // non-critical
+    }).finally(() => {
+      if (!cancelled) setMenuItemsLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [claimType, restaurantSlug]);
+
+  const filteredMenuItems = useMemo(() => {
+    if (!menuItemSearch.trim()) return menuItems;
+    const q = menuItemSearch.toLowerCase();
+    return menuItems.filter((item) => item.name.toLowerCase().includes(q));
+  }, [menuItems, menuItemSearch]);
 
   const handleTypeChange = (type: ClaimType) => {
     setClaimType(type);
@@ -75,6 +109,8 @@ export function CustomerClaimForm({ restaurantId, orderId, onClose }: CustomerCl
       await submitClaim({
         restaurantId,
         orderId,
+        menuItemId: selectedMenuItemId || undefined,
+        menuItemName: selectedMenuItemName || undefined,
         claimType,
         category,
         title: title.trim(),
@@ -177,6 +213,72 @@ export function CustomerClaimForm({ restaurantId, orderId, onClose }: CustomerCl
               ))}
             </select>
           </div>
+
+          {/* Product Picker (only for Product Quality) */}
+          {claimType === 'PRODUCT_QUALITY' && restaurantSlug && (
+            <div>
+              <label className="block text-sm font-semibold text-gray-800 mb-1.5">
+                Which product? <span className="text-xs font-normal text-gray-500">(optional)</span>
+              </label>
+              <p className="text-xs text-gray-500 mb-2">
+                Selecting a product helps us improve quality and track issues.
+              </p>
+              {menuItemsLoading ? (
+                <div className="flex items-center gap-2 text-sm text-gray-500 py-2">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Loading menu items...
+                </div>
+              ) : menuItems.length > 0 ? (
+                <div>
+                  <div className="relative mb-2">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <input
+                      type="text"
+                      placeholder="Search menu items..."
+                      value={menuItemSearch}
+                      onChange={(e) => setMenuItemSearch(e.target.value)}
+                      className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+                    />
+                  </div>
+                  <div className="max-h-40 overflow-y-auto space-y-1 border border-gray-200 rounded-xl p-1.5">
+                    {filteredMenuItems.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          if (selectedMenuItemId === item.id) {
+                            setSelectedMenuItemId('');
+                            setSelectedMenuItemName('');
+                          } else {
+                            setSelectedMenuItemId(item.id);
+                            setSelectedMenuItemName(item.name);
+                          }
+                        }}
+                        className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm transition-colors ${
+                          selectedMenuItemId === item.id
+                            ? 'bg-amber-50 border border-amber-300'
+                            : 'hover:bg-gray-50'
+                        }`}
+                      >
+                        <Coffee className="h-4 w-4 text-gray-400 flex-shrink-0" />
+                        <span className={selectedMenuItemId === item.id ? 'font-medium text-amber-800' : 'text-gray-700'}>
+                          {item.name}
+                        </span>
+                      </button>
+                    ))}
+                    {filteredMenuItems.length === 0 && (
+                      <p className="text-sm text-gray-400 text-center py-2">No items found</p>
+                    )}
+                  </div>
+                  {selectedMenuItemName && (
+                    <p className="text-xs text-amber-700 mt-1.5">
+                      Selected: <span className="font-medium">{selectedMenuItemName}</span>
+                    </p>
+                  )}
+                </div>
+              ) : null}
+            </div>
+          )}
 
           {/* Title */}
           <div>

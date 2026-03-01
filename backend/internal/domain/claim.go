@@ -62,6 +62,8 @@ type Claim struct {
 	ID           uuid.UUID  `db:"id" json:"id"`
 	RestaurantID uuid.UUID  `db:"restaurant_id" json:"restaurant_id"`
 	OrderID      *uuid.UUID `db:"order_id" json:"order_id,omitempty"`
+	MenuItemID   *uuid.UUID `db:"menu_item_id" json:"menu_item_id,omitempty"`
+	MenuItemName string     `db:"menu_item_name" json:"menu_item_name,omitempty"`
 
 	ClaimType ClaimType     `db:"claim_type" json:"claim_type"`
 	Category  ClaimCategory `db:"category" json:"category"`
@@ -112,6 +114,7 @@ type ClaimFilter struct {
 	ClaimType    *ClaimType
 	Category     *ClaimCategory
 	OrderID      *uuid.UUID
+	MenuItemID   *uuid.UUID
 	Search       string
 	Limit        int
 	Offset       int
@@ -137,6 +140,7 @@ type ClaimStats struct {
 	ResolvedClaims     int            `json:"resolvedClaims"`
 	ByCategory         map[string]int `json:"byCategory"`
 	ByPriority         map[string]int `json:"byPriority"`
+	ByMenuItem         map[string]int `json:"byMenuItem"`
 	AvgResolutionHours float64        `json:"avgResolutionHours"`
 }
 

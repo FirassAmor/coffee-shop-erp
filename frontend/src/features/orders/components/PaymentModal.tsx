@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { X, Banknote, CreditCard, Smartphone, FileText, MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { orderService } from '@/services/orderService';
+import { formatPrice } from '@/utils/format';
 import toast from 'react-hot-toast';
 import type { Order } from '@/types';
 
@@ -65,10 +66,7 @@ export function PaymentModal({ order, onClose, onSuccess }: PaymentModalProps) {
               Order #{order.orderNumber}
             </p>
             <p className="text-xl font-bold text-gray-900 mt-1">
-              {new Intl.NumberFormat('en-US', {
-                style: 'currency',
-                currency: 'USD',
-              }).format(order.total / 100)}
+              {formatPrice(order.total)}
             </p>
           </div>
 
@@ -105,7 +103,7 @@ export function PaymentModal({ order, onClose, onSuccess }: PaymentModalProps) {
               htmlFor="payment-amount"
               className="block text-sm font-medium text-gray-700 mb-1"
             >
-              Amount ($)
+              Amount (DT)
             </label>
             <input
               id="payment-amount"
@@ -119,10 +117,7 @@ export function PaymentModal({ order, onClose, onSuccess }: PaymentModalProps) {
             {parseFloat(amount) * 100 > order.total && (
               <p className="text-xs text-gray-500 mt-1">
                 Includes{' '}
-                {new Intl.NumberFormat('en-US', {
-                  style: 'currency',
-                  currency: 'USD',
-                }).format((parseFloat(amount) * 100 - order.total) / 100)}{' '}
+                {formatPrice(parseFloat(amount) * 1000 - order.total)}{' '}
                 tip
               </p>
             )}

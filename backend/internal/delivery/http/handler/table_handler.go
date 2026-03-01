@@ -524,6 +524,10 @@ func (h *TableHandler) GetByQRCode(c *gin.Context) {
 		respondError(c, http.StatusNotFound, errMsgNotFound, "table not found")
 		return
 	}
+	if table.Status == domain.TableStatusOutOfService {
+		c.JSON(http.StatusGone, gin.H{"error": "table_unavailable", "message": "This table is currently unavailable"})
+		return
+	}
 
 	c.JSON(http.StatusOK, gin.H{"table": dto.ToTableResponse(table)})
 }
@@ -836,6 +840,30 @@ func (h *TableHandler) CancelWaiterRequest(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{"message": "waiter request cancelled"})
+}
+
+// GetWaiterRequestStatus godoc
+// @Summary      Get current waiter request status for a table
+// @Description  Returns the current pending/acknowledged waiter request for a table (public, no auth)
+// @Tags         Tables
+// @Produce      json
+// @Param        id  path  string  true  "Table ID"
+// @Success      200 {object} map[string]interface{} "Waiter request status"
+// @Router       /public/tables/{id}/waiter-request [get]
+func (h *TableHandler) GetWaiterRequestStatus(c *gin.Context) {
+	tableID, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		respondError(c, http.StatusBadRequest, errMsgInvalidID, "invalid table ID")
+		return
+	}
+
+	request, _ := h.useCase.GetPendingWaiterRequest(c.Request.Context(), tableID)
+	if request == nil {
+		c.JSON(http.StatusOK, gin.H{"request": nil})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"request": request})
 }
 
 // ListWaiterRequests godoc

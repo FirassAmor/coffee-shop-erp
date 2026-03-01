@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { X, Package, Calculator, DollarSign } from 'lucide-react';
+import { X, Package, Calculator } from 'lucide-react';
 import { useInventoryStore } from '@/store/inventoryStore';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import type { Supply, MovementReason } from '@/types/inventory';
@@ -191,10 +191,10 @@ export function AddBoxesModal({ supply, onClose, onSuccess }: AddBoxesModalProps
           {formData.reason === 'PURCHASE' && (
             <div>
               <label htmlFor="cost" className="mb-1 block text-sm font-medium text-gray-700">
-                Cost per {supply.unit} ($)
+                Cost per {supply.unit} (DT)
               </label>
               <div className="relative">
-                <DollarSign className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium text-gray-400">DT</span>
                 <input
                   id="cost"
                   type="number"
