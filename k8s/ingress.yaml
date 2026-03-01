@@ -24,6 +24,13 @@ spec:
                 name: backend
                 port:
                   number: 80
+          - path: /admin/api/*
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: backend
+                port:
+                  number: 80
           - path: /health
             pathType: ImplementationSpecific
             backend:
