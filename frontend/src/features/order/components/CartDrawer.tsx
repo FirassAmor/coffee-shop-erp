@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { X, ArrowLeft } from 'lucide-react';
+import { X, ArrowLeft, ShoppingCart } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useCustomerOrderStore } from '../store/customerOrderStore';
 import { CartItemRow } from './CartItemRow';
@@ -36,6 +36,8 @@ export function CartDrawer({ open, onClose, onOrderPlaced }: CartDrawerProps) {
     return sum + (itemPrice + optionsPrice) * item.quantity;
   }, 0);
 
+  const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+
   const handlePlaceOrder = async () => {
     try {
       const orderId = await placeOrder(
@@ -62,19 +64,24 @@ export function CartDrawer({ open, onClose, onOrderPlaced }: CartDrawerProps) {
               onClick={() => {
                 setStep('review');
               }}
-              className="p-1 rounded-full hover:bg-gray-100"
+              className="p-1.5 rounded-full hover:bg-gray-100"
             >
               <ArrowLeft className="h-5 w-5 text-gray-500" />
             </button>
           ) : (
-            <div />
+            <div className="flex items-center gap-2">
+              <ShoppingCart className="h-5 w-5 text-amber-500" />
+              <span className="text-sm text-gray-500">
+                {itemCount} {itemCount === 1 ? 'item' : 'items'}
+              </span>
+            </div>
           )}
           <h3 className="text-lg font-semibold text-gray-900">
-            {step === 'review' ? 'Your Order' : 'Confirm Order'}
+            {step === 'review' ? 'Your Order' : 'Confirm & Place'}
           </h3>
           <button
             onClick={onClose}
-            className="p-1 rounded-full hover:bg-gray-100"
+            className="p-1.5 rounded-full hover:bg-gray-100"
           >
             <X className="h-5 w-5 text-gray-500" />
           </button>
@@ -85,9 +92,11 @@ export function CartDrawer({ open, onClose, onOrderPlaced }: CartDrawerProps) {
           {step === 'review' ? (
             <>
               {cart.length === 0 ? (
-                <p className="text-center text-gray-500 py-8">
-                  Your cart is empty
-                </p>
+                <div className="text-center py-12">
+                  <ShoppingCart className="h-12 w-12 text-gray-300 mx-auto mb-3" />
+                  <p className="text-gray-500 font-medium">Your cart is empty</p>
+                  <p className="text-gray-400 text-sm mt-1">Browse the menu to add items</p>
+                </div>
               ) : (
                 <div className="divide-y divide-gray-100">
                   {cart.map((item, i) => (
@@ -114,8 +123,8 @@ export function CartDrawer({ open, onClose, onOrderPlaced }: CartDrawerProps) {
                   onChange={(e) => {
                     setCustomerName(e.target.value);
                   }}
-                  placeholder="Enter your name"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+                  placeholder="So we can call you when it's ready"
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm"
                 />
               </div>
               <div>
@@ -127,36 +136,52 @@ export function CartDrawer({ open, onClose, onOrderPlaced }: CartDrawerProps) {
                   onChange={(e) => {
                     setOrderNotes(e.target.value);
                   }}
-                  placeholder="Any special requests?"
+                  placeholder="Any special requests for the kitchen?"
                   rows={2}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 focus:border-transparent resize-none"
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-amber-500 focus:border-transparent resize-none"
                 />
               </div>
 
               {/* Order summary */}
-              <div className="border-t pt-4">
-                <h4 className="text-sm font-medium text-gray-700 mb-2">
+              <div className="bg-gray-50 rounded-xl p-4">
+                <h4 className="text-sm font-semibold text-gray-700 mb-3">
                   Order Summary
                 </h4>
-                <div className="space-y-1">
-                  {cart.map((item, i) => (
-                    <div
-                      key={`${item.menuItem.id}-${i}`}
-                      className="flex justify-between text-sm"
-                    >
-                      <span className="text-gray-600">
-                        {item.quantity}x {item.menuItem.name}
-                      </span>
-                      <span className="text-gray-900">
-                        {formatPrice(item.menuItem.price * item.quantity)}
-                      </span>
-                    </div>
-                  ))}
+                <div className="space-y-2">
+                  {cart.map((item, i) => {
+                    let unitPrice = item.menuItem.price;
+                    if (item.variant) {
+                      unitPrice += item.variant.priceModifier;
+                    }
+                    const optionsPrice = item.selectedOptions.reduce(
+                      (s, so) => s + so.option.priceModifier * so.quantity,
+                      0
+                    );
+                    const lineTotal = (unitPrice + optionsPrice) * item.quantity;
+                    return (
+                      <div
+                        key={`${item.menuItem.id}-${i}`}
+                        className="flex justify-between text-sm"
+                      >
+                        <span className="text-gray-600">
+                          {item.quantity}x {item.menuItem.name}
+                          {item.variant ? ` (${item.variant.name})` : ''}
+                        </span>
+                        <span className="text-gray-900 font-medium">
+                          {formatPrice(lineTotal)}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="border-t border-gray-200 mt-3 pt-3 flex justify-between font-bold text-gray-900">
+                  <span>Total</span>
+                  <span className="text-amber-600">{formatPrice(total)}</span>
                 </div>
               </div>
 
               {orderError && (
-                <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg px-3 py-2 text-sm">
+                <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm">
                   {orderError}
                 </div>
               )}
@@ -166,27 +191,29 @@ export function CartDrawer({ open, onClose, onOrderPlaced }: CartDrawerProps) {
 
         {/* Footer */}
         {cart.length > 0 && (
-          <div className="p-4 border-t space-y-2">
-            <div className="flex justify-between font-semibold text-gray-900">
-              <span>Total</span>
-              <span>{formatPrice(total)}</span>
-            </div>
+          <div className="p-4 border-t bg-white">
             {step === 'review' ? (
-              <Button
-                onClick={() => {
-                  setStep('confirm');
-                }}
-                className="w-full"
-              >
-                Continue
-              </Button>
+              <>
+                <div className="flex justify-between font-semibold text-gray-900 mb-3">
+                  <span>Total</span>
+                  <span className="text-amber-600 text-lg">{formatPrice(total)}</span>
+                </div>
+                <Button
+                  onClick={() => {
+                    setStep('confirm');
+                  }}
+                  className="w-full !py-3 !text-base !rounded-xl"
+                >
+                  Continue to Checkout
+                </Button>
+              </>
             ) : (
               <Button
                 onClick={() => {
                   void handlePlaceOrder();
                 }}
                 isLoading={isPlacingOrder}
-                className="w-full"
+                className="w-full !py-3 !text-base !rounded-xl"
               >
                 Place Order &mdash; {formatPrice(total)}
               </Button>

@@ -1,10 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Loader2, AlertCircle, Bell, X, Coffee, Receipt, MessageSquareWarning } from 'lucide-react';
+import { Loader2, AlertCircle, Coffee, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { publicService } from '@/services/publicService';
 import { useCustomerOrderStore } from '../store/customerOrderStore';
-import { TableWelcomeBanner } from '../components/TableWelcomeBanner';
 import { MenuCategoryTabs } from '../components/MenuCategoryTabs';
 import { MenuItemCard } from '../components/MenuItemCard';
 import { ModifierSelector } from '../components/ModifierSelector';
@@ -35,6 +34,7 @@ export default function CustomerOrderPage() {
 
   // Waiter request state
   const [waiterRequest, setWaiterRequest] = useState<WaiterRequest | null>(null);
+  const [billRequest, setBillRequest] = useState<WaiterRequest | null>(null);
   const [isRequestingWaiter, setIsRequestingWaiter] = useState(false);
 
   const tableInfo = useCustomerOrderStore((s) => s.tableInfo);
@@ -75,14 +75,29 @@ export default function CustomerOrderPage() {
 
   // --- Waiter request handlers ---
 
-  const handleRequestWaiter = async (type: 'assistance' | 'bill') => {
+  const handleRequestWaiter = async () => {
     if (!tableInfo) {
       return;
     }
     setIsRequestingWaiter(true);
     try {
-      const result = await publicService.requestWaiter(tableInfo.id, { type });
+      const result = await publicService.requestWaiter(tableInfo.id, { type: 'assistance' });
       setWaiterRequest(result.request);
+    } catch {
+      // Silently fail — user can retry
+    } finally {
+      setIsRequestingWaiter(false);
+    }
+  };
+
+  const handleRequestBill = async () => {
+    if (!tableInfo) {
+      return;
+    }
+    setIsRequestingWaiter(true);
+    try {
+      const result = await publicService.requestWaiter(tableInfo.id, { type: 'bill' });
+      setBillRequest(result.request);
     } catch {
       // Silently fail — user can retry
     } finally {
@@ -97,6 +112,7 @@ export default function CustomerOrderPage() {
     try {
       await publicService.cancelWaiterRequest(tableInfo.id);
       setWaiterRequest(null);
+      setBillRequest(null);
     } catch {
       // Ignore
     }
@@ -123,6 +139,13 @@ export default function CustomerOrderPage() {
 
   const activeItems =
     categories.find((c) => c.id === activeCategory)?.items ?? [];
+
+  // Derive request states
+  const waiterPending = waiterRequest?.status === 'pending';
+  const waiterAcknowledged = waiterRequest?.status === 'acknowledged';
+  const billPending = billRequest?.status === 'pending';
+  const billAcknowledged = billRequest?.status === 'acknowledged';
+  const hasActiveRequest = waiterPending || waiterAcknowledged || billPending || billAcknowledged;
 
   // --- Loading state ---
   if (tableLoading || menuLoading) {
@@ -154,69 +177,33 @@ export default function CustomerOrderPage() {
     );
   }
 
-  const waiterStatus = waiterRequest ? waiterRequest.status : null;
-  const waiterType = waiterRequest ? waiterRequest.type : null;
-  const isPending = waiterStatus === 'pending';
-  const isAcknowledged = waiterStatus === 'acknowledged';
+  const restaurantName = slug?.replace(/-/g, ' ') ?? 'Restaurant';
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Sticky Header */}
+      {/* Clean sticky header */}
       <header className="sticky top-0 z-50 bg-white border-b shadow-sm">
-        <div className="max-w-lg mx-auto px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Coffee className="h-6 w-6 text-amber-600" />
-            <span className="font-bold text-gray-900">
-              {slug?.replace(/-/g, ' ') ?? 'Restaurant'}
-            </span>
-          </div>
-          <div className="flex items-center gap-1">
-            {/* Report Issue / Feedback */}
-            <button
-              onClick={() => setShowClaimForm(true)}
-              className="p-2 hover:bg-gray-100 rounded-full"
-              title="Report Issue / Feedback"
-            >
-              <MessageSquareWarning className="h-5 w-5 text-gray-600" />
-            </button>
-
-            {/* Request Bill */}
-            <button
-              onClick={() => { void handleRequestWaiter('bill'); }}
-              disabled={isRequestingWaiter || isPending || isAcknowledged}
-              className="p-2 hover:bg-gray-100 rounded-full disabled:opacity-40"
-              title="Request Bill"
-            >
-              <Receipt className="h-5 w-5 text-gray-600" />
-            </button>
-
-            {/* Call Waiter */}
-            {isPending || isAcknowledged ? (
-              <button
-                onClick={() => { void handleCancelWaiterRequest(); }}
-                className="p-2 bg-yellow-100 text-yellow-700 rounded-full animate-pulse"
-                title="Waiter requested — tap to cancel"
-              >
-                <Bell className="h-5 w-5" />
-              </button>
-            ) : (
-              <button
-                onClick={() => { void handleRequestWaiter('assistance'); }}
-                disabled={isRequestingWaiter}
-                className="p-2 hover:bg-gray-100 rounded-full disabled:opacity-40"
-                title="Call Waiter"
-              >
-                {isRequestingWaiter ? (
-                  <Loader2 className="h-5 w-5 animate-spin text-gray-600" />
-                ) : (
-                  <Bell className="h-5 w-5 text-gray-600" />
+        <div className="max-w-lg mx-auto px-4 py-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="h-9 w-9 rounded-full bg-amber-100 flex items-center justify-center">
+                <Coffee className="h-5 w-5 text-amber-600" />
+              </div>
+              <div>
+                <h1 className="font-bold text-gray-900 text-base leading-tight capitalize">
+                  {restaurantName}
+                </h1>
+                {tableInfo && (
+                  <span className="text-xs text-amber-600 font-medium">
+                    Table {tableInfo.tableNumber}
+                  </span>
                 )}
-              </button>
-            )}
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Category Tabs inside header */}
+        {/* Category Tabs */}
         {categories.length > 0 && (
           <div className="max-w-lg mx-auto px-4 pb-2">
             <MenuCategoryTabs
@@ -228,59 +215,66 @@ export default function CustomerOrderPage() {
         )}
       </header>
 
-      {/* Waiter request notification banner */}
-      {isPending && (
-        <div className="max-w-lg mx-auto px-4 pt-3">
-          <div className="bg-yellow-50 border border-yellow-200 text-yellow-800 rounded-lg px-4 py-2 text-sm flex items-center justify-between">
-            <span>
-              {waiterType === 'bill'
-                ? 'Bill requested — waiter has been notified'
-                : 'Waiter has been notified'}
-            </span>
-            <button onClick={() => { void handleCancelWaiterRequest(); }}>
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {isAcknowledged && (
-        <div className="max-w-lg mx-auto px-4 pt-3">
-          <div className="bg-green-50 border border-green-200 text-green-800 rounded-lg px-4 py-2 text-sm">
-            {waiterType === 'bill'
-              ? 'Your bill is being prepared'
-              : 'Waiter is on the way!'}
-          </div>
+      {/* Notification banners */}
+      {hasActiveRequest && (
+        <div className="max-w-lg mx-auto px-4 pt-3 space-y-2">
+          {(billPending || billAcknowledged) && (
+            <div className={`rounded-xl px-4 py-3 text-sm flex items-center justify-between ${
+              billAcknowledged
+                ? 'bg-green-50 border border-green-200 text-green-800'
+                : 'bg-amber-50 border border-amber-200 text-amber-800'
+            }`}>
+              <span className="font-medium">
+                {billAcknowledged
+                  ? 'Your bill is being prepared!'
+                  : 'Bill requested — staff has been notified'}
+              </span>
+              {billPending && (
+                <button onClick={() => { void handleCancelWaiterRequest(); }}>
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          )}
+          {(waiterPending || waiterAcknowledged) && (
+            <div className={`rounded-xl px-4 py-3 text-sm flex items-center justify-between ${
+              waiterAcknowledged
+                ? 'bg-green-50 border border-green-200 text-green-800'
+                : 'bg-blue-50 border border-blue-200 text-blue-800'
+            }`}>
+              <span className="font-medium">
+                {waiterAcknowledged
+                  ? 'Waiter is on the way!'
+                  : 'Waiter has been notified'}
+              </span>
+              {waiterPending && (
+                <button onClick={() => { void handleCancelWaiterRequest(); }}>
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          )}
         </div>
       )}
 
       {/* Main Content */}
-      <div className="max-w-lg mx-auto px-4 py-4 pb-28 space-y-4">
-        {/* Welcome Banner */}
-        <TableWelcomeBanner
-          tableNumber={tableInfo?.tableNumber ?? null}
-          restaurantName={slug?.replace(/-/g, ' ') ?? 'Restaurant'}
-          loading={tableLoading}
-        />
-
+      <div className="max-w-lg mx-auto px-4 py-4 pb-36 space-y-3">
         {/* Menu Items */}
-        <div className="space-y-3">
-          {activeItems.length === 0 ? (
-            <p className="text-center text-gray-500 py-8">
-              No items in this category
-            </p>
-          ) : (
-            activeItems.map((item) => (
-              <MenuItemCard
-                key={item.id}
-                item={item}
-                onAdd={() => {
-                  handleAddItem(item);
-                }}
-              />
-            ))
-          )}
-        </div>
+        {activeItems.length === 0 ? (
+          <p className="text-center text-gray-500 py-8">
+            No items in this category
+          </p>
+        ) : (
+          activeItems.map((item) => (
+            <MenuItemCard
+              key={item.id}
+              item={item}
+              onAdd={() => {
+                handleAddItem(item);
+              }}
+            />
+          ))
+        )}
       </div>
 
       {/* Modifier Selector */}
@@ -312,13 +306,21 @@ export default function CustomerOrderPage() {
         onOrderPlaced={handleOrderPlaced}
       />
 
-      {/* Fixed Bottom Bar */}
+      {/* Persistent Bottom Action Bar */}
       <PlaceOrderButton
         cartCount={cartCount}
         total={cartTotal}
         onViewCart={() => {
           setCartOpen(true);
         }}
+        onRequestBill={() => { void handleRequestBill(); }}
+        onCallWaiter={() => { void handleRequestWaiter(); }}
+        onFeedback={() => setShowClaimForm(true)}
+        billPending={billPending}
+        billAcknowledged={billAcknowledged}
+        waiterPending={waiterPending}
+        waiterAcknowledged={waiterAcknowledged}
+        isRequesting={isRequestingWaiter}
       />
 
       {/* Claim/Feedback Form */}

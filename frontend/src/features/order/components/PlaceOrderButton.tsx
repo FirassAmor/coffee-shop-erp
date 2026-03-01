@@ -1,9 +1,17 @@
-import { ShoppingCart } from 'lucide-react';
+import { ShoppingCart, Receipt, Bell, MessageSquareWarning, Loader2 } from 'lucide-react';
 
 interface PlaceOrderButtonProps {
   cartCount: number;
   total: number;
   onViewCart: () => void;
+  onRequestBill: () => void;
+  onCallWaiter: () => void;
+  onFeedback: () => void;
+  billPending?: boolean;
+  billAcknowledged?: boolean;
+  waiterPending?: boolean;
+  waiterAcknowledged?: boolean;
+  isRequesting?: boolean;
 }
 
 const formatPrice = (cents: number) => `$${(cents / 100).toFixed(2)}`;
@@ -12,27 +20,100 @@ export function PlaceOrderButton({
   cartCount,
   total,
   onViewCart,
+  onRequestBill,
+  onCallWaiter,
+  onFeedback,
+  billPending,
+  billAcknowledged,
+  waiterPending,
+  waiterAcknowledged,
+  isRequesting,
 }: PlaceOrderButtonProps) {
-  if (cartCount === 0) {
-    return null;
-  }
+  const hasCart = cartCount > 0;
 
   return (
-    <div className="fixed bottom-0 inset-x-0 z-40 bg-white border-t shadow-lg">
-      <div className="max-w-lg mx-auto px-4 py-3">
-        <button
-          onClick={onViewCart}
-          className="w-full bg-amber-500 hover:bg-amber-600 text-white font-semibold py-3 px-4 rounded-xl flex items-center justify-between transition-colors"
-        >
-          <span className="flex items-center gap-2">
-            <ShoppingCart className="h-5 w-5" />
-            <span className="bg-white/20 rounded-full px-2 py-0.5 text-sm">
-              {cartCount}
+    <div className="fixed bottom-0 inset-x-0 z-40 bg-white border-t shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
+      <div className="max-w-lg mx-auto px-4 py-3 space-y-2.5">
+        {/* Cart button - only shown when items are in cart */}
+        {hasCart && (
+          <button
+            onClick={onViewCart}
+            className="w-full bg-amber-500 hover:bg-amber-600 text-white font-semibold py-3.5 px-4 rounded-xl flex items-center justify-between transition-colors active:scale-[0.98]"
+          >
+            <span className="flex items-center gap-2">
+              <ShoppingCart className="h-5 w-5" />
+              <span className="bg-white/20 rounded-full px-2.5 py-0.5 text-sm font-bold">
+                {cartCount}
+              </span>
             </span>
-          </span>
-          <span>View Order</span>
-          <span>{formatPrice(total)}</span>
-        </button>
+            <span className="text-base">View Order</span>
+            <span className="font-bold">{formatPrice(total)}</span>
+          </button>
+        )}
+
+        {/* Quick action buttons - always visible */}
+        <div className="flex gap-2">
+          {/* Request Bill */}
+          <button
+            onClick={onRequestBill}
+            disabled={isRequesting || billPending || billAcknowledged}
+            className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-medium transition-all active:scale-[0.97] ${
+              billAcknowledged
+                ? 'bg-green-50 text-green-700 border-2 border-green-200'
+                : billPending
+                  ? 'bg-amber-50 text-amber-700 border-2 border-amber-200 animate-pulse'
+                  : 'bg-amber-50 text-amber-700 border-2 border-amber-200 hover:bg-amber-100'
+            } disabled:opacity-60`}
+          >
+            {isRequesting ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Receipt className="h-4 w-4" />
+            )}
+            <span>
+              {billAcknowledged
+                ? 'Bill Coming'
+                : billPending
+                  ? 'Bill Requested'
+                  : 'Get Bill'}
+            </span>
+          </button>
+
+          {/* Call Waiter */}
+          <button
+            onClick={onCallWaiter}
+            disabled={isRequesting}
+            className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-medium transition-all active:scale-[0.97] ${
+              waiterAcknowledged
+                ? 'bg-green-50 text-green-700 border-2 border-green-200'
+                : waiterPending
+                  ? 'bg-blue-50 text-blue-700 border-2 border-blue-200 animate-pulse'
+                  : 'bg-blue-50 text-blue-700 border-2 border-blue-200 hover:bg-blue-100'
+            } disabled:opacity-60`}
+          >
+            {isRequesting ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Bell className="h-4 w-4" />
+            )}
+            <span>
+              {waiterAcknowledged
+                ? 'On the Way'
+                : waiterPending
+                  ? 'Waiter Called'
+                  : 'Call Waiter'}
+            </span>
+          </button>
+
+          {/* Feedback */}
+          <button
+            onClick={onFeedback}
+            className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-sm font-medium bg-gray-50 text-gray-600 border-2 border-gray-200 hover:bg-gray-100 transition-all active:scale-[0.97]"
+          >
+            <MessageSquareWarning className="h-4 w-4" />
+            <span className="hidden min-[380px]:inline">Feedback</span>
+          </button>
+        </div>
       </div>
     </div>
   );

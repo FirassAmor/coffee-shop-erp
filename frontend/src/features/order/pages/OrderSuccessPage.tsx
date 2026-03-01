@@ -1,9 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
-import { CheckCircle, Receipt } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
+import { CheckCircle, Receipt, UtensilsCrossed, Plus, MessageSquareWarning } from 'lucide-react';
 import { publicService } from '@/services/publicService';
 import { useCustomerOrderStore } from '../store/customerOrderStore';
+import { CustomerClaimForm } from '@/features/claims/components/CustomerClaimForm';
 import toast from 'react-hot-toast';
 
 export default function OrderSuccessPage() {
@@ -15,6 +15,7 @@ export default function OrderSuccessPage() {
   const [requestingBill, setRequestingBill] = useState(false);
   const [billRequested, setBillRequested] = useState(false);
   const [billAcknowledged, setBillAcknowledged] = useState(false);
+  const [showClaimForm, setShowClaimForm] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const handleRequestBill = async () => {
@@ -65,35 +66,34 @@ export default function OrderSuccessPage() {
   }, [orderId, billRequested, billAcknowledged]);
 
   const steps = [
-    { label: 'Order Received', active: true },
-    { label: 'Preparing', active: false },
-    { label: 'Delivered', active: false },
+    { label: 'Order Received', icon: CheckCircle, done: true },
+    { label: 'Preparing', icon: UtensilsCrossed, done: false },
+    { label: 'Ready', icon: UtensilsCrossed, done: false },
   ];
 
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-      <div className="max-w-sm w-full text-center space-y-6">
-        {/* Success icon */}
-        <div className="flex justify-center">
-          <div className="h-20 w-20 rounded-full bg-green-100 flex items-center justify-center">
-            <CheckCircle className="h-10 w-10 text-green-500" />
+      <div className="max-w-sm w-full space-y-6">
+        {/* Success hero */}
+        <div className="text-center">
+          <div className="flex justify-center mb-4">
+            <div className="h-20 w-20 rounded-full bg-green-100 flex items-center justify-center">
+              <CheckCircle className="h-10 w-10 text-green-500" />
+            </div>
           </div>
-        </div>
-
-        <div>
           <h1 className="text-2xl font-bold text-gray-900">Order Placed!</h1>
-          <p className="mt-1 text-gray-600">
+          <p className="mt-1 text-gray-500">
             Your order has been sent to the kitchen
           </p>
         </div>
 
-        {/* Order details */}
-        <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100 text-left space-y-2">
+        {/* Order details card */}
+        <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100 space-y-3">
           {orderId && (
             <div className="flex justify-between text-sm">
               <span className="text-gray-500">Order ID</span>
-              <span className="font-medium text-gray-900">
-                {orderId.slice(0, 8)}...
+              <span className="font-medium text-gray-900 font-mono">
+                #{orderId.slice(0, 8)}
               </span>
             </div>
           )}
@@ -108,66 +108,98 @@ export default function OrderSuccessPage() {
         </div>
 
         {/* Progress steps */}
-        <div className="flex items-center justify-center gap-2">
-          {steps.map((step, i) => (
-            <div key={step.label} className="flex items-center gap-2">
-              <div className="flex flex-col items-center">
-                <div
-                  className={`h-8 w-8 rounded-full flex items-center justify-center text-sm font-medium ${
-                    step.active
-                      ? 'bg-green-500 text-white'
-                      : 'bg-gray-200 text-gray-500'
-                  }`}
-                >
-                  {i + 1}
+        <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+          <div className="flex items-center justify-between">
+            {steps.map((step, i) => (
+              <div key={step.label} className="flex items-center flex-1">
+                <div className="flex flex-col items-center flex-1">
+                  <div
+                    className={`h-10 w-10 rounded-full flex items-center justify-center text-sm font-medium ${
+                      step.done
+                        ? 'bg-green-500 text-white'
+                        : 'bg-gray-100 text-gray-400'
+                    }`}
+                  >
+                    {i + 1}
+                  </div>
+                  <span className={`text-xs mt-1.5 text-center ${
+                    step.done ? 'text-green-600 font-medium' : 'text-gray-400'
+                  }`}>
+                    {step.label}
+                  </span>
                 </div>
-                <span className="text-xs text-gray-500 mt-1">{step.label}</span>
+                {i < steps.length - 1 && (
+                  <div className={`w-full h-0.5 -mt-5 mx-1 ${
+                    step.done ? 'bg-green-300' : 'bg-gray-200'
+                  }`} />
+                )}
               </div>
-              {i < steps.length - 1 && (
-                <div className="w-8 h-0.5 bg-gray-200 mb-5" />
-              )}
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
 
-        {/* Actions */}
+        {/* Primary Actions */}
         <div className="space-y-3">
-          <Button
-            onClick={() => {
-              navigate(`/order/${slug}/${tableId}`);
-            }}
-            className="w-full"
-          >
-            Add More Items
-          </Button>
-
+          {/* Request Bill - prominent CTA */}
           {orderId && (
-            <Button
+            <button
               onClick={() => { void handleRequestBill(); }}
               disabled={requestingBill || billRequested}
-              variant={billRequested ? 'secondary' : 'outline'}
-              className="w-full"
+              className={`w-full flex items-center justify-center gap-3 py-4 px-4 rounded-xl text-base font-semibold transition-all active:scale-[0.98] ${
+                billAcknowledged
+                  ? 'bg-green-500 text-white'
+                  : billRequested
+                    ? 'bg-amber-100 text-amber-700 border-2 border-amber-300'
+                    : 'bg-amber-500 hover:bg-amber-600 text-white shadow-lg shadow-amber-500/25'
+              } disabled:opacity-70`}
             >
-              <Receipt className="w-5 h-5 mr-2" />
+              <Receipt className="w-5 h-5" />
               {billAcknowledged
-                ? 'Bill On The Way'
+                ? 'Bill Is On The Way!'
                 : billRequested
-                  ? 'Bill Requested'
+                  ? 'Bill Requested — Staff Notified'
                   : requestingBill
                     ? 'Requesting...'
                     : 'Request Bill'}
-            </Button>
+            </button>
           )}
 
-          {billRequested && (
+          {billRequested && !billAcknowledged && (
             <p className="text-center text-sm text-gray-500">
-              {billAcknowledged
-                ? 'Staff is on the way with your bill!'
-                : 'A staff member will bring your bill shortly'}
+              A staff member will bring your bill shortly
             </p>
           )}
+
+          {/* Add more items */}
+          <button
+            onClick={() => {
+              navigate(`/order/${slug}/${tableId}`);
+            }}
+            className="w-full flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl text-base font-medium bg-white border-2 border-gray-200 text-gray-700 hover:bg-gray-50 transition-all active:scale-[0.98]"
+          >
+            <Plus className="w-5 h-5" />
+            Add More Items
+          </button>
+
+          {/* Feedback */}
+          <button
+            onClick={() => setShowClaimForm(true)}
+            className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-medium text-gray-500 hover:text-gray-700 hover:bg-gray-100 transition-all"
+          >
+            <MessageSquareWarning className="w-4 h-4" />
+            Report an Issue or Give Feedback
+          </button>
         </div>
       </div>
+
+      {/* Claim/Feedback Form */}
+      {showClaimForm && tableInfo && (
+        <CustomerClaimForm
+          restaurantId={tableInfo.restaurantId}
+          orderId={orderId ?? undefined}
+          onClose={() => setShowClaimForm(false)}
+        />
+      )}
     </div>
   );
 }
