@@ -82,6 +82,9 @@ func New(cfg *config.Config, h *handler.Handlers, mw *middleware.Middleware, log
 			public.POST("/orders/:id/request-bill", h.Order.RequestBill)
 			public.GET("/orders/:id/bill-status", h.Order.GetBillStatus)
 
+			// Public claims (customers can submit)
+			public.POST("/claims", h.Claim.Create)
+
 			// Public table operations (for customers)
 			public.POST("/public/tables/:id/claim", h.Table.ClaimTable)
 			public.GET("/public/tables/:id/session", h.Table.GetTableSession)
@@ -235,6 +238,20 @@ func New(cfg *config.Config, h *handler.Handlers, mw *middleware.Middleware, log
 				notifications.DELETE("/:id", h.Notification.Delete)
 			}
 
+			// Claims management
+			claims := protected.Group("/claims")
+			claims.Use(mw.RequireRole(domain.RoleOwner, domain.RoleManager, domain.RoleStaff))
+			{
+				claims.GET("", h.Claim.List)
+				claims.GET("/stats", h.Claim.GetStats)
+				claims.GET("/:id", h.Claim.Get)
+				claims.PATCH("/:id/status", h.Claim.UpdateStatus)
+				claims.POST("/:id/assign", h.Claim.Assign)
+				claims.POST("/:id/resolve", h.Claim.Resolve)
+				claims.POST("/:id/responses", h.Claim.AddResponse)
+				claims.DELETE("/:id", mw.RequireRole(domain.RoleOwner, domain.RoleManager), h.Claim.Delete)
+			}
+
 			// User management (owner only)
 			users := protected.Group("/users")
 			users.Use(mw.RequireRole(domain.RoleOwner))
@@ -245,6 +262,15 @@ func New(cfg *config.Config, h *handler.Handlers, mw *middleware.Middleware, log
 				users.PUT("/:id", h.User.Update)
 				users.DELETE("/:id", h.User.Delete)
 			}
+		}
+
+		// Analytics routes (owner/manager only)
+		analytics := v1.Group("/analytics")
+		analytics.Use(mw.Auth())
+		analytics.Use(mw.RequireRole(domain.RoleOwner, domain.RoleManager))
+		{
+			analytics.GET("/dashboard", h.Analytics.GetDashboardAnalytics)
+			analytics.GET("/export/orders", h.Analytics.ExportOrders)
 		}
 
 		// Kitchen display routes

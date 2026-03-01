@@ -104,6 +104,9 @@ func main() {
 	// Notification repository
 	notificationRepo := postgres.NewNotificationRepository(db)
 
+	// Claim repository
+	claimRepo := postgres.NewClaimRepository(db)
+
 	// Super admin repositories
 	signupRepo := postgres.NewSignupRepository(db)
 	subscriptionRepo := postgres.NewSubscriptionRepository(db)
@@ -171,6 +174,7 @@ func main() {
 	recipeUseCase := usecase.NewRecipeUseCase(recipeRepo, ingredientRepo, log)
 	kitchenUseCase := usecase.NewKitchenUseCase(kitchenRepo, orderRepo, wsHub, log)
 	notificationUseCase := usecase.NewNotificationUseCase(notificationRepo, wsHub, log)
+	claimUseCase := usecase.NewClaimUseCase(claimRepo, log)
 
 	// Wire notification integration into order and ingredient use cases
 	orderUseCase.WithNotifications(notificationUseCase)
@@ -190,6 +194,10 @@ func main() {
 			}
 		}
 	}()
+
+	// Analytics
+	analyticsRepo := postgres.NewAnalyticsRepository(db)
+	analyticsUseCase := usecase.NewAnalyticsUseCase(analyticsRepo, log)
 
 	// Admin use case
 	adminUseCase := usecase.NewAdminUseCase(
@@ -228,6 +236,12 @@ func main() {
 
 		// Notification handler
 		Notification: handler.NewNotificationHandler(notificationUseCase, log),
+
+		// Claim handler
+		Claim: handler.NewClaimHandler(claimUseCase, log),
+
+		// Analytics handler
+		Analytics: handler.NewAnalyticsHandler(analyticsUseCase, log),
 
 		// File upload handler
 		Upload: handler.NewUploadHandler(&cfg.Upload, log),

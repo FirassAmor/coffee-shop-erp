@@ -140,10 +140,12 @@ export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
                     <span className="text-sm">{table.location}</span>
                   </div>
                 )}
-                {duration && (
+                {duration && table.occupiedAt && (
                   <div className="flex items-center gap-2 text-red-600">
                     <Clock className="h-4 w-4" />
-                    <span className="text-sm font-medium">Occupied for {duration}</span>
+                    <span className="text-sm font-medium">
+                      Occupied for {duration} (since {new Date(table.occupiedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})
+                    </span>
                   </div>
                 )}
               </div>

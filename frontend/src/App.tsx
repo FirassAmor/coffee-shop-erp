@@ -32,6 +32,9 @@ const SupplyEditPage = lazy(() => import('@/features/inventory/pages/SupplyEditP
 const SupplyDetailPage = lazy(() => import('@/features/inventory/pages/SupplyDetailPage'));
 const MovementHistoryPage = lazy(() => import('@/features/inventory/pages/MovementHistoryPage'));
 
+// Claims page
+const ClaimsPage = lazy(() => import('@/features/claims/pages/ClaimsPage'));
+
 // Public pages (for customers scanning QR)
 const PublicMenuPage = lazy(() => import('@/features/menu/pages/PublicMenuPage'));
 const CheckoutPage = lazy(() => import('@/features/menu/pages/CheckoutPage'));
@@ -131,6 +134,7 @@ function App() {
           <Route path="/tables/:id/qr-code" element={<QRCodePage />} />
           <Route path="/tables/qr-print" element={<QRCodePrintPage />} />
           <Route path="/kitchen" element={<KitchenPage />} />
+          <Route path="/claims" element={<ClaimsPage />} />
           
           {/* Inventory routes */}
           <Route path="/inventory" element={<InventoryDashboardPage />} />

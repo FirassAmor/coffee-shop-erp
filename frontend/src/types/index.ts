@@ -384,6 +384,75 @@ export interface UnreadCountResponse {
 }
 
 // ============================================================================
+// Claim Types
+// ============================================================================
+
+export type ClaimType = 'PRODUCT_QUALITY' | 'SERVICE' | 'GENERAL_FEEDBACK';
+export type ClaimCategory =
+  | 'FOOD_QUALITY'
+  | 'WRONG_ITEM'
+  | 'MISSING_ITEM'
+  | 'SLOW_SERVICE'
+  | 'RUDE_STAFF'
+  | 'CLEANLINESS'
+  | 'COMPLIMENT'
+  | 'SUGGESTION'
+  | 'OTHER';
+export type ClaimPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+export type ClaimStatus = 'PENDING' | 'UNDER_REVIEW' | 'RESOLVED' | 'CLOSED';
+
+export interface Claim {
+  id: string;
+  restaurantId: string;
+  orderId?: string;
+  claimType: ClaimType;
+  category: ClaimCategory;
+  priority: ClaimPriority;
+  status: ClaimStatus;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  title: string;
+  description: string;
+  images: string[];
+  assignedToId?: string;
+  assignedToName?: string;
+  resolvedAt?: string;
+  resolutionNotes?: string;
+  orderNumber?: string;
+  createdAt: string;
+  updatedAt: string;
+  responses?: ClaimResponseItem[];
+}
+
+export interface ClaimResponseItem {
+  id: string;
+  claimId: string;
+  userId: string;
+  userName: string;
+  message: string;
+  isInternal: boolean;
+  createdAt: string;
+}
+
+export interface ClaimStats {
+  totalClaims: number;
+  pendingClaims: number;
+  underReviewClaims: number;
+  resolvedClaims: number;
+  byCategory: Record<string, number>;
+  byPriority: Record<string, number>;
+  avgResolutionHours: number;
+}
+
+export interface ClaimListResponse {
+  claims: Claim[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+// ============================================================================
 // Inventory Types - Re-exported from inventory.ts
 // ============================================================================
 

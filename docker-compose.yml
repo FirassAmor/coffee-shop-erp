@@ -1,9 +1,9 @@
-version: '3.8'
 
 services:
   # PostgreSQL Database
   postgres:
     image: postgres:15-alpine
+ #   pull_policy: never
     container_name: coffee_shop_postgres
     restart: unless-stopped
     environment:
@@ -28,6 +28,7 @@ services:
   # Redis Cache & Session Store
   redis:
     image: redis:7-alpine
+   # pull_policy: never
     container_name: coffee_shop_redis
     restart: unless-stopped
     command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-redis_secret_2024}

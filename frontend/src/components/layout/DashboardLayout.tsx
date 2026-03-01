@@ -8,6 +8,7 @@ import {
   Grid3X3,
   ChefHat,
   Package,
+  MessageSquareWarning,
   LogOut,
   Menu,
   X,
@@ -26,6 +27,7 @@ import { Button } from '@/components/ui/Button';
 import { BillRequestAlert } from '@/components/BillRequestAlert';
 import { CleaningRequestAlert } from '@/components/CleaningRequestAlert';
 import { NotificationDropdown } from '@/components/NotificationDropdown';
+import { ClaimsBadge } from '@/components/ClaimsBadge';
 import { useWebSocket } from '@/hooks/useWebSocket';
 import { websocketService } from '@/services/websocketService';
 import type { Notification } from '@/types';
@@ -37,6 +39,7 @@ const navigation = [
   { name: 'Tables', href: '/tables', icon: Grid3X3 },
   { name: 'Kitchen', href: '/kitchen', icon: ChefHat },
   { name: 'Inventory', href: '/inventory', icon: Package },
+  { name: 'Claims', href: '/claims', icon: MessageSquareWarning },
 ];
 
 export function DashboardLayout() {
@@ -260,6 +263,7 @@ export function DashboardLayout() {
           
           <div className="flex-1" />
           <div className="flex items-center gap-4">
+            <ClaimsBadge />
             <NotificationDropdown />
             <span className="text-sm text-gray-500">
               {user?.firstName} {user?.lastName}

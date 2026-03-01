@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Loader2, AlertCircle, Bell, X, Coffee, Receipt } from 'lucide-react';
+import { Loader2, AlertCircle, Bell, X, Coffee, Receipt, MessageSquareWarning } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { publicService } from '@/services/publicService';
 import { useCustomerOrderStore } from '../store/customerOrderStore';
@@ -10,6 +10,7 @@ import { MenuItemCard } from '../components/MenuItemCard';
 import { ModifierSelector } from '../components/ModifierSelector';
 import { CartDrawer } from '../components/CartDrawer';
 import { PlaceOrderButton } from '../components/PlaceOrderButton';
+import { CustomerClaimForm } from '@/features/claims/components/CustomerClaimForm';
 import type { MenuItem } from '@/types';
 
 interface WaiterRequest {
@@ -30,6 +31,7 @@ export default function CustomerOrderPage() {
 
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
+  const [showClaimForm, setShowClaimForm] = useState(false);
 
   // Waiter request state
   const [waiterRequest, setWaiterRequest] = useState<WaiterRequest | null>(null);
@@ -169,6 +171,15 @@ export default function CustomerOrderPage() {
             </span>
           </div>
           <div className="flex items-center gap-1">
+            {/* Report Issue / Feedback */}
+            <button
+              onClick={() => setShowClaimForm(true)}
+              className="p-2 hover:bg-gray-100 rounded-full"
+              title="Report Issue / Feedback"
+            >
+              <MessageSquareWarning className="h-5 w-5 text-gray-600" />
+            </button>
+
             {/* Request Bill */}
             <button
               onClick={() => { void handleRequestWaiter('bill'); }}
@@ -309,6 +320,14 @@ export default function CustomerOrderPage() {
           setCartOpen(true);
         }}
       />
+
+      {/* Claim/Feedback Form */}
+      {showClaimForm && tableInfo && (
+        <CustomerClaimForm
+          restaurantId={tableInfo.restaurantId}
+          onClose={() => setShowClaimForm(false)}
+        />
+      )}
     </div>
   );
 }

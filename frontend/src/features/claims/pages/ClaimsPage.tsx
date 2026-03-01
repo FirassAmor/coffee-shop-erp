@@ -1,0 +1,685 @@
+import { useEffect, useState, useCallback, useRef } from 'react';
+import {
+  AlertCircle,
+  Loader2,
+  RefreshCw,
+  MessageSquare,
+  Eye,
+  Trash2,
+  CheckCircle,
+  Clock,
+  AlertTriangle,
+  X,
+  Search,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react';
+import { clsx } from 'clsx';
+import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { useRestaurantStore } from '@/store/restaurantStore';
+import { useClaimStore } from '@/store/claimStore';
+import type { Claim, ClaimStatus, ClaimPriority, ClaimCategory } from '@/types';
+import toast from 'react-hot-toast';
+
+const STATUS_OPTIONS: { value: ClaimStatus | ''; label: string }[] = [
+  { value: '', label: 'All Statuses' },
+  { value: 'PENDING', label: 'Pending' },
+  { value: 'UNDER_REVIEW', label: 'Under Review' },
+  { value: 'RESOLVED', label: 'Resolved' },
+  { value: 'CLOSED', label: 'Closed' },
+];
+
+const PRIORITY_OPTIONS: { value: ClaimPriority | ''; label: string }[] = [
+  { value: '', label: 'All Priorities' },
+  { value: 'URGENT', label: 'Urgent' },
+  { value: 'HIGH', label: 'High' },
+  { value: 'MEDIUM', label: 'Medium' },
+  { value: 'LOW', label: 'Low' },
+];
+
+const CATEGORY_OPTIONS: { value: ClaimCategory | ''; label: string }[] = [
+  { value: '', label: 'All Categories' },
+  { value: 'FOOD_QUALITY', label: 'Food Quality' },
+  { value: 'WRONG_ITEM', label: 'Wrong Item' },
+  { value: 'MISSING_ITEM', label: 'Missing Item' },
+  { value: 'SLOW_SERVICE', label: 'Slow Service' },
+  { value: 'RUDE_STAFF', label: 'Rude Staff' },
+  { value: 'CLEANLINESS', label: 'Cleanliness' },
+  { value: 'COMPLIMENT', label: 'Compliment' },
+  { value: 'SUGGESTION', label: 'Suggestion' },
+  { value: 'OTHER', label: 'Other' },
+];
+
+function statusColor(status: ClaimStatus): string {
+  switch (status) {
+    case 'PENDING': return 'bg-yellow-100 text-yellow-800';
+    case 'UNDER_REVIEW': return 'bg-blue-100 text-blue-800';
+    case 'RESOLVED': return 'bg-green-100 text-green-800';
+    case 'CLOSED': return 'bg-gray-100 text-gray-800';
+    default: return 'bg-gray-100 text-gray-800';
+  }
+}
+
+function priorityColor(priority: ClaimPriority): string {
+  switch (priority) {
+    case 'URGENT': return 'bg-red-100 text-red-800';
+    case 'HIGH': return 'bg-orange-100 text-orange-800';
+    case 'MEDIUM': return 'bg-yellow-100 text-yellow-800';
+    case 'LOW': return 'bg-gray-100 text-gray-600';
+    default: return 'bg-gray-100 text-gray-600';
+  }
+}
+
+function priorityIcon(priority: ClaimPriority) {
+  switch (priority) {
+    case 'URGENT': return <AlertCircle className="h-3.5 w-3.5" />;
+    case 'HIGH': return <AlertTriangle className="h-3.5 w-3.5" />;
+    case 'MEDIUM': return <Clock className="h-3.5 w-3.5" />;
+    case 'LOW': return <CheckCircle className="h-3.5 w-3.5" />;
+    default: return null;
+  }
+}
+
+function relativeTime(dateStr: string): string {
+  const now = Date.now();
+  const then = new Date(dateStr).getTime();
+  const diffMs = now - then;
+  const diffMin = Math.floor(diffMs / 60000);
+
+  if (diffMin < 1) return 'just now';
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHrs = Math.floor(diffMin / 60);
+  if (diffHrs < 24) return `${diffHrs}h ago`;
+  const diffDays = Math.floor(diffHrs / 24);
+  if (diffDays < 7) return `${diffDays}d ago`;
+  return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+function formatDate(dateStr: string): string {
+  return new Date(dateStr).toLocaleDateString('en-US', {
+    month: 'short', day: 'numeric', year: 'numeric',
+    hour: '2-digit', minute: '2-digit',
+  });
+}
+
+// ---- Detail Modal ----
+function ClaimDetailModal({
+  claim,
+  onClose,
+  onResolve,
+  onUpdateStatus,
+  onAddResponse,
+}: {
+  claim: Claim;
+  onClose: () => void;
+  onResolve: (id: string, notes: string) => Promise<void>;
+  onUpdateStatus: (id: string, status: ClaimStatus) => Promise<void>;
+  onAddResponse: (claimId: string, message: string, isInternal: boolean) => Promise<void>;
+}) {
+  const [responseMessage, setResponseMessage] = useState('');
+  const [isInternal, setIsInternal] = useState(false);
+  const [resolveNotes, setResolveNotes] = useState('');
+  const [showResolve, setShowResolve] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleAddResponse = async () => {
+    if (!responseMessage.trim()) return;
+    setSubmitting(true);
+    try {
+      await onAddResponse(claim.id, responseMessage.trim(), isInternal);
+      setResponseMessage('');
+      toast.success('Response added');
+    } catch {
+      toast.error('Failed to add response');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleResolve = async () => {
+    setSubmitting(true);
+    try {
+      await onResolve(claim.id, resolveNotes);
+      toast.success('Claim resolved');
+      setShowResolve(false);
+    } catch {
+      toast.error('Failed to resolve claim');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleStatusChange = async (newStatus: ClaimStatus) => {
+    try {
+      await onUpdateStatus(claim.id, newStatus);
+      toast.success('Status updated');
+    } catch {
+      toast.error('Failed to update status');
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+      <div className="bg-white rounded-lg shadow-xl w-full max-w-3xl max-h-[90vh] overflow-y-auto m-4">
+        {/* Header */}
+        <div className="flex items-center justify-between p-4 border-b">
+          <div className="flex items-center gap-3 min-w-0">
+            <h2 className="text-lg font-semibold truncate">{claim.title}</h2>
+            <span className="text-xs text-gray-400 shrink-0">
+              #{claim.id.slice(-6).toUpperCase()}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Status Dropdown */}
+            {claim.status !== 'CLOSED' && (
+              <select
+                value={claim.status}
+                onChange={(e) => handleStatusChange(e.target.value as ClaimStatus)}
+                className="px-2 py-1 border border-gray-300 rounded text-xs focus:ring-2 focus:ring-primary-500"
+              >
+                <option value="PENDING">Pending</option>
+                <option value="UNDER_REVIEW">Under Review</option>
+                <option value="RESOLVED">Resolved</option>
+                <option value="CLOSED">Closed</option>
+              </select>
+            )}
+            <button onClick={onClose} className="p-1 text-gray-400 hover:text-gray-600">
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-5 divide-y lg:divide-y-0 lg:divide-x">
+          {/* Left: Details */}
+          <div className="lg:col-span-3 p-4 space-y-4">
+            {/* Badges */}
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className={clsx('px-2 py-1 rounded-full text-xs font-medium', statusColor(claim.status))}>
+                {claim.status.replace('_', ' ')}
+              </span>
+              <span className={clsx('px-2 py-1 rounded-full text-xs font-medium flex items-center gap-1', priorityColor(claim.priority))}>
+                {priorityIcon(claim.priority)}
+                {claim.priority}
+              </span>
+              <span className="px-2 py-1 bg-purple-100 text-purple-800 rounded-full text-xs font-medium">
+                {claim.claimType.replace(/_/g, ' ')}
+              </span>
+              <span className="px-2 py-1 bg-indigo-100 text-indigo-800 rounded-full text-xs font-medium">
+                {claim.category.replace(/_/g, ' ')}
+              </span>
+            </div>
+
+            {/* Description */}
+            <div>
+              <h3 className="text-sm font-medium text-gray-500 mb-1">Description</h3>
+              <p className="text-sm whitespace-pre-wrap bg-gray-50 rounded-lg p-3">{claim.description}</p>
+            </div>
+
+            {/* Details Grid */}
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              <div>
+                <span className="text-gray-500">Customer</span>
+                <p className="font-medium">{claim.customerName || '-'}</p>
+              </div>
+              <div>
+                <span className="text-gray-500">Email</span>
+                <p className="font-medium">{claim.customerEmail || '-'}</p>
+              </div>
+              <div>
+                <span className="text-gray-500">Phone</span>
+                <p className="font-medium">{claim.customerPhone || '-'}</p>
+              </div>
+              <div>
+                <span className="text-gray-500">Order</span>
+                <p className="font-medium">{claim.orderNumber ? `#${claim.orderNumber}` : '-'}</p>
+              </div>
+              {claim.assignedToName && (
+                <div>
+                  <span className="text-gray-500">Assigned to</span>
+                  <p className="font-medium">{claim.assignedToName}</p>
+                </div>
+              )}
+              <div>
+                <span className="text-gray-500">Created</span>
+                <p className="font-medium">{formatDate(claim.createdAt)}</p>
+              </div>
+            </div>
+
+            {/* Resolution notes */}
+            {claim.resolutionNotes && (
+              <div>
+                <h3 className="text-sm font-medium text-gray-500 mb-1">Resolution Notes</h3>
+                <p className="text-sm whitespace-pre-wrap bg-green-50 rounded-lg p-3 border border-green-200">
+                  {claim.resolutionNotes}
+                </p>
+              </div>
+            )}
+
+            {/* Actions */}
+            {claim.status !== 'CLOSED' && claim.status !== 'RESOLVED' && (
+              <div className="border-t pt-4 flex gap-2 flex-wrap">
+                {claim.status === 'PENDING' && (
+                  <Button size="sm" variant="secondary" onClick={() => handleStatusChange('UNDER_REVIEW')}>
+                    Start Review
+                  </Button>
+                )}
+                {!showResolve ? (
+                  <Button size="sm" onClick={() => setShowResolve(true)}>
+                    Resolve
+                  </Button>
+                ) : (
+                  <div className="w-full space-y-2">
+                    <textarea
+                      value={resolveNotes}
+                      onChange={(e) => setResolveNotes(e.target.value)}
+                      placeholder="Resolution notes..."
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm resize-none"
+                      rows={2}
+                    />
+                    <div className="flex gap-2">
+                      <Button size="sm" onClick={handleResolve} disabled={submitting}>
+                        {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Confirm Resolve'}
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => setShowResolve(false)}>
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                )}
+                <Button size="sm" variant="ghost" onClick={() => handleStatusChange('CLOSED')}>
+                  Close Claim
+                </Button>
+              </div>
+            )}
+          </div>
+
+          {/* Right: Response Thread */}
+          <div className="lg:col-span-2 p-4 flex flex-col">
+            <h3 className="text-sm font-medium text-gray-700 mb-3">
+              Responses {claim.responses && claim.responses.length > 0 ? `(${claim.responses.length})` : ''}
+            </h3>
+
+            <div className="flex-1 space-y-2 overflow-y-auto max-h-[300px] mb-4">
+              {(!claim.responses || claim.responses.length === 0) && (
+                <p className="text-xs text-gray-400 text-center py-4">No responses yet</p>
+              )}
+              {claim.responses?.map((resp) => (
+                <div
+                  key={resp.id}
+                  className={clsx(
+                    'rounded-lg p-3 text-sm',
+                    resp.isInternal ? 'bg-yellow-50 border border-yellow-200' : 'bg-gray-50'
+                  )}
+                >
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="font-medium text-xs">{resp.userName}</span>
+                    <span className="text-xs text-gray-400">{relativeTime(resp.createdAt)}</span>
+                  </div>
+                  {resp.isInternal && (
+                    <span className="text-xs text-yellow-600 font-medium">Internal Note</span>
+                  )}
+                  <p className="mt-1 text-xs">{resp.message}</p>
+                </div>
+              ))}
+            </div>
+
+            {/* Add Response */}
+            {claim.status !== 'CLOSED' && (
+              <div className="border-t pt-3">
+                <textarea
+                  value={responseMessage}
+                  onChange={(e) => setResponseMessage(e.target.value)}
+                  placeholder="Type your response..."
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm resize-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                  rows={2}
+                />
+                <div className="flex items-center justify-between mt-2">
+                  <label className="flex items-center gap-1.5 text-xs text-gray-600">
+                    <input
+                      type="checkbox"
+                      checked={isInternal}
+                      onChange={(e) => setIsInternal(e.target.checked)}
+                      className="rounded border-gray-300"
+                    />
+                    Internal note
+                  </label>
+                  <Button
+                    size="sm"
+                    onClick={handleAddResponse}
+                    disabled={!responseMessage.trim() || submitting}
+                  >
+                    {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Send'}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---- Main Page ----
+export default function ClaimsPage() {
+  const [selectedClaimId, setSelectedClaimId] = useState<string | null>(null);
+  const [searchInput, setSearchInput] = useState('');
+  const { currentRestaurant } = useRestaurantStore();
+  const searchTimerRef = useRef<ReturnType<typeof setTimeout>>();
+
+  const {
+    claims,
+    selectedClaim,
+    stats,
+    total,
+    loading,
+    error,
+    statusFilter,
+    priorityFilter,
+    categoryFilter,
+    search,
+    page,
+    pageSize,
+    fetchClaims,
+    fetchClaimById,
+    fetchStats,
+    updateStatus,
+    resolve,
+    addResponse,
+    deleteClaim,
+    setStatusFilter,
+    setPriorityFilter,
+    setCategoryFilter,
+    setSearch,
+    setPage,
+    clearSelectedClaim,
+  } = useClaimStore();
+
+  const totalPages = Math.ceil(total / pageSize);
+
+  // Fetch claims on filter/page change
+  useEffect(() => {
+    if (currentRestaurant?.id) {
+      fetchClaims(currentRestaurant.id);
+    }
+  }, [currentRestaurant?.id, statusFilter, priorityFilter, categoryFilter, search, page, fetchClaims]);
+
+  // Fetch stats on mount and refresh
+  useEffect(() => {
+    if (currentRestaurant?.id) {
+      fetchStats(currentRestaurant.id);
+    }
+  }, [currentRestaurant?.id, fetchStats]);
+
+  // Polling every 30 seconds
+  useEffect(() => {
+    if (!currentRestaurant?.id) return;
+    const interval = setInterval(() => {
+      fetchClaims(currentRestaurant.id);
+      fetchStats(currentRestaurant.id);
+    }, 30000);
+    return () => clearInterval(interval);
+  }, [currentRestaurant?.id, fetchClaims, fetchStats]);
+
+  // Load selected claim detail
+  useEffect(() => {
+    if (selectedClaimId) {
+      fetchClaimById(selectedClaimId);
+    }
+  }, [selectedClaimId, fetchClaimById]);
+
+  // Debounced search
+  const handleSearchChange = useCallback((value: string) => {
+    setSearchInput(value);
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+    searchTimerRef.current = setTimeout(() => {
+      setSearch(value);
+    }, 300);
+  }, [setSearch]);
+
+  const handleRefresh = () => {
+    if (currentRestaurant?.id) {
+      fetchClaims(currentRestaurant.id);
+      fetchStats(currentRestaurant.id);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm('Are you sure you want to delete this claim?')) return;
+    try {
+      await deleteClaim(id);
+      toast.success('Claim deleted');
+    } catch {
+      toast.error('Failed to delete claim');
+    }
+  };
+
+  if (!currentRestaurant) {
+    return (
+      <div className="text-center py-12">
+        <p className="text-gray-500">Please select a restaurant first.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Claims & Feedback</h1>
+          <p className="text-sm text-gray-500 mt-1">
+            Manage customer complaints, feedback, and suggestions
+          </p>
+        </div>
+        <Button variant="secondary" onClick={handleRefresh} disabled={loading}>
+          <RefreshCw className={clsx('h-4 w-4', loading && 'animate-spin')} />
+          Refresh
+        </Button>
+      </div>
+
+      {/* Stats */}
+      {stats && (
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+          <Card className="p-4">
+            <p className="text-sm text-gray-500">Total</p>
+            <p className="text-2xl font-bold">{stats.totalClaims}</p>
+          </Card>
+          <Card className={clsx('p-4', stats.pendingClaims > 0 && 'ring-2 ring-yellow-400')}>
+            <p className="text-sm text-yellow-600">Pending</p>
+            <p className="text-2xl font-bold text-yellow-700">{stats.pendingClaims}</p>
+          </Card>
+          <Card className="p-4">
+            <p className="text-sm text-blue-600">Under Review</p>
+            <p className="text-2xl font-bold text-blue-700">{stats.underReviewClaims}</p>
+          </Card>
+          <Card className="p-4">
+            <p className="text-sm text-green-600">Resolved</p>
+            <p className="text-2xl font-bold text-green-700">{stats.resolvedClaims}</p>
+          </Card>
+          <Card className="p-4">
+            <p className="text-sm text-gray-500">Avg Resolution</p>
+            <p className="text-2xl font-bold">{stats.avgResolutionHours.toFixed(1)}h</p>
+          </Card>
+        </div>
+      )}
+
+      {/* Filters */}
+      <div className="flex flex-wrap gap-3 items-center">
+        {/* Search */}
+        <div className="relative flex-1 min-w-[200px] max-w-xs">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+          <input
+            type="text"
+            value={searchInput}
+            onChange={(e) => handleSearchChange(e.target.value)}
+            placeholder="Search title or customer..."
+            className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+          />
+        </div>
+
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as ClaimStatus | '')}
+          className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500"
+        >
+          {STATUS_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>{opt.label}</option>
+          ))}
+        </select>
+
+        <select
+          value={priorityFilter}
+          onChange={(e) => setPriorityFilter(e.target.value as ClaimPriority | '')}
+          className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500"
+        >
+          {PRIORITY_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>{opt.label}</option>
+          ))}
+        </select>
+
+        <select
+          value={categoryFilter}
+          onChange={(e) => setCategoryFilter(e.target.value as ClaimCategory | '')}
+          className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500"
+        >
+          {CATEGORY_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>{opt.label}</option>
+          ))}
+        </select>
+      </div>
+
+      {/* Error */}
+      {error && (
+        <div className="flex items-center gap-2 p-3 bg-red-50 text-red-700 rounded-lg text-sm">
+          <AlertCircle className="h-4 w-4" />
+          {error}
+        </div>
+      )}
+
+      {/* Loading */}
+      {loading && claims.length === 0 && (
+        <div className="flex justify-center py-12">
+          <Loader2 className="h-8 w-8 animate-spin text-primary-600" />
+        </div>
+      )}
+
+      {/* Empty */}
+      {!loading && claims.length === 0 && (
+        <Card className="p-8 text-center">
+          <MessageSquare className="h-12 w-12 text-gray-300 mx-auto mb-3" />
+          <p className="text-gray-500">No claims found</p>
+        </Card>
+      )}
+
+      {/* Claims list */}
+      {claims.length > 0 && (
+        <div className="space-y-3">
+          {claims.map((claim) => (
+            <Card
+              key={claim.id}
+              className={clsx(
+                'p-4 hover:shadow-md transition-shadow cursor-pointer',
+                claim.priority === 'URGENT' && 'border-l-4 border-l-red-500'
+              )}
+              onClick={() => setSelectedClaimId(claim.id)}
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 mb-1 flex-wrap">
+                    <span className="text-xs text-gray-400 font-mono">
+                      #{claim.id.slice(-6).toUpperCase()}
+                    </span>
+                    <h3 className="font-medium text-gray-900 truncate">{claim.title}</h3>
+                    <span className={clsx('px-2 py-0.5 rounded-full text-xs font-medium', statusColor(claim.status))}>
+                      {claim.status.replace(/_/g, ' ')}
+                    </span>
+                    <span className={clsx('px-2 py-0.5 rounded-full text-xs font-medium flex items-center gap-1', priorityColor(claim.priority))}>
+                      {priorityIcon(claim.priority)}
+                      {claim.priority}
+                    </span>
+                  </div>
+                  <p className="text-sm text-gray-600 line-clamp-1 mb-2">{claim.description}</p>
+                  <div className="flex items-center gap-4 text-xs text-gray-400 flex-wrap">
+                    <span>{claim.customerName || 'Anonymous'}</span>
+                    <span className="px-1.5 py-0.5 bg-gray-100 rounded text-xs">
+                      {claim.category.replace(/_/g, ' ')}
+                    </span>
+                    {claim.orderNumber && <span>Order #{claim.orderNumber}</span>}
+                    <span>{relativeTime(claim.createdAt)}</span>
+                    {claim.assignedToName && (
+                      <span className="text-blue-500">Assigned: {claim.assignedToName}</span>
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+                  <button
+                    onClick={() => setSelectedClaimId(claim.id)}
+                    className="p-2 text-gray-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors"
+                    title="View details"
+                  >
+                    <Eye className="h-4 w-4" />
+                  </button>
+                  <button
+                    onClick={() => handleDelete(claim.id)}
+                    className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                    title="Delete"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            </Card>
+          ))}
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between pt-2">
+              <p className="text-sm text-gray-500">
+                Showing {page * pageSize + 1}-{Math.min((page + 1) * pageSize, total)} of {total}
+              </p>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={page === 0}
+                  onClick={() => setPage(page - 1)}
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  Previous
+                </Button>
+                <span className="text-sm text-gray-600">
+                  Page {page + 1} of {totalPages}
+                </span>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={page >= totalPages - 1}
+                  onClick={() => setPage(page + 1)}
+                >
+                  Next
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Detail Modal */}
+      {selectedClaim && selectedClaimId && (
+        <ClaimDetailModal
+          claim={selectedClaim}
+          onClose={() => {
+            setSelectedClaimId(null);
+            clearSelectedClaim();
+          }}
+          onResolve={resolve}
+          onUpdateStatus={updateStatus}
+          onAddResponse={addResponse}
+        />
+      )}
+    </div>
+  );
+}

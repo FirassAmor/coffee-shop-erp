@@ -32,6 +32,12 @@ type Handlers struct {
 	// File upload handler
 	Upload *UploadHandler
 
+	// Analytics handler
+	Analytics *AnalyticsHandler
+
+	// Claim handler
+	Claim *ClaimHandler
+
 	// Admin handler
 	Admin *AdminHandler
 }

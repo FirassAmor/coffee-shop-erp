@@ -1,0 +1,2 @@
+DROP TABLE IF EXISTS claim_responses;
+DROP TABLE IF EXISTS claims;
