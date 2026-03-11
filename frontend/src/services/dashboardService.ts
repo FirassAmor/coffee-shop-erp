@@ -84,8 +84,8 @@ export const dashboardService = {
     options?: { from?: string; to?: string }
   ): Promise<DashboardStats> {
     const params: Record<string, string> = {};
-    if (options?.['from']) params['from'] = options['from'];
-    if (options?.['to']) params['to'] = options['to'];
+    if (options?.from) {params['from'] = options.from;}
+    if (options?.to) {params['to'] = options.to;}
 
     const response = await api.get<RestaurantStatsResponse>(
       `/restaurants/${restaurantId}/stats`,
@@ -136,6 +136,7 @@ export const dashboardService = {
         limit,
       },
     });
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     return response.data.orders || [];
   },
 
@@ -147,6 +148,7 @@ export const dashboardService = {
       params: { restaurant_id: restaurantId },
     });
 
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     const tables = response.data.tables || [];
     const occupied = tables.filter(t => t.status === 'occupied').length;
 
@@ -164,13 +166,14 @@ export const dashboardService = {
     options?: { from?: string; to?: string; limit?: number }
   ): Promise<PopularItem[]> {
     const params: Record<string, string | number> = {};
-    if (options?.['from']) params['from'] = options['from'];
-    if (options?.['to']) params['to'] = options['to'];
-    if (options?.['limit'] != null) params['limit'] = options['limit'];
-    const response = await api.get<{ items: Array<{ menu_item_id: string; name: string; quantity: number; revenue: number }> }>(
+    if (options?.from) {params['from'] = options.from;}
+    if (options?.to) {params['to'] = options.to;}
+    if (options?.limit !== undefined) {params['limit'] = options.limit;}
+    const response = await api.get<{ items: { menu_item_id: string; name: string; quantity: number; revenue: number }[] }>(
       `/restaurants/${restaurantId}/sales/popular-items`,
       { params: Object.keys(params).length ? params : undefined }
     );
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     const items = response.data.items ?? [];
     return items.map((it) => ({
       id: it.menu_item_id,

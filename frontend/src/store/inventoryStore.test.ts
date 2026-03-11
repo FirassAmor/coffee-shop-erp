@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/unbound-method */
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { useInventoryStore } from './inventoryStore';
 import {
@@ -218,7 +219,7 @@ describe('useInventoryStore', () => {
 
         // Should rollback to original
         const state = useInventoryStore.getState();
-        expect(state.ingredients[0].name).toBe('Coffee Beans');
+        expect(state.ingredients[0]!.name).toBe('Coffee Beans');
       });
 
       it('should update ingredient successfully', async () => {
@@ -233,7 +234,7 @@ describe('useInventoryStore', () => {
           .updateIngredient('ing-1', { name: 'Updated Beans' });
 
         expect(result.name).toBe('Updated Beans');
-        expect(useInventoryStore.getState().ingredients[0].name).toBe('Updated Beans');
+        expect(useInventoryStore.getState().ingredients[0]!.name).toBe('Updated Beans');
       });
     });
 
@@ -281,7 +282,7 @@ describe('useInventoryStore', () => {
 
         // Should update immediately (optimistic)
         // Then confirm with API response
-        expect(useInventoryStore.getState().ingredients[0].currentPortions).toBe(200);
+        expect(useInventoryStore.getState().ingredients[0]!.currentPortions).toBe(200);
       });
 
       it('should rollback on add stock error', async () => {
@@ -300,7 +301,7 @@ describe('useInventoryStore', () => {
         ).rejects.toThrow('Add stock failed');
 
         // Should rollback
-        expect(useInventoryStore.getState().ingredients[0].currentPortions).toBe(100);
+        expect(useInventoryStore.getState().ingredients[0]!.currentPortions).toBe(100);
       });
 
       it('should throw error if ingredient not found', async () => {
@@ -328,7 +329,7 @@ describe('useInventoryStore', () => {
           reason: 'WASTE',
         });
 
-        expect(useInventoryStore.getState().ingredients[0].currentPortions).toBe(150);
+        expect(useInventoryStore.getState().ingredients[0]!.currentPortions).toBe(150);
       });
 
       it('should rollback on reduce stock error', async () => {
@@ -347,7 +348,7 @@ describe('useInventoryStore', () => {
         ).rejects.toThrow('Insufficient stock');
 
         // Should rollback
-        expect(useInventoryStore.getState().ingredients[0].currentPortions).toBe(200);
+        expect(useInventoryStore.getState().ingredients[0]!.currentPortions).toBe(200);
       });
     });
 
@@ -414,7 +415,7 @@ describe('useInventoryStore', () => {
           reason: 'PURCHASE',
         });
 
-        expect(useInventoryStore.getState().supplies[0].currentBoxes).toBe(15);
+        expect(useInventoryStore.getState().supplies[0]!.currentBoxes).toBe(15);
       });
 
       it('should rollback on error', async () => {
@@ -430,7 +431,7 @@ describe('useInventoryStore', () => {
           })
         ).rejects.toThrow('Failed');
 
-        expect(useInventoryStore.getState().supplies[0].currentBoxes).toBe(10);
+        expect(useInventoryStore.getState().supplies[0]!.currentBoxes).toBe(10);
       });
     });
 
@@ -447,7 +448,7 @@ describe('useInventoryStore', () => {
           reason: 'WASTE',
         });
 
-        expect(useInventoryStore.getState().supplies[0].currentBoxes).toBe(9);
+        expect(useInventoryStore.getState().supplies[0]!.currentBoxes).toBe(9);
       });
 
       it('should throw error for insufficient stock', async () => {
@@ -611,7 +612,7 @@ describe('Inventory Store Selectors', () => {
       );
 
       expect(result).toHaveLength(1);
-      expect(result[0].id).toBe('2');
+      expect(result[0]!.id).toBe('2');
     });
   });
 
@@ -627,7 +628,7 @@ describe('Inventory Store Selectors', () => {
       );
 
       expect(result).toHaveLength(1);
-      expect(result[0].id).toBe('2');
+      expect(result[0]!.id).toBe('2');
     });
   });
 
@@ -643,7 +644,7 @@ describe('Inventory Store Selectors', () => {
       );
 
       expect(result).toHaveLength(1);
-      expect(result[0].id).toBe('1');
+      expect(result[0]!.id).toBe('1');
     });
   });
 });

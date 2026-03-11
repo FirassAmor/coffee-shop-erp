@@ -38,8 +38,10 @@ export function ConfirmDialog({
         const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
           'button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
         );
-        if (focusable.length < 2) return;
+        if (focusable.length < 2) {return;}
+        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
         const first = focusable[0]!;
+        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
         const last = focusable[focusable.length - 1]!;
         if (e.shiftKey && document.activeElement === first) {
           e.preventDefault();
@@ -67,7 +69,7 @@ export function ConfirmDialog({
     };
   }, [open, handleKeyDown]);
 
-  if (!open) return null;
+  if (!open) {return null;}
 
   const variantStyles = {
     danger: 'danger' as const,
@@ -93,7 +95,7 @@ export function ConfirmDialog({
         aria-labelledby="confirm-dialog-title"
         aria-describedby="confirm-dialog-desc"
         className="mx-4 w-full max-w-md rounded-xl bg-white p-6 shadow-xl"
-        onClick={(e) => e.stopPropagation()}
+        onClick={(e) => { e.stopPropagation(); }}
       >
         <div className="flex items-start gap-4">
           <div

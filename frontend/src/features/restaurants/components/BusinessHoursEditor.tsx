@@ -31,7 +31,7 @@ export function BusinessHoursEditor({ restaurantId }: BusinessHoursEditorProps) 
       }
     };
 
-    loadHours();
+    void loadHours();
   }, [restaurantId, fetchBusinessHours]);
 
   const handleToggleDay = (dayOfWeek: number) => {
@@ -68,7 +68,7 @@ export function BusinessHoursEditor({ restaurantId }: BusinessHoursEditorProps) 
 
   const handleCopyToAll = (sourceDay: number) => {
     const source = hours.find((h) => h.dayOfWeek === sourceDay);
-    if (!source) return;
+    if (!source) {return;}
 
     setHours((prev) =>
       prev.map((h) => ({
@@ -123,14 +123,14 @@ export function BusinessHoursEditor({ restaurantId }: BusinessHoursEditorProps) 
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => handleApplyPreset('weekdays')}
+                onClick={() => { handleApplyPreset('weekdays'); }}
               >
                 Mon-Fri 9-5
               </Button>
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => handleApplyPreset('everyday')}
+                onClick={() => { handleApplyPreset('everyday'); }}
               >
                 Everyday 9-9
               </Button>
@@ -150,7 +150,7 @@ export function BusinessHoursEditor({ restaurantId }: BusinessHoursEditorProps) 
                 <div className="w-32 flex items-center gap-3">
                   <button
                     type="button"
-                    onClick={() => handleToggleDay(hour.dayOfWeek)}
+                    onClick={() => { handleToggleDay(hour.dayOfWeek); }}
                     className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 ${
                       hour.isOpen ? 'bg-green-500' : 'bg-gray-200'
                     }`}
@@ -174,7 +174,7 @@ export function BusinessHoursEditor({ restaurantId }: BusinessHoursEditorProps) 
                         type="time"
                         value={hour.openTime}
                         onChange={(e) =>
-                          handleTimeChange(hour.dayOfWeek, 'openTime', e.target.value)
+                          { handleTimeChange(hour.dayOfWeek, 'openTime', e.target.value); }
                         }
                         className="rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
                       />
@@ -183,7 +183,7 @@ export function BusinessHoursEditor({ restaurantId }: BusinessHoursEditorProps) 
                         type="time"
                         value={hour.closeTime}
                         onChange={(e) =>
-                          handleTimeChange(hour.dayOfWeek, 'closeTime', e.target.value)
+                          { handleTimeChange(hour.dayOfWeek, 'closeTime', e.target.value); }
                         }
                         className="rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
                       />
@@ -192,7 +192,7 @@ export function BusinessHoursEditor({ restaurantId }: BusinessHoursEditorProps) 
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => handleCopyToAll(hour.dayOfWeek)}
+                      onClick={() => { handleCopyToAll(hour.dayOfWeek); }}
                       title="Copy to all days"
                     >
                       Copy to all

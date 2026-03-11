@@ -1,0 +1,13 @@
+{
+  "dashboard": {
+    "title": "Analyses du tableau de bord",
+    "subtitle": "Indicateurs de performance et insights pour {{restaurant}}",
+    "refresh": "Actualiser",
+    "exportCsv": "Exporter CSV",
+    "exporting": "Exportation...",
+    "loadingAnalytics": "Chargement des analyses...",
+    "refreshing": "Actualisation...",
+    "noDataTitle": "Aucune donnée disponible",
+    "noDataSubtitle": "Essayez de sélectionner une autre période"
+  }
+}

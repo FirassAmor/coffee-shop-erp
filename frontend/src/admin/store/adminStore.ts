@@ -78,7 +78,7 @@ export const useAdminStore = create<AdminState>()(
       auditLogs: [],
       auditTotal: 0,
 
-      setError: (error) => set({ error }),
+      setError: (error) => { set({ error }); },
 
       login: async (email, password) => {
         set({ isLoading: true, error: null });
@@ -135,7 +135,7 @@ export const useAdminStore = create<AdminState>()(
       fetchRestaurants: async (params) => {
         set({ isLoading: true });
         try {
-          const res = await adminService.listRestaurants(params || {});
+          const res = await adminService.listRestaurants(params ?? {});
           set({ restaurants: res.data, restaurantTotal: res.total });
         } catch (err: unknown) {
           const message = err instanceof Error ? err.message : 'Failed to fetch restaurants';
@@ -299,7 +299,7 @@ export const useAdminStore = create<AdminState>()(
       fetchUsers: async (params) => {
         set({ isLoading: true });
         try {
-          const res = await adminService.listUsers(params || {});
+          const res = await adminService.listUsers(params ?? {});
           set({ users: res.data, userTotal: res.total });
         } catch (err: unknown) {
           const message = err instanceof Error ? err.message : 'Failed to fetch users';
@@ -337,7 +337,7 @@ export const useAdminStore = create<AdminState>()(
         try {
           await adminService.updateUser(id, data);
           const { selectedUser } = get();
-          if (selectedUser?.user?.id === id) {
+          if (selectedUser?.user.id === id) {
             await get().fetchUser(id);
           }
         } catch (err: unknown) {
@@ -353,7 +353,7 @@ export const useAdminStore = create<AdminState>()(
           set((state) => ({
             users: state.users.filter((u) => u.id !== id),
             userTotal: state.userTotal - 1,
-            selectedUser: state.selectedUser?.user?.id === id ? null : state.selectedUser,
+            selectedUser: state.selectedUser?.user.id === id ? null : state.selectedUser,
           }));
         } catch (err: unknown) {
           const message = err instanceof Error ? err.message : 'Failed to delete user';
@@ -366,7 +366,7 @@ export const useAdminStore = create<AdminState>()(
         try {
           await adminService.assignUserRestaurants(userId, data);
           const { selectedUser } = get();
-          if (selectedUser?.user?.id === userId) {
+          if (selectedUser?.user.id === userId) {
             await get().fetchUser(userId);
           }
         } catch (err: unknown) {
@@ -379,7 +379,7 @@ export const useAdminStore = create<AdminState>()(
       fetchAuditLogs: async (params) => {
         set({ isLoading: true });
         try {
-          const res = await adminService.getAuditLogs(params || {});
+          const res = await adminService.getAuditLogs(params ?? {});
           set({ auditLogs: res.data, auditTotal: res.total });
         } catch (err: unknown) {
           const message = err instanceof Error ? err.message : 'Failed to fetch audit logs';

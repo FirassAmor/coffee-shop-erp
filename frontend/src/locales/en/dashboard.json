@@ -1,0 +1,13 @@
+{
+  "dashboard": {
+    "title": "Dashboard Analytics",
+    "subtitle": "Performance metrics and insights for {{restaurant}}",
+    "refresh": "Refresh",
+    "exportCsv": "Export CSV",
+    "exporting": "Exporting...",
+    "loadingAnalytics": "Loading analytics...",
+    "refreshing": "Refreshing...",
+    "noDataTitle": "No data available",
+    "noDataSubtitle": "Try selecting a different time period"
+  }
+}

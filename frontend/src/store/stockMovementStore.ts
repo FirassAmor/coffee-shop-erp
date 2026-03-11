@@ -47,9 +47,10 @@ export const useStockMovementStore = create<StockMovementState>((set, get) => ({
   fetchMovements: async (restaurantId: string, filters?: MovementFilters) => {
     set({ isLoading: true, error: null });
     try {
-      const appliedFilters = filters || get().filters;
+      const appliedFilters = filters ?? get().filters;
       const response = await stockMovementService.list(restaurantId, appliedFilters);
       set({
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
         movements: response.movements || [],
         pagination: response.pagination,
         isLoading: false,
@@ -66,6 +67,7 @@ export const useStockMovementStore = create<StockMovementState>((set, get) => ({
     try {
       const movements = await stockMovementService.getByItem(itemType, itemId, limit);
       set({
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
         itemMovements: movements || [],
         isLoading: false,
       });
@@ -88,10 +90,10 @@ export const useStockMovementStore = create<StockMovementState>((set, get) => ({
   },
 
   // Clear error
-  clearError: () => set({ error: null }),
+  clearError: () => { set({ error: null }); },
 
   // Reset store
-  reset: () => set(initialState),
+  reset: () => { set(initialState); },
 }));
 
 // Selector hooks

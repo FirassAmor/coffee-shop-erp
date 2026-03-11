@@ -1,0 +1,22 @@
+{
+  "notifications": {
+    "title": "Notifications",
+    "noNotifications": "No notifications",
+    "markAllAsRead": "Mark all as read"
+  },
+  "waiterRequest": {
+    "title": "Waiter Requested",
+    "acknowledge": "Acknowledge",
+    "table": "Table {{number}}"
+  },
+  "billRequest": {
+    "title": "Bill Requested",
+    "acknowledge": "Acknowledge",
+    "table": "Table {{number}}"
+  },
+  "cleaningRequest": {
+    "title": "Cleaning Required",
+    "acknowledge": "Acknowledge",
+    "table": "Table {{number}}"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "kitchen": {
+    "title": "Affichage cuisine",
+    "subtitle": "Gérer et suivre les commandes entrantes",
+    "liveUpdates": "Mises à jour en direct",
+    "noActiveOrders": "Aucune commande active",
+    "newOrdersAppear": "Les nouvelles commandes apparaîtront automatiquement",
+    "muteNotifications": "Couper les notifications",
+    "enableNotifications": "Activer les notifications",
+    "dismiss": "Fermer",
+    "colNew": "Nouveau",
+    "colPreparing": "En préparation",
+    "colReady": "Prêt",
+    "allOrdersComplete": "Toutes les commandes sont terminées"
+  }
+}

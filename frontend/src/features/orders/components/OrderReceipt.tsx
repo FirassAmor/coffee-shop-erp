@@ -83,7 +83,7 @@ export const OrderReceipt = React.forwardRef<HTMLDivElement, OrderReceiptProps>(
               </tr>
             </thead>
             <tbody>
-              {order.items?.map((item) => (
+              {order.items.map((item) => (
                 <React.Fragment key={item.id}>
                   <tr>
                     <td className="receipt-item-qty">{item.quantity}</td>

@@ -47,7 +47,7 @@ export function AuditLogTable({ logs, total, page, pageSize, onPageChange }: Pro
                     )}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 font-mono">
-                    {log.ipAddress || '-'}
+                    {log.ipAddress ?? '-'}
                   </td>
                   <td className="px-6 py-4 text-sm text-gray-500 max-w-xs truncate">
                     {log.afterState ? JSON.stringify(log.afterState).slice(0, 60) : '-'}
@@ -66,14 +66,14 @@ export function AuditLogTable({ logs, total, page, pageSize, onPageChange }: Pro
           </p>
           <div className="flex gap-2">
             <button
-              onClick={() => onPageChange(page - 1)}
+              onClick={() => { onPageChange(page - 1); }}
               disabled={page <= 1}
               className="px-3 py-1.5 text-sm rounded-md border border-gray-300 bg-white text-gray-700 disabled:opacity-50 hover:bg-gray-50"
             >
               Previous
             </button>
             <button
-              onClick={() => onPageChange(page + 1)}
+              onClick={() => { onPageChange(page + 1); }}
               disabled={page >= totalPages}
               className="px-3 py-1.5 text-sm rounded-md border border-gray-300 bg-white text-gray-700 disabled:opacity-50 hover:bg-gray-50"
             >

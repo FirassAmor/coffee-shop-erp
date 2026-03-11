@@ -66,6 +66,7 @@ export const useNotificationStore = create<NotificationState>()(
             limit: 50,
           });
           set({
+            // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
             notifications: data.notifications ?? [],
             total: data.total,
             loading: false,
@@ -118,7 +119,7 @@ export const useNotificationStore = create<NotificationState>()(
           notifications: state.notifications.map((n) => ({
             ...n,
             isRead: true,
-            readAt: n.readAt || new Date().toISOString(),
+            readAt: n.readAt ?? new Date().toISOString(),
           })),
           unreadCount: 0,
         }));

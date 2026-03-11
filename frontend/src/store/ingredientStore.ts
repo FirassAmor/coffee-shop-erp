@@ -51,8 +51,9 @@ export const useIngredientStore = create<IngredientState>((set, get) => ({
   fetchIngredients: async (restaurantId: string, filters?: IngredientFilters) => {
     set({ isLoading: true, error: null });
     try {
-      const response = await ingredientService.list(restaurantId, filters || get().filters);
+      const response = await ingredientService.list(restaurantId, filters ?? get().filters);
       set({
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
         ingredients: response.ingredients || [],
         isLoading: false,
       });
@@ -196,10 +197,10 @@ export const useIngredientStore = create<IngredientState>((set, get) => ({
   },
 
   // Clear error
-  clearError: () => set({ error: null }),
+  clearError: () => { set({ error: null }); },
 
   // Reset store
-  reset: () => set(initialState),
+  reset: () => { set(initialState); },
 }));
 
 // Selector hooks for convenience

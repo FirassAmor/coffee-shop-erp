@@ -32,11 +32,11 @@ class IngredientService {
     const params = new URLSearchParams();
     params.append('restaurantId', restaurantId);
 
-    if (filters?.search) params.append('search', filters.search);
-    if (filters?.category) params.append('category', filters.category);
-    if (filters?.isActive !== undefined) params.append('isActive', String(filters.isActive));
-    if (filters?.lowStock) params.append('lowStock', 'true');
-    if (filters?.outOfStock) params.append('outOfStock', 'true');
+    if (filters?.search) {params.append('search', filters.search);}
+    if (filters?.category) {params.append('category', filters.category);}
+    if (filters?.isActive !== undefined) {params.append('isActive', String(filters.isActive));}
+    if (filters?.lowStock) {params.append('lowStock', 'true');}
+    if (filters?.outOfStock) {params.append('outOfStock', 'true');}
 
     const response = await api.get<{ data: IngredientListResponse }>(`${this.basePath}?${params.toString()}`);
     return response.data.data;
@@ -88,10 +88,10 @@ class SupplyService {
     const params = new URLSearchParams();
     params.append('restaurantId', restaurantId);
 
-    if (filters?.search) params.append('search', filters.search);
-    if (filters?.category) params.append('category', filters.category);
-    if (filters?.isActive !== undefined) params.append('isActive', String(filters.isActive));
-    if (filters?.lowStock) params.append('lowStock', 'true');
+    if (filters?.search) {params.append('search', filters.search);}
+    if (filters?.category) {params.append('category', filters.category);}
+    if (filters?.isActive !== undefined) {params.append('isActive', String(filters.isActive));}
+    if (filters?.lowStock) {params.append('lowStock', 'true');}
 
     const response = await api.get<{ data: SupplyListResponse }>(`${this.basePath}?${params.toString()}`);
     return response.data.data;
@@ -138,12 +138,12 @@ class StockMovementService {
     const params = new URLSearchParams();
     params.append('restaurantId', restaurantId);
 
-    if (filters?.itemType) params.append('itemType', filters.itemType);
-    if (filters?.itemId) params.append('itemId', filters.itemId);
-    if (filters?.movementType) params.append('movementType', filters.movementType);
-    if (filters?.reason) params.append('reason', filters.reason);
-    if (filters?.page) params.append('page', String(filters.page));
-    if (filters?.limit) params.append('limit', String(filters.limit));
+    if (filters?.itemType) {params.append('itemType', filters.itemType);}
+    if (filters?.itemId) {params.append('itemId', filters.itemId);}
+    if (filters?.movementType) {params.append('movementType', filters.movementType);}
+    if (filters?.reason) {params.append('reason', filters.reason);}
+    if (filters?.page) {params.append('page', String(filters.page));}
+    if (filters?.limit) {params.append('limit', String(filters.limit));}
 
     const response = await api.get<{ data: MovementListResponse }>(`${this.basePath}?${params.toString()}`);
     return response.data.data;

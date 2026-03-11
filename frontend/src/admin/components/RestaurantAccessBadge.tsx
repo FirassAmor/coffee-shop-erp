@@ -6,12 +6,12 @@ interface Props {
   activeUntil?: string;
 }
 
-type BadgeVariant = {
+interface BadgeVariant {
   label: string;
   bg: string;
   text: string;
   tooltip?: string;
-};
+}
 
 function getBadge(status: string, activeFrom?: string, activeUntil?: string): BadgeVariant {
   if (status === 'suspended') {

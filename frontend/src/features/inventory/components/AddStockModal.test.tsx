@@ -49,7 +49,7 @@ describe('AddStockModal', () => {
 
   beforeEach(() => {
     vi.mocked(useInventoryStore).mockReturnValue(
-      createMockStore() as unknown as ReturnType<typeof useInventoryStore>
+      createMockStore() as unknown
     );
   });
 
@@ -268,7 +268,7 @@ describe('AddStockModal', () => {
     it('calls addStock on valid submit', async () => {
       const mockAddStock = vi.fn().mockResolvedValue(undefined);
       vi.mocked(useInventoryStore).mockReturnValue(
-        createMockStore({ addStock: mockAddStock }) as unknown as ReturnType<typeof useInventoryStore>
+        createMockStore({ addStock: mockAddStock }) as unknown
       );
 
       const user = userEvent.setup();
@@ -317,7 +317,7 @@ describe('AddStockModal', () => {
         () => new Promise(resolve => setTimeout(resolve, 100))
       );
       vi.mocked(useInventoryStore).mockReturnValue(
-        createMockStore({ addStock: mockAddStock }) as unknown as ReturnType<typeof useInventoryStore>
+        createMockStore({ addStock: mockAddStock }) as unknown
       );
 
       const user = userEvent.setup();
@@ -389,7 +389,7 @@ describe('AddStockModal', () => {
       // Find the X button (close icon)
       const closeButtons = screen.getAllByRole('button');
       const xButton = closeButtons.find(
-        btn => btn.querySelector('.lucide-x') || btn.getAttribute('aria-label')?.includes('close')
+        btn => btn.querySelector('.lucide-x') ?? btn.getAttribute('aria-label')?.includes('close')
       );
       
       if (xButton) {
@@ -419,7 +419,7 @@ describe('AddStockModal', () => {
   describe('error handling', () => {
     it('displays store error', () => {
       vi.mocked(useInventoryStore).mockReturnValue(
-        createMockStore({ error: 'Failed to add stock' }) as unknown as ReturnType<typeof useInventoryStore>
+        createMockStore({ error: 'Failed to add stock' }) as unknown
       );
 
       render(
@@ -436,7 +436,7 @@ describe('AddStockModal', () => {
     it('clears error when modal mounts', () => {
       const mockClearError = vi.fn();
       vi.mocked(useInventoryStore).mockReturnValue(
-        createMockStore({ clearError: mockClearError }) as unknown as ReturnType<typeof useInventoryStore>
+        createMockStore({ clearError: mockClearError }) as unknown
       );
 
       render(

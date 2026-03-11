@@ -17,7 +17,7 @@ export function SubscriptionEditor({ restaurantId, currentPlanName }: Props) {
 
   useEffect(() => {
     if (plans.length === 0) {
-      fetchPlans();
+      void fetchPlans();
     }
   }, [plans.length, fetchPlans]);
 
@@ -25,12 +25,12 @@ export function SubscriptionEditor({ restaurantId, currentPlanName }: Props) {
   useEffect(() => {
     if (plans.length > 0 && currentPlanName) {
       const current = plans.find((p: SubscriptionPlan) => p.name.toLowerCase() === currentPlanName.toLowerCase());
-      if (current) setSelectedPlanId(current.id);
+      if (current) {setSelectedPlanId(current.id);}
     }
   }, [plans, currentPlanName]);
 
   const handleUpdate = async () => {
-    if (!selectedPlanId) return;
+    if (!selectedPlanId) {return;}
     setIsUpdating(true);
     try {
       await updateSubscription(restaurantId, selectedPlanId);
@@ -54,7 +54,7 @@ export function SubscriptionEditor({ restaurantId, currentPlanName }: Props) {
         <select
           id="plan-select"
           value={selectedPlanId}
-          onChange={(e) => setSelectedPlanId(e.target.value)}
+          onChange={(e) => { setSelectedPlanId(e.target.value); }}
           className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
         >
           <option value="">Select a plan</option>
@@ -70,7 +70,7 @@ export function SubscriptionEditor({ restaurantId, currentPlanName }: Props) {
         <div className="bg-gray-50 rounded-lg p-4 text-sm space-y-1">
           <p><span className="font-medium">Max Staff:</span> {selectedPlan.maxStaff}</p>
           <p><span className="font-medium">Max Tables:</span> {selectedPlan.maxTables}</p>
-          {selectedPlan.features?.length > 0 && (
+          {selectedPlan.features.length > 0 && (
             <p><span className="font-medium">Features:</span> {selectedPlan.features.join(', ')}</p>
           )}
         </div>

@@ -67,7 +67,7 @@ function SortableHeader({ label, field, currentSort, sortOrder, onSort }: Sortab
   return (
     <th
       className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 cursor-pointer hover:bg-gray-100 select-none"
-      onClick={() => onSort(field)}
+      onClick={() => { onSort(field); }}
     >
       <div className="flex items-center gap-1">
         {label}
@@ -112,11 +112,11 @@ function SupplyRow({
       className={`hover:bg-gray-50 cursor-pointer ${isSelected ? 'bg-primary-50' : ''}`}
       onClick={handleRowClick}
     >
-      <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+      <td className="px-4 py-3" onClick={(e) => { e.stopPropagation(); }}>
         <input
           type="checkbox"
           checked={isSelected}
-          onChange={(e) => onSelect(supply.id, e.target.checked)}
+          onChange={(e) => { onSelect(supply.id, e.target.checked); }}
           className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
         />
       </td>
@@ -153,17 +153,17 @@ function SupplyRow({
       <td className="px-4 py-3 text-gray-500 text-sm">
         &lt;{supply.minimumAlertBoxes} {supply.unit}s
       </td>
-      <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+      <td className="px-4 py-3" onClick={(e) => { e.stopPropagation(); }}>
         <div className="flex items-center gap-1">
           <button
-            onClick={() => onAddBoxes(supply)}
+            onClick={() => { onAddBoxes(supply); }}
             className="rounded p-1.5 text-green-600 hover:bg-green-50"
             title="Add Boxes"
           >
             <TrendingUp className="h-4 w-4" />
           </button>
           <button
-            onClick={() => onUseBox(supply)}
+            onClick={() => { onUseBox(supply); }}
             className="rounded p-1.5 text-red-600 hover:bg-red-50"
             title="Use Box"
             disabled={supply.currentBoxes === 0}
@@ -172,14 +172,14 @@ function SupplyRow({
           </button>
           <div className="relative">
             <button
-              onClick={() => setShowMenu(!showMenu)}
+              onClick={() => { setShowMenu(!showMenu); }}
               className="rounded p-1.5 text-gray-600 hover:bg-gray-100"
             >
               <MoreVertical className="h-4 w-4" />
             </button>
             {showMenu && (
               <>
-                <div className="fixed inset-0 z-10" onClick={() => setShowMenu(false)} />
+                <div className="fixed inset-0 z-10" onClick={() => { setShowMenu(false); }} />
                 <div className="absolute right-0 z-20 mt-1 w-32 rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
                   <button
                     onClick={() => {
@@ -241,7 +241,7 @@ function Pagination({
         </span>
         <select
           value={pageSize}
-          onChange={(e) => onPageSizeChange(Number(e.target.value))}
+          onChange={(e) => { onPageSizeChange(Number(e.target.value)); }}
           className="rounded border border-gray-300 px-2 py-1 text-sm"
         >
           {PAGE_SIZE_OPTIONS.map((size) => (
@@ -253,7 +253,7 @@ function Pagination({
       </div>
       <div className="flex items-center gap-2">
         <button
-          onClick={() => onPageChange(currentPage - 1)}
+          onClick={() => { onPageChange(currentPage - 1); }}
           disabled={currentPage === 1}
           className="rounded border border-gray-300 p-1.5 text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
         >
@@ -273,7 +273,7 @@ function Pagination({
           return (
             <button
               key={pageNum}
-              onClick={() => onPageChange(pageNum)}
+              onClick={() => { onPageChange(pageNum); }}
               className={`rounded px-3 py-1 text-sm font-medium ${
                 currentPage === pageNum
                   ? 'bg-primary-600 text-white'
@@ -285,7 +285,7 @@ function Pagination({
           );
         })}
         <button
-          onClick={() => onPageChange(currentPage + 1)}
+          onClick={() => { onPageChange(currentPage + 1); }}
           disabled={currentPage === totalPages}
           className="rounded border border-gray-300 p-1.5 text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
         >
@@ -470,7 +470,7 @@ export function SupplyList({ onAddBoxes, onUseBox }: SupplyListProps) {
   }, [navigate]);
 
   const confirmDelete = useCallback(async () => {
-    if (!deleteTarget) return;
+    if (!deleteTarget) {return;}
     await deleteSupply(deleteTarget.id);
     setDeleteTarget(null);
   }, [deleteTarget, deleteSupply]);
@@ -497,6 +497,7 @@ export function SupplyList({ onAddBoxes, onUseBox }: SupplyListProps) {
     return <SupplyListSkeleton />;
   }
 
+  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
   const hasActiveFilters = search || categoryFilter || statusFilter;
   const allSelected = paginatedSupplies.length > 0 &&
     paginatedSupplies.every((s) => selectedIds.has(s.id));
@@ -527,7 +528,7 @@ export function SupplyList({ onAddBoxes, onUseBox }: SupplyListProps) {
             {selectedIds.size} selected
           </span>
           <button
-            onClick={() => setSelectedIds(new Set())}
+            onClick={() => { setSelectedIds(new Set()); }}
             className="text-sm text-primary-600 hover:text-primary-700"
           >
             Clear
@@ -592,7 +593,7 @@ export function SupplyList({ onAddBoxes, onUseBox }: SupplyListProps) {
           </button>
           {showCategoryFilter && (
             <>
-              <div className="fixed inset-0 z-10" onClick={() => setShowCategoryFilter(false)} />
+              <div className="fixed inset-0 z-10" onClick={() => { setShowCategoryFilter(false); }} />
               <div className="absolute left-0 z-20 mt-1 w-48 rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
                 <button
                   onClick={() => {
@@ -648,7 +649,7 @@ export function SupplyList({ onAddBoxes, onUseBox }: SupplyListProps) {
           </button>
           {showStatusFilter && (
             <>
-              <div className="fixed inset-0 z-10" onClick={() => setShowStatusFilter(false)} />
+              <div className="fixed inset-0 z-10" onClick={() => { setShowStatusFilter(false); }} />
               <div className="absolute left-0 z-20 mt-1 w-48 rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
                 <button
                   onClick={() => {
@@ -707,7 +708,7 @@ export function SupplyList({ onAddBoxes, onUseBox }: SupplyListProps) {
                     <input
                       type="checkbox"
                       checked={allSelected}
-                      onChange={(e) => handleSelectAll(e.target.checked)}
+                      onChange={(e) => { handleSelectAll(e.target.checked); }}
                       className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
                     />
                   </th>
@@ -792,7 +793,7 @@ export function SupplyList({ onAddBoxes, onUseBox }: SupplyListProps) {
         confirmLabel="Delete"
         variant="danger"
         onConfirm={confirmDelete}
-        onCancel={() => setDeleteTarget(null)}
+        onCancel={() => { setDeleteTarget(null); }}
       />
     </div>
   );

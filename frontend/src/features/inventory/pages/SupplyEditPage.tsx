@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Box } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useInventoryStore } from '@/store/inventoryStore';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { SupplyForm } from '../components/SupplyForm';
@@ -9,6 +10,7 @@ import type { Supply } from '@/types/inventory';
 
 export function SupplyEditPage() {
   const { id } = useParams<{ id: string }>();
+  const { t } = useTranslation();
   const { currentRestaurant } = useRestaurantStore();
   const {
     supplies,
@@ -24,7 +26,7 @@ export function SupplyEditPage() {
     if (currentRestaurant?.id) {
       setRestaurantId(currentRestaurant.id);
       if (supplies.length === 0) {
-        fetchSupplies();
+        void fetchSupplies();
       }
     }
     clearError();
@@ -33,7 +35,7 @@ export function SupplyEditPage() {
   useEffect(() => {
     if (id && supplies.length > 0) {
       const found = supplies.find((s) => s.id === id);
-      setSupply(found || null);
+      setSupply(found ?? null);
     }
   }, [id, supplies]);
 
@@ -51,14 +53,14 @@ export function SupplyEditPage() {
     return (
       <div className="py-16 text-center">
         <Box className="mx-auto h-12 w-12 text-gray-400" />
-        <h2 className="mt-4 text-lg font-medium text-gray-900">Supply not found</h2>
-        <p className="mt-2 text-gray-500">The supply you're looking for doesn't exist.</p>
+        <h2 className="mt-4 text-lg font-medium text-gray-900">{t('inventory.supplyNotFound')}</h2>
+        <p className="mt-2 text-gray-500">{t('inventory.supplyNotFoundDesc')}</p>
         <Link
           to="/inventory/supplies"
           className="mt-4 inline-flex items-center gap-2 text-primary-600 hover:text-primary-700"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to supplies
+          {t('inventory.backToSupplies')}
         </Link>
       </div>
     );

@@ -57,7 +57,7 @@ export function MetricsCards({ analytics }: MetricsCardsProps) {
           <p className="text-sm text-gray-500 font-medium">{metric.label}</p>
           <div className="flex items-baseline gap-2 mt-2">
             <p className="text-3xl font-bold text-gray-900">{metric.value}</p>
-            {metric.change !== undefined && metric.change !== null && (
+            {metric.change !== undefined && (
               <span
                 className={`text-sm font-semibold flex items-center gap-1 ${
                   metric.change >= 0 ? 'text-green-600' : 'text-red-600'

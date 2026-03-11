@@ -77,7 +77,7 @@ export function DateRangePicker() {
             key={range.label}
             variant="ghost"
             size="sm"
-            onClick={() => handleQuickRange(range)}
+            onClick={() => { handleQuickRange(range); }}
           >
             {range.label}
           </Button>

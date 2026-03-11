@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Edit2, Trash2, MoreVertical, Star, Eye, EyeOff } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { Edit2, Trash2, MoreVertical, Star } from 'lucide-react';
 import { useMenuStore } from '@/store/menuStore';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { formatPrice } from '@/types/menu';
@@ -15,6 +16,7 @@ interface MenuItemCardProps {
 
 export function MenuItemCard({ item, onEdit, onView, canMake }: MenuItemCardProps) {
   const { deleteItem, toggleItemAvailability } = useMenuStore();
+  const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [isToggling, setIsToggling] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -74,19 +76,26 @@ export function MenuItemCard({ item, onEdit, onView, canMake }: MenuItemCardProp
       )}
 
       {/* Availability Toggle */}
-      <button
-        onClick={handleToggleAvailability}
-        disabled={isToggling}
-        className={`absolute right-2 top-2 rounded-full p-1.5 transition-colors ${
-          item.isAvailable
-            ? 'bg-green-100 text-green-600 hover:bg-green-200'
-            : 'bg-gray-200 text-gray-500 hover:bg-gray-300'
-        }`}
-        title={item.isAvailable ? 'Mark as unavailable' : 'Mark as available'}
-        aria-label={item.isAvailable ? 'Mark as unavailable' : 'Mark as available'}
-      >
-        {item.isAvailable ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-      </button>
+      <div className="absolute right-2 top-2">
+        <button
+          onClick={handleToggleAvailability}
+          disabled={isToggling}
+          role="switch"
+          aria-checked={item.isAvailable}
+          title={item.isAvailable ? t('menu.markUnavailable') : t('menu.markAvailable')}
+          aria-label={item.isAvailable ? t('menu.markUnavailable') : t('menu.markAvailable')}
+          className={`relative h-6 w-11 rounded-full transition-colors disabled:opacity-70 ${
+            item.isAvailable ? 'bg-green-500' : 'bg-gray-300'
+          }`}
+        >
+          <span
+            aria-hidden="true"
+            className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
+              item.isAvailable ? 'translate-x-5' : 'translate-x-0'
+            }`}
+          />
+        </button>
+      </div>
 
       {/* Content */}
       <div className="p-4" onClick={() => { onView(item); }}>
@@ -131,7 +140,7 @@ export function MenuItemCard({ item, onEdit, onView, canMake }: MenuItemCardProp
                       : 'bg-blue-50 text-blue-600'
                 }`}
               >
-                {canMake.canMake === 0 ? 'Out of stock' : `${canMake.canMake} servings`}
+                {canMake.canMake === 0 ? t('menu.outOfStock') : t('menu.servings', { count: canMake.canMake })}
               </span>
             )}
             <span
@@ -141,7 +150,7 @@ export function MenuItemCard({ item, onEdit, onView, canMake }: MenuItemCardProp
                   : 'bg-red-50 text-red-600'
               }`}
             >
-              {item.isAvailable ? 'Available' : 'Unavailable'}
+              {item.isAvailable ? t('menu.available') : t('menu.unavailable')}
             </span>
           </div>
         </div>
@@ -155,7 +164,7 @@ export function MenuItemCard({ item, onEdit, onView, canMake }: MenuItemCardProp
             setMenuOpen(!menuOpen);
           }}
           className="rounded p-1 text-gray-400 opacity-0 group-hover:opacity-100 hover:bg-gray-100 hover:text-gray-600"
-          aria-label="Item actions menu"
+          aria-label={t('menu.itemActionsMenu')}
         >
           <MoreVertical className="h-4 w-4" />
         </button>
@@ -191,12 +200,12 @@ export function MenuItemCard({ item, onEdit, onView, canMake }: MenuItemCardProp
 
       <ConfirmDialog
         open={showDeleteConfirm}
-        title="Delete Menu Item"
-        description={`Delete "${item.name}"? This action cannot be undone.`}
+        title={t('menu.deleteItem')}
+        description={t('menu.deleteItemDescription', { name: item.name })}
         confirmLabel="Delete"
         variant="danger"
         onConfirm={handleDelete}
-        onCancel={() => setShowDeleteConfirm(false)}
+        onCancel={() => { setShowDeleteConfirm(false); }}
       />
     </div>
   );

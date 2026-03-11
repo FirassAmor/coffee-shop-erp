@@ -12,12 +12,12 @@ const statusStyles: Record<string, string> = {
 };
 
 export function RestaurantStatusBadge({ status }: Props) {
-  const normalized = status?.toLowerCase() || 'unknown';
+  const normalized = status.toLowerCase() || 'unknown';
   return (
     <span
       className={clsx(
         'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium capitalize',
-        statusStyles[normalized] || 'bg-gray-100 text-gray-600'
+        statusStyles[normalized] ?? 'bg-gray-100 text-gray-600'
       )}
     >
       {normalized}

@@ -183,7 +183,7 @@ export default function OrderSuccessPage() {
 
           {/* Feedback */}
           <button
-            onClick={() => setShowClaimForm(true)}
+            onClick={() => { setShowClaimForm(true); }}
             className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-medium text-gray-500 hover:text-gray-700 hover:bg-gray-100 transition-all"
           >
             <MessageSquareWarning className="w-4 h-4" />
@@ -198,7 +198,7 @@ export default function OrderSuccessPage() {
           restaurantId={tableInfo.restaurantId}
           orderId={orderId ?? undefined}
           restaurantSlug={slug}
-          onClose={() => setShowClaimForm(false)}
+          onClose={() => { setShowClaimForm(false); }}
         />
       )}
     </div>

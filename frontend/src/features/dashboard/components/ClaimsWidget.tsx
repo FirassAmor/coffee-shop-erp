@@ -15,10 +15,10 @@ export function ClaimsWidget({ restaurantId }: ClaimsWidgetProps) {
   const fetchStats = useClaimStore((s) => s.fetchStats);
 
   useEffect(() => {
-    fetchStats(restaurantId);
+    void fetchStats(restaurantId);
   }, [restaurantId, fetchStats]);
 
-  if (!stats) return null;
+  if (!stats) {return null;}
 
   const highPriority = (stats.byPriority['HIGH'] ?? 0) + (stats.byPriority['URGENT'] ?? 0);
 
@@ -28,7 +28,7 @@ export function ClaimsWidget({ restaurantId }: ClaimsWidgetProps) {
         'p-4 cursor-pointer hover:shadow-md transition-shadow',
         stats.pendingClaims > 0 && 'ring-2 ring-red-300'
       )}
-      onClick={() => navigate('/claims')}
+      onClick={() => { navigate('/claims'); }}
     >
       <div className="flex items-start justify-between">
         <div>

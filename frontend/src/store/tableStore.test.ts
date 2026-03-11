@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/unbound-method */
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { useTableStore } from './tableStore';
 import { tableService } from '@/services/tableService';
@@ -177,7 +178,7 @@ describe('useTableStore', () => {
 
       await useTableStore.getState().updateTable('table-1', { capacity: 6 });
 
-      expect(useTableStore.getState().tables[0].capacity).toBe(6);
+      expect(useTableStore.getState().tables[0]!.capacity).toBe(6);
     });
 
     it('should rollback on update error', async () => {
@@ -191,7 +192,7 @@ describe('useTableStore', () => {
       ).rejects.toThrow('Update failed');
 
       // Should rollback to original
-      expect(useTableStore.getState().tables[0].capacity).toBe(4);
+      expect(useTableStore.getState().tables[0]!.capacity).toBe(4);
     });
 
     it('should update selectedTable if it matches', async () => {
@@ -264,7 +265,7 @@ describe('useTableStore', () => {
 
       await useTableStore.getState().updateTableStatus('table-1', 'occupied');
 
-      expect(useTableStore.getState().tables[0].status).toBe('occupied');
+      expect(useTableStore.getState().tables[0]!.status).toBe('occupied');
     });
 
     it('should rollback on status update error', async () => {
@@ -280,7 +281,7 @@ describe('useTableStore', () => {
       ).rejects.toThrow('Invalid transition');
 
       // Should rollback to original status
-      expect(useTableStore.getState().tables[0].status).toBe('available');
+      expect(useTableStore.getState().tables[0]!.status).toBe('available');
     });
   });
 
@@ -295,7 +296,7 @@ describe('useTableStore', () => {
 
       await useTableStore.getState().markTableAsClean('table-1');
 
-      const result = useTableStore.getState().tables[0];
+      const result = useTableStore.getState().tables[0]!;
       expect(result.status).toBe('available');
       expect(result.occupiedBy).toBeUndefined();
       expect(result.currentOrderId).toBeUndefined();
@@ -311,7 +312,7 @@ describe('useTableStore', () => {
         useTableStore.getState().markTableAsClean('table-1')
       ).rejects.toThrow('Failed');
 
-      expect(useTableStore.getState().tables[0].status).toBe('cleaning');
+      expect(useTableStore.getState().tables[0]!.status).toBe('cleaning');
     });
   });
 
@@ -326,7 +327,7 @@ describe('useTableStore', () => {
 
       await useTableStore.getState().markTableForCleaning('table-1');
 
-      expect(useTableStore.getState().tables[0].status).toBe('cleaning');
+      expect(useTableStore.getState().tables[0]!.status).toBe('cleaning');
     });
   });
 
@@ -344,7 +345,7 @@ describe('useTableStore', () => {
         partySize: 2,
       });
 
-      expect(useTableStore.getState().tables[0].status).toBe('occupied');
+      expect(useTableStore.getState().tables[0]!.status).toBe('occupied');
     });
 
     it('should rollback on occupy error', async () => {
@@ -357,7 +358,7 @@ describe('useTableStore', () => {
         useTableStore.getState().occupyTable('table-1')
       ).rejects.toThrow('Table not available');
 
-      expect(useTableStore.getState().tables[0].status).toBe('available');
+      expect(useTableStore.getState().tables[0]!.status).toBe('available');
     });
   });
 
@@ -372,7 +373,7 @@ describe('useTableStore', () => {
 
       await useTableStore.getState().releaseTable('table-1', { needsCleaning: true });
 
-      const result = useTableStore.getState().tables[0];
+      const result = useTableStore.getState().tables[0]!;
       expect(result.status).toBe('cleaning');
     });
 
@@ -386,7 +387,7 @@ describe('useTableStore', () => {
 
       await useTableStore.getState().releaseTable('table-1', { needsCleaning: false });
 
-      expect(useTableStore.getState().tables[0].status).toBe('available');
+      expect(useTableStore.getState().tables[0]!.status).toBe('available');
     });
 
     it('should rollback on release error', async () => {
@@ -399,7 +400,7 @@ describe('useTableStore', () => {
         useTableStore.getState().releaseTable('table-1')
       ).rejects.toThrow('Not occupied');
 
-      expect(useTableStore.getState().tables[0].status).toBe('occupied');
+      expect(useTableStore.getState().tables[0]!.status).toBe('occupied');
     });
   });
 

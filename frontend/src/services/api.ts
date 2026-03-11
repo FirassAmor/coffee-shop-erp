@@ -1,8 +1,9 @@
-import axios, {
-  AxiosError,
+import type {
   AxiosRequestConfig,
   AxiosResponse,
-  InternalAxiosRequestConfig,
+  InternalAxiosRequestConfig} from 'axios';
+import axios, {
+  AxiosError
 } from 'axios';
 import { useAuthStore } from '@/store/authStore';
 
@@ -66,7 +67,7 @@ function subscribeTokenRefresh(callback: (token: string) => void) {
 
 // Notify all subscribers with new token
 function onTokenRefreshed(token: string) {
-  refreshSubscribers.forEach((callback) => callback(token));
+  refreshSubscribers.forEach((callback) => { callback(token); });
   refreshSubscribers = [];
 }
 
@@ -148,7 +149,7 @@ api.interceptors.response.use(
       } catch (refreshError) {
         useAuthStore.getState().clearAuth();
         globalThis.location.href = '/login';
-        throw refreshError instanceof AxiosError ? transformError(refreshError) : refreshError;
+        throw refreshError instanceof AxiosError ? transformError(refreshError as AxiosError<ApiErrorResponse>) : refreshError;
       } finally {
         isRefreshing = false;
       }
@@ -157,7 +158,7 @@ api.interceptors.response.use(
     // Handle 403 Forbidden
     if (error.response?.status === 403) {
       const errorData = error.response.data;
-      const errorCode = errorData?.error?.code;
+      const errorCode = errorData.error?.code;
 
       if (errorCode === 'ACCOUNT_LOCKED') {
         // Handle locked account
@@ -170,6 +171,7 @@ api.interceptors.response.use(
 
     // Handle 429 Too Many Requests
     if (error.response?.status === 429) {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
       const retryAfter = error.response.headers['retry-after'];
       console.error(`Rate limited. Retry after ${retryAfter} seconds`);
     }
@@ -183,11 +185,11 @@ api.interceptors.response.use(
 function transformError(error: AxiosError<ApiErrorResponse>): ApiError {
   if (error.response) {
     const data = error.response.data;
-    const message = data?.error?.message || 'An error occurred';
+    const message = data.error?.message ?? 'An error occurred';
     return new ApiError(
       message,
-      data?.error?.code,
-      data?.error?.details,
+      data.error?.code,
+      data.error?.details,
       error.response.status
     );
   }

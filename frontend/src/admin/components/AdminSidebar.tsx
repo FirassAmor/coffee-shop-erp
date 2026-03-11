@@ -1,18 +1,20 @@
 import { NavLink, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAdminStore } from '../store/adminStore';
 import clsx from 'clsx';
-
-const navItems = [
-  { to: '/admin/dashboard', label: 'Dashboard', icon: DashboardIcon },
-  { to: '/admin/restaurants', label: 'Restaurants', icon: RestaurantIcon },
-  { to: '/admin/users', label: 'Users', icon: UsersIcon },
-  { to: '/admin/audit-logs', label: 'Audit Logs', icon: AuditIcon },
-];
 
 export function AdminSidebar() {
   const admin = useAdminStore((s) => s.admin);
   const logout = useAdminStore((s) => s.logout);
   const navigate = useNavigate();
+  const { t } = useTranslation();
+
+  const navItems = [
+    { to: '/admin/dashboard', label: t('nav.dashboard'), icon: DashboardIcon },
+    { to: '/admin/restaurants', label: t('nav.restaurants'), icon: RestaurantIcon },
+    { to: '/admin/users', label: t('nav.users'), icon: UsersIcon },
+    { to: '/admin/audit-logs', label: t('nav.auditLogs'), icon: AuditIcon },
+  ];
 
   const handleLogout = () => {
     logout();
@@ -23,7 +25,7 @@ export function AdminSidebar() {
     <aside className="flex flex-col w-64 min-h-screen bg-indigo-950 text-white">
       {/* Header */}
       <div className="px-6 py-5 border-b border-indigo-800">
-        <h1 className="text-lg font-bold tracking-tight">Super Admin</h1>
+        <h1 className="text-lg font-bold tracking-tight">{t('nav.superAdmin')}</h1>
         <p className="text-xs text-indigo-300 mt-0.5 truncate">{admin?.email}</p>
       </div>
 
@@ -55,7 +57,7 @@ export function AdminSidebar() {
           className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm font-medium text-indigo-200 hover:bg-indigo-900 hover:text-white transition-colors"
         >
           <LogoutIcon className="w-5 h-5" />
-          Sign Out
+          {t('nav.signOut')}
         </button>
       </div>
     </aside>

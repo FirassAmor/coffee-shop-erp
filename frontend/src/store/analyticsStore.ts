@@ -45,7 +45,7 @@ export const useAnalyticsStore = create<AnalyticsState>()(
 
       fetchAnalytics: async () => {
         const { restaurantId, startDate, endDate } = get();
-        if (!restaurantId) return;
+        if (!restaurantId) {return;}
 
         set({ loading: true, error: null });
 
@@ -69,7 +69,7 @@ export const useAnalyticsStore = create<AnalyticsState>()(
 
       setDateRange: (startDate, endDate) => {
         set({ startDate, endDate });
-        get().fetchAnalytics();
+        void get().fetchAnalytics();
       },
 
       exportOrders: async () => {

@@ -1,0 +1,22 @@
+{
+  "notifications": {
+    "title": "Notifications",
+    "noNotifications": "Aucune notification",
+    "markAllAsRead": "Tout marquer comme lu"
+  },
+  "waiterRequest": {
+    "title": "Serveur demandé",
+    "acknowledge": "Accusé réception",
+    "table": "Table {{number}}"
+  },
+  "billRequest": {
+    "title": "Addition demandée",
+    "acknowledge": "Accusé réception",
+    "table": "Table {{number}}"
+  },
+  "cleaningRequest": {
+    "title": "Nettoyage requis",
+    "acknowledge": "Accusé réception",
+    "table": "Table {{number}}"
+  }
+}

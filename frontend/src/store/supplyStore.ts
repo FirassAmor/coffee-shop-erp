@@ -47,8 +47,9 @@ export const useSupplyStore = create<SupplyState>((set, get) => ({
   fetchSupplies: async (restaurantId: string, filters?: SupplyFilters) => {
     set({ isLoading: true, error: null });
     try {
-      const response = await supplyService.list(restaurantId, filters || get().filters);
+      const response = await supplyService.list(restaurantId, filters ?? get().filters);
       set({
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
         supplies: response.supplies || [],
         isLoading: false,
       });
@@ -181,10 +182,10 @@ export const useSupplyStore = create<SupplyState>((set, get) => ({
   },
 
   // Clear error
-  clearError: () => set({ error: null }),
+  clearError: () => { set({ error: null }); },
 
   // Reset store
-  reset: () => set(initialState),
+  reset: () => { set(initialState); },
 }));
 
 // Selector hooks for convenience

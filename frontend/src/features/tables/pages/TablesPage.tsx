@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { RefreshCw, Plus, AlertCircle, QrCode } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { useTableStore } from '@/store/tableStore';
 import { useRestaurantStore } from '@/store/restaurantStore';
@@ -13,6 +14,7 @@ import { TableForm } from '../components/TableForm';
 import type { Table } from '@/types';
 
 export default function TablesPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [selectedTable, setSelectedTable] = useState<Table | null>(null);
@@ -95,7 +97,7 @@ export default function TablesPage() {
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
           <AlertCircle className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-          <p className="text-gray-500">Please select a restaurant first</p>
+          <p className="text-gray-500">{t('common.pleaseSelectRestaurant')}</p>
         </div>
       </div>
     );
@@ -106,8 +108,8 @@ export default function TablesPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Tables</h1>
-          <p className="mt-1 text-sm text-gray-500">Manage restaurant tables, status, and QR codes</p>
+          <h1 className="text-2xl font-bold text-gray-900">{t('tables.title')}</h1>
+          <p className="mt-1 text-sm text-gray-500">{t('tables.subtitle')}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button
@@ -119,7 +121,7 @@ export default function TablesPage() {
               <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
             }
           >
-            Refresh
+            {t('common.refresh')}
           </Button>
           <Button
             variant="outline"
@@ -127,10 +129,10 @@ export default function TablesPage() {
             onClick={() => { navigate('/tables/qr-print'); }}
             leftIcon={<QrCode className="h-4 w-4" />}
           >
-            Print QR Codes
+            {t('tables.printQrCodes')}
           </Button>
           <Button size="sm" onClick={() => { setShowCreateForm(true); }} leftIcon={<Plus className="h-4 w-4" />}>
-            Add Table
+            {t('tables.addTable')}
           </Button>
         </div>
       </div>
@@ -151,7 +153,7 @@ export default function TablesPage() {
             className="bg-white rounded-xl shadow-xl w-full max-w-md mx-4 p-6"
             onClick={(e) => { e.stopPropagation(); }}
           >
-            <h2 className="text-xl font-bold text-gray-900 mb-4">Add New Table</h2>
+            <h2 className="text-xl font-bold text-gray-900 mb-4">{t('tables.addNewTable')}</h2>
             <TableForm mode="create" onSubmit={handleCreate} onCancel={() => { setShowCreateForm(false); }} />
           </div>
         </div>

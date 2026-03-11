@@ -3,7 +3,6 @@ import { useNotificationStore } from '@/store/notificationStore';
 import { Button } from '@/components/ui/Button';
 import { Bell, X } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
-import toast from 'react-hot-toast';
 
 export function WaiterRequestAlert() {
   const { waiterRequests } = useNotificationStore();
@@ -16,7 +15,7 @@ export function WaiterRequestAlert() {
   );
 
   // If there are no requests or all have been dismissed, hide the component
-  if (visibleRequests.length === 0) return null;
+  if (visibleRequests.length === 0) {return null;}
 
   /* FUTURE ENHANCEMENT: Re-enable server-side acknowledgment
   const handleAcknowledge = async (id: string) => {
@@ -72,7 +71,7 @@ export function WaiterRequestAlert() {
                 <Button
                   size="sm"
                   variant="ghost"
-                  onClick={() => handleDismiss(req.id)} // Now updates local state
+                  onClick={() => { handleDismiss(req.id); }} // Now updates local state
                   className="shrink-0 text-gray-500 hover:bg-gray-100"
                   title="Close"
                 >

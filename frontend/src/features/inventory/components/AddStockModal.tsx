@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { X, TrendingUp, Package, AlertTriangle } from 'lucide-react';
 import { useInventoryStore } from '@/store/inventoryStore';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
@@ -8,10 +9,10 @@ import type { Ingredient, MovementReason } from '@/types/inventory';
 // Types & Constants
 // ============================================================================
 
-const ADD_REASONS: { value: MovementReason; label: string }[] = [
-  { value: 'PURCHASE', label: 'Purchase' },
-  { value: 'DONATION', label: 'Donation' },
-  { value: 'CORRECTION', label: 'Correction' },
+const ADD_REASONS: { value: MovementReason; tKey: string }[] = [
+  { value: 'PURCHASE', tKey: 'inventory.reasonPurchase' },
+  { value: 'DONATION', tKey: 'inventory.reasonDonation' },
+  { value: 'CORRECTION', tKey: 'inventory.reasonCorrection' },
 ];
 
 interface AddStockModalProps {
@@ -26,6 +27,7 @@ interface AddStockModalProps {
 
 export function AddStockModal({ ingredient, onClose, onSuccess }: AddStockModalProps) {
   const { addStock, error, clearError } = useInventoryStore();
+  const { t } = useTranslation();
 
   const [units, setUnits] = useState(1);
   const [portions, setPortions] = useState(0);
@@ -44,7 +46,7 @@ export function AddStockModal({ ingredient, onClose, onSuccess }: AddStockModalP
     setValidationError('');
 
     if (totalPortions <= 0) {
-      setValidationError('You must add at least 1 portion');
+      setValidationError(t('inventory.atLeast1Portion'));
       return;
     }
 
@@ -80,7 +82,7 @@ export function AddStockModal({ ingredient, onClose, onSuccess }: AddStockModalP
               <TrendingUp className="h-5 w-5 text-green-600" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-gray-900">Add Stock</h2>
+              <h2 className="text-lg font-semibold text-gray-900">{t('inventory.addStockTitle')}</h2>
               <p className="text-sm text-gray-500">{ingredient.name}</p>
             </div>
           </div>
@@ -93,6 +95,7 @@ export function AddStockModal({ ingredient, onClose, onSuccess }: AddStockModalP
         </div>
 
         {/* Error */}
+        {/* eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing */}
         {(error || validationError) && (
           <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
             <div className="flex items-center gap-2">
@@ -107,12 +110,12 @@ export function AddStockModal({ ingredient, onClose, onSuccess }: AddStockModalP
           {/* Units */}
           <div>
             <label htmlFor="add-units" className="block text-sm font-medium text-gray-700">
-              Units ({ingredient.purchaseUnit}s)
+              {t('inventory.unitsLabel', { unit: ingredient.purchaseUnit })}
             </label>
             <div className="mt-1 flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setUnits(Math.max(0, units - 1))}
+                onClick={() => { setUnits(Math.max(0, units - 1)); }}
                 className="rounded-lg border border-gray-300 px-3 py-2 text-gray-600 hover:bg-gray-50"
               >
                 -
@@ -122,26 +125,26 @@ export function AddStockModal({ ingredient, onClose, onSuccess }: AddStockModalP
                 type="number"
                 min="0"
                 value={units}
-                onChange={(e) => setUnits(Math.max(0, Number.parseInt(e.target.value, 10) || 0))}
+                onChange={(e) => { setUnits(Math.max(0, Number.parseInt(e.target.value, 10) || 0)); }}
                 className="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-center focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
               />
               <button
                 type="button"
-                onClick={() => setUnits(units + 1)}
+                onClick={() => { setUnits(units + 1); }}
                 className="rounded-lg border border-gray-300 px-3 py-2 text-gray-600 hover:bg-gray-50"
               >
                 +
               </button>
             </div>
             <p className="mt-1 text-xs text-gray-500">
-              1 {ingredient.purchaseUnit} = {ingredient.portionsPerUnit} portions
+              {t('inventory.unitEqualsPortions', { unit: ingredient.purchaseUnit, count: ingredient.portionsPerUnit })}
             </p>
           </div>
 
           {/* Additional Portions */}
           <div>
             <label htmlFor="add-portions" className="block text-sm font-medium text-gray-700">
-              Additional Portions (optional)
+              {t('inventory.additionalPortions')}
             </label>
             <input
               id="add-portions"
@@ -149,11 +152,11 @@ export function AddStockModal({ ingredient, onClose, onSuccess }: AddStockModalP
               min="0"
               max={ingredient.portionsPerUnit - 1}
               value={portions}
-              onChange={(e) => setPortions(Math.max(0, Number.parseInt(e.target.value, 10) || 0))}
+              onChange={(e) => { setPortions(Math.max(0, Number.parseInt(e.target.value, 10) || 0)); }}
               className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
             />
             <p className="mt-1 text-xs text-gray-500">
-              For partial units (e.g., opened containers)
+              {t('inventory.partialUnitHint')}
             </p>
           </div>
 
@@ -162,20 +165,20 @@ export function AddStockModal({ ingredient, onClose, onSuccess }: AddStockModalP
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-green-700">
                 <Package className="h-4 w-4" />
-                <span className="text-sm font-medium">Stock Change Preview</span>
+                <span className="text-sm font-medium">{t('inventory.stockChangePreview')}</span>
               </div>
             </div>
             <div className="mt-2 grid grid-cols-3 gap-4 text-center">
               <div>
-                <p className="text-xs text-gray-500">Current</p>
+                <p className="text-xs text-gray-500">{t('inventory.colCurrent')}</p>
                 <p className="text-lg font-bold text-gray-900">{ingredient.currentPortions}</p>
               </div>
               <div>
-                <p className="text-xs text-gray-500">Adding</p>
+                <p className="text-xs text-gray-500">{t('inventory.colAdding')}</p>
                 <p className="text-lg font-bold text-green-600">+{totalPortions}</p>
               </div>
               <div>
-                <p className="text-xs text-gray-500">New Total</p>
+                <p className="text-xs text-gray-500">{t('inventory.colNewTotal')}</p>
                 <p className="text-lg font-bold text-gray-900">{newTotal}</p>
               </div>
             </div>
@@ -184,17 +187,17 @@ export function AddStockModal({ ingredient, onClose, onSuccess }: AddStockModalP
           {/* Reason */}
           <div>
             <label htmlFor="add-reason" className="block text-sm font-medium text-gray-700">
-              Reason
+              {t('common.reasonLabel')}
             </label>
             <select
               id="add-reason"
               value={reason}
-              onChange={(e) => setReason(e.target.value as MovementReason)}
+              onChange={(e) => { setReason(e.target.value as MovementReason); }}
               className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
             >
               {ADD_REASONS.map((r) => (
                 <option key={r.value} value={r.value}>
-                  {r.label}
+                  {t(r.tKey)}
                 </option>
               ))}
             </select>
@@ -204,7 +207,7 @@ export function AddStockModal({ ingredient, onClose, onSuccess }: AddStockModalP
           {reason === 'PURCHASE' && (
             <div>
               <label htmlFor="add-cost" className="block text-sm font-medium text-gray-700">
-                Total Cost (DT)
+                {t('inventory.totalCostDt')}
               </label>
               <div className="relative mt-1">
                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500">DT</span>
@@ -214,7 +217,7 @@ export function AddStockModal({ ingredient, onClose, onSuccess }: AddStockModalP
                   min="0"
                   step="0.01"
                   value={cost}
-                  onChange={(e) => setCost(Number.parseFloat(e.target.value) || 0)}
+                  onChange={(e) => { setCost(Number.parseFloat(e.target.value) || 0); }}
                   className="w-full rounded-lg border border-gray-300 py-2 pl-8 pr-4 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                 />
               </div>
@@ -224,13 +227,13 @@ export function AddStockModal({ ingredient, onClose, onSuccess }: AddStockModalP
           {/* Notes */}
           <div>
             <label htmlFor="add-notes" className="block text-sm font-medium text-gray-700">
-              Notes (optional)
+              {t('common.noteOptional')}
             </label>
             <textarea
               id="add-notes"
               rows={2}
               value={notes}
-              onChange={(e) => setNotes(e.target.value)}
+              onChange={(e) => { setNotes(e.target.value); }}
               placeholder="e.g., Supplier order #12345"
               className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
             />
@@ -243,7 +246,7 @@ export function AddStockModal({ ingredient, onClose, onSuccess }: AddStockModalP
               onClick={onClose}
               className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
             >
-              Cancel
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
@@ -253,12 +256,12 @@ export function AddStockModal({ ingredient, onClose, onSuccess }: AddStockModalP
               {isSubmitting ? (
                 <>
                   <LoadingSpinner size="sm" />
-                  Adding...
+                  {t('inventory.adding')}
                 </>
               ) : (
                 <>
                   <TrendingUp className="h-4 w-4" />
-                  Add Stock
+                  {t('inventory.addStockTitle')}
                 </>
               )}
             </button>

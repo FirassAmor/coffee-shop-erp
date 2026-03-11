@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter } from 'react-router-dom';
 import { IngredientDetail } from './IngredientDetail';
 import { useInventoryStore } from '@/store/inventoryStore';
 import { useRestaurantStore } from '@/store/restaurantStore';
@@ -51,6 +51,7 @@ const createMockMovement = (overrides: Partial<StockMovement> = {}): StockMoveme
   movementType: 'ADD',
   quantityPortions: 100,
   reason: 'PURCHASE',
+  notes: '',
   createdAt: '2024-01-15T10:00:00Z',
   ...overrides,
 });

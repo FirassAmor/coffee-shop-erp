@@ -30,9 +30,9 @@ export function RestaurantListPage() {
 
   useEffect(() => {
     if (isAdmin) {
-      fetchRestaurants();
+      void fetchRestaurants();
     } else {
-      fetchMyRestaurants();
+      void fetchMyRestaurants();
     }
   }, [isAdmin, fetchRestaurants, fetchMyRestaurants]);
 
@@ -81,7 +81,7 @@ export function RestaurantListPage() {
             </p>
           </div>
           {isAdmin && (
-            <Button onClick={() => navigate('/admin/restaurants/new')}>
+            <Button onClick={() => { navigate('/admin/restaurants/new'); }}>
               Create Restaurant
             </Button>
           )}
@@ -95,12 +95,12 @@ export function RestaurantListPage() {
                 <Input
                   placeholder="Search restaurants..."
                   value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
+                  onChange={(e) => { setSearchTerm(e.target.value); }}
                 />
               </div>
               <select
                 value={tierFilter}
-                onChange={(e) => setTierFilter(e.target.value as SubscriptionTier | '')}
+                onChange={(e) => { setTierFilter(e.target.value as SubscriptionTier | ''); }}
                 className="rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
               >
                 <option value="">All Tiers</option>
@@ -111,7 +111,7 @@ export function RestaurantListPage() {
               </select>
               <select
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value as SubscriptionStatus | '')}
+                onChange={(e) => { setStatusFilter(e.target.value as SubscriptionStatus | ''); }}
                 className="rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
               >
                 <option value="">All Statuses</option>
@@ -142,7 +142,7 @@ export function RestaurantListPage() {
             {isAdmin && restaurants.length === 0 && (
               <Button
                 className="mt-4"
-                onClick={() => navigate('/admin/restaurants/new')}
+                onClick={() => { navigate('/admin/restaurants/new'); }}
               >
                 Create Your First Restaurant
               </Button>
@@ -155,7 +155,7 @@ export function RestaurantListPage() {
                 key={restaurant.id}
                 restaurant={restaurant}
                 isAdmin={isAdmin}
-                onDelete={() => setDeleteTarget({ id: restaurant.id, name: restaurant.name })}
+                onDelete={() => { setDeleteTarget({ id: restaurant.id, name: restaurant.name }); }}
               />
             ))}
           </div>
@@ -169,7 +169,7 @@ export function RestaurantListPage() {
         confirmLabel="Delete"
         variant="danger"
         onConfirm={() => deleteTarget && handleDelete(deleteTarget.id)}
-        onCancel={() => setDeleteTarget(null)}
+        onCancel={() => { setDeleteTarget(null); }}
       />
     </div>
   );

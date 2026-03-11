@@ -25,12 +25,12 @@ export function UserDetailPage() {
 
   useEffect(() => {
     if (id) {
-      fetchUser(id);
+      void fetchUser(id);
     }
   }, [id, fetchUser]);
 
   const handleDelete = async () => {
-    if (!id || !selectedUser) return;
+    if (!id || !selectedUser) {return;}
     try {
       await deleteUser(id);
       toast.success('User deleted');
@@ -58,7 +58,7 @@ export function UserDetailPage() {
 
   const tabs: { key: Tab; label: string }[] = [
     { key: 'overview', label: 'Overview' },
-    { key: 'restaurants', label: `Restaurants (${restaurants?.length || 0})` },
+    { key: 'restaurants', label: `Restaurants (${restaurants.length || 0})` },
   ];
 
   return (
@@ -67,7 +67,7 @@ export function UserDetailPage() {
       <div className="flex items-start justify-between">
         <div>
           <button
-            onClick={() => navigate('/admin/users')}
+            onClick={() => { navigate('/admin/users'); }}
             className="text-sm text-gray-500 hover:text-gray-700 mb-2 inline-flex items-center gap-1"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -91,13 +91,13 @@ export function UserDetailPage() {
 
         <div className="flex gap-2">
           <button
-            onClick={() => setShowEditModal(true)}
+            onClick={() => { setShowEditModal(true); }}
             className="px-4 py-2 text-sm font-medium text-indigo-600 bg-white border border-indigo-300 rounded-lg hover:bg-indigo-50"
           >
             Edit
           </button>
           <button
-            onClick={() => setShowDeleteConfirm(true)}
+            onClick={() => { setShowDeleteConfirm(true); }}
             className="px-4 py-2 text-sm font-medium text-red-600 bg-white border border-red-300 rounded-lg hover:bg-red-50"
           >
             Delete
@@ -111,7 +111,7 @@ export function UserDetailPage() {
           {tabs.map((tab) => (
             <button
               key={tab.key}
-              onClick={() => setActiveTab(tab.key)}
+              onClick={() => { setActiveTab(tab.key); }}
               className={`pb-3 text-sm font-medium border-b-2 transition-colors ${
                 activeTab === tab.key
                   ? 'border-indigo-600 text-indigo-600'
@@ -133,7 +133,7 @@ export function UserDetailPage() {
               <InfoRow label="First Name" value={user.firstName} />
               <InfoRow label="Last Name" value={user.lastName} />
               <InfoRow label="Email" value={user.email} />
-              <InfoRow label="Phone" value={user.phone || '-'} />
+              <InfoRow label="Phone" value={user.phone ?? '-'} />
               <InfoRow label="Role" value={user.role} />
               <InfoRow label="Status" value={user.status} />
               <InfoRow label="Last Login" value={user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString() : 'Never'} />
@@ -142,13 +142,13 @@ export function UserDetailPage() {
 
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 space-y-4">
             <h2 className="text-lg font-semibold text-gray-900">Restaurant Assignments</h2>
-            {restaurants && restaurants.length > 0 ? (
+              {restaurants.length > 0 ? (
               <ul className="space-y-2">
                 {restaurants.map((r) => (
                   <li key={r.restaurantId} className="flex items-center justify-between py-2 border-b border-gray-50 last:border-0">
                     <span
                       className="text-sm font-medium text-indigo-600 hover:underline cursor-pointer"
-                      onClick={() => navigate(`/admin/restaurants/${r.restaurantId}`)}
+                      onClick={() => { navigate(`/admin/restaurants/${r.restaurantId}`); }}
                     >
                       {r.restaurantName}
                     </span>
@@ -160,7 +160,7 @@ export function UserDetailPage() {
               <p className="text-sm text-gray-500">No restaurants assigned</p>
             )}
             <button
-              onClick={() => setShowAssignModal(true)}
+              onClick={() => { setShowAssignModal(true); }}
               className="text-sm text-indigo-600 hover:text-indigo-800 font-medium"
             >
               Manage Assignments
@@ -174,7 +174,7 @@ export function UserDetailPage() {
           <div className="flex justify-between items-center">
             <h2 className="text-lg font-semibold text-gray-900">Restaurant Assignments</h2>
             <button
-              onClick={() => setShowAssignModal(true)}
+              onClick={() => { setShowAssignModal(true); }}
               className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700"
             >
               Manage Assignments
@@ -189,17 +189,17 @@ export function UserDetailPage() {
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
-                {restaurants && restaurants.map((r) => (
+                {restaurants.map((r) => (
                   <tr
                     key={r.restaurantId}
                     className="hover:bg-gray-50 cursor-pointer"
-                    onClick={() => navigate(`/admin/restaurants/${r.restaurantId}`)}
+                    onClick={() => { navigate(`/admin/restaurants/${r.restaurantId}`); }}
                   >
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{r.restaurantName}</td>
                     <td className="px-6 py-4 whitespace-nowrap"><RoleBadge role={r.role} /></td>
                   </tr>
                 ))}
-                {(!restaurants || restaurants.length === 0) && (
+                {(restaurants.length === 0) && (
                   <tr>
                     <td colSpan={2} className="px-6 py-12 text-center text-sm text-gray-500">
                       No restaurants assigned
@@ -215,19 +215,23 @@ export function UserDetailPage() {
       {/* Modals */}
       <EditUserModal
         isOpen={showEditModal}
-        onClose={() => setShowEditModal(false)}
+        onClose={() => { setShowEditModal(false); }}
         user={user}
+        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
         onSaved={() => fetchUser(id!)}
       />
 
       <AssignRestaurantsModal
         isOpen={showAssignModal}
-        onClose={() => setShowAssignModal(false)}
+        onClose={() => { setShowAssignModal(false); }}
+        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
         userId={id!}
-        currentAssignments={restaurants || []}
+        currentAssignments={restaurants}
+        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
         onSaved={() => fetchUser(id!)}
       />
 
+      {/* eslint-disable-next-line @typescript-eslint/no-unnecessary-condition */}
       {selectedUser && (
         <ConfirmDialog
           open={showDeleteConfirm}
@@ -236,7 +240,7 @@ export function UserDetailPage() {
           confirmLabel="Delete"
           variant="danger"
           onConfirm={handleDelete}
-          onCancel={() => setShowDeleteConfirm(false)}
+          onCancel={() => { setShowDeleteConfirm(false); }}
         />
       )}
     </div>

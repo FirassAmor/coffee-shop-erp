@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Printer } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { useTableStore } from '@/store/tableStore';
 import { useRestaurantStore } from '@/store/restaurantStore';
@@ -12,6 +13,7 @@ type TabValue = 'preview' | 'tent';
 export default function QRCodePage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<TabValue>('preview');
 
   const { tables, isLoading, fetchTables } = useTableStore();
@@ -49,15 +51,13 @@ export default function QRCodePage() {
   if (!table) {
     return (
       <div className="max-w-lg mx-auto p-6 text-center">
-        <p className="text-gray-500">Table not found.</p>
+        <p className="text-gray-500">{t('tables.tableNotFound')}</p>
         <Button
           variant="ghost"
           className="mt-4"
-          onClick={() => {
-            navigate('/tables');
-          }}
+          onClick={() => { navigate('/tables'); }}
         >
-          Back to Tables
+          {t('tables.backToTables')}
         </Button>
       </div>
     );
@@ -76,10 +76,10 @@ export default function QRCodePage() {
             }}
             leftIcon={<ArrowLeft className="w-5 h-5" />}
           >
-            Back
+            {t('common.back')}
           </Button>
           <div>
-            <h1 className="text-2xl font-bold">QR Code</h1>
+            <h1 className="text-2xl font-bold">{t('tables.qrCode')}</h1>
             <p className="text-gray-500 text-sm">
               Table {table.tableNumber}
               {table.location ? ` \u00B7 ${table.location}` : ''}
@@ -92,7 +92,7 @@ export default function QRCodePage() {
           onClick={handlePrint}
           leftIcon={<Printer className="w-4 h-4" />}
         >
-          Print
+          {t('tables.print')}
         </Button>
       </div>
 
@@ -108,19 +108,17 @@ export default function QRCodePage() {
               : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
           }`}
         >
-          QR Preview
+          {t('tables.qrPreview')}
         </button>
         <button
-          onClick={() => {
-            setActiveTab('tent');
-          }}
+          onClick={() => { setActiveTab('tent'); }}
           className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
             activeTab === 'tent'
               ? 'bg-primary-600 text-white'
               : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
           }`}
         >
-          Table Tent Preview
+          {t('tables.tableTentPreview')}
         </button>
       </div>
 
@@ -138,12 +136,12 @@ export default function QRCodePage() {
             </div>
 
             <div className="mt-8 bg-blue-50 rounded-2xl p-5 text-sm text-blue-800 space-y-2">
-              <p className="font-semibold">How to use this QR code:</p>
+              <p className="font-semibold">{t('tables.howToUse')}</p>
               <ol className="list-decimal list-inside space-y-1 text-blue-700">
-                <li>Download the PNG image</li>
-                <li>Print and laminate it</li>
-                <li>Place on or near the table</li>
-                <li>Customers scan to order directly from their phone</li>
+                <li>{t('tables.howToUseStep1')}</li>
+                <li>{t('tables.howToUseStep2')}</li>
+                <li>{t('tables.howToUseStep3')}</li>
+                <li>{t('tables.howToUseStep4')}</li>
               </ol>
             </div>
           </div>
@@ -152,8 +150,7 @@ export default function QRCodePage() {
         {activeTab === 'tent' && (
           <div className="flex flex-col items-center gap-6">
             <p className="text-sm text-gray-500 text-center max-w-md">
-              Print this tent card, cut along the dashed border, and fold in
-              half. Place it on the table so customers can scan to order.
+              {t('tables.tableTentDesc')}
             </p>
 
             <div className="scale-110 origin-top mt-4">
@@ -169,7 +166,7 @@ export default function QRCodePage() {
               className="mt-6"
               leftIcon={<Printer className="w-4 h-4" />}
             >
-              Print Tent Card
+              {t('tables.printTentCard')}
             </Button>
           </div>
         )}

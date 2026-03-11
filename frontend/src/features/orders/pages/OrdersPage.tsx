@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AlertCircle, Loader2, RefreshCw, ShoppingCart, Eye, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useRestaurantStore } from '@/store/restaurantStore';
@@ -21,31 +22,32 @@ function formatCurrency(amount: number): string {
   return formatPrice(amount);
 }
 
-const STATUS_FILTER_OPTIONS: { value: OrderFilterStatus; label: string }[] = [
-  { value: 'ALL', label: 'All Orders' },
-  { value: 'PENDING', label: 'Pending' },
-  { value: 'CONFIRMED', label: 'Confirmed' },
-  { value: 'PREPARING', label: 'Preparing' },
-  { value: 'READY', label: 'Ready' },
-  { value: 'SERVED', label: 'Served' },
-  { value: 'COMPLETED', label: 'Completed' },
+const STATUS_FILTER_OPTIONS: { value: OrderFilterStatus; tKey: string }[] = [
+  { value: 'ALL', tKey: 'orders.allOrders' },
+  { value: 'PENDING', tKey: 'orders.pending' },
+  { value: 'CONFIRMED', tKey: 'orders.confirmed' },
+  { value: 'PREPARING', tKey: 'orders.preparing' },
+  { value: 'READY', tKey: 'orders.ready' },
+  { value: 'SERVED', tKey: 'orders.served' },
+  { value: 'COMPLETED', tKey: 'orders.completed' },
 ];
 
-const DATE_RANGE_OPTIONS: { value: OrderDateRangeFilter; label: string }[] = [
-  { value: 'all', label: 'All time' },
-  { value: 'today', label: 'Today' },
-  { value: 'last7', label: 'Last 7 days' },
-  { value: 'last30', label: 'Last 30 days' },
+const DATE_RANGE_OPTIONS: { value: OrderDateRangeFilter; tKey: string }[] = [
+  { value: 'all', tKey: 'orders.allTime' },
+  { value: 'today', tKey: 'orders.today' },
+  { value: 'last7', tKey: 'orders.last7Days' },
+  { value: 'last30', tKey: 'orders.last30Days' },
 ];
 
-const ORDER_TYPE_OPTIONS: { value: OrderTypeFilter; label: string }[] = [
-  { value: 'all', label: 'All types' },
-  { value: 'dine_in', label: 'Dine-in' },
-  { value: 'takeout', label: 'Takeout' },
-  { value: 'delivery', label: 'Delivery' },
+const ORDER_TYPE_OPTIONS: { value: OrderTypeFilter; tKey: string }[] = [
+  { value: 'all', tKey: 'orders.allTypes' },
+  { value: 'dine_in', tKey: 'orders.dineIn' },
+  { value: 'takeout', tKey: 'orders.takeout' },
+  { value: 'delivery', tKey: 'orders.delivery' },
 ];
 
 export default function OrdersPage() {
+  const { t } = useTranslation();
   const [showCreateModal, setShowCreateModal] = useState(false);
 
   const { currentRestaurant } = useRestaurantStore();
@@ -72,7 +74,7 @@ export default function OrdersPage() {
   // Load tables for the filter dropdown
   useEffect(() => {
     if (currentRestaurant?.id) {
-      fetchTables(currentRestaurant.id);
+      void fetchTables(currentRestaurant.id);
     }
   }, [currentRestaurant?.id, fetchTables]);
 
@@ -84,14 +86,15 @@ export default function OrdersPage() {
     if (currentRestaurant?.id) {
       startPolling(currentRestaurant.id, 15000);
     }
-    return () => stopPolling();
+    return () => { stopPolling(); };
   }, [currentRestaurant?.id, startPolling, stopPolling]);
 
   // Refetch when filters change (date range, order type, status, tableId)
   useEffect(() => {
     if (currentRestaurant?.id) {
-      fetchOrders(currentRestaurant.id);
+      void fetchOrders(currentRestaurant.id);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentRestaurant?.id, filters.dateRange, filters.orderType, filters.status, filters.tableId, filters.page]);
 
   const handleUpdateStatus = async (orderId: string, newStatus: OrderStatus) => {
@@ -106,13 +109,13 @@ export default function OrdersPage() {
 
   const handleRefresh = () => {
     if (currentRestaurant?.id) {
-      fetchOrders(currentRestaurant.id);
+      void fetchOrders(currentRestaurant.id);
     }
   };
 
   const handleOrderCreated = () => {
     if (currentRestaurant?.id) {
-      fetchOrders(currentRestaurant.id);
+      void fetchOrders(currentRestaurant.id);
     }
   };
 
@@ -126,7 +129,7 @@ export default function OrdersPage() {
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
           <AlertCircle className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-          <p className="text-gray-500">Please select a restaurant first</p>
+          <p className="text-gray-500">{t('common.pleaseSelectRestaurant')}</p>
         </div>
       </div>
     );
@@ -136,12 +139,12 @@ export default function OrdersPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Orders</h1>
+          <h1 className="text-2xl font-bold text-gray-900">{t('orders.title')}</h1>
           <div className="flex items-center gap-2 mt-1">
-            <p className="text-gray-500">Manage and track customer orders</p>
+            <p className="text-gray-500">{t('orders.subtitle')}</p>
             {lastFetchedAt && (
               <span className="text-xs text-gray-400">
-                -- Updated {lastFetchedAt.toLocaleTimeString()}
+                -- {t('orders.updatedAt', { time: lastFetchedAt.toLocaleTimeString() })}
               </span>
             )}
           </div>
@@ -152,7 +155,7 @@ export default function OrdersPage() {
             className="bg-amber-600 hover:bg-amber-700 text-white"
             leftIcon={<Plus className="w-4 h-4" />}
           >
-            New Order
+            {t('orders.newOrder')}
           </Button>
           <Button variant="outline" onClick={handleRefresh} disabled={loading}>
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
@@ -163,43 +166,43 @@ export default function OrdersPage() {
       {/* Filters */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between flex-wrap">
         <div className="flex gap-2 flex-wrap items-center">
-          <span className="text-sm text-gray-500">Date:</span>
+          <span className="text-sm text-gray-500">{t('orders.filterDate')}</span>
           <select
             className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
             value={filters.dateRange}
-            onChange={(e) => setFilters({ dateRange: e.target.value as OrderDateRangeFilter })}
+            onChange={(e) => { setFilters({ dateRange: e.target.value as OrderDateRangeFilter }); }}
           >
             {DATE_RANGE_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
-                {opt.label}
+                {t(opt.tKey)}
               </option>
             ))}
           </select>
-          <span className="text-sm text-gray-500 ml-2">Type:</span>
+          <span className="text-sm text-gray-500 ml-2">{t('orders.filterType')}</span>
           <select
             className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
             value={filters.orderType}
-            onChange={(e) => setFilters({ orderType: e.target.value as OrderTypeFilter })}
+            onChange={(e) => { setFilters({ orderType: e.target.value as OrderTypeFilter }); }}
           >
             {ORDER_TYPE_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
-                {opt.label}
+                {t(opt.tKey)}
               </option>
             ))}
           </select>
-          <span className="text-sm text-gray-500 ml-2">Table:</span>
+          <span className="text-sm text-gray-500 ml-2">{t('orders.filterTable')}</span>
           <select
             className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
             value={filters.tableId ?? ''}
-            onChange={(e) => setFilters({ tableId: e.target.value || undefined })}
+            onChange={(e) => { setFilters({ tableId: e.target.value || undefined }); }}
           >
-            <option value="">All tables</option>
+            <option value="">{t('orders.allTables')}</option>
             {tables
               .slice()
               .sort((a, b) => a.tableNumber - b.tableNumber)
-              .map((t) => (
-                <option key={t.id} value={t.id}>
-                  Table {t.tableNumber}
+              .map((t_) => (
+                <option key={t_.id} value={t_.id}>
+                  {t('orders.table')} {t_.tableNumber}
                 </option>
               ))}
           </select>
@@ -208,7 +211,7 @@ export default function OrdersPage() {
           {STATUS_FILTER_OPTIONS.map((opt) => (
             <button
               key={opt.value}
-              onClick={() => setFilters({ status: opt.value })}
+              onClick={() => { setFilters({ status: opt.value }); }}
               className={`
                 px-4 py-1.5 rounded-full text-sm font-medium
                 border transition-colors
@@ -219,7 +222,7 @@ export default function OrdersPage() {
                 }
               `}
             >
-              {opt.label}
+              {t(opt.tKey)}
               {opt.value === 'ALL' && ` (${orders.length})`}
               {opt.value === 'PENDING' && ` (${activeCount})`}
             </button>
@@ -238,7 +241,7 @@ export default function OrdersPage() {
             onClick={clearError}
             className="ml-auto text-red-700"
           >
-            Dismiss
+            {t('common.cancel')}
           </Button>
         </div>
       )}
@@ -254,7 +257,7 @@ export default function OrdersPage() {
       {!loading && orders.length === 0 && (
         <Card className="py-12 text-center">
           <ShoppingCart className="h-16 w-16 mx-auto text-gray-300 mb-4" />
-          <p className="text-xl font-medium text-gray-600">No orders found</p>
+          <p className="text-xl font-medium text-gray-600">{t('orders.noOrders')}</p>
           <p className="text-gray-500 mt-1">
             {filters.status === 'ALL'
               ? 'Orders will appear here when customers place them'
@@ -276,7 +279,7 @@ export default function OrdersPage() {
                     <p className="font-mono font-bold text-gray-900">#{order.orderNumber}</p>
                     {order.tableId && (
                       <p className="text-sm text-gray-500">
-                        Table {tableNumberMap.get(order.tableId) ?? '—'}
+                        {t('orders.table')} {tableNumberMap.get(order.tableId) ?? '—'}
                       </p>
                     )}
                     <p className="text-xs text-gray-400">{order.type}</p>
@@ -285,7 +288,7 @@ export default function OrdersPage() {
                   <OrderStatusBadge status={order.status} />
                 </div>
                 <div className="space-y-2 text-sm text-gray-600">
-                  <p>{order.items?.length || 0} items</p>
+                  <p>{order.items.length || 0} items</p>
                   <p className="text-lg font-bold text-gray-900">{formatCurrency(order.total)}</p>
                 </div>
                 <div className="mt-4 flex gap-2">
@@ -293,10 +296,10 @@ export default function OrdersPage() {
                     size="sm"
                     variant="outline"
                     className="flex-1"
-                    onClick={() => setSelectedOrder(order)}
+                    onClick={() => { setSelectedOrder(order); }}
                   >
                     <Eye className="h-4 w-4 mr-1" />
-                    View
+                    {t('orders.view')}
                   </Button>
                   {order.status === 'PENDING' && (
                     <Button
@@ -306,7 +309,7 @@ export default function OrdersPage() {
                       onClick={() => handleUpdateStatus(order.id, 'CONFIRMED')}
                       disabled={isUpdating}
                     >
-                      {isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Confirm'}
+                      {isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : t('orders.confirmed')}
                     </Button>
                   )}
                   {order.status === 'CONFIRMED' && (
@@ -317,7 +320,7 @@ export default function OrdersPage() {
                       onClick={() => handleUpdateStatus(order.id, 'PREPARING')}
                       disabled={isUpdating}
                     >
-                      {isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Prepare'}
+                      {isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : t('orders.preparing')}
                     </Button>
                   )}
                   {order.status === 'READY' && (
@@ -328,7 +331,7 @@ export default function OrdersPage() {
                       onClick={() => handleUpdateStatus(order.id, 'SERVED')}
                       disabled={isUpdating}
                     >
-                      {isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Serve'}
+                      {isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : t('orders.served')}
                     </Button>
                   )}
                   {order.status === 'SERVED' && (
@@ -339,7 +342,7 @@ export default function OrdersPage() {
                       onClick={() => handleUpdateStatus(order.id, 'COMPLETED')}
                       disabled={isUpdating}
                     >
-                      {isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Complete'}
+                      {isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : t('orders.completed')}
                     </Button>
                   )}
                 </div>
@@ -357,18 +360,18 @@ export default function OrdersPage() {
         return (
           <div className="flex items-center justify-between border-t border-gray-200 pt-4">
             <p className="text-sm text-gray-500">
-              Showing {from}–{to} of {totalOrders} orders
+              {t('orders.showing', { from, to, total: totalOrders })}
             </p>
             {totalPages > 1 && (
               <div className="flex items-center gap-2">
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setPage(filters.page - 1)}
+                  onClick={() => { setPage(filters.page - 1); }}
                   disabled={filters.page <= 1}
                 >
                   <ChevronLeft className="h-4 w-4 mr-1" />
-                  Previous
+                  {t('orders.previous')}
                 </Button>
                 <span className="text-sm text-gray-600">
                   Page {filters.page} of {totalPages}
@@ -376,10 +379,10 @@ export default function OrdersPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setPage(filters.page + 1)}
+                  onClick={() => { setPage(filters.page + 1); }}
                   disabled={filters.page >= totalPages}
                 >
-                  Next
+                  {t('orders.next')}
                   <ChevronRight className="h-4 w-4 ml-1" />
                 </Button>
               </div>
