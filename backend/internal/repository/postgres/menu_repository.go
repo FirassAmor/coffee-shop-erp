@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	stderrors "errors"
 	"fmt"
 	"strings"
 	"time"
@@ -72,7 +73,7 @@ func (r *MenuRepository) GetCategoryByID(id uuid.UUID) (*domain.MenuCategory, er
 	var category domain.MenuCategory
 	err := r.db.GetContext(ctx, &category, query, id)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if stderrors.Is(err, sql.ErrNoRows) {
 			return nil, errors.New(errors.CodeCategoryNotFound, "category not found")
 		}
 		return nil, errors.Wrap(err, errors.CodeDBQuery, "failed to get category")
@@ -107,7 +108,10 @@ func (r *MenuRepository) UpdateCategory(category *domain.MenuCategory) error {
 		return errors.Wrap(err, errors.CodeDBQuery, "failed to update category")
 	}
 
-	rows, _ := result.RowsAffected()
+	rows, rowsErr := result.RowsAffected()
+	if rowsErr != nil {
+		return errors.Wrap(rowsErr, errors.CodeDBQuery, "failed to get rows affected")
+	}
 	if rows == 0 {
 		return errors.New(errors.CodeCategoryNotFound, "category not found")
 	}
@@ -132,7 +136,10 @@ func (r *MenuRepository) DeleteCategory(id uuid.UUID) error {
 			return err
 		}
 
-		rows, _ := result.RowsAffected()
+		rows, rowsErr := result.RowsAffected()
+		if rowsErr != nil {
+			return errors.Wrap(rowsErr, errors.CodeDBQuery, "failed to get rows affected")
+		}
 		if rows == 0 {
 			return errors.New(errors.CodeCategoryNotFound, "category not found")
 		}
@@ -167,7 +174,6 @@ func (r *MenuRepository) ListCategories(filter domain.CategoryFilter) ([]*domain
 	if filter.IsActive != nil {
 		conditions = append(conditions, fmt.Sprintf("is_active = $%d", argNum))
 		args = append(args, *filter.IsActive)
-		argNum++
 	}
 
 	whereClause := strings.Join(conditions, " AND ")
@@ -265,15 +271,21 @@ func (r *MenuRepository) GetItemByID(id uuid.UUID) (*domain.MenuItem, error) {
 	var item domain.MenuItem
 	err := r.db.GetContext(ctx, &item, query, id)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if stderrors.Is(err, sql.ErrNoRows) {
 			return nil, errors.New(errors.CodeItemNotFound, "menu item not found")
 		}
 		return nil, errors.Wrap(err, errors.CodeDBQuery, "failed to get menu item")
 	}
 
 	// Load variants and options
-	variants, _ := r.GetVariantsByItemID(id)
-	options, _ := r.GetOptionsByItemID(id)
+	variants, varErr := r.GetVariantsByItemID(id)
+	if varErr != nil {
+		return nil, fmt.Errorf("failed to get variants: %w", varErr)
+	}
+	options, optErr := r.GetOptionsByItemID(id)
+	if optErr != nil {
+		return nil, fmt.Errorf("failed to get options: %w", optErr)
+	}
 	item.Variants = variants
 	item.Options = options
 
@@ -314,7 +326,10 @@ func (r *MenuRepository) UpdateItem(item *domain.MenuItem) error {
 		return errors.Wrap(err, errors.CodeDBQuery, "failed to update menu item")
 	}
 
-	rows, _ := result.RowsAffected()
+	rows, rowsErr := result.RowsAffected()
+	if rowsErr != nil {
+		return errors.Wrap(rowsErr, errors.CodeDBQuery, "failed to get rows affected")
+	}
 	if rows == 0 {
 		return errors.New(errors.CodeItemNotFound, "menu item not found")
 	}
@@ -335,7 +350,10 @@ func (r *MenuRepository) DeleteItem(id uuid.UUID) error {
 		return errors.Wrap(err, errors.CodeDBQuery, "failed to delete menu item")
 	}
 
-	rows, _ := result.RowsAffected()
+	rows, rowsErr := result.RowsAffected()
+	if rowsErr != nil {
+		return errors.Wrap(rowsErr, errors.CodeDBQuery, "failed to get rows affected")
+	}
 	if rows == 0 {
 		return errors.New(errors.CodeItemNotFound, "menu item not found")
 	}
@@ -523,7 +541,7 @@ func (r *MenuRepository) GetVariantByID(id uuid.UUID) (*domain.MenuItemVariant, 
 		FROM menu_item_variants WHERE id = $1
 	`, id)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if stderrors.Is(err, sql.ErrNoRows) {
 			return nil, errors.New(errors.CodeNotFound, "variant not found")
 		}
 		return nil, err
@@ -591,7 +609,7 @@ func (r *MenuRepository) GetOptionByID(id uuid.UUID) (*domain.MenuItemOption, er
 		FROM menu_item_options WHERE id = $1
 	`, id)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if stderrors.Is(err, sql.ErrNoRows) {
 			return nil, errors.New(errors.CodeNotFound, "option not found")
 		}
 		return nil, err

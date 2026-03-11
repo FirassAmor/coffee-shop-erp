@@ -118,7 +118,7 @@ func (m *MockOrderRepository) RequestBill(ctx context.Context, orderID uuid.UUID
 	return args.Error(0)
 }
 
-func (m *MockOrderRepository) AcknowledgeBillRequest(ctx context.Context, orderID uuid.UUID, acknowledgedByID uuid.UUID) error {
+func (m *MockOrderRepository) AcknowledgeBillRequest(ctx context.Context, orderID, acknowledgedByID uuid.UUID) error {
 	args := m.Called(ctx, orderID, acknowledgedByID)
 	return args.Error(0)
 }

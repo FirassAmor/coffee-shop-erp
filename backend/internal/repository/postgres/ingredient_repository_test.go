@@ -278,9 +278,9 @@ func TestIngredientRepository_GetLowStock(t *testing.T) {
 	restaurantID := createTestRestaurant(t, db)
 
 	// Create ingredients with various stock levels
-	_ = createTestIngredientWithStockLevels(t, repo, restaurantID, 100, 50) // Above minimum
+	_ = createTestIngredientWithStockLevels(t, repo, restaurantID, 100, 50)        // Above minimum
 	lowStock := createTestIngredientWithStockLevels(t, repo, restaurantID, 30, 50) // Below minimum
-	_ = createTestIngredientWithStockLevels(t, repo, restaurantID, 0, 50)   // Out of stock
+	_ = createTestIngredientWithStockLevels(t, repo, restaurantID, 0, 50)          // Out of stock
 
 	t.Run("returns only low stock ingredients", func(t *testing.T) {
 		ingredients, err := repo.GetLowStock(context.Background(), restaurantID)
@@ -310,7 +310,7 @@ func TestIngredientRepository_GetOutOfStock(t *testing.T) {
 	restaurantID := createTestRestaurant(t, db)
 
 	// Create ingredients with various stock levels
-	_ = createTestIngredientWithStockLevels(t, repo, restaurantID, 100, 50) // Has stock
+	_ = createTestIngredientWithStockLevels(t, repo, restaurantID, 100, 50)         // Has stock
 	outOfStock := createTestIngredientWithStockLevels(t, repo, restaurantID, 0, 50) // Out of stock
 
 	t.Run("returns only out of stock ingredients", func(t *testing.T) {

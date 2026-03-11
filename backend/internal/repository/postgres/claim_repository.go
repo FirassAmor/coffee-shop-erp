@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -100,14 +101,16 @@ func (r *ClaimRepository) GetByID(ctx context.Context, id uuid.UUID) (*domain.Cl
 		&claim.OrderNumber, &claim.AssignedToName,
 	)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if errors.Is(err, sql.ErrNoRows) {
 			return nil, domain.ErrClaimNotFound
 		}
 		return nil, fmt.Errorf("get claim: %w", err)
 	}
 
 	if imagesJSON.Valid {
-		_ = json.Unmarshal([]byte(imagesJSON.String), &claim.Images)
+		if jsonErr := json.Unmarshal([]byte(imagesJSON.String), &claim.Images); jsonErr != nil {
+			return nil, fmt.Errorf("unmarshal claim images: %w", jsonErr)
+		}
 	}
 	if resolutionNotes.Valid {
 		claim.ResolutionNotes = resolutionNotes.String
@@ -148,7 +151,10 @@ func (r *ClaimRepository) Update(ctx context.Context, claim *domain.Claim) error
 		return fmt.Errorf("update claim: %w", err)
 	}
 
-	rows, _ := result.RowsAffected()
+	rows, rowsErr := result.RowsAffected()
+	if rowsErr != nil {
+		return fmt.Errorf("rows affected: %w", rowsErr)
+	}
 	if rows == 0 {
 		return domain.ErrClaimNotFound
 	}
@@ -166,7 +172,10 @@ func (r *ClaimRepository) Delete(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("delete claim: %w", err)
 	}
 
-	rows, _ := result.RowsAffected()
+	rows, rowsErr := result.RowsAffected()
+	if rowsErr != nil {
+		return fmt.Errorf("rows affected: %w", rowsErr)
+	}
 	if rows == 0 {
 		return domain.ErrClaimNotFound
 	}
@@ -309,7 +318,10 @@ func (r *ClaimRepository) UpdateStatus(ctx context.Context, id uuid.UUID, status
 		return fmt.Errorf("update claim status: %w", err)
 	}
 
-	rows, _ := result.RowsAffected()
+	rows, rowsErr := result.RowsAffected()
+	if rowsErr != nil {
+		return fmt.Errorf("rows affected: %w", rowsErr)
+	}
 	if rows == 0 {
 		return domain.ErrClaimNotFound
 	}
@@ -317,7 +329,7 @@ func (r *ClaimRepository) UpdateStatus(ctx context.Context, id uuid.UUID, status
 }
 
 // Assign assigns a claim to a staff member.
-func (r *ClaimRepository) Assign(ctx context.Context, id uuid.UUID, userID uuid.UUID) error {
+func (r *ClaimRepository) Assign(ctx context.Context, id, userID uuid.UUID) error {
 	ctx, cancel := r.db.QueryContext(ctx)
 	defer cancel()
 
@@ -330,7 +342,10 @@ func (r *ClaimRepository) Assign(ctx context.Context, id uuid.UUID, userID uuid.
 		return fmt.Errorf("assign claim: %w", err)
 	}
 
-	rows, _ := result.RowsAffected()
+	rows, rowsErr := result.RowsAffected()
+	if rowsErr != nil {
+		return fmt.Errorf("rows affected: %w", rowsErr)
+	}
 	if rows == 0 {
 		return domain.ErrClaimNotFound
 	}
@@ -351,7 +366,10 @@ func (r *ClaimRepository) Resolve(ctx context.Context, id uuid.UUID, notes strin
 		return fmt.Errorf("resolve claim: %w", err)
 	}
 
-	rows, _ := result.RowsAffected()
+	rows, rowsErr := result.RowsAffected()
+	if rowsErr != nil {
+		return fmt.Errorf("rows affected: %w", rowsErr)
+	}
 	if rows == 0 {
 		return domain.ErrClaimNotFound
 	}

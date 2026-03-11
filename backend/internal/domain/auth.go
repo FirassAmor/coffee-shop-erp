@@ -58,13 +58,13 @@ type TokenPair struct {
 
 // TokenClaims represents the claims embedded in a JWT token.
 type TokenClaims struct {
-	UserID       uuid.UUID `json:"user_id"`
-	Email        string    `json:"email"`
-	Role         UserRole  `json:"role"`
+	UserID       uuid.UUID  `json:"user_id"`
+	Email        string     `json:"email"`
+	Role         UserRole   `json:"role"`
 	RestaurantID *uuid.UUID `json:"restaurant_id,omitempty"`
-	SessionID    string    `json:"session_id,omitempty"`
-	IssuedAt     time.Time `json:"iat"`
-	ExpiresAt    time.Time `json:"exp"`
+	SessionID    string     `json:"session_id,omitempty"`
+	IssuedAt     time.Time  `json:"iat"`
+	ExpiresAt    time.Time  `json:"exp"`
 }
 
 // RefreshToken represents a stored refresh token.
@@ -97,15 +97,15 @@ func (rt *RefreshToken) IsRevoked() bool {
 
 // LoginAttempt represents a login attempt record.
 type LoginAttempt struct {
-	ID            uuid.UUID  `json:"id" db:"id"`
-	Email         string     `json:"email" db:"email"`
-	IPAddress     string     `json:"ipAddress" db:"ip_address"`
-	Success       bool       `json:"success" db:"success"`
-	AttemptedAt   time.Time  `json:"attemptedAt" db:"attempted_at"`
-	FailureReason *string    `json:"failureReason,omitempty" db:"failure_reason"`
-	UserAgent     string     `json:"userAgent" db:"user_agent"`
-	CountryCode   *string    `json:"countryCode,omitempty" db:"country_code"`
-	City          *string    `json:"city,omitempty" db:"city"`
+	ID            uuid.UUID `json:"id" db:"id"`
+	Email         string    `json:"email" db:"email"`
+	IPAddress     string    `json:"ipAddress" db:"ip_address"`
+	Success       bool      `json:"success" db:"success"`
+	AttemptedAt   time.Time `json:"attemptedAt" db:"attempted_at"`
+	FailureReason *string   `json:"failureReason,omitempty" db:"failure_reason"`
+	UserAgent     string    `json:"userAgent" db:"user_agent"`
+	CountryCode   *string   `json:"countryCode,omitempty" db:"country_code"`
+	City          *string   `json:"city,omitempty" db:"city"`
 }
 
 // PasswordResetToken represents a password reset token.
@@ -285,19 +285,19 @@ type AuthConfig struct {
 	EmailVerifyExpiry   time.Duration
 
 	// Rate limiting
-	LoginRateLimit         int           // Max attempts per window
-	LoginRateLimitWindow   time.Duration // Time window for rate limiting
-	ResetRateLimit         int           // Max password reset requests per window
-	ResetRateLimitWindow   time.Duration
-	RegisterRateLimit      int
+	LoginRateLimit          int           // Max attempts per window
+	LoginRateLimitWindow    time.Duration // Time window for rate limiting
+	ResetRateLimit          int           // Max password reset requests per window
+	ResetRateLimitWindow    time.Duration
+	RegisterRateLimit       int
 	RegisterRateLimitWindow time.Duration
 
 	// Password policy
-	MinPasswordLength      int
-	RequireUppercase       bool
-	RequireLowercase       bool
-	RequireNumber          bool
-	RequireSpecialChar     bool
+	MinPasswordLength  int
+	RequireUppercase   bool
+	RequireLowercase   bool
+	RequireNumber      bool
+	RequireSpecialChar bool
 
 	// Session settings
 	MaxActiveSessions int // Maximum concurrent sessions per user
@@ -306,23 +306,23 @@ type AuthConfig struct {
 // DefaultAuthConfig returns a default authentication configuration.
 func DefaultAuthConfig() *AuthConfig {
 	return &AuthConfig{
-		AccessTokenDuration:    15 * time.Minute,
-		RefreshTokenDuration:   7 * 24 * time.Hour,
-		MaxLoginAttempts:       5,
-		LockoutDuration:        30 * time.Minute,
-		PasswordResetExpiry:    1 * time.Hour,
-		EmailVerifyExpiry:      24 * time.Hour,
-		LoginRateLimit:         5,
-		LoginRateLimitWindow:   15 * time.Minute,
-		ResetRateLimit:         3,
-		ResetRateLimitWindow:   1 * time.Hour,
-		RegisterRateLimit:      10,
+		AccessTokenDuration:     15 * time.Minute,
+		RefreshTokenDuration:    7 * 24 * time.Hour,
+		MaxLoginAttempts:        5,
+		LockoutDuration:         30 * time.Minute,
+		PasswordResetExpiry:     1 * time.Hour,
+		EmailVerifyExpiry:       24 * time.Hour,
+		LoginRateLimit:          5,
+		LoginRateLimitWindow:    15 * time.Minute,
+		ResetRateLimit:          3,
+		ResetRateLimitWindow:    1 * time.Hour,
+		RegisterRateLimit:       10,
 		RegisterRateLimitWindow: 1 * time.Hour,
-		MinPasswordLength:      8,
-		RequireUppercase:       true,
-		RequireLowercase:       true,
-		RequireNumber:          true,
-		RequireSpecialChar:     true,
-		MaxActiveSessions:      10,
+		MinPasswordLength:       8,
+		RequireUppercase:        true,
+		RequireLowercase:        true,
+		RequireNumber:           true,
+		RequireSpecialChar:      true,
+		MaxActiveSessions:       10,
 	}
 }

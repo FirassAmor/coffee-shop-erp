@@ -59,10 +59,10 @@ type errorResponse struct {
 func setupTestRouter() *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
-	
+
 	// Add test routes here
 	// In a real implementation, this would use the actual handlers
-	
+
 	return router
 }
 

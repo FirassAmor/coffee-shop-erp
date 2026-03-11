@@ -42,18 +42,18 @@ func RegisterAuthRoutes(
 
 // AuthRoutesConfig holds configuration for auth routes.
 type AuthRoutesConfig struct {
-	EnableRegistration bool
-	EnablePasswordReset bool
-	EnableEmailVerification bool
+	EnableRegistration       bool
+	EnablePasswordReset      bool
+	EnableEmailVerification  bool
 	RequireEmailVerification bool
 }
 
 // DefaultAuthRoutesConfig returns default auth routes configuration.
 func DefaultAuthRoutesConfig() *AuthRoutesConfig {
 	return &AuthRoutesConfig{
-		EnableRegistration: true,
-		EnablePasswordReset: true,
-		EnableEmailVerification: true,
+		EnableRegistration:       true,
+		EnablePasswordReset:      true,
+		EnableEmailVerification:  true,
 		RequireEmailVerification: false,
 	}
 }

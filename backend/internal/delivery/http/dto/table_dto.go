@@ -56,22 +56,22 @@ type ReleaseTableRequest struct {
 
 // TableResponse represents a table in API responses.
 type TableResponse struct {
-	ID              string  `json:"id"`
-	RestaurantID    string  `json:"restaurantId"`
-	TableNumber     int     `json:"tableNumber"`
-	Name            *string `json:"name,omitempty"`
-	QRCode          string  `json:"qrCode"`
-	Capacity        int     `json:"capacity"`
-	Status          string  `json:"status"`
-	Section         *string `json:"section,omitempty"`
-	Location        *string `json:"location,omitempty"`
-	CurrentOrderID  *string `json:"currentOrderId,omitempty"`
-	OccupiedAt      *string `json:"occupiedAt,omitempty"`
-	OccupiedBy      *string `json:"occupiedBy,omitempty"`
-	IsActive        bool    `json:"isActive"`
-	Notes           *string `json:"notes,omitempty"`
-	CreatedAt       string  `json:"createdAt"`
-	UpdatedAt       string  `json:"updatedAt"`
+	ID             string  `json:"id"`
+	RestaurantID   string  `json:"restaurantId"`
+	TableNumber    int     `json:"tableNumber"`
+	Name           *string `json:"name,omitempty"`
+	QRCode         string  `json:"qrCode"`
+	Capacity       int     `json:"capacity"`
+	Status         string  `json:"status"`
+	Section        *string `json:"section,omitempty"`
+	Location       *string `json:"location,omitempty"`
+	CurrentOrderID *string `json:"currentOrderId,omitempty"`
+	OccupiedAt     *string `json:"occupiedAt,omitempty"`
+	OccupiedBy     *string `json:"occupiedBy,omitempty"`
+	IsActive       bool    `json:"isActive"`
+	Notes          *string `json:"notes,omitempty"`
+	CreatedAt      string  `json:"createdAt"`
+	UpdatedAt      string  `json:"updatedAt"`
 }
 
 // SessionResponse represents a table session in API responses.
@@ -215,4 +215,3 @@ func ToOccupancyStatsResponse(stats *usecase.TableOccupancyStats) *OccupancyStat
 		AvgSessionMinutes:  stats.AvgSessionMinutes,
 	}
 }
-

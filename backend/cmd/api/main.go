@@ -40,7 +40,7 @@ func main() {
 		os.Exit(1)
 	}
 	defer func() {
-		_ = log.Sync()
+		_ = log.Sync() //nolint:errcheck
 	}()
 
 	// Log startup information
@@ -53,7 +53,7 @@ func main() {
 	// Load configuration
 	cfg, err := config.Load()
 	if err != nil {
-		log.Fatal("failed to load configuration", zap.Error(err))
+		log.Fatal("failed to load configuration", zap.Error(err)) //nolint:gocritic // log.Fatal before deferred logger sync is acceptable at startup failure
 	}
 
 	log.Info("configuration loaded",
@@ -62,13 +62,13 @@ func main() {
 	)
 
 	// Initialize database connection
-	db, err := postgres.NewConnection(cfg.Database)
+	db, err := postgres.NewConnection(&cfg.Database)
 	if err != nil {
 		log.Fatal("failed to connect to database", zap.Error(err))
 	}
 	defer func() {
-		if err := db.Close(); err != nil {
-			log.Error("error closing database connection", zap.Error(err))
+		if closeErr := db.Close(); closeErr != nil {
+			log.Error("error closing database connection", zap.Error(closeErr))
 		}
 	}()
 	log.Info("database connection established")
@@ -79,8 +79,8 @@ func main() {
 		log.Fatal("failed to connect to redis", zap.Error(err))
 	}
 	defer func() {
-		if err := redisClient.Close(); err != nil {
-			log.Error("error closing redis connection", zap.Error(err))
+		if closeErr := redisClient.Close(); closeErr != nil {
+			log.Error("error closing redis connection", zap.Error(closeErr))
 		}
 	}()
 	log.Info("redis connection established")

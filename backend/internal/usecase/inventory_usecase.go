@@ -85,7 +85,7 @@ func (uc *IngredientUseCase) checkAndNotifyStockLevel(ctx context.Context, ingre
 
 	refType := "ingredient"
 	go func() {
-		_, _ = uc.notifUC.Create(context.Background(), &CreateNotificationInput{
+		_, _ = uc.notifUC.Create(context.Background(), &CreateNotificationInput{ //nolint:errcheck // fire-and-forget notification
 			RestaurantID:  ingredient.RestaurantID,
 			Type:          notifType,
 			Title:         title,
@@ -95,9 +95,9 @@ func (uc *IngredientUseCase) checkAndNotifyStockLevel(ctx context.Context, ingre
 			ReferenceType: &refType,
 			ReferenceID:   &ingredient.ID,
 			Metadata: map[string]interface{}{
-				"ingredientName":   ingredient.Name,
-				"currentPortions":  ingredient.CurrentPortions,
-				"minimumPortions":  ingredient.MinimumAlertPortions,
+				"ingredientName":  ingredient.Name,
+				"currentPortions": ingredient.CurrentPortions,
+				"minimumPortions": ingredient.MinimumAlertPortions,
 			},
 		})
 	}()
@@ -351,8 +351,8 @@ func (uc *IngredientUseCase) ReduceStock(ctx context.Context, input ReduceStockI
 	}
 
 	// Update stock (negative delta)
-	if err := uc.ingredientRepo.UpdateStock(ctx, input.IngredientID, -input.Portions); err != nil {
-		return nil, err
+	if stockErr := uc.ingredientRepo.UpdateStock(ctx, input.IngredientID, -input.Portions); stockErr != nil {
+		return nil, stockErr
 	}
 
 	// Log movement
@@ -370,8 +370,8 @@ func (uc *IngredientUseCase) ReduceStock(ctx context.Context, input ReduceStockI
 		CreatedAt:        time.Now(),
 	}
 
-	if err := uc.movementRepo.Create(ctx, movement); err != nil {
-		uc.logger.Warn(logMsgFailedStockMovement, zap.Error(err))
+	if logErr := uc.movementRepo.Create(ctx, movement); logErr != nil {
+		uc.logger.Warn(logMsgFailedStockMovement, zap.Error(logErr))
 	}
 
 	// Check stock level and notify if low
@@ -455,7 +455,7 @@ func (uc *IngredientUseCase) DeductForOrder(ctx context.Context, input DeductFor
 	return nil
 }
 
-// RestoreForCancelledOrder restores stock when an order is cancelled.
+// RestoreForCancelledOrder restores stock when an order is canceled.
 func (uc *IngredientUseCase) RestoreForCancelledOrder(ctx context.Context, input DeductForOrderInput) error {
 	for _, deduction := range input.Deductions {
 		// Update stock (positive delta to restore)
@@ -493,7 +493,7 @@ func (uc *IngredientUseCase) RestoreForCancelledOrder(ctx context.Context, input
 }
 
 // CheckAvailability checks if all ingredients are available for an order.
-func (uc *IngredientUseCase) CheckAvailability(ctx context.Context, restaurantID uuid.UUID, deductions []IngredientDeduction) (bool, []string) {
+func (uc *IngredientUseCase) CheckAvailability(ctx context.Context, restaurantID uuid.UUID, deductions []IngredientDeduction) (bool, []string) { //nolint:revive,gocritic
 	var unavailable []string
 
 	for _, deduction := range deductions {

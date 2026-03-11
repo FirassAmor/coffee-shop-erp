@@ -297,15 +297,15 @@ func (uc *RecipeUseCase) DeductStockForOrder(ctx context.Context, items []*domai
 			reason = domain.UnavailableOutOfStock
 		}
 
-		_ = uc.recipeRepo.UpdateMenuItemAvailability(ctx, item.MenuItemID, isAvailable, reason)
+		_ = uc.recipeRepo.UpdateMenuItemAvailability(ctx, item.MenuItemID, isAvailable, reason) //nolint:errcheck // best-effort availability update
 	}
 
 	return nil
 }
 
-// RestoreStockForOrder restores ingredient portions for cancelled order items.
+// RestoreStockForOrder restores ingredient portions for canceled order items.
 func (uc *RecipeUseCase) RestoreStockForOrder(ctx context.Context, items []*domain.OrderItemCheck) error {
-	uc.logger.Info("restoring stock for cancelled order",
+	uc.logger.Info("restoring stock for canceled order",
 		zap.Int("item_count", len(items)),
 	)
 

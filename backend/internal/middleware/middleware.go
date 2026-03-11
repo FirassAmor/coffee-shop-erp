@@ -164,7 +164,7 @@ func (m *Middleware) Auth() gin.HandlerFunc {
 
 		// Extract token from "Bearer <token>"
 		parts := strings.Split(authHeader, " ")
-		if len(parts) != 2 || strings.ToLower(parts[0]) != "bearer" {
+		if len(parts) != 2 || !strings.EqualFold(parts[0], "bearer") {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
 				"error": errors.Unauthorized("invalid authorization header format"),
 			})
@@ -209,7 +209,7 @@ func (m *Middleware) OptionalAuth() gin.HandlerFunc {
 		}
 
 		parts := strings.Split(authHeader, " ")
-		if len(parts) != 2 || strings.ToLower(parts[0]) != "bearer" {
+		if len(parts) != 2 || !strings.EqualFold(parts[0], "bearer") {
 			c.Next()
 			return
 		}
@@ -240,7 +240,13 @@ func (m *Middleware) RequireRole(roles ...domain.UserRole) gin.HandlerFunc {
 			return
 		}
 
-		role := userRole.(domain.UserRole)
+		role, ok := userRole.(domain.UserRole)
+		if !ok {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
+				"error": errors.Unauthorized("authentication required"),
+			})
+			return
+		}
 		for _, r := range roles {
 			if role == r {
 				c.Next()

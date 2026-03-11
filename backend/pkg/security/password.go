@@ -170,11 +170,11 @@ func ValidatePassword(password string) error {
 }
 
 // ValidatePasswordWithDetails returns detailed validation results.
-func ValidatePasswordWithDetails(password string) (bool, []string) {
-	var errors []string
+func ValidatePasswordWithDetails(password string) (valid bool, issues []string) {
+	var errs []string
 
 	if len(password) < MinPasswordLength {
-		errors = append(errors, fmt.Sprintf("at least %d characters required", MinPasswordLength))
+		errs = append(errs, fmt.Sprintf("at least %d characters required", MinPasswordLength))
 	}
 
 	var hasUpper, hasLower, hasNumber, hasSpecial bool
@@ -192,27 +192,29 @@ func ValidatePasswordWithDetails(password string) (bool, []string) {
 	}
 
 	if !hasUpper {
-		errors = append(errors, "at least one uppercase letter required")
+		errs = append(errs, "at least one uppercase letter required")
 	}
 	if !hasLower {
-		errors = append(errors, "at least one lowercase letter required")
+		errs = append(errs, "at least one lowercase letter required")
 	}
 	if !hasNumber {
-		errors = append(errors, "at least one number required")
+		errs = append(errs, "at least one number required")
 	}
 	if !hasSpecial {
-		errors = append(errors, "at least one special character required")
+		errs = append(errs, "at least one special character required")
 	}
 
 	lowerPassword := strings.ToLower(password)
 	if commonPasswords[lowerPassword] {
-		errors = append(errors, "password is too common")
+		errs = append(errs, "password is too common")
 	}
 
-	return len(errors) == 0, errors
+	return len(errs) == 0, errs
 }
 
 // GetPasswordStrength calculates the strength of a password.
+//
+//nolint:gocyclo // password strength evaluation requires many conditions
 func GetPasswordStrength(password string) PasswordStrength {
 	if len(password) < MinPasswordLength {
 		return PasswordWeak
@@ -227,7 +229,7 @@ func GetPasswordStrength(password string) PasswordStrength {
 	case len(password) >= 12:
 		score += 2
 	case len(password) >= 8:
-		score += 1
+		score++
 	}
 
 	// Character variety
@@ -287,7 +289,7 @@ func GenerateRandomToken(length int) (string, error) {
 
 // GenerateSecureToken generates a secure token and its hash.
 // Returns the token (to send to user) and hash (to store in DB).
-func GenerateSecureToken() (token string, hash string, err error) {
+func GenerateSecureToken() (token, hash string, err error) {
 	tokenBytes := make([]byte, TokenLength)
 	if _, err := rand.Read(tokenBytes); err != nil {
 		return "", "", fmt.Errorf("failed to generate token: %w", err)

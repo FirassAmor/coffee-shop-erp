@@ -11,20 +11,20 @@ import (
 // Order errors
 var (
 	ErrOrderNotFound          = errors.New("order not found")
-	ErrOrderCannotBeCancelled = errors.New("order cannot be cancelled in current status")
+	ErrOrderCannotBeCancelled = errors.New("order cannot be cancelled in current status") //nolint:misspell // public API
 )
 
 // OrderStatus represents the current status of an order.
 type OrderStatus string
 
 const (
-	OrderStatusPending    OrderStatus = "pending"
-	OrderStatusConfirmed  OrderStatus = "confirmed"
-	OrderStatusPreparing  OrderStatus = "preparing"
-	OrderStatusReady      OrderStatus = "ready"
-	OrderStatusServed     OrderStatus = "served"
-	OrderStatusCompleted  OrderStatus = "completed"
-	OrderStatusCancelled  OrderStatus = "cancelled"
+	OrderStatusPending   OrderStatus = "pending"
+	OrderStatusConfirmed OrderStatus = "confirmed"
+	OrderStatusPreparing OrderStatus = "preparing"
+	OrderStatusReady     OrderStatus = "ready"
+	OrderStatusServed    OrderStatus = "served"
+	OrderStatusCompleted OrderStatus = "completed"
+	OrderStatusCancelled OrderStatus = "cancelled" //nolint:misspell // DB value
 )
 
 // OrderType represents the type of order.
@@ -40,10 +40,10 @@ const (
 type PaymentStatus string
 
 const (
-	PaymentStatusPending   PaymentStatus = "pending"
-	PaymentStatusPaid      PaymentStatus = "paid"
-	PaymentStatusFailed    PaymentStatus = "failed"
-	PaymentStatusRefunded  PaymentStatus = "refunded"
+	PaymentStatusPending  PaymentStatus = "pending"
+	PaymentStatusPaid     PaymentStatus = "paid"
+	PaymentStatusFailed   PaymentStatus = "failed"
+	PaymentStatusRefunded PaymentStatus = "refunded"
 )
 
 // PaymentMethod represents the method of payment.
@@ -59,26 +59,26 @@ const (
 
 // Order represents a customer order.
 type Order struct {
-	ID            uuid.UUID     `db:"id" json:"id"`
-	RestaurantID  uuid.UUID     `db:"restaurant_id" json:"restaurant_id"`
-	TableID       *uuid.UUID    `db:"table_id" json:"table_id,omitempty"`
-	CustomerID    *uuid.UUID    `db:"customer_id" json:"customer_id,omitempty"`
-	OrderNumber   string        `db:"order_number" json:"order_number"`
-	Type          OrderType     `db:"type" json:"type"`
-	Status        OrderStatus   `db:"status" json:"status"`
-	PaymentStatus PaymentStatus `db:"payment_status" json:"payment_status"`
+	ID            uuid.UUID      `db:"id" json:"id"`
+	RestaurantID  uuid.UUID      `db:"restaurant_id" json:"restaurant_id"`
+	TableID       *uuid.UUID     `db:"table_id" json:"table_id,omitempty"`
+	CustomerID    *uuid.UUID     `db:"customer_id" json:"customer_id,omitempty"`
+	OrderNumber   string         `db:"order_number" json:"order_number"`
+	Type          OrderType      `db:"type" json:"type"`
+	Status        OrderStatus    `db:"status" json:"status"`
+	PaymentStatus PaymentStatus  `db:"payment_status" json:"payment_status"`
 	PaymentMethod *PaymentMethod `db:"payment_method" json:"payment_method,omitempty"`
-	Subtotal      int64         `db:"subtotal" json:"subtotal"` // In cents
-	Tax           int64         `db:"tax" json:"tax"`           // In cents
-	Discount      int64         `db:"discount" json:"discount"` // In cents
-	Total         int64         `db:"total" json:"total"`       // In cents
-	Notes         *string       `db:"notes" json:"notes,omitempty"`
-	CustomerName  *string       `db:"customer_name" json:"customer_name,omitempty"`
-	CustomerPhone *string       `db:"customer_phone" json:"customer_phone,omitempty"`
-	CreatedAt     time.Time     `db:"created_at" json:"created_at"`
-	UpdatedAt     time.Time     `db:"updated_at" json:"updated_at"`
-	CompletedAt   *time.Time    `db:"completed_at" json:"completed_at,omitempty"`
-	DeletedAt     *time.Time    `db:"deleted_at" json:"deleted_at,omitempty"`
+	Subtotal      int64          `db:"subtotal" json:"subtotal"` // In cents
+	Tax           int64          `db:"tax" json:"tax"`           // In cents
+	Discount      int64          `db:"discount" json:"discount"` // In cents
+	Total         int64          `db:"total" json:"total"`       // In cents
+	Notes         *string        `db:"notes" json:"notes,omitempty"`
+	CustomerName  *string        `db:"customer_name" json:"customer_name,omitempty"`
+	CustomerPhone *string        `db:"customer_phone" json:"customer_phone,omitempty"`
+	CreatedAt     time.Time      `db:"created_at" json:"created_at"`
+	UpdatedAt     time.Time      `db:"updated_at" json:"updated_at"`
+	CompletedAt   *time.Time     `db:"completed_at" json:"completed_at,omitempty"`
+	DeletedAt     *time.Time     `db:"deleted_at" json:"deleted_at,omitempty"`
 
 	// Payment tracking
 	PaidAt        *time.Time `db:"paid_at" json:"paid_at,omitempty"`
@@ -105,7 +105,9 @@ func (o *Order) IsActive() bool {
 	return o.Status != OrderStatusCompleted && o.Status != OrderStatusCancelled
 }
 
-// CanBeCancelled returns true if the order can still be cancelled.
+// CanBeCancelled returns true if the order can still be canceled.
+//
+//nolint:misspell // public API method name
 func (o *Order) CanBeCancelled() bool {
 	return o.Status == OrderStatusPending || o.Status == OrderStatusConfirmed
 }
@@ -152,18 +154,18 @@ type BillRequest struct {
 
 // OrderItem represents a single item in an order.
 type OrderItem struct {
-	ID          uuid.UUID  `db:"id" json:"id"`
-	OrderID     uuid.UUID  `db:"order_id" json:"order_id"`
-	MenuItemID  uuid.UUID  `db:"menu_item_id" json:"menu_item_id"`
-	VariantID   *uuid.UUID `db:"variant_id" json:"variant_id,omitempty"`
-	Name        string     `db:"name" json:"name"`
-	Quantity    int        `db:"quantity" json:"quantity"`
-	UnitPrice   int64      `db:"unit_price" json:"unit_price"` // In cents
-	TotalPrice  int64      `db:"total_price" json:"total_price"` // In cents
-	Notes       *string    `db:"notes" json:"notes,omitempty"`
-	Status      OrderItemStatus `db:"status" json:"status"`
-	CreatedAt   time.Time  `db:"created_at" json:"created_at"`
-	UpdatedAt   time.Time  `db:"updated_at" json:"updated_at"`
+	ID         uuid.UUID       `db:"id" json:"id"`
+	OrderID    uuid.UUID       `db:"order_id" json:"order_id"`
+	MenuItemID uuid.UUID       `db:"menu_item_id" json:"menu_item_id"`
+	VariantID  *uuid.UUID      `db:"variant_id" json:"variant_id,omitempty"`
+	Name       string          `db:"name" json:"name"`
+	Quantity   int             `db:"quantity" json:"quantity"`
+	UnitPrice  int64           `db:"unit_price" json:"unit_price"`   // In cents
+	TotalPrice int64           `db:"total_price" json:"total_price"` // In cents
+	Notes      *string         `db:"notes" json:"notes,omitempty"`
+	Status     OrderItemStatus `db:"status" json:"status"`
+	CreatedAt  time.Time       `db:"created_at" json:"created_at"`
+	UpdatedAt  time.Time       `db:"updated_at" json:"updated_at"`
 
 	// Loaded via joins
 	Options []OrderItemOption `db:"-" json:"options,omitempty"`
@@ -216,9 +218,9 @@ type OrderStats struct {
 // PopularItem represents a menu item's sales aggregate for a period.
 type PopularItem struct {
 	MenuItemID uuid.UUID `db:"menu_item_id" json:"menu_item_id"`
-	Name      string    `db:"name" json:"name"`
-	Quantity  int       `db:"quantity" json:"quantity"`
-	Revenue   int64      `db:"revenue" json:"revenue"` // cents
+	Name       string    `db:"name" json:"name"`
+	Quantity   int       `db:"quantity" json:"quantity"`
+	Revenue    int64     `db:"revenue" json:"revenue"` // cents
 }
 
 // OrderRepository defines the interface for order data access.
@@ -269,7 +271,7 @@ type OrderRepository interface {
 
 	// Bill request operations
 	RequestBill(ctx context.Context, orderID uuid.UUID) error
-	AcknowledgeBillRequest(ctx context.Context, orderID uuid.UUID, acknowledgedByID uuid.UUID) error
+	AcknowledgeBillRequest(ctx context.Context, orderID, acknowledgedByID uuid.UUID) error
 	GetPendingBillRequests(ctx context.Context, restaurantID uuid.UUID) ([]*BillRequest, error)
 
 	// Payment operations

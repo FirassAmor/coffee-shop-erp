@@ -21,7 +21,7 @@ func AdminAuth(jwtService *security.JWTService) gin.HandlerFunc {
 		}
 
 		parts := strings.Split(authHeader, " ")
-		if len(parts) != 2 || strings.ToLower(parts[0]) != "bearer" {
+		if len(parts) != 2 || !strings.EqualFold(parts[0], "bearer") { //nolint:goconst // local bearer check
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
 				"error": errors.Unauthorized("invalid authorization header format"),
 			})

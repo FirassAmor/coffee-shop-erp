@@ -26,26 +26,26 @@ type MenuCategory struct {
 
 // MenuItem represents a single menu item.
 type MenuItem struct {
-	ID           uuid.UUID  `db:"id" json:"id"`
-	CategoryID   uuid.UUID  `db:"category_id" json:"category_id"`
-	Name         string     `db:"name" json:"name"`
-	Description  *string    `db:"description" json:"description,omitempty"`
-	Price        int64      `db:"price" json:"price"` // Price in cents
-	Image        *string    `db:"image" json:"image,omitempty"`
-	SortOrder    int        `db:"sort_order" json:"sort_order"`
-	IsAvailable  bool       `db:"is_available" json:"is_available"`
-	IsFeatured   bool       `db:"is_featured" json:"is_featured"`
-	PrepTime     *int       `db:"prep_time" json:"prep_time,omitempty"` // Preparation time in minutes
-	Calories     *int       `db:"calories" json:"calories,omitempty"`
-	Allergens    pq.StringArray `db:"allergens" json:"allergens,omitempty"`
-	Tags         pq.StringArray `db:"tags" json:"tags,omitempty"`
-	CreatedAt    time.Time  `db:"created_at" json:"created_at"`
-	UpdatedAt    time.Time  `db:"updated_at" json:"updated_at"`
-	DeletedAt    *time.Time `db:"deleted_at" json:"deleted_at,omitempty"`
+	ID          uuid.UUID      `db:"id" json:"id"`
+	CategoryID  uuid.UUID      `db:"category_id" json:"category_id"`
+	Name        string         `db:"name" json:"name"`
+	Description *string        `db:"description" json:"description,omitempty"`
+	Price       int64          `db:"price" json:"price"` // Price in cents
+	Image       *string        `db:"image" json:"image,omitempty"`
+	SortOrder   int            `db:"sort_order" json:"sort_order"`
+	IsAvailable bool           `db:"is_available" json:"is_available"`
+	IsFeatured  bool           `db:"is_featured" json:"is_featured"`
+	PrepTime    *int           `db:"prep_time" json:"prep_time,omitempty"` // Preparation time in minutes
+	Calories    *int           `db:"calories" json:"calories,omitempty"`
+	Allergens   pq.StringArray `db:"allergens" json:"allergens,omitempty"`
+	Tags        pq.StringArray `db:"tags" json:"tags,omitempty"`
+	CreatedAt   time.Time      `db:"created_at" json:"created_at"`
+	UpdatedAt   time.Time      `db:"updated_at" json:"updated_at"`
+	DeletedAt   *time.Time     `db:"deleted_at" json:"deleted_at,omitempty"`
 
 	// Loaded via joins
-	Options  []MenuItemOption   `db:"-" json:"options,omitempty"`
-	Variants []MenuItemVariant  `db:"-" json:"variants,omitempty"`
+	Options  []MenuItemOption  `db:"-" json:"options,omitempty"`
+	Variants []MenuItemVariant `db:"-" json:"variants,omitempty"`
 }
 
 // PriceFloat returns the price as a float64 (dollars).
@@ -55,14 +55,14 @@ func (m *MenuItem) PriceFloat() float64 {
 
 // MenuItemVariant represents a variant of a menu item (e.g., size: Small, Medium, Large).
 type MenuItemVariant struct {
-	ID         uuid.UUID `db:"id" json:"id"`
-	ItemID     uuid.UUID `db:"item_id" json:"item_id"`
-	Name       string    `db:"name" json:"name"` // e.g., "Small", "Large"
-	PriceDiff  int64     `db:"price_diff" json:"price_diff"` // Price difference in cents (can be negative)
-	IsDefault  bool      `db:"is_default" json:"is_default"`
-	SortOrder  int       `db:"sort_order" json:"sort_order"`
-	CreatedAt  time.Time `db:"created_at" json:"created_at"`
-	UpdatedAt  time.Time `db:"updated_at" json:"updated_at"`
+	ID        uuid.UUID `db:"id" json:"id"`
+	ItemID    uuid.UUID `db:"item_id" json:"item_id"`
+	Name      string    `db:"name" json:"name"`             // e.g., "Small", "Large"
+	PriceDiff int64     `db:"price_diff" json:"price_diff"` // Price difference in cents (can be negative)
+	IsDefault bool      `db:"is_default" json:"is_default"`
+	SortOrder int       `db:"sort_order" json:"sort_order"`
+	CreatedAt time.Time `db:"created_at" json:"created_at"`
+	UpdatedAt time.Time `db:"updated_at" json:"updated_at"`
 }
 
 // MenuItemOption represents an optional add-on (e.g., "Extra Shot", "Oat Milk").
@@ -70,7 +70,7 @@ type MenuItemOption struct {
 	ID          uuid.UUID `db:"id" json:"id"`
 	ItemID      uuid.UUID `db:"item_id" json:"item_id"`
 	Name        string    `db:"name" json:"name"`
-	Price       int64     `db:"price" json:"price"` // Additional price in cents
+	Price       int64     `db:"price" json:"price"`             // Additional price in cents
 	IsMultiple  bool      `db:"is_multiple" json:"is_multiple"` // Can select multiple
 	MaxQuantity int       `db:"max_quantity" json:"max_quantity"`
 	IsAvailable bool      `db:"is_available" json:"is_available"`

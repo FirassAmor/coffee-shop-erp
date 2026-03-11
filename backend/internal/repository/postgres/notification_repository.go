@@ -218,7 +218,10 @@ func (r *NotificationRepository) DeleteExpired(ctx context.Context) (int, error)
 	if err != nil {
 		return 0, err
 	}
-	n, _ := result.RowsAffected()
+	n, rowsErr := result.RowsAffected()
+	if rowsErr != nil {
+		return 0, rowsErr
+	}
 	return int(n), nil
 }
 

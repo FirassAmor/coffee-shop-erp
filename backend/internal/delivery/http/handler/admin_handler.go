@@ -1,6 +1,7 @@
 package handler
 
 import (
+	stderrors "errors"
 	"net/http"
 	"strconv"
 	"time"
@@ -92,8 +93,14 @@ func (h *AdminHandler) Login(c *gin.Context) {
 
 // ListRestaurants handles listing restaurants for admin.
 func (h *AdminHandler) ListRestaurants(c *gin.Context) {
-	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
-	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
+	page, err := strconv.Atoi(c.DefaultQuery("page", "1"))
+	if err != nil {
+		page = 1
+	}
+	pageSize, err := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
+	if err != nil {
+		pageSize = 20
+	}
 	search := c.Query("search")
 	status := c.Query("status")
 
@@ -212,8 +219,8 @@ func (h *AdminHandler) UpdateSubscription(c *gin.Context) {
 	}
 
 	var req UpdateSubscriptionRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		h.respondValidationError(c, err)
+	if bindErr := c.ShouldBindJSON(&req); bindErr != nil {
+		h.respondValidationError(c, bindErr)
 		return
 	}
 
@@ -225,7 +232,7 @@ func (h *AdminHandler) UpdateSubscription(c *gin.Context) {
 
 	adminID := c.MustGet("admin_id").(uuid.UUID)
 
-	if err := h.adminUC.UpdateSubscription(c.Request.Context(), adminID, id, planID, req.Status, c.ClientIP(), c.Request.UserAgent()); err != nil {
+	if err = h.adminUC.UpdateSubscription(c.Request.Context(), adminID, id, planID, req.Status, c.ClientIP(), c.Request.UserAgent()); err != nil {
 		h.respondError(c, err)
 		return
 	}
@@ -380,8 +387,14 @@ func (h *AdminHandler) UseImpersonationToken(c *gin.Context) {
 
 // GetAuditLogs handles listing audit logs.
 func (h *AdminHandler) GetAuditLogs(c *gin.Context) {
-	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
-	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
+	page, err := strconv.Atoi(c.DefaultQuery("page", "1"))
+	if err != nil {
+		page = 1
+	}
+	pageSize, err := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
+	if err != nil {
+		pageSize = 20
+	}
 	action := c.Query("action")
 	targetType := c.Query("targetType")
 
@@ -469,7 +482,7 @@ func (h *AdminHandler) SetAccessSchedule(c *gin.Context) {
 	}
 
 	// Validate that activeUntil > activeFrom if both set
-	if input.ActiveFrom != nil && input.ActiveUntil != nil && !input.ActiveUntil.After(*input.ActiveFrom) {
+	if input.ActiveFrom != nil && input.ActiveUntil != nil && !input.ActiveUntil.After(*input.ActiveFrom) { //nolint:gocritic // timeCmpSimplify: intent is clear
 		c.JSON(http.StatusBadRequest, gin.H{"error": errors.BadRequest("activeUntil must be after activeFrom")})
 		return
 	}
@@ -666,8 +679,14 @@ func (h *AdminHandler) UpdateRestaurant(c *gin.Context) {
 
 // ListUsers handles listing users for admin.
 func (h *AdminHandler) ListUsers(c *gin.Context) {
-	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
-	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
+	page, err := strconv.Atoi(c.DefaultQuery("page", "1"))
+	if err != nil {
+		page = 1
+	}
+	pageSize, err := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
+	if err != nil {
+		pageSize = 20
+	}
 	search := c.Query("search")
 	role := c.Query("role")
 
@@ -862,7 +881,8 @@ func (h *AdminHandler) respondError(c *gin.Context, err error) {
 func (h *AdminHandler) respondValidationError(c *gin.Context, err error) {
 	var details []gin.H
 
-	if validationErrors, ok := err.(validator.ValidationErrors); ok {
+	var validationErrors validator.ValidationErrors
+	if ok := stderrors.As(err, &validationErrors); ok {
 		for _, e := range validationErrors {
 			details = append(details, gin.H{
 				"field":   e.Field(),

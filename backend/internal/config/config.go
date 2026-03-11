@@ -49,7 +49,7 @@ type DatabaseConfig struct {
 }
 
 // DSN returns the database connection string.
-func (c DatabaseConfig) DSN() string {
+func (c *DatabaseConfig) DSN() string {
 	return fmt.Sprintf(
 		"host=%s port=%d user=%s password=%s dbname=%s sslmode=%s",
 		c.Host, c.Port, c.User, c.Password, c.Name, c.SSLMode,
@@ -109,7 +109,9 @@ type UploadConfig struct {
 // It attempts to load from .env file first, then falls back to environment variables.
 func Load() (*Config, error) {
 	// Try to load .env file (ignore error if file doesn't exist)
-	_ = godotenv.Load()
+	if err := godotenv.Load(); err != nil && !os.IsNotExist(err) {
+		fmt.Fprintf(os.Stderr, "warning: could not load .env file: %v\n", err)
+	}
 
 	cfg := &Config{
 		App: AppConfig{

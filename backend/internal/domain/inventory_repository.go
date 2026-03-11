@@ -118,6 +118,6 @@ type StockMovementRepository interface {
 	GetByItem(ctx context.Context, itemType ItemType, itemID uuid.UUID, limit int) ([]*StockMovement, error)
 
 	// GetByReference retrieves all movements for a reference (e.g., order ID).
-	// Used for restoring stock when orders are cancelled.
+	// Used for restoring stock when orders are canceled.
 	GetByReference(ctx context.Context, referenceType string, referenceID uuid.UUID) ([]*StockMovement, error)
 }
