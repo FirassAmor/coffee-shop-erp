@@ -7,6 +7,7 @@ import (
 
 	"github.com/coffee-shop-erp/backend/internal/delivery/http/dto"
 	"github.com/coffee-shop-erp/backend/internal/domain"
+	"github.com/coffee-shop-erp/backend/internal/middleware"
 	"github.com/coffee-shop-erp/backend/internal/usecase"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -351,8 +352,12 @@ func (h *IngredientHandler) AddStock(c *gin.Context) {
 		return
 	}
 
+	user, ok := middleware.GetUserFromContext(c)
+	if !ok {
+		respondError(c, http.StatusUnauthorized, "UNAUTHORIZED", "user not found in context")
+		return
+	}
 	restaurantID, _ := getRestaurantIDFromContext(c)
-	userID := getUserIDFromContext(c)
 
 	var req dto.AddStockRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -386,7 +391,7 @@ func (h *IngredientHandler) AddStock(c *gin.Context) {
 		Reason:       reason,
 		Cost:         cost,
 		Notes:        req.Notes,
-		PerformedBy:  userID,
+		PerformedBy:  &user.ID,
 	}
 
 	ingredient, err := h.ingredientUC.AddStock(c.Request.Context(), input)
@@ -421,8 +426,12 @@ func (h *IngredientHandler) ReduceStock(c *gin.Context) {
 		return
 	}
 
+	user, ok := middleware.GetUserFromContext(c)
+	if !ok {
+		respondError(c, http.StatusUnauthorized, "UNAUTHORIZED", "user not found in context")
+		return
+	}
 	restaurantID, _ := getRestaurantIDFromContext(c)
-	userID := getUserIDFromContext(c)
 
 	var req dto.ReduceStockRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -443,7 +452,7 @@ func (h *IngredientHandler) ReduceStock(c *gin.Context) {
 		Portions:     req.Portions,
 		Reason:       reason,
 		Notes:        req.Notes,
-		PerformedBy:  userID,
+		PerformedBy:  &user.ID,
 	}
 
 	ingredient, err := h.ingredientUC.ReduceStock(c.Request.Context(), input)
@@ -815,8 +824,12 @@ func (h *SupplyHandler) AddBoxes(c *gin.Context) {
 		return
 	}
 
+	user, ok := middleware.GetUserFromContext(c)
+	if !ok {
+		respondError(c, http.StatusUnauthorized, "UNAUTHORIZED", "user not found in context")
+		return
+	}
 	restaurantID, _ := getRestaurantIDFromContext(c)
-	userID := getUserIDFromContext(c)
 
 	var req dto.AddBoxesRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -842,7 +855,7 @@ func (h *SupplyHandler) AddBoxes(c *gin.Context) {
 		Reason:       reason,
 		Cost:         cost,
 		Notes:        req.Notes,
-		PerformedBy:  userID,
+		PerformedBy:  &user.ID,
 	}
 
 	supply, err := h.supplyUC.AddStock(c.Request.Context(), input)
@@ -877,8 +890,12 @@ func (h *SupplyHandler) UseBox(c *gin.Context) {
 		return
 	}
 
+	user, ok := middleware.GetUserFromContext(c)
+	if !ok {
+		respondError(c, http.StatusUnauthorized, "UNAUTHORIZED", "user not found in context")
+		return
+	}
 	restaurantID, _ := getRestaurantIDFromContext(c)
-	userID := getUserIDFromContext(c)
 
 	var req dto.UseBoxRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -898,7 +915,7 @@ func (h *SupplyHandler) UseBox(c *gin.Context) {
 		Boxes:        req.Boxes,
 		Reason:       reason,
 		Notes:        req.Notes,
-		PerformedBy:  userID,
+		PerformedBy:  &user.ID,
 	}
 
 	supply, err := h.supplyUC.ReduceStock(c.Request.Context(), input)
@@ -1180,19 +1197,6 @@ func getRestaurantIDFromContext(c *gin.Context) (uuid.UUID, error) {
 	return uuid.Nil, fmt.Errorf("restaurant_id is required")
 }
 
-// getUserIDFromContext extracts user ID from context.
-func getUserIDFromContext(c *gin.Context) *uuid.UUID {
-	if claims, exists := c.Get("claims"); exists {
-		if jwtClaims, ok := claims.(map[string]interface{}); ok {
-			if userID, ok := jwtClaims["userId"].(string); ok {
-				if id, err := uuid.Parse(userID); err == nil {
-					return &id
-				}
-			}
-		}
-	}
-	return nil
-}
 
 // respondError sends an error response.
 func respondError(c *gin.Context, status int, code, message string) {
