@@ -277,14 +277,14 @@ export const adminService = {
 
   // Subscription
   getSubscriptionPlans: () =>
-    adminApi.get<SubscriptionPlan[]>('/subscriptions/plans').then(extract),
+    adminApi.get<{ plans: SubscriptionPlan[] }>('/subscription-plans').then((res) => res.data.plans),
 
   updateSubscription: (restaurantId: string, planId: string) =>
     adminApi.put(`/restaurants/${restaurantId}/subscription`, { planId }),
 
   // Staff
   listStaff: (restaurantId: string) =>
-    adminApi.get<StaffMember[]>(`/restaurants/${restaurantId}/staff`).then(extract),
+    adminApi.get<{ staff: StaffMember[] }>(`/restaurants/${restaurantId}/staff`).then((res) => res.data.staff),
 
   addStaff: (restaurantId: string, data: { email: string; firstName: string; lastName: string; role: string; password: string }) =>
     adminApi.post(`/restaurants/${restaurantId}/staff`, data),
@@ -293,7 +293,7 @@ export const adminService = {
     adminApi.delete(`/restaurants/${restaurantId}/staff/${userId}`),
 
   changeStaffRole: (restaurantId: string, userId: string, role: string) =>
-    adminApi.put(`/restaurants/${restaurantId}/staff/${userId}/role`, { role }),
+    adminApi.patch(`/restaurants/${restaurantId}/staff/${userId}/role`, { role }),
 
   // Access scheduling
   setAccessSchedule: (restaurantId: string, data: { activeFrom?: string | null; activeUntil?: string | null; notes?: string }) =>
@@ -303,8 +303,8 @@ export const adminService = {
     adminApi.get<AccessStatusResponse>(`/restaurants/${restaurantId}/access-status`).then(extract),
 
   // Impersonation
-  createImpersonationToken: (restaurantId: string, targetUserId: string) =>
-    adminApi.post<{ token: string; expiresAt: string }>(`/impersonation/create`, { restaurantId, targetUserId }).then(extract),
+  createImpersonationToken: (restaurantId: string) =>
+    adminApi.post<{ token: string; expiresAt: string }>(`/restaurants/${restaurantId}/impersonate`).then(extract),
 
   // Users
   listUsers: (params: { page?: number; pageSize?: number; search?: string; role?: string }) =>

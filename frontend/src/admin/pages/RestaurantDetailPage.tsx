@@ -67,10 +67,10 @@ export function RestaurantDetailPage() {
     }
   };
 
-  const handleImpersonate = async (targetUserId: string) => {
+  const handleImpersonate = async (_targetUserId: string) => {
     if (!id) {return;}
     try {
-      const token = await createImpersonationToken(id, targetUserId);
+      const token = await createImpersonationToken(id);
       // Open ERP in new tab with impersonation token
       window.open(`/login?impersonate=${token}`, '_blank');
       toast.success('Impersonation session opened in new tab');

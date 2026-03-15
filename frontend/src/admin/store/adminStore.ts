@@ -54,7 +54,7 @@ interface AdminState {
 
   fetchAuditLogs: (params?: { page?: number; pageSize?: number; action?: string; targetType?: string }) => Promise<void>;
 
-  createImpersonationToken: (restaurantId: string, targetUserId: string) => Promise<string>;
+  createImpersonationToken: (restaurantId: string) => Promise<string>;
 }
 
 export const useAdminStore = create<AdminState>()(
@@ -389,8 +389,8 @@ export const useAdminStore = create<AdminState>()(
         }
       },
 
-      createImpersonationToken: async (restaurantId, targetUserId) => {
-        const res = await adminService.createImpersonationToken(restaurantId, targetUserId);
+      createImpersonationToken: async (restaurantId) => {
+        const res = await adminService.createImpersonationToken(restaurantId);
         return res.token;
       },
     }),
