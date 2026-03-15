@@ -104,7 +104,7 @@ func (c *apiClient) doWithRetry(method, path string, body interface{}, retriesLe
 }
 
 // helpers for common HTTP methods
-func (c *apiClient) get(path string) (int, map[string]interface{})  { return c.do("GET", path, nil) }
+func (c *apiClient) get(path string) (int, map[string]interface{}) { return c.do("GET", path, nil) }
 func (c *apiClient) post(path string, body interface{}) (int, map[string]interface{}) {
 	return c.do("POST", path, body)
 }
@@ -581,7 +581,7 @@ func TestFullWorkflow(t *testing.T) {
 			tableIdx := i % len(tableIDs)
 			itemIdx := i % len(itemNames)
 			itemName := itemNames[itemIdx]
-			quantity := (i%3) + 1 // 1, 2, or 3
+			quantity := (i % 3) + 1 // 1, 2, or 3
 
 			orderReq := map[string]interface{}{
 				"restaurantId": restaurantID,

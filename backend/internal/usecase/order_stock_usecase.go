@@ -142,13 +142,14 @@ func (uc *OrderStockUseCase) DeductStockForOrder(
 		}
 
 		// Log the movement
+		portionsCopy := portions
 		movement := &domain.StockMovement{
 			ID:               uuid.New(),
 			RestaurantID:     order.RestaurantID,
 			ItemType:         domain.ItemTypeIngredient,
 			ItemID:           ingredientID,
 			MovementType:     domain.MovementTypeAutoDeduct,
-			QuantityPortions: &portions,
+			QuantityPortions: &portionsCopy,
 			Reason:           domain.ReasonOrder,
 			ReferenceType:    &refType,
 			ReferenceID:      &order.ID,
@@ -176,14 +177,14 @@ func (uc *OrderStockUseCase) DeductStockForOrder(
 	return nil
 }
 
-// RestoreStockForCancelledOrder restores stock when an order is cancelled.
+// RestoreStockForCancelledOrder restores stock when an order is canceled.
 func (uc *OrderStockUseCase) RestoreStockForCancelledOrder(
 	ctx context.Context,
 	tx *sqlx.Tx,
 	order *domain.Order,
 	performedBy *uuid.UUID,
 ) error {
-	uc.logger.Info("restoring stock for cancelled order",
+	uc.logger.Info("restoring stock for canceled order",
 		zap.String("order_id", order.ID.String()),
 	)
 
@@ -240,7 +241,7 @@ func (uc *OrderStockUseCase) RestoreStockForCancelledOrder(
 			Reason:           domain.ReasonOrderCancelled,
 			ReferenceType:    &refType,
 			ReferenceID:      &order.ID,
-			Notes:            fmt.Sprintf("Cancelled order #%s", order.OrderNumber),
+			Notes:            fmt.Sprintf("Canceled order #%s", order.OrderNumber),
 			PerformedBy:      performedBy,
 			CreatedAt:        now,
 		}
@@ -256,7 +257,7 @@ func (uc *OrderStockUseCase) RestoreStockForCancelledOrder(
 		restoredCount++
 	}
 
-	uc.logger.Info("stock restored for cancelled order",
+	uc.logger.Info("stock restored for canceled order",
 		zap.String("order_id", order.ID.String()),
 		zap.Int("ingredients_restored", restoredCount),
 	)
@@ -268,7 +269,8 @@ func (uc *OrderStockUseCase) RestoreStockForCancelledOrder(
 func (uc *OrderStockUseCase) calculateDeductionsForOrder(ctx context.Context, order *domain.Order) (map[uuid.UUID]int, error) {
 	deductions := make(map[uuid.UUID]int)
 
-	for _, item := range order.Items {
+	for i := range order.Items {
+		item := &order.Items[i]
 		// Get recipe for menu item
 		recipe, err := uc.recipeRepo.GetRecipe(ctx, item.MenuItemID)
 		if err != nil {
@@ -316,7 +318,9 @@ func (uc *OrderStockUseCase) UpdateMenuAvailabilityAfterOrder(
 	}
 
 	recipeRepoTx := uc.recipeRepo
-	if txRepo, ok := uc.recipeRepo.(interface{ WithTx(*sqlx.Tx) domain.RecipeRepository }); ok {
+	if txRepo, ok := uc.recipeRepo.(interface {
+		WithTx(*sqlx.Tx) domain.RecipeRepository
+	}); ok {
 		recipeRepoTx = txRepo.WithTx(tx)
 	}
 
@@ -332,7 +336,7 @@ func (uc *OrderStockUseCase) UpdateMenuAvailabilityAfterOrder(
 			reason = domain.UnavailableOutOfStock
 		}
 
-		_ = recipeRepoTx.UpdateMenuItemAvailability(ctx, menuItemID, isAvailable, reason)
+		_ = recipeRepoTx.UpdateMenuItemAvailability(ctx, menuItemID, isAvailable, reason) //nolint:errcheck // best-effort availability update
 	}
 
 	return nil
@@ -376,7 +380,7 @@ func (uc *OrderStockUseCase) CancelOrderWithStockRestore(
 	order *domain.Order,
 	performedBy *uuid.UUID,
 ) error {
-	uc.logger.Info("cancelling order with stock restoration",
+	uc.logger.Info("canceling order with stock restoration",
 		zap.String("order_id", order.ID.String()),
 	)
 

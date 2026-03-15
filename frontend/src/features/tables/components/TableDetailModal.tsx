@@ -172,7 +172,8 @@ export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
                   <>
                     {table.currentOrderId && (
                       <Button variant="outline" className="w-full" onClick={() => {
-                        fetchOrderById(table.currentOrderId!);
+                        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+                        void fetchOrderById(table.currentOrderId!);
                         onClose();
                         navigate('/orders');
                       }}>

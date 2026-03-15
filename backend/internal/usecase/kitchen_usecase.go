@@ -36,7 +36,7 @@ func NewKitchenUseCase(
 // --- Station CRUD ---
 
 // CreateStation creates a new kitchen station.
-func (uc *KitchenUseCase) CreateStation(ctx context.Context, station *domain.KitchenStation) error {
+func (uc *KitchenUseCase) CreateStation(_ context.Context, station *domain.KitchenStation) error {
 	if err := uc.kitchenRepo.CreateStation(station); err != nil {
 		uc.log.Error("failed to create kitchen station", zap.Error(err))
 		return err
@@ -54,17 +54,17 @@ func (uc *KitchenUseCase) CreateStation(ctx context.Context, station *domain.Kit
 }
 
 // GetStation retrieves a kitchen station by ID.
-func (uc *KitchenUseCase) GetStation(ctx context.Context, id uuid.UUID) (*domain.KitchenStation, error) {
+func (uc *KitchenUseCase) GetStation(_ context.Context, id uuid.UUID) (*domain.KitchenStation, error) {
 	return uc.kitchenRepo.GetStation(id)
 }
 
 // ListStations retrieves all kitchen stations for a restaurant.
-func (uc *KitchenUseCase) ListStations(ctx context.Context, restaurantID uuid.UUID) ([]*domain.KitchenStation, error) {
+func (uc *KitchenUseCase) ListStations(_ context.Context, restaurantID uuid.UUID) ([]*domain.KitchenStation, error) {
 	return uc.kitchenRepo.ListStations(restaurantID)
 }
 
 // UpdateStation updates a kitchen station.
-func (uc *KitchenUseCase) UpdateStation(ctx context.Context, station *domain.KitchenStation) error {
+func (uc *KitchenUseCase) UpdateStation(_ context.Context, station *domain.KitchenStation) error {
 	if err := uc.kitchenRepo.UpdateStation(station); err != nil {
 		uc.log.Error("failed to update kitchen station", zap.Error(err))
 		return err
@@ -81,14 +81,14 @@ func (uc *KitchenUseCase) UpdateStation(ctx context.Context, station *domain.Kit
 }
 
 // DeleteStation deletes a kitchen station.
-func (uc *KitchenUseCase) DeleteStation(ctx context.Context, id uuid.UUID) error {
+func (uc *KitchenUseCase) DeleteStation(_ context.Context, id uuid.UUID) error {
 	return uc.kitchenRepo.DeleteStation(id)
 }
 
 // --- Kitchen Order Operations ---
 
 // GetKitchenOrders retrieves active orders for the kitchen display.
-func (uc *KitchenUseCase) GetKitchenOrders(ctx context.Context, restaurantID uuid.UUID, stationID *uuid.UUID) ([]*domain.Order, error) {
+func (uc *KitchenUseCase) GetKitchenOrders(_ context.Context, restaurantID uuid.UUID, stationID *uuid.UUID) ([]*domain.Order, error) {
 	orders, err := uc.kitchenRepo.GetKitchenOrders(restaurantID, stationID)
 	if err != nil {
 		uc.log.Error("failed to get kitchen orders", zap.Error(err))
@@ -98,7 +98,7 @@ func (uc *KitchenUseCase) GetKitchenOrders(ctx context.Context, restaurantID uui
 }
 
 // StartPreparing marks an order item as "preparing" and sets started_at.
-func (uc *KitchenUseCase) StartPreparing(ctx context.Context, restaurantID uuid.UUID, itemID uuid.UUID) error {
+func (uc *KitchenUseCase) StartPreparing(_ context.Context, restaurantID, itemID uuid.UUID) error {
 	now := time.Now()
 
 	if err := uc.orderRepo.UpdateItemStatus(itemID, domain.OrderItemStatusPreparing); err != nil {
@@ -116,7 +116,7 @@ func (uc *KitchenUseCase) StartPreparing(ctx context.Context, restaurantID uuid.
 }
 
 // MarkItemReady marks an order item as "ready" and sets completed_at.
-func (uc *KitchenUseCase) MarkItemReady(ctx context.Context, restaurantID uuid.UUID, itemID uuid.UUID) error {
+func (uc *KitchenUseCase) MarkItemReady(_ context.Context, restaurantID, itemID uuid.UUID) error {
 	now := time.Now()
 
 	if err := uc.orderRepo.UpdateItemStatus(itemID, domain.OrderItemStatusReady); err != nil {
@@ -134,7 +134,7 @@ func (uc *KitchenUseCase) MarkItemReady(ctx context.Context, restaurantID uuid.U
 }
 
 // MarkItemServed marks an order item as "served".
-func (uc *KitchenUseCase) MarkItemServed(ctx context.Context, restaurantID uuid.UUID, itemID uuid.UUID) error {
+func (uc *KitchenUseCase) MarkItemServed(_ context.Context, restaurantID, itemID uuid.UUID) error {
 	if err := uc.orderRepo.UpdateItemStatus(itemID, domain.OrderItemStatusServed); err != nil {
 		uc.log.Error("failed to mark item served", zap.Error(err))
 		return err
@@ -146,7 +146,7 @@ func (uc *KitchenUseCase) MarkItemServed(ctx context.Context, restaurantID uuid.
 }
 
 // CompleteOrder marks an order as "ready" (all items done, ready for pickup/service).
-func (uc *KitchenUseCase) CompleteOrder(ctx context.Context, restaurantID uuid.UUID, orderID uuid.UUID) error {
+func (uc *KitchenUseCase) CompleteOrder(_ context.Context, restaurantID, orderID uuid.UUID) error {
 	if err := uc.orderRepo.UpdateStatus(orderID, domain.OrderStatusReady); err != nil {
 		uc.log.Error("failed to complete order", zap.Error(err))
 		return err
@@ -162,7 +162,7 @@ func (uc *KitchenUseCase) CompleteOrder(ctx context.Context, restaurantID uuid.U
 	return nil
 }
 
-func (uc *KitchenUseCase) broadcastItemUpdate(restaurantID uuid.UUID, itemID uuid.UUID, status string) {
+func (uc *KitchenUseCase) broadcastItemUpdate(restaurantID, itemID uuid.UUID, status string) {
 	if uc.wsHub != nil {
 		uc.wsHub.Broadcast(restaurantID.String(), websocket.MessageTypeItemStatusChanged, map[string]interface{}{
 			"itemId": itemID.String(),

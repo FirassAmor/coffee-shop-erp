@@ -121,12 +121,13 @@ export const useInventoryStore = create<InventoryState>()(
 
       fetchIngredients: async (filters?: IngredientFilters) => {
         const restaurantId = get().restaurantId;
-        if (!restaurantId) return;
+        if (!restaurantId) {return;}
 
         set({ ingredientsLoading: true, error: null });
         try {
           const response = await ingredientService.list(restaurantId, filters);
           set({
+            // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
             ingredients: response.ingredients || [],
             ingredientsLoading: false,
           });
@@ -197,10 +198,10 @@ export const useInventoryStore = create<InventoryState>()(
 
       addStock: async (id: string, data: AddStockInput) => {
         const ingredient = get().ingredients.find((i) => i.id === id);
-        if (!ingredient) throw new Error('Ingredient not found');
+        if (!ingredient) {throw new Error('Ingredient not found');}
 
         // Optimistic update
-        const portions = (data.units || 0) * ingredient.portionsPerUnit + (data.portions || 0);
+        const portions = (data.units ?? 0) * ingredient.portionsPerUnit + (data.portions ?? 0);
         const newPortions = ingredient.currentPortions + portions;
         const optimisticUpdate: Ingredient = {
           ...ingredient,
@@ -234,7 +235,7 @@ export const useInventoryStore = create<InventoryState>()(
 
       reduceStock: async (id: string, data: ReduceStockInput) => {
         const ingredient = get().ingredients.find((i) => i.id === id);
-        if (!ingredient) throw new Error('Ingredient not found');
+        if (!ingredient) {throw new Error('Ingredient not found');}
 
         // Optimistic update
         const newPortions = ingredient.currentPortions - data.portions;
@@ -276,12 +277,13 @@ export const useInventoryStore = create<InventoryState>()(
 
       fetchSupplies: async (filters?: SupplyFilters) => {
         const restaurantId = get().restaurantId;
-        if (!restaurantId) return;
+        if (!restaurantId) {return;}
 
         set({ suppliesLoading: true, error: null });
         try {
           const response = await supplyService.list(restaurantId, filters);
           set({
+            // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
             supplies: response.supplies || [],
             suppliesLoading: false,
           });
@@ -348,7 +350,7 @@ export const useInventoryStore = create<InventoryState>()(
 
       addBoxes: async (id: string, data: AddBoxesInput) => {
         const supply = get().supplies.find((s) => s.id === id);
-        if (!supply) throw new Error('Supply not found');
+        if (!supply) {throw new Error('Supply not found');}
 
         const newBoxes = supply.currentBoxes + data.boxes;
         const optimisticUpdate: Supply = {
@@ -381,8 +383,8 @@ export const useInventoryStore = create<InventoryState>()(
 
       useBox: async (id: string, data: UseBoxInput) => {
         const supply = get().supplies.find((s) => s.id === id);
-        if (!supply) throw new Error('Supply not found');
-        if (supply.currentBoxes < data.boxes) throw new Error('Insufficient stock');
+        if (!supply) {throw new Error('Supply not found');}
+        if (supply.currentBoxes < data.boxes) {throw new Error('Insufficient stock');}
 
         const newBoxes = supply.currentBoxes - data.boxes;
         const optimisticUpdate: Supply = {
@@ -421,12 +423,13 @@ export const useInventoryStore = create<InventoryState>()(
 
       fetchMovements: async (filters?: MovementFilters) => {
         const restaurantId = get().restaurantId;
-        if (!restaurantId) return;
+        if (!restaurantId) {return;}
 
         set({ movementsLoading: true, error: null });
         try {
           const response = await stockMovementService.list(restaurantId, filters);
           set({
+            // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
             movements: response.movements || [],
             movementsPagination: response.pagination,
             movementsLoading: false,
@@ -439,7 +442,7 @@ export const useInventoryStore = create<InventoryState>()(
 
       fetchAlerts: async () => {
         const restaurantId = get().restaurantId;
-        if (!restaurantId) return;
+        if (!restaurantId) {return;}
 
         set({ alertsLoading: true, error: null });
         try {
@@ -453,7 +456,7 @@ export const useInventoryStore = create<InventoryState>()(
 
       fetchDashboard: async () => {
         const restaurantId = get().restaurantId;
-        if (!restaurantId) return;
+        if (!restaurantId) {return;}
 
         set({ dashboardLoading: true, error: null });
         try {
@@ -467,9 +470,9 @@ export const useInventoryStore = create<InventoryState>()(
 
       // ========== UTILITY ==========
 
-      clearError: () => set({ error: null }),
+      clearError: () => { set({ error: null }); },
 
-      reset: () => set(initialState),
+      reset: () => { set(initialState); },
     }),
     { name: 'inventory-store' }
   )
@@ -517,9 +520,9 @@ export const useInventoryError = () => useInventoryStore((s) => s.error);
 
 // Computed selectors
 export const useTotalAlertCount = () =>
-  useInventoryStore((s) => (s.alerts?.summary?.totalCritical || 0) + (s.alerts?.summary?.totalLow || 0));
+  useInventoryStore((s) => (s.alerts?.summary.totalCritical ?? 0) + (s.alerts?.summary.totalLow ?? 0));
 
 export const useHasAlerts = () => useInventoryStore((s) => {
   const alerts = s.alerts;
-  return (alerts?.critical?.length || 0) + (alerts?.low?.length || 0) > 0;
+  return (alerts?.critical.length ?? 0) + (alerts?.low.length ?? 0) > 0;
 });

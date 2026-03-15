@@ -11,7 +11,7 @@ export function SupplyDetailPage() {
     if (currentRestaurant?.id) {
       setRestaurantId(currentRestaurant.id);
       if (supplies.length === 0) {
-        fetchSupplies();
+        void fetchSupplies();
       }
     }
     clearError();

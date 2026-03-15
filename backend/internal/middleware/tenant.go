@@ -102,7 +102,10 @@ func (m *TenantMiddleware) OptionalRestaurantContext() gin.HandlerFunc {
 		restaurantID := m.extractRestaurantID(c, user)
 		if restaurantID != uuid.Nil {
 			// Verify access
-			canAccess, _ := m.checkAccess(c, user, restaurantID)
+			canAccess, checkErr := m.checkAccess(c, user, restaurantID)
+			if checkErr != nil {
+				m.logger.Warn("access check error", zap.Error(checkErr))
+			}
 			if canAccess {
 				c.Set("restaurant_id", restaurantID)
 			}
@@ -306,7 +309,7 @@ func (m *TenantMiddleware) checkAccess(c *gin.Context, user *domain.User, restau
 	// Check if user owns the restaurant
 	restaurant, err := m.restaurantRepo.GetByID(c.Request.Context(), restaurantID)
 	if err != nil {
-		return false, nil
+		return false, nil //nolint:nilerr // intentional: access denied on error, don't expose error details
 	}
 
 	if restaurant.OwnerID != nil && *restaurant.OwnerID == user.ID {

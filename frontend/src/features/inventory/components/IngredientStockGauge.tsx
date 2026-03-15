@@ -1,4 +1,5 @@
 import { clsx } from 'clsx';
+import { useTranslation } from 'react-i18next';
 
 // ============================================================================
 // Types
@@ -34,6 +35,7 @@ export function IngredientStockGauge({
   showLabel = true,
   className,
 }: IngredientStockGaugeProps) {
+  const { t } = useTranslation();
   // Calculate a reasonable max for the gauge
   const maxDisplay = maxCapacity ?? Math.max(minimumAlertPortions * 2, portionsPerUnit * 5);
   const percentage = Math.min((currentPortions / maxDisplay) * 100, 100);
@@ -41,14 +43,11 @@ export function IngredientStockGauge({
 
   // Determine bar color based on stock level
   let barColor = 'bg-green-500';
-  let barBgColor = 'bg-green-50';
-  
+
   if (currentPortions === 0) {
     barColor = 'bg-red-500';
-    barBgColor = 'bg-red-50';
   } else if (currentPortions < minimumAlertPortions) {
     barColor = 'bg-yellow-500';
-    barBgColor = 'bg-yellow-50';
   }
 
   // Size variants
@@ -78,7 +77,7 @@ export function IngredientStockGauge({
       {showLabel && (
         <div className="flex items-center justify-between">
           <span className={clsx('text-gray-600 font-medium', sizes.text)}>
-            Stock Level
+            {t('inventory.stockLevel')}
           </span>
           <span className={clsx('font-semibold', sizes.text)}>
             {Math.round(percentage)}%
@@ -130,7 +129,7 @@ export function IngredientStockGauge({
             className="inline-block h-2 w-2 rounded-full bg-gray-600"
             aria-hidden="true"
           />
-          Alert ({minimumAlertPortions})
+          {t('inventory.alertAt', { count: minimumAlertPortions })}
         </span>
         <span>{maxDisplay}+</span>
       </div>

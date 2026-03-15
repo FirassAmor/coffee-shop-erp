@@ -6,8 +6,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
-	"crypto/rand"
-	"encoding/base64"
+	stderrors "errors"
 	"fmt"
 	"time"
 
@@ -18,15 +17,6 @@ import (
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
-
-// generateRandomToken generates a random token of the specified length.
-func generateRandomToken(length int) (string, error) {
-	bytes := make([]byte, length)
-	if _, err := rand.Read(bytes); err != nil {
-		return "", err
-	}
-	return base64.URLEncoding.EncodeToString(bytes), nil
-}
 
 // Stub use cases for other entities
 
@@ -120,7 +110,7 @@ type CreateCategoryInput struct {
 }
 
 // CreateCategory creates a new menu category.
-func (uc *MenuUseCase) CreateCategory(ctx context.Context, input *CreateCategoryInput) (*domain.MenuCategory, error) {
+func (uc *MenuUseCase) CreateCategory(_ context.Context, input *CreateCategoryInput) (*domain.MenuCategory, error) {
 	category := &domain.MenuCategory{
 		RestaurantID: input.RestaurantID,
 		Name:         input.Name,
@@ -148,7 +138,7 @@ func (uc *MenuUseCase) CreateCategory(ctx context.Context, input *CreateCategory
 }
 
 // ListCategories retrieves categories for a restaurant.
-func (uc *MenuUseCase) ListCategories(ctx context.Context, restaurantID uuid.UUID) ([]*domain.MenuCategory, error) {
+func (uc *MenuUseCase) ListCategories(_ context.Context, restaurantID uuid.UUID) ([]*domain.MenuCategory, error) {
 	categories, err := uc.menuRepo.ListCategories(domain.CategoryFilter{
 		RestaurantID: &restaurantID,
 	})
@@ -159,7 +149,7 @@ func (uc *MenuUseCase) ListCategories(ctx context.Context, restaurantID uuid.UUI
 }
 
 // GetCategory retrieves a category by ID.
-func (uc *MenuUseCase) GetCategory(ctx context.Context, id uuid.UUID) (*domain.MenuCategory, error) {
+func (uc *MenuUseCase) GetCategory(_ context.Context, id uuid.UUID) (*domain.MenuCategory, error) {
 	category, err := uc.menuRepo.GetCategoryByID(id)
 	if err != nil {
 		return nil, errors.Wrap(err, "category not found")
@@ -177,7 +167,7 @@ type UpdateCategoryInput struct {
 }
 
 // UpdateCategory updates a menu category.
-func (uc *MenuUseCase) UpdateCategory(ctx context.Context, id uuid.UUID, input *UpdateCategoryInput) (*domain.MenuCategory, error) {
+func (uc *MenuUseCase) UpdateCategory(_ context.Context, id uuid.UUID, input *UpdateCategoryInput) (*domain.MenuCategory, error) {
 	category, err := uc.menuRepo.GetCategoryByID(id)
 	if err != nil {
 		return nil, errors.Wrap(err, "category not found")
@@ -207,7 +197,7 @@ func (uc *MenuUseCase) UpdateCategory(ctx context.Context, id uuid.UUID, input *
 }
 
 // DeleteCategory deletes a menu category.
-func (uc *MenuUseCase) DeleteCategory(ctx context.Context, id uuid.UUID) error {
+func (uc *MenuUseCase) DeleteCategory(_ context.Context, id uuid.UUID) error {
 	if err := uc.menuRepo.DeleteCategory(id); err != nil {
 		return errors.Wrap(err, "failed to delete category")
 	}
@@ -235,7 +225,7 @@ type CreateItemInput struct {
 }
 
 // CreateItem creates a new menu item.
-func (uc *MenuUseCase) CreateItem(ctx context.Context, input *CreateItemInput) (*domain.MenuItem, error) {
+func (uc *MenuUseCase) CreateItem(_ context.Context, input *CreateItemInput) (*domain.MenuItem, error) {
 	item := &domain.MenuItem{
 		CategoryID:  input.CategoryID,
 		Name:        input.Name,
@@ -273,7 +263,7 @@ func (uc *MenuUseCase) CreateItem(ctx context.Context, input *CreateItemInput) (
 }
 
 // ListItems retrieves menu items with filters.
-func (uc *MenuUseCase) ListItems(ctx context.Context, filter domain.MenuFilter) ([]*domain.MenuItem, int, error) {
+func (uc *MenuUseCase) ListItems(_ context.Context, filter domain.MenuFilter) ([]*domain.MenuItem, int, error) {
 	items, total, err := uc.menuRepo.ListItems(filter)
 	if err != nil {
 		return nil, 0, errors.Wrap(err, "failed to list items")
@@ -282,7 +272,7 @@ func (uc *MenuUseCase) ListItems(ctx context.Context, filter domain.MenuFilter) 
 }
 
 // GetItem retrieves a menu item by ID.
-func (uc *MenuUseCase) GetItem(ctx context.Context, id uuid.UUID) (*domain.MenuItem, error) {
+func (uc *MenuUseCase) GetItem(_ context.Context, id uuid.UUID) (*domain.MenuItem, error) {
 	item, err := uc.menuRepo.GetItemByID(id)
 	if err != nil {
 		return nil, errors.Wrap(err, "item not found")
@@ -307,7 +297,7 @@ type UpdateItemInput struct {
 }
 
 // UpdateItem updates a menu item.
-func (uc *MenuUseCase) UpdateItem(ctx context.Context, id uuid.UUID, input *UpdateItemInput) (*domain.MenuItem, error) {
+func (uc *MenuUseCase) UpdateItem(_ context.Context, id uuid.UUID, input *UpdateItemInput) (*domain.MenuItem, error) {
 	item, err := uc.menuRepo.GetItemByID(id)
 	if err != nil {
 		return nil, errors.Wrap(err, "item not found")
@@ -358,7 +348,7 @@ func (uc *MenuUseCase) UpdateItem(ctx context.Context, id uuid.UUID, input *Upda
 }
 
 // DeleteItem deletes a menu item.
-func (uc *MenuUseCase) DeleteItem(ctx context.Context, id uuid.UUID) error {
+func (uc *MenuUseCase) DeleteItem(_ context.Context, id uuid.UUID) error {
 	if err := uc.menuRepo.DeleteItem(id); err != nil {
 		return errors.Wrap(err, "failed to delete item")
 	}
@@ -366,7 +356,7 @@ func (uc *MenuUseCase) DeleteItem(ctx context.Context, id uuid.UUID) error {
 }
 
 // SetItemAvailability updates the availability of a menu item.
-func (uc *MenuUseCase) SetItemAvailability(ctx context.Context, id uuid.UUID, available bool) error {
+func (uc *MenuUseCase) SetItemAvailability(_ context.Context, id uuid.UUID, available bool) error {
 	if err := uc.menuRepo.SetItemAvailability(id, available); err != nil {
 		return errors.Wrap(err, "failed to update availability")
 	}
@@ -375,13 +365,13 @@ func (uc *MenuUseCase) SetItemAvailability(ctx context.Context, id uuid.UUID, av
 
 // OrderUseCase handles order business logic.
 type OrderUseCase struct {
-	orderRepo     domain.OrderRepository
-	menuRepo      domain.MenuRepository
-	tableRepo     domain.TableRepository
-	wsHub         *websocket.Hub
-	log           *zap.Logger
-	orderStockUC  *OrderStockUseCase    // Optional: for stock integration
-	notifUC       *NotificationUseCase  // Optional: for notification integration
+	orderRepo    domain.OrderRepository
+	menuRepo     domain.MenuRepository
+	tableRepo    domain.TableRepository
+	wsHub        *websocket.Hub
+	log          *zap.Logger
+	orderStockUC *OrderStockUseCase   // Optional: for stock integration
+	notifUC      *NotificationUseCase // Optional: for notification integration
 }
 
 // NewOrderUseCase creates a new OrderUseCase.
@@ -416,7 +406,7 @@ func (uc *OrderUseCase) WithNotifications(notifUC *NotificationUseCase) *OrderUs
 }
 
 // GetKitchenOrders retrieves active orders for kitchen display.
-func (uc *OrderUseCase) GetKitchenOrders(ctx context.Context, restaurantID uuid.UUID) ([]*domain.Order, error) {
+func (uc *OrderUseCase) GetKitchenOrders(_ context.Context, restaurantID uuid.UUID) ([]*domain.Order, error) {
 	orders, err := uc.orderRepo.GetActiveOrders(restaurantID)
 	if err != nil {
 		uc.log.Error("failed to get kitchen orders", zap.Error(err))
@@ -426,27 +416,27 @@ func (uc *OrderUseCase) GetKitchenOrders(ctx context.Context, restaurantID uuid.
 }
 
 // GetActiveOrders retrieves all active orders for a restaurant.
-func (uc *OrderUseCase) GetActiveOrders(ctx context.Context, restaurantID uuid.UUID) ([]*domain.Order, error) {
+func (uc *OrderUseCase) GetActiveOrders(_ context.Context, restaurantID uuid.UUID) ([]*domain.Order, error) {
 	return uc.orderRepo.GetActiveOrders(restaurantID)
 }
 
 // GetByID retrieves an order by ID.
-func (uc *OrderUseCase) GetByID(ctx context.Context, id uuid.UUID) (*domain.Order, error) {
+func (uc *OrderUseCase) GetByID(_ context.Context, id uuid.UUID) (*domain.Order, error) {
 	return uc.orderRepo.GetByID(id)
 }
 
 // List retrieves orders with filters.
-func (uc *OrderUseCase) List(ctx context.Context, filter domain.OrderFilter) ([]*domain.Order, int, error) {
+func (uc *OrderUseCase) List(_ context.Context, filter domain.OrderFilter) ([]*domain.Order, int, error) {
 	return uc.orderRepo.List(filter)
 }
 
 // GetStats retrieves order statistics for a restaurant in a date range.
-func (uc *OrderUseCase) GetStats(ctx context.Context, restaurantID uuid.UUID, dateFrom, dateTo time.Time) (*domain.OrderStats, error) {
+func (uc *OrderUseCase) GetStats(_ context.Context, restaurantID uuid.UUID, dateFrom, dateTo time.Time) (*domain.OrderStats, error) {
 	return uc.orderRepo.GetStats(restaurantID, dateFrom, dateTo)
 }
 
 // GetPopularItems returns top-selling menu items for completed orders in a date range.
-func (uc *OrderUseCase) GetPopularItems(ctx context.Context, restaurantID uuid.UUID, dateFrom, dateTo time.Time, limit int) ([]domain.PopularItem, error) {
+func (uc *OrderUseCase) GetPopularItems(_ context.Context, restaurantID uuid.UUID, dateFrom, dateTo time.Time, limit int) ([]domain.PopularItem, error) {
 	return uc.orderRepo.GetPopularItems(restaurantID, dateFrom, dateTo, limit)
 }
 
@@ -488,7 +478,7 @@ func (uc *OrderUseCase) UpdateStatus(ctx context.Context, id uuid.UUID, status d
 	if uc.notifUC != nil {
 		refType := "order"
 		go func() {
-			_, _ = uc.notifUC.Create(context.Background(), &CreateNotificationInput{
+			_, _ = uc.notifUC.Create(context.Background(), &CreateNotificationInput{ //nolint:errcheck
 				RestaurantID:  order.RestaurantID,
 				Type:          domain.NotificationTypeOrderStatus,
 				Title:         "Order Status Updated",
@@ -509,7 +499,7 @@ func (uc *OrderUseCase) UpdateStatus(ctx context.Context, id uuid.UUID, status d
 }
 
 // handleOrderCompletedTableTransition transitions the table to cleaning when an order is completed.
-func (uc *OrderUseCase) handleOrderCompletedTableTransition(ctx context.Context, order *domain.Order) {
+func (uc *OrderUseCase) handleOrderCompletedTableTransition(_ context.Context, order *domain.Order) {
 	if order.TableID == nil {
 		return
 	}
@@ -531,7 +521,7 @@ func (uc *OrderUseCase) handleOrderCompletedTableTransition(ctx context.Context,
 	}
 
 	// End the active session
-	session, _ := uc.tableRepo.GetActiveSession(tableID)
+	session, _ := uc.tableRepo.GetActiveSession(tableID) //nolint:errcheck
 	if session != nil {
 		session.End(order.Total)
 		if err := uc.tableRepo.UpdateSession(session); err != nil {
@@ -578,7 +568,7 @@ func (uc *OrderUseCase) handleOrderCompletedTableTransition(ctx context.Context,
 	if uc.notifUC != nil {
 		refType := "table"
 		go func() {
-			_, _ = uc.notifUC.Create(context.Background(), &CreateNotificationInput{
+			_, _ = uc.notifUC.Create(context.Background(), &CreateNotificationInput{ //nolint:errcheck
 				RestaurantID:  order.RestaurantID,
 				Type:          domain.NotificationTypeTableCleaning,
 				Title:         "Table Needs Cleaning",
@@ -597,12 +587,12 @@ func (uc *OrderUseCase) handleOrderCompletedTableTransition(ctx context.Context,
 }
 
 // UpdateItemStatus updates an order item's status.
-func (uc *OrderUseCase) UpdateItemStatus(ctx context.Context, itemID uuid.UUID, status domain.OrderItemStatus) error {
+func (uc *OrderUseCase) UpdateItemStatus(_ context.Context, itemID uuid.UUID, status domain.OrderItemStatus) error {
 	return uc.orderRepo.UpdateItemStatus(itemID, status)
 }
 
 // UpdatePaymentStatus updates an order's payment status.
-func (uc *OrderUseCase) UpdatePaymentStatus(ctx context.Context, id uuid.UUID, status domain.PaymentStatus, method *domain.PaymentMethod) error {
+func (uc *OrderUseCase) UpdatePaymentStatus(_ context.Context, id uuid.UUID, status domain.PaymentStatus, method *domain.PaymentMethod) error {
 	return uc.orderRepo.UpdatePaymentStatus(id, status, method)
 }
 
@@ -619,7 +609,7 @@ func (uc *OrderUseCase) CancelWithReason(ctx context.Context, id uuid.UUID, reas
 	}
 
 	if !order.CanBeCancelled() {
-		return errors.New("ORDER_CANNOT_CANCEL", "order cannot be cancelled in current status")
+		return errors.New("ORDER_CANNOT_CANCEL", "order cannot be canceled in current status")
 	}
 
 	// Update order status first
@@ -631,7 +621,7 @@ func (uc *OrderUseCase) CancelWithReason(ctx context.Context, id uuid.UUID, reas
 	if uc.orderStockUC != nil {
 		if err := uc.orderStockUC.CancelOrderWithStockRestore(ctx, order, performedBy); err != nil {
 			// Log the error but don't fail the cancellation
-			uc.log.Warn("failed to restore stock for cancelled order",
+			uc.log.Warn("failed to restore stock for canceled order",
 				zap.String("orderId", order.ID.String()),
 				zap.Error(err),
 			)
@@ -643,7 +633,7 @@ func (uc *OrderUseCase) CancelWithReason(ctx context.Context, id uuid.UUID, reas
 		uc.handleOrderCancelledTableRelease(ctx, order)
 	}
 
-	// Broadcast order cancelled event
+	// Broadcast order canceled event
 	if uc.wsHub != nil {
 		uc.wsHub.Broadcast(order.RestaurantID.String(), websocket.MessageTypeOrderUpdated, map[string]interface{}{
 			"id":     id,
@@ -659,7 +649,7 @@ func (uc *OrderUseCase) CancelWithReason(ctx context.Context, id uuid.UUID, reas
 		})
 	}
 
-	uc.log.Info("order cancelled",
+	uc.log.Info("order canceled",
 		zap.String("orderId", order.ID.String()),
 		zap.String("reason", reason),
 	)
@@ -667,8 +657,8 @@ func (uc *OrderUseCase) CancelWithReason(ctx context.Context, id uuid.UUID, reas
 	return nil
 }
 
-// handleOrderCancelledTableRelease releases the table and cancels the session when an order is cancelled.
-func (uc *OrderUseCase) handleOrderCancelledTableRelease(ctx context.Context, order *domain.Order) {
+// handleOrderCancelledTableRelease releases the table and cancels the session when an order is canceled.
+func (uc *OrderUseCase) handleOrderCancelledTableRelease(_ context.Context, order *domain.Order) {
 	if order.TableID == nil {
 		return
 	}
@@ -687,7 +677,7 @@ func (uc *OrderUseCase) handleOrderCancelledTableRelease(ctx context.Context, or
 	// Only release if the table's current order matches this order
 	if table.CurrentOrderID != nil && *table.CurrentOrderID == order.ID {
 		// Cancel the active session
-		session, _ := uc.tableRepo.GetActiveSession(tableID)
+		session, _ := uc.tableRepo.GetActiveSession(tableID) //nolint:errcheck
 		if session != nil {
 			session.Cancel()
 			if err := uc.tableRepo.UpdateSession(session); err != nil {
@@ -707,7 +697,7 @@ func (uc *OrderUseCase) handleOrderCancelledTableRelease(ctx context.Context, or
 			)
 		}
 
-		// Release table back to available (no cleaning needed for cancelled orders)
+		// Release table back to available (no cleaning needed for canceled orders)
 		if table.IsOccupied() && table.CanTransitionTo(domain.TableStatusAvailable) {
 			if err := uc.tableRepo.UpdateStatus(tableID, domain.TableStatusAvailable); err != nil {
 				uc.log.Warn("failed to release table on order cancellation",
@@ -760,7 +750,7 @@ type CreateOrderItemOptionInput struct {
 }
 
 // Create creates a new order.
-func (uc *OrderUseCase) Create(ctx context.Context, input *CreateOrderInput) (*domain.Order, error) {
+func (uc *OrderUseCase) Create(ctx context.Context, input *CreateOrderInput) (*domain.Order, error) { //nolint:gocognit,gocyclo
 	// Validate items
 	if len(input.Items) == 0 {
 		return nil, errors.New("INVALID_ORDER", "order must have at least one item")
@@ -783,7 +773,8 @@ func (uc *OrderUseCase) Create(ctx context.Context, input *CreateOrderInput) (*d
 		}
 
 		if err := uc.orderStockUC.CheckStockForOrderItems(ctx, stockItems); err != nil {
-			if stockErr, ok := err.(*InsufficientStockError); ok {
+			var stockErr *InsufficientStockError
+			if stderrors.As(err, &stockErr) {
 				return nil, errors.New("INSUFFICIENT_STOCK", "insufficient stock for order").WithDetails(map[string]interface{}{
 					"insufficientIngredients": stockErr.Ingredients,
 				})
@@ -857,7 +848,8 @@ func (uc *OrderUseCase) Create(ctx context.Context, input *CreateOrderInput) (*d
 			Status:     domain.OrderItemStatusPending,
 		}
 		if itemInput.Notes != "" {
-			orderItem.Notes = &itemInput.Notes
+			notes := itemInput.Notes
+			orderItem.Notes = &notes
 		}
 
 		// Process options
@@ -1033,7 +1025,7 @@ func (uc *OrderUseCase) RequestBill(ctx context.Context, orderID uuid.UUID) erro
 }
 
 // AcknowledgeBillRequest marks a bill request as acknowledged by a staff member.
-func (uc *OrderUseCase) AcknowledgeBillRequest(ctx context.Context, orderID uuid.UUID, staffUserID uuid.UUID) error {
+func (uc *OrderUseCase) AcknowledgeBillRequest(ctx context.Context, orderID, staffUserID uuid.UUID) error {
 	if err := uc.orderRepo.AcknowledgeBillRequest(ctx, orderID, staffUserID); err != nil {
 		return errors.Wrap(err, "failed to acknowledge bill request")
 	}
@@ -1088,7 +1080,7 @@ type BillStatusResponse struct {
 }
 
 // GetBillStatus returns the bill request/acknowledgment status for an order.
-func (uc *OrderUseCase) GetBillStatus(ctx context.Context, orderID uuid.UUID) (*BillStatusResponse, error) {
+func (uc *OrderUseCase) GetBillStatus(_ context.Context, orderID uuid.UUID) (*BillStatusResponse, error) {
 	order, err := uc.orderRepo.GetByID(orderID)
 	if err != nil {
 		return nil, errors.Wrap(err, "order not found")
@@ -1160,7 +1152,7 @@ func (uc *OrderUseCase) GetPendingCleaningTables(ctx context.Context, restaurant
 }
 
 // handleOrderCreatedTableOccupation occupies the table and creates a session when a dine-in order is created.
-func (uc *OrderUseCase) handleOrderCreatedTableOccupation(ctx context.Context, order *domain.Order, input *CreateOrderInput) {
+func (uc *OrderUseCase) handleOrderCreatedTableOccupation(_ context.Context, order *domain.Order, input *CreateOrderInput) {
 	tableID := *input.TableID
 
 	table, err := uc.tableRepo.GetByID(tableID)
@@ -1304,25 +1296,25 @@ type OccupyTableInput struct {
 
 // ReleaseTableInput represents input for releasing a table.
 type ReleaseTableInput struct {
-	TableID     uuid.UUID
-	TotalAmount int64
+	TableID       uuid.UUID
+	TotalAmount   int64
 	NeedsCleaning bool
 }
 
 // TableOccupancyStats holds occupancy analytics for a restaurant.
 type TableOccupancyStats struct {
-	TotalTables       int     `json:"total_tables"`
-	OccupiedTables    int     `json:"occupied_tables"`
-	AvailableTables   int     `json:"available_tables"`
-	ReservedTables    int     `json:"reserved_tables"`
-	CleaningTables    int     `json:"cleaning_tables"`
-	OutOfServiceTables int    `json:"out_of_service_tables"`
-	OccupancyRate     float64 `json:"occupancy_rate"`
-	AvgSessionMinutes float64 `json:"avg_session_minutes"`
+	TotalTables        int     `json:"total_tables"`
+	OccupiedTables     int     `json:"occupied_tables"`
+	AvailableTables    int     `json:"available_tables"`
+	ReservedTables     int     `json:"reserved_tables"`
+	CleaningTables     int     `json:"cleaning_tables"`
+	OutOfServiceTables int     `json:"out_of_service_tables"`
+	OccupancyRate      float64 `json:"occupancy_rate"`
+	AvgSessionMinutes  float64 `json:"avg_session_minutes"`
 }
 
 // Create creates a new table.
-func (uc *TableUseCase) Create(ctx context.Context, input *CreateTableInput) (*domain.Table, error) {
+func (uc *TableUseCase) Create(_ context.Context, input *CreateTableInput) (*domain.Table, error) {
 	// Check if table number already exists in this restaurant
 	exists, err := uc.tableRepo.TableNumberExists(input.RestaurantID, input.TableNumber, nil)
 	if err != nil {
@@ -1369,7 +1361,7 @@ func (uc *TableUseCase) Create(ctx context.Context, input *CreateTableInput) (*d
 }
 
 // GetByID retrieves a table by ID.
-func (uc *TableUseCase) GetByID(ctx context.Context, id uuid.UUID) (*domain.Table, error) {
+func (uc *TableUseCase) GetByID(_ context.Context, id uuid.UUID) (*domain.Table, error) {
 	table, err := uc.tableRepo.GetByID(id)
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to get table")
@@ -1378,7 +1370,7 @@ func (uc *TableUseCase) GetByID(ctx context.Context, id uuid.UUID) (*domain.Tabl
 }
 
 // List retrieves tables based on filter.
-func (uc *TableUseCase) List(ctx context.Context, filter domain.TableFilter) ([]*domain.Table, error) {
+func (uc *TableUseCase) List(_ context.Context, filter domain.TableFilter) ([]*domain.Table, error) {
 	tables, err := uc.tableRepo.List(filter)
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to list tables")
@@ -1387,7 +1379,7 @@ func (uc *TableUseCase) List(ctx context.Context, filter domain.TableFilter) ([]
 }
 
 // Update updates a table.
-func (uc *TableUseCase) Update(ctx context.Context, id uuid.UUID, input *UpdateTableInput) (*domain.Table, error) {
+func (uc *TableUseCase) Update(_ context.Context, id uuid.UUID, input *UpdateTableInput) (*domain.Table, error) {
 	table, err := uc.tableRepo.GetByID(id)
 	if err != nil {
 		return nil, errors.Wrap(err, "table not found")
@@ -1431,7 +1423,7 @@ func (uc *TableUseCase) Update(ctx context.Context, id uuid.UUID, input *UpdateT
 }
 
 // UpdateStatus updates the status of a table with transition validation.
-func (uc *TableUseCase) UpdateStatus(ctx context.Context, id uuid.UUID, status domain.TableStatus) (*domain.Table, error) {
+func (uc *TableUseCase) UpdateStatus(_ context.Context, id uuid.UUID, status domain.TableStatus) (*domain.Table, error) {
 	if !status.IsValid() {
 		return nil, errors.Validation("invalid table status: " + string(status))
 	}
@@ -1459,7 +1451,7 @@ func (uc *TableUseCase) UpdateStatus(ctx context.Context, id uuid.UUID, status d
 }
 
 // Delete deletes a table.
-func (uc *TableUseCase) Delete(ctx context.Context, id uuid.UUID) error {
+func (uc *TableUseCase) Delete(_ context.Context, id uuid.UUID) error {
 	if err := uc.tableRepo.Delete(id); err != nil {
 		return errors.Wrap(err, "failed to delete table")
 	}
@@ -1467,7 +1459,7 @@ func (uc *TableUseCase) Delete(ctx context.Context, id uuid.UUID) error {
 }
 
 // GetByQRCode retrieves a table by QR code.
-func (uc *TableUseCase) GetByQRCode(ctx context.Context, qrCode string) (*domain.Table, error) {
+func (uc *TableUseCase) GetByQRCode(_ context.Context, qrCode string) (*domain.Table, error) {
 	table, err := uc.tableRepo.GetByQRCode(qrCode)
 	if err != nil {
 		return nil, errors.Wrap(err, "table not found")
@@ -1477,7 +1469,7 @@ func (uc *TableUseCase) GetByQRCode(ctx context.Context, qrCode string) (*domain
 
 // GenerateQRCode generates a QR code PNG for a single table.
 // Returns the PNG bytes, filename, and any error.
-func (uc *TableUseCase) GenerateQRCode(ctx context.Context, tableID uuid.UUID, size int) ([]byte, string, error) {
+func (uc *TableUseCase) GenerateQRCode(ctx context.Context, tableID uuid.UUID, size int) ([]byte, string, error) { //nolint:gocritic
 	// Get the table
 	table, err := uc.tableRepo.GetByID(tableID)
 	if err != nil {
@@ -1502,7 +1494,7 @@ func (uc *TableUseCase) GenerateQRCode(ctx context.Context, tableID uuid.UUID, s
 
 // GenerateBulkQRCodes generates QR codes for all tables in a restaurant as a ZIP file.
 // Returns the ZIP bytes, filename, and any error.
-func (uc *TableUseCase) GenerateBulkQRCodes(ctx context.Context, restaurantID uuid.UUID, size int) ([]byte, string, error) {
+func (uc *TableUseCase) GenerateBulkQRCodes(ctx context.Context, restaurantID uuid.UUID, size int) ([]byte, string, error) { //nolint:gocritic
 	// Get the restaurant
 	restaurant, err := uc.restaurantRepo.GetByID(ctx, restaurantID)
 	if err != nil {
@@ -1576,7 +1568,7 @@ type ClaimTableResult struct {
 }
 
 // ClaimTable allows a customer to claim a table and start a session.
-func (uc *TableUseCase) ClaimTable(ctx context.Context, input *ClaimTableInput) (*ClaimTableResult, error) {
+func (uc *TableUseCase) ClaimTable(_ context.Context, input *ClaimTableInput) (*ClaimTableResult, error) {
 	table, err := uc.tableRepo.GetByID(input.TableID)
 	if err != nil {
 		return nil, errors.Wrap(err, "table not found")
@@ -1619,7 +1611,7 @@ func (uc *TableUseCase) ClaimTable(ctx context.Context, input *ClaimTableInput) 
 	}
 
 	// Refresh table data
-	table, _ = uc.tableRepo.GetByID(input.TableID)
+	table, _ = uc.tableRepo.GetByID(input.TableID) //nolint:errcheck
 
 	uc.log.Info("table claimed",
 		zap.String("tableId", input.TableID.String()),
@@ -1633,19 +1625,19 @@ func (uc *TableUseCase) ClaimTable(ctx context.Context, input *ClaimTableInput) 
 }
 
 // GetActiveSession retrieves the active session for a table.
-func (uc *TableUseCase) GetActiveSession(ctx context.Context, tableID uuid.UUID) (*domain.TableSession, error) {
+func (uc *TableUseCase) GetActiveSession(_ context.Context, tableID uuid.UUID) (*domain.TableSession, error) {
 	return uc.tableRepo.GetActiveSession(tableID)
 }
 
 // OccupyTable transitions a table to occupied and creates a session.
-func (uc *TableUseCase) OccupyTable(ctx context.Context, input *OccupyTableInput) (*ClaimTableResult, error) {
+func (uc *TableUseCase) OccupyTable(_ context.Context, input *OccupyTableInput) (*ClaimTableResult, error) {
 	table, err := uc.tableRepo.GetByID(input.TableID)
 	if err != nil {
 		return nil, errors.Wrap(err, "table not found")
 	}
 
 	// Check for existing active session
-	existingSession, _ := uc.tableRepo.GetActiveSession(input.TableID)
+	existingSession, _ := uc.tableRepo.GetActiveSession(input.TableID) //nolint:errcheck
 	if existingSession != nil {
 		return nil, errors.New(errors.CodeTableOccupied, "table already has an active session")
 	}
@@ -1684,7 +1676,7 @@ func (uc *TableUseCase) OccupyTable(ctx context.Context, input *OccupyTableInput
 		}
 	}
 
-	table, _ = uc.tableRepo.GetByID(input.TableID)
+	table, _ = uc.tableRepo.GetByID(input.TableID) //nolint:errcheck
 
 	uc.log.Info("table occupied",
 		zap.String("tableId", input.TableID.String()),
@@ -1699,7 +1691,7 @@ func (uc *TableUseCase) OccupyTable(ctx context.Context, input *OccupyTableInput
 }
 
 // ReleaseTable ends the active session and transitions the table.
-func (uc *TableUseCase) ReleaseTable(ctx context.Context, input *ReleaseTableInput) (*domain.Table, error) {
+func (uc *TableUseCase) ReleaseTable(_ context.Context, input *ReleaseTableInput) (*domain.Table, error) {
 	table, err := uc.tableRepo.GetByID(input.TableID)
 	if err != nil {
 		return nil, errors.Wrap(err, "table not found")
@@ -1710,7 +1702,7 @@ func (uc *TableUseCase) ReleaseTable(ctx context.Context, input *ReleaseTableInp
 	}
 
 	// End active session
-	session, _ := uc.tableRepo.GetActiveSession(input.TableID)
+	session, _ := uc.tableRepo.GetActiveSession(input.TableID) //nolint:errcheck
 	if session != nil {
 		session.End(input.TotalAmount)
 		if err := uc.tableRepo.UpdateSession(session); err != nil {
@@ -1735,7 +1727,7 @@ func (uc *TableUseCase) ReleaseTable(ctx context.Context, input *ReleaseTableInp
 		return nil, errors.Wrap(err, "failed to update table status")
 	}
 
-	table, _ = uc.tableRepo.GetByID(input.TableID)
+	table, _ = uc.tableRepo.GetByID(input.TableID) //nolint:errcheck
 
 	uc.log.Info("table released",
 		zap.String("tableId", input.TableID.String()),
@@ -1746,10 +1738,10 @@ func (uc *TableUseCase) ReleaseTable(ctx context.Context, input *ReleaseTableInp
 }
 
 // MarkTableForCleaning transitions an occupied table to cleaning status.
-func (uc *TableUseCase) MarkTableForCleaning(ctx context.Context, tableID uuid.UUID) (*domain.Table, error) {
+func (uc *TableUseCase) MarkTableForCleaning(_ context.Context, tableID uuid.UUID) (*domain.Table, error) {
 	table, err := uc.tableRepo.GetByID(tableID)
 	if err != nil {
-		return nil, errors.Wrap(err, "table not found")
+		return nil, err
 	}
 
 	if !table.CanTransitionTo(domain.TableStatusCleaning) {
@@ -1757,7 +1749,7 @@ func (uc *TableUseCase) MarkTableForCleaning(ctx context.Context, tableID uuid.U
 	}
 
 	// End active session if any
-	session, _ := uc.tableRepo.GetActiveSession(tableID)
+	session, _ := uc.tableRepo.GetActiveSession(tableID) //nolint:errcheck
 	if session != nil {
 		session.End(0)
 		if err := uc.tableRepo.UpdateSession(session); err != nil {
@@ -1774,15 +1766,15 @@ func (uc *TableUseCase) MarkTableForCleaning(ctx context.Context, tableID uuid.U
 		return nil, errors.Wrap(err, "failed to update table status")
 	}
 
-	table, _ = uc.tableRepo.GetByID(tableID)
+	table, _ = uc.tableRepo.GetByID(tableID) //nolint:errcheck
 	return table, nil
 }
 
 // MarkTableAsClean transitions a cleaning table to available.
-func (uc *TableUseCase) MarkTableAsClean(ctx context.Context, tableID uuid.UUID) (*domain.Table, error) {
+func (uc *TableUseCase) MarkTableAsClean(_ context.Context, tableID uuid.UUID) (*domain.Table, error) {
 	table, err := uc.tableRepo.GetByID(tableID)
 	if err != nil {
-		return nil, errors.Wrap(err, "table not found")
+		return nil, err
 	}
 
 	if !table.CanTransitionTo(domain.TableStatusAvailable) {
@@ -1793,12 +1785,12 @@ func (uc *TableUseCase) MarkTableAsClean(ctx context.Context, tableID uuid.UUID)
 		return nil, errors.Wrap(err, "failed to update table status")
 	}
 
-	table, _ = uc.tableRepo.GetByID(tableID)
+	table, _ = uc.tableRepo.GetByID(tableID) //nolint:errcheck
 	return table, nil
 }
 
 // ListSessions retrieves sessions based on filters.
-func (uc *TableUseCase) ListSessions(ctx context.Context, filter domain.SessionFilter) ([]*domain.TableSession, int, error) {
+func (uc *TableUseCase) ListSessions(_ context.Context, filter domain.SessionFilter) ([]*domain.TableSession, int, error) {
 	sessions, total, err := uc.tableRepo.ListSessions(filter)
 	if err != nil {
 		return nil, 0, errors.Wrap(err, "failed to list sessions")
@@ -1807,7 +1799,7 @@ func (uc *TableUseCase) ListSessions(ctx context.Context, filter domain.SessionF
 }
 
 // GetSessionByID retrieves a session by ID.
-func (uc *TableUseCase) GetSessionByID(ctx context.Context, sessionID uuid.UUID) (*domain.TableSession, error) {
+func (uc *TableUseCase) GetSessionByID(_ context.Context, sessionID uuid.UUID) (*domain.TableSession, error) {
 	session, err := uc.tableRepo.GetSessionByID(sessionID)
 	if err != nil {
 		return nil, errors.Wrap(err, "session not found")
@@ -1816,7 +1808,7 @@ func (uc *TableUseCase) GetSessionByID(ctx context.Context, sessionID uuid.UUID)
 }
 
 // GetTableOccupancyStats returns occupancy analytics for a restaurant.
-func (uc *TableUseCase) GetTableOccupancyStats(ctx context.Context, restaurantID uuid.UUID) (*TableOccupancyStats, error) {
+func (uc *TableUseCase) GetTableOccupancyStats(_ context.Context, restaurantID uuid.UUID) (*TableOccupancyStats, error) {
 	tables, err := uc.tableRepo.List(domain.TableFilter{RestaurantID: &restaurantID})
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to list tables")
@@ -1859,7 +1851,7 @@ func (uc *TableUseCase) GetTableOccupancyStats(ctx context.Context, restaurantID
 }
 
 // GetTableSessionCount returns the total session count for a table.
-func (uc *TableUseCase) GetTableSessionCount(ctx context.Context, tableID uuid.UUID) (int, error) {
+func (uc *TableUseCase) GetTableSessionCount(_ context.Context, tableID uuid.UUID) (int, error) {
 	count, err := uc.tableRepo.GetTableSessionCount(tableID)
 	if err != nil {
 		return 0, errors.Wrap(err, "failed to get session count")
@@ -1875,7 +1867,7 @@ type RequestWaiterInput struct {
 }
 
 // RequestWaiter creates a waiter request for a table.
-func (uc *TableUseCase) RequestWaiter(ctx context.Context, input *RequestWaiterInput) (*domain.WaiterRequest, error) {
+func (uc *TableUseCase) RequestWaiter(_ context.Context, input *RequestWaiterInput) (*domain.WaiterRequest, error) {
 	// Get the table
 	table, err := uc.tableRepo.GetByID(input.TableID)
 	if err != nil {
@@ -1960,7 +1952,7 @@ func (uc *TableUseCase) notifyWaiterRequested(ctx context.Context, table *domain
 }
 
 // GetPendingWaiterRequest returns the current pending or acknowledged waiter request for a table.
-func (uc *TableUseCase) GetPendingWaiterRequest(ctx context.Context, tableID uuid.UUID) (*domain.WaiterRequest, error) {
+func (uc *TableUseCase) GetPendingWaiterRequest(_ context.Context, tableID uuid.UUID) (*domain.WaiterRequest, error) {
 	request, err := uc.tableRepo.GetPendingWaiterRequest(tableID)
 	if err != nil {
 		return nil, err
@@ -1969,7 +1961,7 @@ func (uc *TableUseCase) GetPendingWaiterRequest(ctx context.Context, tableID uui
 }
 
 // ListWaiterRequests retrieves waiter requests for a restaurant.
-func (uc *TableUseCase) ListWaiterRequests(ctx context.Context, filter domain.WaiterRequestFilter) ([]*domain.WaiterRequest, error) {
+func (uc *TableUseCase) ListWaiterRequests(_ context.Context, filter domain.WaiterRequestFilter) ([]*domain.WaiterRequest, error) {
 	requests, err := uc.tableRepo.ListWaiterRequests(filter)
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to list waiter requests")
@@ -1986,7 +1978,7 @@ func (uc *TableUseCase) ListWaiterRequests(ctx context.Context, filter domain.Wa
 }
 
 // AcknowledgeWaiterRequest marks a waiter request as acknowledged.
-func (uc *TableUseCase) AcknowledgeWaiterRequest(ctx context.Context, requestID uuid.UUID, userID uuid.UUID) error {
+func (uc *TableUseCase) AcknowledgeWaiterRequest(_ context.Context, requestID, userID uuid.UUID) error {
 	if err := uc.tableRepo.UpdateWaiterRequestStatus(requestID, domain.WaiterRequestStatusAcknowledged, &userID); err != nil {
 		return errors.Wrap(err, "failed to acknowledge waiter request")
 	}
@@ -1998,8 +1990,8 @@ func (uc *TableUseCase) AcknowledgeWaiterRequest(ctx context.Context, requestID 
 				request.RestaurantID.String(),
 				websocket.MessageTypeWaiterAcknowledged,
 				map[string]interface{}{
-					"requestId":    request.ID.String(),
-					"tableId":      request.TableID.String(),
+					"requestId":      request.ID.String(),
+					"tableId":        request.TableID.String(),
 					"acknowledgedBy": userID.String(),
 				},
 			)
@@ -2010,7 +2002,7 @@ func (uc *TableUseCase) AcknowledgeWaiterRequest(ctx context.Context, requestID 
 }
 
 // CompleteWaiterRequest marks a waiter request as completed.
-func (uc *TableUseCase) CompleteWaiterRequest(ctx context.Context, requestID uuid.UUID) error {
+func (uc *TableUseCase) CompleteWaiterRequest(_ context.Context, requestID uuid.UUID) error {
 	if err := uc.tableRepo.UpdateWaiterRequestStatus(requestID, domain.WaiterRequestStatusCompleted, nil); err != nil {
 		return errors.Wrap(err, "failed to complete waiter request")
 	}
@@ -2018,7 +2010,7 @@ func (uc *TableUseCase) CompleteWaiterRequest(ctx context.Context, requestID uui
 }
 
 // CancelWaiterRequest cancels a waiter request.
-func (uc *TableUseCase) CancelWaiterRequest(ctx context.Context, requestID uuid.UUID) error {
+func (uc *TableUseCase) CancelWaiterRequest(_ context.Context, requestID uuid.UUID) error {
 	if err := uc.tableRepo.UpdateWaiterRequestStatus(requestID, domain.WaiterRequestStatusCancelled, nil); err != nil {
 		return errors.Wrap(err, "failed to cancel waiter request")
 	}

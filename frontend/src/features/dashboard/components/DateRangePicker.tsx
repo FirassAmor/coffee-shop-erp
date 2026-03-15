@@ -1,44 +1,45 @@
+import { useTranslation } from 'react-i18next';
 import { useAnalyticsStore } from '@/store/analyticsStore';
 import { Button } from '@/components/ui/Button';
 import { Calendar } from 'lucide-react';
 import { format, startOfDay, endOfDay, subDays, startOfWeek, startOfMonth } from 'date-fns';
 
 interface QuickRange {
-  label: string;
+  labelKey: string;
   getRange: () => { start: Date; end: Date };
 }
 
 const QUICK_RANGES: QuickRange[] = [
   {
-    label: 'Today',
+    labelKey: 'dashboard.dateRange.today',
     getRange: () => ({
       start: startOfDay(new Date()),
       end: endOfDay(new Date()),
     }),
   },
   {
-    label: 'Last 7 Days',
+    labelKey: 'dashboard.dateRange.last7Days',
     getRange: () => ({
       start: startOfDay(subDays(new Date(), 7)),
       end: endOfDay(new Date()),
     }),
   },
   {
-    label: 'Last 30 Days',
+    labelKey: 'dashboard.dateRange.last30Days',
     getRange: () => ({
       start: startOfDay(subDays(new Date(), 30)),
       end: endOfDay(new Date()),
     }),
   },
   {
-    label: 'This Week',
+    labelKey: 'dashboard.dateRange.thisWeek',
     getRange: () => ({
       start: startOfWeek(new Date(), { weekStartsOn: 1 }),
       end: endOfDay(new Date()),
     }),
   },
   {
-    label: 'This Month',
+    labelKey: 'dashboard.dateRange.thisMonth',
     getRange: () => ({
       start: startOfMonth(new Date()),
       end: endOfDay(new Date()),
@@ -47,6 +48,7 @@ const QUICK_RANGES: QuickRange[] = [
 ];
 
 export function DateRangePicker() {
+  const { t } = useTranslation();
   const { startDate, endDate, setDateRange } = useAnalyticsStore();
 
   const handleQuickRange = (range: QuickRange) => {
@@ -74,12 +76,12 @@ export function DateRangePicker() {
       <div className="flex flex-wrap gap-2">
         {QUICK_RANGES.map((range) => (
           <Button
-            key={range.label}
+            key={range.labelKey}
             variant="ghost"
             size="sm"
-            onClick={() => handleQuickRange(range)}
+            onClick={() => { handleQuickRange(range); }}
           >
-            {range.label}
+            {t(range.labelKey)}
           </Button>
         ))}
       </div>
@@ -94,7 +96,7 @@ export function DateRangePicker() {
           max={format(endDate, 'yyyy-MM-dd')}
           className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
         />
-        <span className="text-gray-400 text-sm">to</span>
+        <span className="text-gray-400 text-sm">{t('dashboard.dateRange.to')}</span>
         <input
           type="date"
           value={format(endDate, 'yyyy-MM-dd')}

@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	stderrors "errors"
 	"time"
 
 	"github.com/coffee-shop-erp/backend/internal/domain"
@@ -61,7 +62,7 @@ func (r *KitchenRepository) GetStation(id uuid.UUID) (*domain.KitchenStation, er
 
 	var station domain.KitchenStation
 	if err := r.db.GetContext(ctx, &station, query, id); err != nil {
-		if err == sql.ErrNoRows {
+		if stderrors.Is(err, sql.ErrNoRows) {
 			return nil, errors.New(errors.CodeNotFound, "kitchen station not found")
 		}
 		return nil, errors.Wrap(err, "failed to get kitchen station", errors.CodeDBQuery)
@@ -127,7 +128,10 @@ func (r *KitchenRepository) UpdateStation(station *domain.KitchenStation) error 
 		return errors.Wrap(err, "failed to update kitchen station", errors.CodeDBQuery)
 	}
 
-	rows, _ := result.RowsAffected()
+	rows, rowsErr := result.RowsAffected()
+	if rowsErr != nil {
+		return errors.Wrap(rowsErr, "failed to get rows affected", errors.CodeDBQuery)
+	}
 	if rows == 0 {
 		return errors.New(errors.CodeNotFound, "kitchen station not found")
 	}
@@ -141,14 +145,19 @@ func (r *KitchenRepository) DeleteStation(id uuid.UUID) error {
 	defer cancel()
 
 	// Delete category assignments first (cascade should handle, but be explicit)
-	_, _ = r.db.ExecContext(ctx, `DELETE FROM station_categories WHERE station_id = $1`, id)
+	if _, execErr := r.db.ExecContext(ctx, `DELETE FROM station_categories WHERE station_id = $1`, id); execErr != nil {
+		return errors.Wrap(execErr, "failed to delete station categories", errors.CodeDBQuery)
+	}
 
 	result, err := r.db.ExecContext(ctx, `DELETE FROM kitchen_stations WHERE id = $1`, id)
 	if err != nil {
 		return errors.Wrap(err, "failed to delete kitchen station", errors.CodeDBQuery)
 	}
 
-	rows, _ := result.RowsAffected()
+	rows, rowsErr := result.RowsAffected()
+	if rowsErr != nil {
+		return errors.Wrap(rowsErr, "failed to get rows affected", errors.CodeDBQuery)
+	}
 	if rows == 0 {
 		return errors.New(errors.CodeNotFound, "kitchen station not found")
 	}

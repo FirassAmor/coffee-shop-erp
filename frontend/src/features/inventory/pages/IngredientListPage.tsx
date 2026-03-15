@@ -17,13 +17,13 @@ export function IngredientListPage() {
   useEffect(() => {
     if (currentRestaurant?.id) {
       setRestaurantId(currentRestaurant.id);
-      fetchIngredients();
+      void fetchIngredients();
     }
   }, [currentRestaurant?.id, setRestaurantId, fetchIngredients]);
 
   const handleStockUpdated = () => {
     if (currentRestaurant?.id) {
-      fetchIngredients();
+      void fetchIngredients();
     }
   };
 
@@ -37,7 +37,7 @@ export function IngredientListPage() {
       {addStockIngredient && (
         <AddStockModal
           ingredient={addStockIngredient}
-          onClose={() => setAddStockIngredient(null)}
+          onClose={() => { setAddStockIngredient(null); }}
           onSuccess={() => {
             setAddStockIngredient(null);
             handleStockUpdated();
@@ -48,7 +48,7 @@ export function IngredientListPage() {
       {reduceStockIngredient && (
         <ReduceStockModal
           ingredient={reduceStockIngredient}
-          onClose={() => setReduceStockIngredient(null)}
+          onClose={() => { setReduceStockIngredient(null); }}
           onSuccess={() => {
             setReduceStockIngredient(null);
             handleStockUpdated();

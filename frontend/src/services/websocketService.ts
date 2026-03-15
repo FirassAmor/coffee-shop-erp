@@ -44,6 +44,7 @@ class WebSocketService {
     if (!this.listeners.has(type)) {
       this.listeners.set(type, new Set());
     }
+    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
     this.listeners.get(type)!.add(handler);
 
     return () => {
@@ -59,7 +60,7 @@ class WebSocketService {
   }
 
   private doConnect(): void {
-    if (!this.token) return;
+    if (!this.token) {return;}
 
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const host = import.meta.env.VITE_WS_URL || `${protocol}//${window.location.host}`;
@@ -79,7 +80,7 @@ class WebSocketService {
         if (handlers) {
           handlers.forEach((handler) => {
             try {
-              handler(typeof msg.payload === 'string' ? JSON.parse(msg.payload as string) : msg.payload);
+              handler(typeof msg.payload === 'string' ? JSON.parse(msg.payload) : msg.payload);
             } catch {
               // Ignore handler errors
             }
@@ -113,7 +114,7 @@ class WebSocketService {
 
   private setConnected(connected: boolean): void {
     this._isConnected = connected;
-    this.connectionChangeListeners.forEach((handler) => handler(connected));
+    this.connectionChangeListeners.forEach((handler) => { handler(connected); });
   }
 }
 

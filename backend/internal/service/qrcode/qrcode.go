@@ -35,7 +35,7 @@ func NewGenerator(config Config) *Generator {
 // GenerateTableQRCode generates a PNG QR code for a table.
 // It returns the PNG image bytes and an error if generation fails.
 // The qrCode parameter is the table's unique QR code identifier used for lookup.
-func (g *Generator) GenerateTableQRCode(qrCode, slug string, tableNumber, size int) ([]byte, error) {
+func (g *Generator) GenerateTableQRCode(qrCode, slug string, _, size int) ([]byte, error) {
 	// Clamp size to valid range
 	size = clampSize(size)
 

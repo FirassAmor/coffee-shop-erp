@@ -11,11 +11,11 @@ export function SuspendModal({ restaurantName, isOpen, onClose, onConfirm }: Pro
   const [reason, setReason] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  if (!isOpen) return null;
+  if (!isOpen) {return null;}
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!reason.trim()) return;
+    if (!reason.trim()) {return;}
     setIsSubmitting(true);
     try {
       await onConfirm(reason.trim());
@@ -48,7 +48,7 @@ export function SuspendModal({ restaurantName, isOpen, onClose, onConfirm }: Pro
             <textarea
               id="suspend-reason"
               value={reason}
-              onChange={(e) => setReason(e.target.value)}
+              onChange={(e) => { setReason(e.target.value); }}
               rows={3}
               required
               placeholder="Provide a reason..."

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Plus, Edit2, Trash2, MoreVertical, GripVertical } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useMenuStore } from '@/store/menuStore';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import type { MenuCategory } from '@/types/menu';
@@ -22,11 +23,12 @@ export function CategorySidebar({
   loading,
 }: CategorySidebarProps) {
   const { deleteCategory } = useMenuStore();
+  const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<MenuCategory | null>(null);
 
   const handleDelete = async () => {
-    if (!deleteTarget) return;
+    if (!deleteTarget) {return;}
     await deleteCategory(deleteTarget.id);
     if (selectedCategoryId === deleteTarget.id) {
       onSelectCategory(null);
@@ -36,7 +38,7 @@ export function CategorySidebar({
 
   // Count items per category
   const getItemCount = (category: MenuCategory) => {
-    return category.items?.length || 0;
+    return category.items?.length ?? 0;
   };
 
   if (loading) {
@@ -53,14 +55,14 @@ export function CategorySidebar({
     <div className="space-y-1">
       {/* All Items */}
       <button
-        onClick={() => onSelectCategory(null)}
+        onClick={() => { onSelectCategory(null); }}
         className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left transition-colors ${
           selectedCategoryId === null
             ? 'bg-primary-50 text-primary-700 font-medium'
             : 'text-gray-600 hover:bg-gray-50'
         }`}
       >
-        <span>All Items</span>
+        <span>{t('menu.allItems')}</span>
         <span className="text-xs text-gray-400">
           {categories.reduce((sum, cat) => sum + getItemCount(cat), 0)}
         </span>
@@ -72,9 +74,12 @@ export function CategorySidebar({
       {/* Categories */}
       {categories.map((category) => (
         <div key={category.id} className="group relative">
-          <button
-            onClick={() => onSelectCategory(category.id)}
-            className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left transition-colors ${
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => { onSelectCategory(category.id); }}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { onSelectCategory(category.id); } }}
+            className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left transition-colors cursor-pointer ${
               selectedCategoryId === category.id
                 ? 'bg-primary-50 text-primary-700 font-medium'
                 : 'text-gray-600 hover:bg-gray-50'
@@ -84,7 +89,7 @@ export function CategorySidebar({
               <GripVertical className="h-4 w-4 text-gray-300 opacity-0 group-hover:opacity-100 cursor-grab" />
               <span className="truncate">{category.name}</span>
               {!category.isActive && (
-                <span className="text-xs text-gray-400">(hidden)</span>
+                <span className="text-xs text-gray-400">({t('menu.hidden')})</span>
               )}
             </div>
             <div className="flex items-center gap-1">
@@ -99,12 +104,12 @@ export function CategorySidebar({
                 <MoreVertical className="h-4 w-4 text-gray-500" />
               </button>
             </div>
-          </button>
+          </div>
 
           {/* Dropdown Menu */}
           {menuOpen === category.id && (
             <>
-              <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(null)} />
+              <div className="fixed inset-0 z-10" onClick={() => { setMenuOpen(null); }} />
               <div className="absolute right-0 top-full z-20 mt-1 w-36 rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
                 <button
                   onClick={() => {
@@ -114,7 +119,7 @@ export function CategorySidebar({
                   className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100"
                 >
                   <Edit2 className="h-3.5 w-3.5" />
-                  Edit
+                  {t('menu.edit')}
                 </button>
                 <button
                   onClick={() => {
@@ -124,7 +129,7 @@ export function CategorySidebar({
                   className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                  Delete
+                  {t('menu.delete')}
                 </button>
               </div>
             </>
@@ -139,18 +144,18 @@ export function CategorySidebar({
           className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-dashed border-gray-300 text-gray-600 hover:border-primary-300 hover:text-primary-600 hover:bg-primary-50 transition-colors"
         >
           <Plus className="h-4 w-4" />
-          Add Category
+          {t('menu.addCategory')}
         </button>
       </div>
 
       <ConfirmDialog
         open={!!deleteTarget}
-        title="Delete Category"
-        description={`Delete "${deleteTarget?.name}"? Items in this category will also be deleted.`}
-        confirmLabel="Delete"
+        title={t('menu.deleteCategoryTitle')}
+        description={t('menu.deleteCategoryDescription', { name: deleteTarget?.name })}
+        confirmLabel={t('menu.delete')}
         variant="danger"
         onConfirm={handleDelete}
-        onCancel={() => setDeleteTarget(null)}
+        onCancel={() => { setDeleteTarget(null); }}
       />
     </div>
   );

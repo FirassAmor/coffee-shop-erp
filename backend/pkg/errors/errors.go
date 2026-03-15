@@ -12,20 +12,20 @@ import (
 // Codes are structured as: CATEGORY_SPECIFIC_ERROR
 const (
 	// General errors (1xxx)
-	CodeInternal        = "INTERNAL_ERROR"
-	CodeValidation      = "VALIDATION_ERROR"
-	CodeNotFound        = "NOT_FOUND"
-	CodeConflict        = "CONFLICT"
-	CodeBadRequest      = "BAD_REQUEST"
-	CodeTimeout         = "TIMEOUT"
-	CodeServiceDown     = "SERVICE_UNAVAILABLE"
+	CodeInternal    = "INTERNAL_ERROR"
+	CodeValidation  = "VALIDATION_ERROR"
+	CodeNotFound    = "NOT_FOUND"
+	CodeConflict    = "CONFLICT"
+	CodeBadRequest  = "BAD_REQUEST"
+	CodeTimeout     = "TIMEOUT"
+	CodeServiceDown = "SERVICE_UNAVAILABLE"
 
 	// Authentication errors (2xxx)
 	CodeUnauthorized       = "UNAUTHORIZED"
 	CodeForbidden          = "FORBIDDEN"
 	CodeTokenExpired       = "TOKEN_EXPIRED"
 	CodeTokenInvalid       = "TOKEN_INVALID"
-	CodeInvalidCredentials = "INVALID_CREDENTIALS"
+	CodeInvalidCredentials = "INVALID_CREDENTIALS" //nolint:gosec // not an actual credential
 	CodeAccountLocked      = "ACCOUNT_LOCKED"
 
 	// User errors (3xxx)
@@ -45,19 +45,19 @@ const (
 	CodeCategoryNotFound = "CATEGORY_NOT_FOUND"
 
 	// Order errors (6xxx)
-	CodeOrderNotFound    = "ORDER_NOT_FOUND"
-	CodeOrderCancelled   = "ORDER_CANCELLED"
-	CodeOrderInvalid     = "ORDER_INVALID"
-	CodeEmptyCart        = "EMPTY_CART"
+	CodeOrderNotFound  = "ORDER_NOT_FOUND"
+	CodeOrderCancelled = "ORDER_CANCELED" //nolint:misspell // kept for API compat
+	CodeOrderInvalid   = "ORDER_INVALID"
+	CodeEmptyCart      = "EMPTY_CART"
 
 	// Table errors (7xxx)
-	CodeTableNotFound    = "TABLE_NOT_FOUND"
-	CodeTableOccupied    = "TABLE_OCCUPIED"
-	CodeInvalidQRCode    = "INVALID_QR_CODE"
+	CodeTableNotFound = "TABLE_NOT_FOUND"
+	CodeTableOccupied = "TABLE_OCCUPIED"
+	CodeInvalidQRCode = "INVALID_QR_CODE"
 
 	// Database errors (8xxx)
-	CodeDBConnection = "DB_CONNECTION_ERROR"
-	CodeDBQuery      = "DB_QUERY_ERROR"
+	CodeDBConnection  = "DB_CONNECTION_ERROR"
+	CodeDBQuery       = "DB_QUERY_ERROR"
 	CodeDBTransaction = "DB_TRANSACTION_ERROR"
 
 	// Rate limiting (9xxx)
@@ -68,12 +68,12 @@ const (
 	CodeAccessExpired      = "ACCESS_EXPIRED"
 
 	// Sign-up errors
-	CodeEmailAlreadyExists   = "EMAIL_ALREADY_EXISTS"
-	CodeRestaurantNameTaken  = "RESTAURANT_NAME_TAKEN"
-	CodeDomainNotAllowed     = "DOMAIN_NOT_ALLOWED"
-	CodeAccountSuspended     = "ACCOUNT_SUSPENDED"
-	CodeEmailNotVerified     = "EMAIL_NOT_VERIFIED"
-	CodeWeakPassword         = "WEAK_PASSWORD"
+	CodeEmailAlreadyExists    = "EMAIL_ALREADY_EXISTS"
+	CodeRestaurantNameTaken   = "RESTAURANT_NAME_TAKEN"
+	CodeDomainNotAllowed      = "DOMAIN_NOT_ALLOWED"
+	CodeAccountSuspended      = "ACCOUNT_SUSPENDED"
+	CodeEmailNotVerified      = "EMAIL_NOT_VERIFIED"
+	CodeWeakPassword          = "WEAK_PASSWORD"
 	CodeTooManySignupAttempts = "TOO_MANY_SIGNUP_ATTEMPTS"
 )
 
@@ -112,7 +112,7 @@ func (e *AppError) WithError(err error) *AppError {
 }
 
 // New creates a new AppError with the given code and message.
-func New(code string, message string) *AppError {
+func New(code, message string) *AppError {
 	return &AppError{
 		Code:       code,
 		Message:    message,

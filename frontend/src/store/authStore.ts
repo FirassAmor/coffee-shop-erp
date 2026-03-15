@@ -52,9 +52,9 @@ interface AuthState {
 function decodeTokenExpiry(token: string): number | null {
   try {
     const parts = token.split('.');
-    if (parts.length !== 3) return null;
+    if (parts.length !== 3) {return null;}
     
-    const payload = JSON.parse(atob(parts[1]));
+    const payload = JSON.parse(atob(parts[1] ?? '')) as { exp?: number };
     return payload.exp ? payload.exp * 1000 : null;
   } catch {
     return null;
@@ -118,7 +118,7 @@ export const useAuthStore = create<AuthState>()(
           clearTimeout(refreshTimer);
         }
 
-        if (!tokens) return;
+        if (!tokens) {return;}
 
         const now = Date.now();
         const refreshTime = tokens.expiresAt - TOKEN_REFRESH_BUFFER;
@@ -126,12 +126,12 @@ export const useAuthStore = create<AuthState>()(
 
         if (delay <= 0) {
           // Token already expired or about to expire, refresh immediately
-          get().refreshToken();
+          void get().refreshToken();
           return;
         }
 
         const timer = setTimeout(() => {
-          get().refreshToken();
+          void get().refreshToken();
         }, delay);
 
         set({ refreshTimer: timer });
@@ -150,7 +150,7 @@ export const useAuthStore = create<AuthState>()(
       initialize: async () => {
         const { tokens, isInitialized } = get();
         
-        if (isInitialized) return;
+        if (isInitialized) {return;}
 
         set({ isLoading: true });
 
@@ -187,7 +187,7 @@ export const useAuthStore = create<AuthState>()(
         try {
           const response = await authService.login(credentials);
           
-          const expiresAt = decodeTokenExpiry(response.tokens.accessToken) || 
+          const expiresAt = decodeTokenExpiry(response.tokens.accessToken) ?? 
             (Date.now() + response.tokens.expiresIn * 1000);
 
           const tokens: TokenData = {
@@ -208,8 +208,8 @@ export const useAuthStore = create<AuthState>()(
         } catch (error: unknown) {
           // Extract structured error message from API response
           const axiosErr = error as { response?: { data?: { error?: { message?: string } } } };
-          const apiMessage = axiosErr?.response?.data?.error?.message;
-          const message = apiMessage || (error instanceof Error ? error.message : 'Login failed');
+          const apiMessage = axiosErr.response?.data?.error?.message;
+          const message = apiMessage ?? (error instanceof Error ? error.message : 'Login failed');
           set({ error: message });
           throw error;
         } finally {
@@ -224,7 +224,7 @@ export const useAuthStore = create<AuthState>()(
         try {
           const response = await authService.register(data);
           
-          const expiresAt = decodeTokenExpiry(response.tokens.accessToken) || 
+          const expiresAt = decodeTokenExpiry(response.tokens.accessToken) ?? 
             (Date.now() + response.tokens.expiresIn * 1000);
 
           const tokens: TokenData = {
@@ -279,7 +279,7 @@ export const useAuthStore = create<AuthState>()(
         try {
           const response = await authService.refreshToken(tokens.refreshToken);
           
-          const expiresAt = decodeTokenExpiry(response.accessToken) || 
+          const expiresAt = decodeTokenExpiry(response.accessToken) ?? 
             (Date.now() + response.expiresIn * 1000);
 
           const newTokens: TokenData = {
@@ -414,7 +414,7 @@ export const useAuthError = () => useAuthStore((state) => state.error);
 // Check if user has specific role
 export const useHasRole = (roles: string | string[]) => {
   const user = useAuthStore((state) => state.user);
-  if (!user) return false;
+  if (!user) {return false;}
   
   const roleArray = Array.isArray(roles) ? roles : [roles];
   return roleArray.includes(user.role) || user.role === 'SUPER_ADMIN';
@@ -423,12 +423,12 @@ export const useHasRole = (roles: string | string[]) => {
 // Check if user can access a restaurant
 export const useCanAccessRestaurant = (restaurantId: string) => {
   const user = useAuthStore((state) => state.user);
-  if (!user) return false;
-  if (user.role === 'SUPER_ADMIN') return true;
+  if (!user) {return false;}
+  if (user.role === 'SUPER_ADMIN') {return true;}
   return user.restaurantId === restaurantId;
 };
 
 // Get access token for API calls
 export const getAccessToken = () => {
-  return useAuthStore.getState().tokens?.accessToken || null;
+  return useAuthStore.getState().tokens?.accessToken ?? null;
 };

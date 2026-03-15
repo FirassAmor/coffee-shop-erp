@@ -10,14 +10,14 @@ import (
 
 // Notification type constants.
 const (
-	NotificationTypeOrderNew      = "order.new"
-	NotificationTypeOrderStatus   = "order.status"
-	NotificationTypeBillRequested = "bill.requested"
-	NotificationTypeTableCleaning = "table.cleaning"
+	NotificationTypeOrderNew         = "order.new"
+	NotificationTypeOrderStatus      = "order.status"
+	NotificationTypeBillRequested    = "bill.requested"
+	NotificationTypeTableCleaning    = "table.cleaning"
 	NotificationTypeBillAcknowledged = "bill.acknowledged"
-	NotificationTypeStockLow        = "stock.low"
-	NotificationTypeStockCritical   = "stock.critical"
-	NotificationTypeWaiterRequested = "waiter.requested"
+	NotificationTypeStockLow         = "stock.low"
+	NotificationTypeStockCritical    = "stock.critical"
+	NotificationTypeWaiterRequested  = "waiter.requested"
 )
 
 // Notification severity constants.

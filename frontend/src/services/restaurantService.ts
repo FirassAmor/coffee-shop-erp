@@ -82,7 +82,11 @@ export const restaurantService = {
     businessHours: BusinessHour[];
     isOpen: boolean;
   }> {
-    const response = await api.get(`/public/restaurants/${slug}`);
+    const response = await api.get<{
+      restaurant: Partial<Restaurant>;
+      businessHours: BusinessHour[];
+      isOpen: boolean;
+    }>(`/public/restaurants/${slug}`);
     return response.data;
   },
 

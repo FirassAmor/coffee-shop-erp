@@ -49,7 +49,7 @@ describe('ReduceStockModal', () => {
 
   beforeEach(() => {
     vi.mocked(useInventoryStore).mockReturnValue(
-      createMockStore() as unknown as ReturnType<typeof useInventoryStore>
+      createMockStore() as unknown
     );
   });
 
@@ -393,7 +393,7 @@ describe('ReduceStockModal', () => {
     it('calls reduceStock on valid submit', async () => {
       const mockReduceStock = vi.fn().mockResolvedValue(undefined);
       vi.mocked(useInventoryStore).mockReturnValue(
-        createMockStore({ reduceStock: mockReduceStock }) as unknown as ReturnType<typeof useInventoryStore>
+        createMockStore({ reduceStock: mockReduceStock }) as unknown
       );
 
       const user = userEvent.setup();
@@ -441,7 +441,7 @@ describe('ReduceStockModal', () => {
         () => new Promise(resolve => setTimeout(resolve, 100))
       );
       vi.mocked(useInventoryStore).mockReturnValue(
-        createMockStore({ reduceStock: mockReduceStock }) as unknown as ReturnType<typeof useInventoryStore>
+        createMockStore({ reduceStock: mockReduceStock }) as unknown
       );
 
       const user = userEvent.setup();
@@ -475,8 +475,7 @@ describe('ReduceStockModal', () => {
       expect(portionsInput).toHaveAttribute('max', '500');
     });
 
-    it('disables submit when portions exceeds available', async () => {
-      const user = userEvent.setup();
+    it('disables submit when portions exceeds available', () => {
       render(
         <ReduceStockModal
           ingredient={mockIngredient}
@@ -522,7 +521,7 @@ describe('ReduceStockModal', () => {
       // Find the X button (close icon)
       const closeButtons = screen.getAllByRole('button');
       const xButton = closeButtons.find(
-        btn => btn.querySelector('.lucide-x') || btn.getAttribute('aria-label')?.includes('close')
+        btn => btn.querySelector('.lucide-x') ?? btn.getAttribute('aria-label')?.includes('close')
       );
       
       if (xButton) {
@@ -552,7 +551,7 @@ describe('ReduceStockModal', () => {
   describe('error handling', () => {
     it('displays store error', () => {
       vi.mocked(useInventoryStore).mockReturnValue(
-        createMockStore({ error: 'Failed to reduce stock' }) as unknown as ReturnType<typeof useInventoryStore>
+        createMockStore({ error: 'Failed to reduce stock' }) as unknown
       );
 
       render(

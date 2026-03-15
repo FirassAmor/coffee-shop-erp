@@ -37,7 +37,7 @@ func (r *AnalyticsRepository) GetDashboardAnalytics(
 			COUNT(*) AS total_orders,
 			COALESCE(AVG(total)::bigint, 0) AS avg_order_value,
 			COUNT(*) FILTER (WHERE status = 'completed') AS completed_orders,
-			COUNT(*) FILTER (WHERE status = 'cancelled') AS cancelled_orders
+			COUNT(*) FILTER (WHERE status = 'cancelled') AS cancelled_orders -- nolint:misspell (DB value uses British spelling)
 		FROM orders
 		WHERE restaurant_id = $1
 		  AND created_at >= $2
@@ -289,7 +289,8 @@ func (r *AnalyticsRepository) ExportOrdersCSV(
 		return nil, fmt.Errorf("CSV header write failed: %w", err)
 	}
 
-	for _, row := range rows {
+	for i := range rows { //nolint:gocritic // row copy is small in context of CSV export
+		row := &rows[i]
 		record := []string{
 			row.ID.String(),
 			row.CreatedAtStr,

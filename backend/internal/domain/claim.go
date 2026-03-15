@@ -154,7 +154,7 @@ type ClaimRepository interface {
 
 	// Status updates
 	UpdateStatus(ctx context.Context, id uuid.UUID, status ClaimStatus) error
-	Assign(ctx context.Context, id uuid.UUID, userID uuid.UUID) error
+	Assign(ctx context.Context, id, userID uuid.UUID) error
 	Resolve(ctx context.Context, id uuid.UUID, notes string) error
 
 	// Responses

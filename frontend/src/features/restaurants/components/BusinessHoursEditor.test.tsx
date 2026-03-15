@@ -33,6 +33,7 @@ describe('BusinessHoursEditor', () => {
   });
 
   it('renders loading state initially', () => {
+    // eslint-disable-next-line @typescript-eslint/no-empty-function
     mockFetchBusinessHours.mockImplementation(() => new Promise(() => {})); // Never resolves
 
     render(<BusinessHoursEditor restaurantId="test-id" />);
@@ -78,7 +79,7 @@ describe('BusinessHoursEditor', () => {
     expect(toggleButtons[0]).toHaveAttribute('aria-checked', 'false');
 
     // Click to open
-    fireEvent.click(toggleButtons[0]);
+    fireEvent.click(toggleButtons[0]!);
 
     // Should now be checked
     expect(toggleButtons[0]).toHaveAttribute('aria-checked', 'true');
@@ -187,11 +188,11 @@ describe('BusinessHoursEditor', () => {
     const copyButtons = screen.getAllByRole('button', { name: /copy to all/i });
     
     // Click first copy button
-    fireEvent.click(copyButtons[0]);
+    fireEvent.click(copyButtons[0]!);
 
     // All days should have same open/closed state as Monday
     const toggleButtons = screen.getAllByRole('switch');
-    const mondayState = toggleButtons[1].getAttribute('aria-checked');
+    const mondayState = toggleButtons[1]!.getAttribute('aria-checked');
     
     toggleButtons.forEach((toggle) => {
       expect(toggle).toHaveAttribute('aria-checked', mondayState);

@@ -63,7 +63,9 @@ func (h *UploadHandler) UploadImage(c *gin.Context) {
 	}
 
 	// Reset file reader position
-	if seeker, ok := file.(interface{ Seek(int64, int) (int64, error) }); ok {
+	if seeker, ok := file.(interface {
+		Seek(int64, int) (int64, error)
+	}); ok {
 		if _, err := seeker.Seek(0, 0); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to process file"})
 			return

@@ -135,50 +135,38 @@ export const useClaimStore = create<ClaimState>()(
       },
 
       assign: async (id: string, userId: string) => {
-        try {
-          await claimService.assign(id, userId);
-          const claim = await claimService.getById(id);
-          set((state) => ({
-            claims: state.claims.map((c) => (c.id === id ? claim : c)),
-            selectedClaim: state.selectedClaim?.id === id ? claim : state.selectedClaim,
-          }));
-        } catch (error) {
-          throw error;
-        }
+        await claimService.assign(id, userId);
+        const claim = await claimService.getById(id);
+        set((state) => ({
+          claims: state.claims.map((c) => (c.id === id ? claim : c)),
+          selectedClaim: state.selectedClaim?.id === id ? claim : state.selectedClaim,
+        }));
       },
 
       resolve: async (id: string, notes: string) => {
-        try {
-          await claimService.resolve(id, notes);
-          set((state) => ({
-            claims: state.claims.map((c) =>
-              c.id === id ? { ...c, status: 'RESOLVED' as ClaimStatus } : c
-            ),
-            selectedClaim:
-              state.selectedClaim?.id === id
-                ? { ...state.selectedClaim, status: 'RESOLVED' as ClaimStatus, resolutionNotes: notes }
-                : state.selectedClaim,
-          }));
-        } catch (error) {
-          throw error;
-        }
+        await claimService.resolve(id, notes);
+        set((state) => ({
+          claims: state.claims.map((c) =>
+            c.id === id ? { ...c, status: 'RESOLVED' as ClaimStatus } : c
+          ),
+          selectedClaim:
+            state.selectedClaim?.id === id
+              ? { ...state.selectedClaim, status: 'RESOLVED' as ClaimStatus, resolutionNotes: notes }
+              : state.selectedClaim,
+        }));
       },
 
       addResponse: async (claimId: string, message: string, isInternal: boolean) => {
-        try {
-          const response = await claimService.addResponse(claimId, message, isInternal);
-          set((state) => ({
-            selectedClaim:
-              state.selectedClaim?.id === claimId
-                ? {
-                    ...state.selectedClaim,
-                    responses: [...(state.selectedClaim.responses || []), response],
-                  }
-                : state.selectedClaim,
-          }));
-        } catch (error) {
-          throw error;
-        }
+        const response = await claimService.addResponse(claimId, message, isInternal);
+        set((state) => ({
+          selectedClaim:
+            state.selectedClaim?.id === claimId
+              ? {
+                  ...state.selectedClaim,
+                  responses: [...(state.selectedClaim.responses ?? []), response],
+                }
+              : state.selectedClaim,
+        }));
       },
 
       deleteClaim: async (id: string) => {
@@ -192,13 +180,13 @@ export const useClaimStore = create<ClaimState>()(
         }
       },
 
-      setStatusFilter: (status) => set({ statusFilter: status, page: 0 }),
-      setPriorityFilter: (priority) => set({ priorityFilter: priority, page: 0 }),
-      setTypeFilter: (type) => set({ typeFilter: type, page: 0 }),
-      setCategoryFilter: (category) => set({ categoryFilter: category, page: 0 }),
-      setSearch: (search) => set({ search, page: 0 }),
-      setPage: (page) => set({ page }),
-      clearSelectedClaim: () => set({ selectedClaim: null }),
+      setStatusFilter: (status) => { set({ statusFilter: status, page: 0 }); },
+      setPriorityFilter: (priority) => { set({ priorityFilter: priority, page: 0 }); },
+      setTypeFilter: (type) => { set({ typeFilter: type, page: 0 }); },
+      setCategoryFilter: (category) => { set({ categoryFilter: category, page: 0 }); },
+      setSearch: (search) => { set({ search, page: 0 }); },
+      setPage: (page) => { set({ page }); },
+      clearSelectedClaim: () => { set({ selectedClaim: null }); },
     }),
     { name: 'claim-store' }
   )

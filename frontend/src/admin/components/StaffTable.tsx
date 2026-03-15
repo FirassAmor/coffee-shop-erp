@@ -31,7 +31,7 @@ export function StaffTable({ restaurantId, staff, onImpersonate }: Props) {
   };
 
   const handleRemove = async () => {
-    if (!removeTarget) return;
+    if (!removeTarget) {return;}
     try {
       await removeStaff(restaurantId, removeTarget.userId);
       toast.success('Staff removed');
@@ -87,13 +87,13 @@ export function StaffTable({ restaurantId, staff, onImpersonate }: Props) {
                 </td>
                 <td className="px-6 py-4 text-right space-x-2">
                   <button
-                    onClick={() => onImpersonate(s.id)}
+                    onClick={() => { onImpersonate(s.id); }}
                     className="text-sm text-indigo-600 hover:text-indigo-800 font-medium"
                   >
                     Impersonate
                   </button>
                   <button
-                    onClick={() => setRemoveTarget({ userId: s.id, name: `${s.firstName} ${s.lastName}` })}
+                    onClick={() => { setRemoveTarget({ userId: s.id, name: `${s.firstName} ${s.lastName}` }); }}
                     className="text-sm text-red-600 hover:text-red-800 font-medium"
                   >
                     Remove
@@ -111,7 +111,7 @@ export function StaffTable({ restaurantId, staff, onImpersonate }: Props) {
         confirmLabel="Remove"
         variant="danger"
         onConfirm={handleRemove}
-        onCancel={() => setRemoveTarget(null)}
+        onCancel={() => { setRemoveTarget(null); }}
       />
     </div>
   );

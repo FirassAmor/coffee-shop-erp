@@ -21,19 +21,20 @@ export function EditRestaurantModal({ isOpen, onClose, restaurant, onSaved }: Pr
   });
 
   useEffect(() => {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     if (restaurant && isOpen) {
       setForm({
-        name: restaurant.name || '',
-        type: restaurant.type || 'coffee_shop',
-        phone: restaurant.phone || '',
-        email: restaurant.email || '',
+        name: restaurant.name,
+        type: restaurant.type ?? '',
+        phone: restaurant.phone,
+        email: restaurant.email,
       });
     }
   }, [restaurant, isOpen]);
 
-  if (!isOpen) return null;
+  if (!isOpen) {return null;}
 
-  const update = (field: string, value: string) => setForm((f) => ({ ...f, [field]: value }));
+  const update = (field: string, value: string) => { setForm((f) => ({ ...f, [field]: value })); };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,7 +67,7 @@ export function EditRestaurantModal({ isOpen, onClose, restaurant, onSaved }: Pr
             <label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
             <input
               type="text" value={form.name}
-              onChange={(e) => update('name', e.target.value)}
+              onChange={(e) => { update('name', e.target.value); }}
               className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
           </div>
@@ -75,7 +76,7 @@ export function EditRestaurantModal({ isOpen, onClose, restaurant, onSaved }: Pr
             <label className="block text-sm font-medium text-gray-700 mb-1">Type</label>
             <select
               value={form.type}
-              onChange={(e) => update('type', e.target.value)}
+              onChange={(e) => { update('type', e.target.value); }}
               className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
               <option value="coffee_shop">Coffee Shop</option>
@@ -87,7 +88,7 @@ export function EditRestaurantModal({ isOpen, onClose, restaurant, onSaved }: Pr
             <label className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
             <input
               type="text" value={form.phone}
-              onChange={(e) => update('phone', e.target.value)}
+              onChange={(e) => { update('phone', e.target.value); }}
               className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
           </div>
@@ -96,7 +97,7 @@ export function EditRestaurantModal({ isOpen, onClose, restaurant, onSaved }: Pr
             <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
             <input
               type="email" value={form.email}
-              onChange={(e) => update('email', e.target.value)}
+              onChange={(e) => { update('email', e.target.value); }}
               className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
           </div>

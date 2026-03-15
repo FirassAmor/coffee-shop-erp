@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { X, TrendingDown, Package, AlertTriangle } from 'lucide-react';
 import { useInventoryStore } from '@/store/inventoryStore';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
@@ -8,11 +9,11 @@ import type { Ingredient, MovementReason } from '@/types/inventory';
 // Types & Constants
 // ============================================================================
 
-const REDUCE_REASONS: { value: MovementReason; label: string; description: string }[] = [
-  { value: 'WASTE', label: 'Waste', description: 'Expired or unusable' },
-  { value: 'DAMAGED', label: 'Damaged', description: 'Broken or spilled' },
-  { value: 'THEFT', label: 'Theft', description: 'Missing stock' },
-  { value: 'CORRECTION', label: 'Correction', description: 'Inventory adjustment' },
+const REDUCE_REASONS: { value: MovementReason; tKey: string; descKey: string }[] = [
+  { value: 'WASTE', tKey: 'inventory.reasonWaste', descKey: 'inventory.reduceReasonWasteDesc' },
+  { value: 'DAMAGED', tKey: 'inventory.reasonDamaged', descKey: 'inventory.reduceReasonDamagedDesc' },
+  { value: 'THEFT', tKey: 'inventory.reasonTheft', descKey: 'inventory.reduceReasonTheftDesc' },
+  { value: 'CORRECTION', tKey: 'inventory.reasonCorrection', descKey: 'inventory.reduceReasonCorrectionDesc' },
 ];
 
 interface ReduceStockModalProps {
@@ -27,6 +28,7 @@ interface ReduceStockModalProps {
 
 export function ReduceStockModal({ ingredient, onClose, onSuccess }: ReduceStockModalProps) {
   const { reduceStock, error, clearError } = useInventoryStore();
+  const { t } = useTranslation();
 
   const [portions, setPortions] = useState(1);
   const [reason, setReason] = useState<MovementReason>('WASTE');
@@ -44,12 +46,12 @@ export function ReduceStockModal({ ingredient, onClose, onSuccess }: ReduceStock
     setValidationError('');
 
     if (portions <= 0) {
-      setValidationError('You must reduce at least 1 portion');
+      setValidationError(t('inventory.atLeast1PortionReduce'));
       return;
     }
 
     if (portions > ingredient.currentPortions) {
-      setValidationError('Cannot reduce more than current stock');
+      setValidationError(t('inventory.cannotReduceMore'));
       return;
     }
 
@@ -71,10 +73,10 @@ export function ReduceStockModal({ ingredient, onClose, onSuccess }: ReduceStock
 
   // Quick reduce options
   const quickOptions = [
-    { label: '1 portion', value: 1 },
-    { label: '5 portions', value: 5 },
-    { label: '1 unit', value: ingredient.portionsPerUnit },
-    { label: 'All', value: ingredient.currentPortions },
+    { label: t('inventory.quick1Portion'), value: 1 },
+    { label: t('inventory.quick5Portions'), value: 5 },
+    { label: t('inventory.quick1Unit'), value: ingredient.portionsPerUnit },
+    { label: t('inventory.quickAll'), value: ingredient.currentPortions },
   ].filter((opt) => opt.value <= ingredient.currentPortions);
 
   return (
@@ -91,7 +93,7 @@ export function ReduceStockModal({ ingredient, onClose, onSuccess }: ReduceStock
               <TrendingDown className="h-5 w-5 text-red-600" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-gray-900">Reduce Stock</h2>
+              <h2 className="text-lg font-semibold text-gray-900">{t('inventory.reduceStockTitle')}</h2>
               <p className="text-sm text-gray-500">{ingredient.name}</p>
             </div>
           </div>
@@ -106,14 +108,15 @@ export function ReduceStockModal({ ingredient, onClose, onSuccess }: ReduceStock
         {/* Current Stock */}
         <div className="mb-4 rounded-lg bg-gray-50 p-3">
           <div className="flex items-center justify-between">
-            <span className="text-sm text-gray-600">Current Stock</span>
+            <span className="text-sm text-gray-600">{t('inventory.currentStockLabel')}</span>
             <span className="font-semibold text-gray-900">
-              {ingredient.currentPortions} portions
+              {ingredient.currentPortions} {t('inventory.portions')}
             </span>
           </div>
         </div>
 
         {/* Error */}
+        {/* eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing */}
         {(error || validationError) && (
           <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
             <div className="flex items-center gap-2">
@@ -128,14 +131,14 @@ export function ReduceStockModal({ ingredient, onClose, onSuccess }: ReduceStock
           {/* Quick Options */}
           <div role="group" aria-labelledby="quick-select-label">
             <span id="quick-select-label" className="block text-sm font-medium text-gray-700 mb-2">
-              Quick Select
+              {t('inventory.quickSelect')}
             </span>
             <div className="flex flex-wrap gap-2">
               {quickOptions.map((opt) => (
                 <button
                   key={opt.value}
                   type="button"
-                  onClick={() => setPortions(opt.value)}
+                  onClick={() => { setPortions(opt.value); }}
                   className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${
                     portions === opt.value
                       ? 'border-red-300 bg-red-50 text-red-700'
@@ -151,12 +154,12 @@ export function ReduceStockModal({ ingredient, onClose, onSuccess }: ReduceStock
           {/* Portions */}
           <div>
             <label htmlFor="reduce-portions" className="block text-sm font-medium text-gray-700">
-              Portions to Remove
+              {t('inventory.portionsToRemove')}
             </label>
             <div className="mt-1 flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setPortions(Math.max(1, portions - 1))}
+                onClick={() => { setPortions(Math.max(1, portions - 1)); }}
                 className="rounded-lg border border-gray-300 px-3 py-2 text-gray-600 hover:bg-gray-50"
               >
                 -
@@ -175,7 +178,7 @@ export function ReduceStockModal({ ingredient, onClose, onSuccess }: ReduceStock
               />
               <button
                 type="button"
-                onClick={() => setPortions(Math.min(ingredient.currentPortions, portions + 1))}
+                onClick={() => { setPortions(Math.min(ingredient.currentPortions, portions + 1)); }}
                 className="rounded-lg border border-gray-300 px-3 py-2 text-gray-600 hover:bg-gray-50"
               >
                 +
@@ -194,20 +197,20 @@ export function ReduceStockModal({ ingredient, onClose, onSuccess }: ReduceStock
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Package className="h-4 w-4 text-gray-600" />
-                <span className="text-sm font-medium text-gray-700">Stock Change Preview</span>
+                <span className="text-sm font-medium text-gray-700">{t('inventory.stockChangePreview')}</span>
               </div>
             </div>
             <div className="mt-2 grid grid-cols-3 gap-4 text-center">
               <div>
-                <p className="text-xs text-gray-500">Current</p>
+                <p className="text-xs text-gray-500">{t('inventory.colCurrent')}</p>
                 <p className="text-lg font-bold text-gray-900">{ingredient.currentPortions}</p>
               </div>
               <div>
-                <p className="text-xs text-gray-500">Removing</p>
+                <p className="text-xs text-gray-500">{t('inventory.colRemoving')}</p>
                 <p className="text-lg font-bold text-red-600">-{portions}</p>
               </div>
               <div>
-                <p className="text-xs text-gray-500">New Total</p>
+                <p className="text-xs text-gray-500">{t('inventory.colNewTotal')}</p>
                 <p className={`text-lg font-bold ${willBeOutOfStock ? 'text-red-600' : willBeLowStock ? 'text-yellow-600' : 'text-gray-900'}`}>
                   {newTotal}
                 </p>
@@ -218,13 +221,13 @@ export function ReduceStockModal({ ingredient, onClose, onSuccess }: ReduceStock
             {willBeOutOfStock && (
               <div className="mt-3 flex items-center gap-2 text-sm text-red-600">
                 <AlertTriangle className="h-4 w-4" />
-                <span>This will set stock to zero (Out of Stock)</span>
+                <span>{t('inventory.willBeOutOfStock')}</span>
               </div>
             )}
             {willBeLowStock && (
               <div className="mt-3 flex items-center gap-2 text-sm text-yellow-600">
                 <AlertTriangle className="h-4 w-4" />
-                <span>This will put stock below alert threshold (Low Stock)</span>
+                <span>{t('inventory.willBeLowStock')}</span>
               </div>
             )}
           </div>
@@ -232,17 +235,17 @@ export function ReduceStockModal({ ingredient, onClose, onSuccess }: ReduceStock
           {/* Reason */}
           <div>
             <label htmlFor="reduce-reason" className="block text-sm font-medium text-gray-700">
-              Reason
+              {t('common.reasonLabel')}
             </label>
             <select
               id="reduce-reason"
               value={reason}
-              onChange={(e) => setReason(e.target.value as MovementReason)}
+              onChange={(e) => { setReason(e.target.value as MovementReason); }}
               className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
             >
               {REDUCE_REASONS.map((r) => (
                 <option key={r.value} value={r.value}>
-                  {r.label} - {r.description}
+                  {t(r.tKey)} - {t(r.descKey)}
                 </option>
               ))}
             </select>
@@ -251,13 +254,13 @@ export function ReduceStockModal({ ingredient, onClose, onSuccess }: ReduceStock
           {/* Notes */}
           <div>
             <label htmlFor="reduce-notes" className="block text-sm font-medium text-gray-700">
-              Notes (optional)
+              {t('common.noteOptional')}
             </label>
             <textarea
               id="reduce-notes"
               rows={2}
               value={notes}
-              onChange={(e) => setNotes(e.target.value)}
+              onChange={(e) => { setNotes(e.target.value); }}
               placeholder="e.g., Expired product from last shipment"
               className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
             />
@@ -270,7 +273,7 @@ export function ReduceStockModal({ ingredient, onClose, onSuccess }: ReduceStock
               onClick={onClose}
               className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
             >
-              Cancel
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
@@ -280,12 +283,12 @@ export function ReduceStockModal({ ingredient, onClose, onSuccess }: ReduceStock
               {isSubmitting ? (
                 <>
                   <LoadingSpinner size="sm" />
-                  Reducing...
+                  {t('inventory.reducingDots')}
                 </>
               ) : (
                 <>
                   <TrendingDown className="h-4 w-4" />
-                  Reduce Stock
+                  {t('inventory.reduceStockTitle')}
                 </>
               )}
             </button>

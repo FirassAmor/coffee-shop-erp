@@ -76,7 +76,7 @@ type SessionStatus string
 const (
 	SessionStatusActive    SessionStatus = "active"
 	SessionStatusCompleted SessionStatus = "completed"
-	SessionStatusCancelled SessionStatus = "cancelled"
+	SessionStatusCancelled SessionStatus = "cancelled" //nolint:misspell // DB value
 )
 
 // OrderSource represents the origin of an order.
@@ -113,8 +113,8 @@ type Table struct {
 	DeletedAt      *time.Time  `db:"deleted_at" json:"deleted_at,omitempty"`
 
 	// Loaded via joins
-	CurrentOrder   *Order        `db:"-" json:"current_order,omitempty"`
-	ActiveSession  *TableSession `db:"-" json:"active_session,omitempty"`
+	CurrentOrder  *Order        `db:"-" json:"current_order,omitempty"`
+	ActiveSession *TableSession `db:"-" json:"active_session,omitempty"`
 }
 
 // Validate validates the table fields.
@@ -322,7 +322,7 @@ const (
 	WaiterRequestStatusPending      WaiterRequestStatus = "pending"
 	WaiterRequestStatusAcknowledged WaiterRequestStatus = "acknowledged"
 	WaiterRequestStatusCompleted    WaiterRequestStatus = "completed"
-	WaiterRequestStatusCancelled    WaiterRequestStatus = "cancelled"
+	WaiterRequestStatusCancelled    WaiterRequestStatus = "cancelled" //nolint:misspell // DB value
 )
 
 // WaiterRequestType represents the type of waiter request.

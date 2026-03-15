@@ -43,7 +43,7 @@ export function RevenueChart({ data }: RevenueChartProps) {
           <YAxis
             tick={{ fontSize: 12 }}
             stroke="#9ca3af"
-            tickFormatter={(value) => `${Number(value).toFixed(0)}`}
+            tickFormatter={(value) => Number(value).toFixed(0)}
           />
           <Tooltip
             contentStyle={{

@@ -1,0 +1,16 @@
+{
+  "nav": {
+    "dashboard": "Dashboard",
+    "menu": "Menu",
+    "orders": "Orders",
+    "tables": "Tables",
+    "kitchen": "Kitchen",
+    "inventory": "Inventory",
+    "claims": "Claims",
+    "restaurants": "Restaurants",
+    "users": "Users",
+    "auditLogs": "Audit Logs",
+    "signOut": "Sign Out",
+    "superAdmin": "Super Admin"
+  }
+}

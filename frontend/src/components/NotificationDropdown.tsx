@@ -12,10 +12,10 @@ function formatRelativeTime(dateStr: string): string {
   const diffMs = now - date;
   const diffMin = Math.floor(diffMs / 60000);
 
-  if (diffMin < 1) return 'just now';
-  if (diffMin < 60) return `${diffMin}m ago`;
+  if (diffMin < 1) {return 'just now';}
+  if (diffMin < 60) {return `${diffMin}m ago`;}
   const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) return `${diffHr}h ago`;
+  if (diffHr < 24) {return `${diffHr}h ago`;}
   const diffDays = Math.floor(diffHr / 24);
   return `${diffDays}d ago`;
 }
@@ -51,7 +51,7 @@ function typeIcon(type: string): string {
 }
 
 function referenceRoute(notification: Notification): string | null {
-  if (!notification.referenceType || !notification.referenceId) return null;
+  if (!notification.referenceType || !notification.referenceId) {return null;}
   switch (notification.referenceType) {
     case 'order':
       return '/orders';
@@ -89,7 +89,7 @@ export function NotificationDropdown() {
     if (open) {
       document.addEventListener('mousedown', handleClickOutside);
     }
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    return () => { document.removeEventListener('mousedown', handleClickOutside); };
   }, [open]);
 
   const handleNotificationClick = (notification: Notification) => {
@@ -113,7 +113,7 @@ export function NotificationDropdown() {
     <div className="relative" ref={dropdownRef}>
       {/* Bell button */}
       <button
-        onClick={() => setOpen(!open)}
+        onClick={() => { setOpen(!open); }}
         className="relative p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
         aria-label="Notifications"
       >
@@ -142,7 +142,7 @@ export function NotificationDropdown() {
                 </button>
               )}
               <button
-                onClick={() => setOpen(false)}
+                onClick={() => { setOpen(false); }}
                 className="p-1 text-gray-400 hover:text-gray-600"
               >
                 <X className="w-4 h-4" />
@@ -165,7 +165,7 @@ export function NotificationDropdown() {
                     severityColor(notification.severity),
                     !notification.isRead && 'bg-blue-50/30'
                   )}
-                  onClick={() => handleNotificationClick(notification)}
+                  onClick={() => { handleNotificationClick(notification); }}
                 >
                   {/* Type icon */}
                   <span className="text-lg mt-0.5 shrink-0">{typeIcon(notification.type)}</span>

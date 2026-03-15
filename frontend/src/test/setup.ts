@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-empty-function, @typescript-eslint/no-useless-constructor */
 import '@testing-library/jest-dom/vitest';
 
 // Mock window.matchMedia

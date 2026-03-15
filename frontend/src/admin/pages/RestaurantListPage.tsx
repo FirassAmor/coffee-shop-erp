@@ -16,7 +16,7 @@ export function RestaurantListPage() {
   const pageSize = 20;
 
   const loadData = useCallback(() => {
-    fetchRestaurants({
+    void fetchRestaurants({
       page,
       pageSize,
       status: statusFilter || undefined,
@@ -47,7 +47,7 @@ export function RestaurantListPage() {
           <p className="text-sm text-gray-500 mt-1">Manage all restaurants on the platform</p>
         </div>
         <button
-          onClick={() => setShowCreateModal(true)}
+          onClick={() => { setShowCreateModal(true); }}
           className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700"
         >
           Create Restaurant
@@ -60,12 +60,12 @@ export function RestaurantListPage() {
           type="text"
           placeholder="Search restaurants..."
           value={search}
-          onChange={(e) => handleSearch(e.target.value)}
+          onChange={(e) => { handleSearch(e.target.value); }}
           className="px-3 py-2 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm w-full sm:w-72"
         />
         <select
           value={statusFilter}
-          onChange={(e) => handleStatusChange(e.target.value)}
+          onChange={(e) => { handleStatusChange(e.target.value); }}
           className="px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
         >
           <option value="">All Statuses</option>
@@ -92,7 +92,7 @@ export function RestaurantListPage() {
 
       <CreateRestaurantModal
         isOpen={showCreateModal}
-        onClose={() => setShowCreateModal(false)}
+        onClose={() => { setShowCreateModal(false); }}
         onCreated={loadData}
       />
     </div>

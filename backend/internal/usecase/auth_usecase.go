@@ -101,7 +101,7 @@ type RegisterInput struct {
 
 // RegisterOutput represents the output of registration.
 type RegisterOutput struct {
-	User   *domain.User     `json:"user"`
+	User   *domain.User      `json:"user"`
 	Tokens *domain.TokenPair `json:"tokens"`
 }
 
@@ -158,8 +158,8 @@ func (uc *AuthUseCase) Register(ctx context.Context, input *RegisterInput, ipAdd
 		UpdatedAt:       time.Now(),
 	}
 
-	if err := uc.userRepo.Create(ctx, user); err != nil {
-		return nil, errors.Wrap(err, "failed to create user")
+	if createErr := uc.userRepo.Create(ctx, user); createErr != nil {
+		return nil, errors.Wrap(createErr, "failed to create user")
 	}
 
 	// Generate tokens
@@ -205,7 +205,7 @@ type SignUpResult struct {
 }
 
 // SignUpRestaurant creates a new restaurant with an owner and a free trial subscription.
-func (uc *AuthUseCase) SignUpRestaurant(ctx context.Context, input *domain.SignUpInput) (*SignUpResult, error) {
+func (uc *AuthUseCase) SignUpRestaurant(ctx context.Context, input *domain.SignUpInput) (*SignUpResult, error) { //nolint:gocognit,gocyclo
 	if uc.restaurantRepo == nil || uc.signupRepo == nil || uc.subscriptionRepo == nil {
 		return nil, errors.Internal("sign-up is not configured")
 	}
@@ -231,8 +231,8 @@ func (uc *AuthUseCase) SignUpRestaurant(ctx context.Context, input *domain.SignU
 	}
 
 	// 4. Validate password strength
-	if err := security.ValidatePassword(input.OwnerPassword); err != nil {
-		return nil, errors.WeakPassword(err.Error())
+	if valErr := security.ValidatePassword(input.OwnerPassword); valErr != nil {
+		return nil, errors.WeakPassword(valErr.Error())
 	}
 
 	// 5. Validate restaurant name
@@ -247,7 +247,9 @@ func (uc *AuthUseCase) SignUpRestaurant(ctx context.Context, input *domain.SignU
 		return nil, errors.Wrap(err, "failed to check email")
 	}
 	if exists {
-		_ = uc.signupRepo.LogAttempt(ctx, input.IPAddress, email, false)
+		if logErr := uc.signupRepo.LogAttempt(ctx, input.IPAddress, email, false); logErr != nil {
+			uc.logger.Warn("failed to log signup attempt", zap.Error(logErr))
+		}
 		return nil, errors.EmailAlreadyExists()
 	}
 
@@ -334,7 +336,11 @@ func (uc *AuthUseCase) SignUpRestaurant(ctx context.Context, input *domain.SignU
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to begin transaction")
 	}
-	defer func() { _ = tx.Rollback() }()
+	defer func() {
+		if rbErr := tx.Rollback(); rbErr != nil {
+			uc.logger.Warn("failed to rollback signup transaction", zap.Error(rbErr))
+		}
+	}()
 
 	if err := uc.restaurantRepo.CreateWithTx(ctx, tx, restaurant); err != nil {
 		return nil, errors.Wrap(err, "failed to create restaurant")
@@ -353,7 +359,9 @@ func (uc *AuthUseCase) SignUpRestaurant(ctx context.Context, input *domain.SignU
 	}
 
 	// 12. Log successful attempt
-	_ = uc.signupRepo.LogAttempt(ctx, input.IPAddress, email, true)
+	if logErr := uc.signupRepo.LogAttempt(ctx, input.IPAddress, email, true); logErr != nil {
+		uc.logger.Warn("failed to log signup attempt", zap.Error(logErr))
+	}
 
 	// 13. Create email verification token (async)
 	go func() {
@@ -386,13 +394,13 @@ type LoginInput struct {
 
 // LoginOutput represents the output of login.
 type LoginOutput struct {
-	User          *domain.User     `json:"user"`
+	User          *domain.User      `json:"user"`
 	Tokens        *domain.TokenPair `json:"tokens"`
-	ExpiryWarning string           `json:"expiryWarning,omitempty"`
+	ExpiryWarning string            `json:"expiryWarning,omitempty"`
 }
 
 // Login authenticates a user and returns tokens.
-func (uc *AuthUseCase) Login(ctx context.Context, input *LoginInput, ipAddress, userAgent string) (*LoginOutput, error) {
+func (uc *AuthUseCase) Login(ctx context.Context, input *LoginInput, ipAddress, userAgent string) (*LoginOutput, error) { //nolint:gocognit,gocyclo
 	email := security.SanitizeEmail(input.Email)
 
 	// Check rate limiting by IP
@@ -421,11 +429,11 @@ func (uc *AuthUseCase) Login(ctx context.Context, input *LoginInput, ipAddress, 
 	}
 
 	// Verify password
-	if err := security.CheckPassword(input.Password, user.PasswordHash); err != nil {
+	if checkErr := security.CheckPassword(input.Password, user.PasswordHash); checkErr != nil {
 		// Increment failed attempts
-		if err := uc.incrementFailedLogin(ctx, user.ID); err != nil {
+		if incrErr := uc.incrementFailedLogin(ctx, user.ID); incrErr != nil {
 			uc.logger.Error("failed to increment failed login attempts",
-				zap.Error(err),
+				zap.Error(incrErr),
 				zap.String("userId", user.ID.String()),
 			)
 		}
@@ -465,8 +473,8 @@ func (uc *AuthUseCase) Login(ctx context.Context, input *LoginInput, ipAddress, 
 			// Update last access check (fire-and-forget)
 			go func() {
 				bgCtx := context.Background()
-				if err := uc.restaurantRepo.UpdateLastAccessCheck(bgCtx, rest.ID); err != nil {
-					uc.logger.Error("failed to update last access check", zap.Error(err))
+				if bgErr := uc.restaurantRepo.UpdateLastAccessCheck(bgCtx, rest.ID); bgErr != nil {
+					uc.logger.Error("failed to update last access check", zap.Error(bgErr))
 				}
 			}()
 
@@ -475,9 +483,9 @@ func (uc *AuthUseCase) Login(ctx context.Context, input *LoginInput, ipAddress, 
 	}
 
 	// Reset failed login attempts
-	if err := uc.resetFailedLogin(ctx, user.ID); err != nil {
+	if resetErr := uc.resetFailedLogin(ctx, user.ID); resetErr != nil {
 		uc.logger.Error("failed to reset failed login attempts",
-			zap.Error(err),
+			zap.Error(resetErr),
 			zap.String("userId", user.ID.String()),
 		)
 	}
@@ -508,7 +516,7 @@ func (uc *AuthUseCase) Login(ctx context.Context, input *LoginInput, ipAddress, 
 }
 
 // RefreshToken generates new tokens using a refresh token.
-func (uc *AuthUseCase) RefreshToken(ctx context.Context, refreshToken string, ipAddress, userAgent string) (*domain.TokenPair, error) {
+func (uc *AuthUseCase) RefreshToken(ctx context.Context, refreshToken, ipAddress, userAgent string) (*domain.TokenPair, error) {
 	// Validate refresh token JWT
 	claims, err := uc.jwtService.ValidateRefreshToken(refreshToken)
 	if err != nil {
@@ -538,9 +546,9 @@ func (uc *AuthUseCase) RefreshToken(ctx context.Context, refreshToken string, ip
 	}
 
 	// Revoke the old refresh token (token rotation)
-	if err := uc.refreshTokenRepo.Revoke(ctx, tokenHash); err != nil {
+	if revokeErr := uc.refreshTokenRepo.Revoke(ctx, tokenHash); revokeErr != nil {
 		uc.logger.Error("failed to revoke old refresh token",
-			zap.Error(err),
+			zap.Error(revokeErr),
 			zap.String("userId", user.ID.String()),
 		)
 	}
@@ -600,17 +608,17 @@ func (uc *AuthUseCase) ChangePassword(ctx context.Context, userID uuid.UUID, inp
 	}
 
 	// Verify current password
-	if err := security.CheckPassword(input.CurrentPassword, user.PasswordHash); err != nil {
+	if checkErr := security.CheckPassword(input.CurrentPassword, user.PasswordHash); checkErr != nil {
 		return errors.Validation("currentPassword", "current password is incorrect")
 	}
 
 	// Validate new password
-	if err := security.ValidatePassword(input.NewPassword); err != nil {
-		return errors.Validation("newPassword", err.Error())
+	if valErr := security.ValidatePassword(input.NewPassword); valErr != nil {
+		return errors.Validation("newPassword", valErr.Error())
 	}
 
 	// Ensure new password is different
-	if err := security.CheckPassword(input.NewPassword, user.PasswordHash); err == nil {
+	if sameCheckErr := security.CheckPassword(input.NewPassword, user.PasswordHash); sameCheckErr == nil {
 		return errors.Validation("newPassword", "new password must be different from current password")
 	}
 
@@ -653,7 +661,7 @@ func (uc *AuthUseCase) RequestPasswordReset(ctx context.Context, email, ipAddres
 		uc.logger.Debug("password reset requested for non-existent email",
 			zap.String("email", security.MaskEmail(email)),
 		)
-		return nil
+		return nil //nolint:nilerr // intentional: security - don't reveal if email exists
 	}
 
 	// Check rate limiting
@@ -667,9 +675,9 @@ func (uc *AuthUseCase) RequestPasswordReset(ctx context.Context, email, ipAddres
 	}
 
 	// Invalidate any existing reset tokens
-	if err := uc.passwordResetRepo.InvalidateAllForUser(ctx, user.ID); err != nil {
+	if invalErr := uc.passwordResetRepo.InvalidateAllForUser(ctx, user.ID); invalErr != nil {
 		uc.logger.Error("failed to invalidate existing reset tokens",
-			zap.Error(err),
+			zap.Error(invalErr),
 			zap.String("userId", user.ID.String()),
 		)
 	}
@@ -935,10 +943,15 @@ func (uc *AuthUseCase) generateTokenPair(ctx context.Context, user *domain.User,
 	activeCount, err := uc.refreshTokenRepo.CountActiveForUser(ctx, user.ID)
 	if err == nil && activeCount >= uc.config.MaxActiveSessions {
 		// Revoke oldest session
-		tokens, _ := uc.refreshTokenRepo.GetActiveByUserID(ctx, user.ID)
+		tokens, tokErr := uc.refreshTokenRepo.GetActiveByUserID(ctx, user.ID)
+		if tokErr != nil {
+			uc.logger.Warn("failed to get active tokens for session limit", zap.Error(tokErr))
+		}
 		if len(tokens) > 0 {
 			oldest := tokens[len(tokens)-1]
-			_ = uc.refreshTokenRepo.Revoke(ctx, oldest.TokenHash)
+			if revokeErr := uc.refreshTokenRepo.Revoke(ctx, oldest.TokenHash); revokeErr != nil {
+				uc.logger.Warn("failed to revoke oldest session token", zap.Error(revokeErr))
+			}
 		}
 	}
 

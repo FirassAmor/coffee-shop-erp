@@ -23,7 +23,7 @@ const registerSchema = z
     firstName: z.string().min(1, 'First name is required').max(100),
     lastName: z.string().min(1, 'Last name is required').max(100),
     phone: z.string().optional(),
-    acceptTerms: z.boolean().refine((val) => val === true, {
+    acceptTerms: z.boolean().refine((val) => val, {
       message: 'You must accept the terms and conditions',
     }),
   })

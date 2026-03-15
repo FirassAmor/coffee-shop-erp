@@ -128,6 +128,8 @@ func (s *JWTService) GenerateRefreshToken(userID uuid.UUID, sessionID string) (s
 }
 
 // GenerateTokenPair generates both access and refresh tokens.
+//
+//nolint:gocritic // function necessarily returns 6 values for token pair with expiry and session
 func (s *JWTService) GenerateTokenPair(userID uuid.UUID, email, role string, restaurantID *uuid.UUID) (accessToken, refreshToken string, accessExpiresAt, refreshExpiresAt time.Time, sessionID string, err error) {
 	sessionID, err = GenerateSessionID()
 	if err != nil {
@@ -167,7 +169,7 @@ func (s *JWTService) ValidateToken(tokenString string) (*JWTClaims, error) {
 		if errors.Is(err, jwt.ErrTokenNotValidYet) {
 			return nil, ErrTokenNotValidYet
 		}
-		return nil, fmt.Errorf("%w: %v", ErrTokenInvalid, err)
+		return nil, fmt.Errorf("%w: %w", ErrTokenInvalid, err)
 	}
 
 	claims, ok := token.Claims.(*JWTClaims)
@@ -295,7 +297,7 @@ func (s *JWTService) ValidateAdminToken(tokenString string) (*AdminJWTClaims, er
 		if errors.Is(err, jwt.ErrTokenNotValidYet) {
 			return nil, ErrTokenNotValidYet
 		}
-		return nil, fmt.Errorf("%w: %v", ErrTokenInvalid, err)
+		return nil, fmt.Errorf("%w: %w", ErrTokenInvalid, err)
 	}
 
 	claims, ok := token.Claims.(*AdminJWTClaims)

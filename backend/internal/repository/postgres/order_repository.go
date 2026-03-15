@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	stderrors "errors"
 	"fmt"
 	"strings"
 	"time"
@@ -173,7 +174,7 @@ func (r *OrderRepository) GetByID(id uuid.UUID) (*domain.Order, error) {
 	var order domain.Order
 	err := r.db.GetContext(ctx, &order, query, id)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if stderrors.Is(err, sql.ErrNoRows) {
 			return nil, errors.New(errors.CodeOrderNotFound, "order not found")
 		}
 		return nil, errors.Wrap(err, errors.CodeDBQuery, "failed to get order")
@@ -245,7 +246,7 @@ func (r *OrderRepository) GetByOrderNumber(restaurantID uuid.UUID, orderNumber s
 	var orderID uuid.UUID
 	err := r.db.GetContext(ctx, &orderID, query, restaurantID, orderNumber)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if stderrors.Is(err, sql.ErrNoRows) {
 			return nil, errors.New(errors.CodeOrderNotFound, "order not found")
 		}
 		return nil, errors.Wrap(err, errors.CodeDBQuery, "failed to get order by number")
@@ -284,7 +285,10 @@ func (r *OrderRepository) Update(order *domain.Order) error {
 		return errors.Wrap(err, errors.CodeDBQuery, "failed to update order")
 	}
 
-	rows, _ := result.RowsAffected()
+	rows, rowsErr := result.RowsAffected()
+	if rowsErr != nil {
+		return errors.Wrap(rowsErr, errors.CodeDBQuery, "failed to get rows affected")
+	}
 	if rows == 0 {
 		return errors.New(errors.CodeOrderNotFound, "order not found")
 	}
@@ -341,7 +345,10 @@ func (r *OrderRepository) Delete(id uuid.UUID) error {
 		return errors.Wrap(err, errors.CodeDBQuery, "failed to delete order")
 	}
 
-	rows, _ := result.RowsAffected()
+	rows, rowsErr := result.RowsAffected()
+	if rowsErr != nil {
+		return errors.Wrap(rowsErr, errors.CodeDBQuery, "failed to get rows affected")
+	}
 	if rows == 0 {
 		return errors.New(errors.CodeOrderNotFound, "order not found")
 	}
@@ -679,7 +686,7 @@ func (r *OrderRepository) RequestBill(ctx context.Context, orderID uuid.UUID) er
 }
 
 // AcknowledgeBillRequest marks a bill request as acknowledged by a staff member.
-func (r *OrderRepository) AcknowledgeBillRequest(ctx context.Context, orderID uuid.UUID, acknowledgedByID uuid.UUID) error {
+func (r *OrderRepository) AcknowledgeBillRequest(ctx context.Context, orderID, acknowledgedByID uuid.UUID) error {
 	queryCtx, cancel := r.db.QueryContext(ctx)
 	defer cancel()
 

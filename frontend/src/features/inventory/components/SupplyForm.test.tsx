@@ -418,8 +418,7 @@ describe('SupplyForm', () => {
   });
 
   describe('category options', () => {
-    it('displays all category options', async () => {
-      const user = userEvent.setup();
+    it('displays all category options', () => {
       vi.mocked(useInventoryStore).mockReturnValue(
         createMockStore() as ReturnType<typeof useInventoryStore>
       );

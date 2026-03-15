@@ -102,7 +102,7 @@ export function RestaurantFormPage() {
   // Load existing restaurant
   useEffect(() => {
     if (id) {
-      fetchRestaurant(id);
+      void fetchRestaurant(id);
     }
   }, [id, fetchRestaurant]);
 
@@ -447,7 +447,7 @@ export function RestaurantFormPage() {
                     <ReviewItem label="Name" value={watch('name')} />
                     <ReviewItem label="Email" value={watch('email')} />
                     <ReviewItem label="Phone" value={watch('phone')} />
-                    <ReviewItem label="Website" value={watch('website') || 'Not provided'} />
+                    <ReviewItem label="Website" value={watch('website') ?? 'Not provided'} />
                   </ReviewSection>
 
                   <ReviewSection title="Address">
@@ -462,7 +462,7 @@ export function RestaurantFormPage() {
                     <ReviewItem label="Timezone" value={watch('timezone')} />
                     <ReviewItem label="Currency" value={watch('currency')} />
                     <ReviewItem label="Tax Rate" value={`${watch('taxRate')}%`} />
-                    <ReviewItem label="Service Charge" value={`${watch('serviceChargeRate') || 0}%`} />
+                    <ReviewItem label="Service Charge" value={`${watch('serviceChargeRate') ?? 0}%`} />
                     {!isEditing && (
                       <ReviewItem label="Subscription" value={watch('subscriptionTier')} />
                     )}
@@ -481,7 +481,8 @@ export function RestaurantFormPage() {
                 if (currentStepIndex === 0) {
                   navigate(-1);
                 } else {
-                  setCurrentStep(STEPS[currentStepIndex - 1].id);
+                  // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+                  setCurrentStep(STEPS[currentStepIndex - 1]!.id);
                 }
               }}
             >
@@ -495,7 +496,8 @@ export function RestaurantFormPage() {
             ) : (
               <Button
                 type="button"
-                onClick={() => goToStep(STEPS[currentStepIndex + 1].id)}
+                // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+                onClick={() => goToStep(STEPS[currentStepIndex + 1]!.id)}
               >
                 Next
               </Button>
@@ -521,7 +523,7 @@ function ReviewItem({ label, value }: { label: string; value: string | undefined
   return (
     <div className="flex justify-between py-2">
       <dt className="text-sm text-gray-500">{label}</dt>
-      <dd className="text-sm font-medium text-gray-900">{value || '-'}</dd>
+      <dd className="text-sm font-medium text-gray-900">{value ?? '-'}</dd>
     </div>
   );
 }

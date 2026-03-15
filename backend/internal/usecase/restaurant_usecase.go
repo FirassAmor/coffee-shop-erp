@@ -94,14 +94,14 @@ func (uc *RestaurantUseCase) Create(ctx context.Context, input *CreateRestaurant
 
 	// Create restaurant
 	restaurant := &domain.Restaurant{
-		ID:                 uuid.New(),
-		OwnerID:            &input.OwnerID,
-		Name:               strings.TrimSpace(input.Name),
-		Slug:               slug,
-		Description:        strings.TrimSpace(input.Description),
-		Email:              strings.ToLower(strings.TrimSpace(input.Email)),
-		Phone:              strings.TrimSpace(input.Phone),
-		Website:            strings.TrimSpace(input.Website),
+		ID:          uuid.New(),
+		OwnerID:     &input.OwnerID,
+		Name:        strings.TrimSpace(input.Name),
+		Slug:        slug,
+		Description: strings.TrimSpace(input.Description),
+		Email:       strings.ToLower(strings.TrimSpace(input.Email)),
+		Phone:       strings.TrimSpace(input.Phone),
+		Website:     strings.TrimSpace(input.Website),
 		Address: domain.Address{
 			Line1:   strings.TrimSpace(input.AddressLine1),
 			Line2:   strings.TrimSpace(input.AddressLine2),
@@ -110,20 +110,20 @@ func (uc *RestaurantUseCase) Create(ctx context.Context, input *CreateRestaurant
 			ZipCode: strings.TrimSpace(input.ZipCode),
 			Country: strings.ToUpper(strings.TrimSpace(input.Country)),
 		},
-		Timezone:           input.Timezone,
-		Currency:           strings.ToUpper(input.Currency),
-		TaxRate:            input.TaxRate,
-		ServiceChargeRate:  input.ServiceChargeRate,
-		SubscriptionTier:   tier,
-		SubscriptionStatus: domain.SubscriptionTrial,
-		TableCount:         domain.GetTierLimits(tier).MaxTables,
-		MaxStaffCount:      domain.GetTierLimits(tier).MaxStaff,
-		IsActive:           true,
+		Timezone:            input.Timezone,
+		Currency:            strings.ToUpper(input.Currency),
+		TaxRate:             input.TaxRate,
+		ServiceChargeRate:   input.ServiceChargeRate,
+		SubscriptionTier:    tier,
+		SubscriptionStatus:  domain.SubscriptionTrial,
+		TableCount:          domain.GetTierLimits(tier).MaxTables,
+		MaxStaffCount:       domain.GetTierLimits(tier).MaxStaff,
+		IsActive:            true,
 		OnboardingCompleted: false,
-		OnboardingStep:     0,
-		FeaturesEnabled:    domain.GetTierLimits(tier).Features,
-		CreatedAt:          time.Now(),
-		UpdatedAt:          time.Now(),
+		OnboardingStep:      0,
+		FeaturesEnabled:     domain.GetTierLimits(tier).Features,
+		CreatedAt:           time.Now(),
+		UpdatedAt:           time.Now(),
 	}
 
 	if input.Latitude != nil && input.Longitude != nil {
@@ -145,7 +145,7 @@ func (uc *RestaurantUseCase) Create(ctx context.Context, input *CreateRestaurant
 		zap.String("id", restaurant.ID.String()),
 		zap.String("name", restaurant.Name),
 		zap.String("slug", restaurant.Slug),
-		zap.String("ownerId", fmt.Sprintf("%v", restaurant.OwnerID)),
+		zap.String("ownerId", restaurant.OwnerID.String()),
 	)
 
 	return restaurant, nil
@@ -159,10 +159,10 @@ func (uc *RestaurantUseCase) GetByID(ctx context.Context, id uuid.UUID) (*domain
 	}
 
 	// Load related data
-	settings, _ := uc.restaurantRepo.GetSettings(ctx, id)
+	settings, _ := uc.restaurantRepo.GetSettings(ctx, id) //nolint:errcheck // non-critical, best-effort enrichment
 	restaurant.Settings = settings
 
-	hours, _ := uc.restaurantRepo.GetBusinessHours(ctx, id)
+	hours, _ := uc.restaurantRepo.GetBusinessHours(ctx, id) //nolint:errcheck // non-critical, best-effort enrichment
 	restaurant.BusinessHours = hours
 
 	return restaurant, nil
@@ -176,10 +176,10 @@ func (uc *RestaurantUseCase) GetBySlug(ctx context.Context, slug string) (*domai
 	}
 
 	// Load related data
-	settings, _ := uc.restaurantRepo.GetSettings(ctx, restaurant.ID)
+	settings, _ := uc.restaurantRepo.GetSettings(ctx, restaurant.ID) //nolint:errcheck // non-critical, best-effort enrichment
 	restaurant.Settings = settings
 
-	hours, _ := uc.restaurantRepo.GetBusinessHours(ctx, restaurant.ID)
+	hours, _ := uc.restaurantRepo.GetBusinessHours(ctx, restaurant.ID) //nolint:errcheck // non-critical, best-effort enrichment
 	restaurant.BusinessHours = hours
 
 	return restaurant, nil
@@ -223,7 +223,7 @@ type UpdateRestaurantInput struct {
 }
 
 // Update updates a restaurant.
-func (uc *RestaurantUseCase) Update(ctx context.Context, id uuid.UUID, input *UpdateRestaurantInput) (*domain.Restaurant, error) {
+func (uc *RestaurantUseCase) Update(ctx context.Context, id uuid.UUID, input *UpdateRestaurantInput) (*domain.Restaurant, error) { //nolint:gocyclo,gocognit
 	restaurant, err := uc.restaurantRepo.GetByID(ctx, id)
 	if err != nil {
 		return nil, err
@@ -356,7 +356,8 @@ func (uc *RestaurantUseCase) UpdateBusinessHours(ctx context.Context, restaurant
 	}
 
 	daysProvided := make(map[int]bool)
-	for _, h := range hours {
+	for i := range hours {
+		h := &hours[i]
 		if h.DayOfWeek < 0 || h.DayOfWeek > 6 {
 			return errors.Validation("dayOfWeek", fmt.Sprintf("invalid day of week: %d", h.DayOfWeek))
 		}
@@ -418,7 +419,7 @@ func (uc *RestaurantUseCase) AssignStaff(ctx context.Context, restaurantID uuid.
 	}
 
 	// Check if already assigned
-	existing, _ := uc.restaurantRepo.GetStaffByUserID(ctx, restaurantID, input.UserID)
+	existing, _ := uc.restaurantRepo.GetStaffByUserID(ctx, restaurantID, input.UserID) //nolint:errcheck // checking existence only
 	if existing != nil {
 		return errors.Conflict("staff", "userId", input.UserID.String())
 	}
@@ -443,7 +444,7 @@ func (uc *RestaurantUseCase) AssignStaff(ctx context.Context, restaurantID uuid.
 	if user.RestaurantID == nil {
 		user.RestaurantID = &restaurantID
 		user.UpdatedAt = time.Now()
-		_ = uc.userRepo.Update(ctx, user)
+		_ = uc.userRepo.Update(ctx, user) //nolint:errcheck // best-effort, non-critical
 	}
 
 	uc.logger.Info("staff assigned",
@@ -505,7 +506,7 @@ func (uc *RestaurantUseCase) CanUserAccessRestaurant(ctx context.Context, userID
 	// Check ownership
 	restaurant, err := uc.restaurantRepo.GetByID(ctx, restaurantID)
 	if err != nil {
-		return false, nil
+		return false, err
 	}
 	if restaurant.OwnerID != nil && *restaurant.OwnerID == userID {
 		return true, nil

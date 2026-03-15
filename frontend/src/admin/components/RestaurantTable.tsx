@@ -43,7 +43,7 @@ export function RestaurantTable({ restaurants, total, page, pageSize, onPageChan
                 <tr
                   key={r.id}
                   className="hover:bg-gray-50 cursor-pointer transition-colors"
-                  onClick={() => navigate(`/admin/restaurants/${r.id}`)}
+                  onClick={() => { navigate(`/admin/restaurants/${r.id}`); }}
                 >
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div>
@@ -65,7 +65,7 @@ export function RestaurantTable({ restaurants, total, page, pageSize, onPageChan
                     />
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <SubscriptionBadge planName={r.subscription?.planName || 'free'} />
+                    <SubscriptionBadge planName={r.subscription?.planName ?? 'free'} />
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {new Date(r.createdAt).toLocaleDateString()}

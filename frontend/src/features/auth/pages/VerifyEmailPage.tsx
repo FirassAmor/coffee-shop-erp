@@ -34,7 +34,7 @@ export function VerifyEmailPage() {
       }
     };
 
-    verify();
+    void verify();
   }, [token, verifyEmail, navigate, isAuthenticated]);
 
   if (status === 'loading') {

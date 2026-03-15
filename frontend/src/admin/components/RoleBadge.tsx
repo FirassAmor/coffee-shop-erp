@@ -17,7 +17,7 @@ interface Props {
 }
 
 export function RoleBadge({ role }: Props) {
-  const color = roleColors[role] || 'bg-gray-100 text-gray-800';
+  const color = roleColors[role] ?? 'bg-gray-100 text-gray-800';
   const label = role.toUpperCase().replace('_', ' ');
 
   return (

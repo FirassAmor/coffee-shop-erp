@@ -24,11 +24,11 @@ export function OrderDetailModal() {
   // When modal opens, always refresh from server
   useEffect(() => {
     if (selectedOrder?.id) {
-      fetchOrderById(selectedOrder.id);
+      void fetchOrderById(selectedOrder.id);
     }
   }, [selectedOrder?.id, fetchOrderById]);
 
-  if (!selectedOrder) return null;
+  if (!selectedOrder) {return null;}
 
   const canProcessPayment =
     (selectedOrder.status === 'READY' || selectedOrder.status === 'SERVED') &&
@@ -56,7 +56,7 @@ export function OrderDetailModal() {
           <div className="flex items-center gap-3">
             <OrderStatusBadge status={selectedOrder.status} />
             <button
-              onClick={() => setSelectedOrder(null)}
+              onClick={() => { setSelectedOrder(null); }}
               className="p-2 hover:bg-gray-100 rounded-full"
               aria-label="Close order details"
             >
@@ -89,7 +89,7 @@ export function OrderDetailModal() {
           <div className="border-t pt-4">
             <h3 className="font-semibold text-gray-900 mb-3">Items</h3>
             <div className="space-y-3">
-              {selectedOrder.items && selectedOrder.items.length > 0 ? (
+              {selectedOrder.items.length > 0 ? (
                 selectedOrder.items.map((item) => (
                   <div key={item.id} className="flex justify-between items-start">
                     <div className="flex-1">
@@ -169,7 +169,7 @@ export function OrderDetailModal() {
             <Button
               variant="primary"
               className="w-full"
-              onClick={() => setShowPaymentModal(true)}
+              onClick={() => { setShowPaymentModal(true); }}
             >
               <CreditCard className="h-4 w-4 mr-2" />
               Process Payment
@@ -186,7 +186,7 @@ export function OrderDetailModal() {
           <Button
             variant="outline"
             className="w-full"
-            onClick={() => setSelectedOrder(null)}
+            onClick={() => { setSelectedOrder(null); }}
           >
             Close
           </Button>
@@ -205,10 +205,10 @@ export function OrderDetailModal() {
       {showPaymentModal && (
         <PaymentModal
           order={selectedOrder}
-          onClose={() => setShowPaymentModal(false)}
+          onClose={() => { setShowPaymentModal(false); }}
           onSuccess={() => {
             setShowPaymentModal(false);
-            fetchOrderById(selectedOrder.id);
+            void fetchOrderById(selectedOrder.id);
           }}
         />
       )}

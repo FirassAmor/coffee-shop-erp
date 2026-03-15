@@ -2,6 +2,7 @@
 package handler
 
 import (
+	stderrors "errors"
 	"net/http"
 	"strings"
 
@@ -650,7 +651,8 @@ func (h *AuthHandler) respondError(c *gin.Context, err error) {
 func (h *AuthHandler) respondValidationError(c *gin.Context, err error) {
 	var details []gin.H
 
-	if validationErrors, ok := err.(validator.ValidationErrors); ok {
+	var validationErrors validator.ValidationErrors
+	if stderrors.As(err, &validationErrors) {
 		for _, e := range validationErrors {
 			details = append(details, gin.H{
 				"field":   toSnakeCase(e.Field()),

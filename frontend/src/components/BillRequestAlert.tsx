@@ -7,7 +7,7 @@ import toast from 'react-hot-toast';
 export function BillRequestAlert() {
   const { billRequests, acknowledgeBillRequest } = useNotificationStore();
 
-  if (billRequests.length === 0) return null;
+  if (billRequests.length === 0) {return null;}
 
   const handleAcknowledge = async (orderId: string) => {
     try {

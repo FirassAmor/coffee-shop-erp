@@ -28,7 +28,7 @@ export function AssignRestaurantsModal({ isOpen, onClose, userId, currentAssignm
 
   useEffect(() => {
     if (isOpen) {
-      fetchRestaurants({ pageSize: 100 });
+      void fetchRestaurants({ pageSize: 100 });
       setAssignments(
         currentAssignments.map((a) => ({
           restaurantId: a.restaurantId,
@@ -40,7 +40,7 @@ export function AssignRestaurantsModal({ isOpen, onClose, userId, currentAssignm
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
-  if (!isOpen) return null;
+  if (!isOpen) {return null;}
 
   const addRow = () => {
     setAssignments((prev) => [...prev, { restaurantId: '', restaurantName: '', role: 'STAFF' }]);
@@ -53,10 +53,10 @@ export function AssignRestaurantsModal({ isOpen, onClose, userId, currentAssignm
   const updateRow = (index: number, field: keyof AssignmentRow, value: string) => {
     setAssignments((prev) =>
       prev.map((row, i) => {
-        if (i !== index) return row;
+        if (i !== index) {return row;}
         if (field === 'restaurantId') {
           const restaurant = restaurants.find((r) => r.id === value);
-          return { ...row, restaurantId: value, restaurantName: restaurant?.name || '' };
+          return { ...row, restaurantId: value, restaurantName: restaurant?.name ?? '' };
         }
         return { ...row, [field]: value };
       })
@@ -96,7 +96,7 @@ export function AssignRestaurantsModal({ isOpen, onClose, userId, currentAssignm
             <div key={index} className="flex items-center gap-2">
               <select
                 value={row.restaurantId}
-                onChange={(e) => updateRow(index, 'restaurantId', e.target.value)}
+                onChange={(e) => { updateRow(index, 'restaurantId', e.target.value); }}
                 className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               >
                 <option value="">Select restaurant...</option>
@@ -108,14 +108,14 @@ export function AssignRestaurantsModal({ isOpen, onClose, userId, currentAssignm
               </select>
               <select
                 value={row.role}
-                onChange={(e) => updateRow(index, 'role', e.target.value)}
+                onChange={(e) => { updateRow(index, 'role', e.target.value); }}
                 className="w-36 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               >
                 {STAFF_ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
               </select>
               <button
                 type="button"
-                onClick={() => removeRow(index)}
+                onClick={() => { removeRow(index); }}
                 className="p-2 text-red-500 hover:text-red-700"
                 title="Remove"
               >

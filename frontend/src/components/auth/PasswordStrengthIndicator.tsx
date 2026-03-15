@@ -74,16 +74,16 @@ export function PasswordStrengthIndicator({
     let score = 0;
 
     // Length scoring
-    if (length >= 16) score += 3;
-    else if (length >= 12) score += 2;
-    else if (length >= 8) score += 1;
+    if (length >= 16) {score += 3;}
+    else if (length >= 12) {score += 2;}
+    else if (length >= 8) {score += 1;}
 
     // Requirements scoring
     score += metCount;
 
     // Extra points for variety
-    if (length >= 12 && metCount === 5) score += 1;
-    if (length >= 16 && metCount === 5) score += 1;
+    if (length >= 12 && metCount === 5) {score += 1;}
+    if (length >= 16 && metCount === 5) {score += 1;}
 
     // Common password check (simplified)
     const commonPasswords = ['password', 'password1', '123456789', 'qwerty123'];

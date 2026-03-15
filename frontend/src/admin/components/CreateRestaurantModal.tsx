@@ -25,9 +25,9 @@ export function CreateRestaurantModal({ isOpen, onClose, onCreated }: Props) {
     currency: 'USD',
   });
 
-  if (!isOpen) return null;
+  if (!isOpen) {return null;}
 
-  const update = (field: string, value: string) => setForm((f) => ({ ...f, [field]: value }));
+  const update = (field: string, value: string) => { setForm((f) => ({ ...f, [field]: value })); };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -60,7 +60,7 @@ export function CreateRestaurantModal({ isOpen, onClose, onCreated }: Props) {
             <label className="block text-sm font-medium text-gray-700 mb-1">Name *</label>
             <input
               type="text" required value={form.name}
-              onChange={(e) => update('name', e.target.value)}
+              onChange={(e) => { update('name', e.target.value); }}
               className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
           </div>
@@ -69,7 +69,7 @@ export function CreateRestaurantModal({ isOpen, onClose, onCreated }: Props) {
             <label className="block text-sm font-medium text-gray-700 mb-1">Type</label>
             <select
               value={form.type}
-              onChange={(e) => update('type', e.target.value)}
+              onChange={(e) => { update('type', e.target.value); }}
               className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
               <option value="coffee_shop">Coffee Shop</option>
@@ -82,7 +82,7 @@ export function CreateRestaurantModal({ isOpen, onClose, onCreated }: Props) {
               <label className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
               <input
                 type="text" value={form.phone}
-                onChange={(e) => update('phone', e.target.value)}
+                onChange={(e) => { update('phone', e.target.value); }}
                 className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
@@ -90,7 +90,7 @@ export function CreateRestaurantModal({ isOpen, onClose, onCreated }: Props) {
               <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
               <input
                 type="email" value={form.email}
-                onChange={(e) => update('email', e.target.value)}
+                onChange={(e) => { update('email', e.target.value); }}
                 className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
@@ -100,7 +100,7 @@ export function CreateRestaurantModal({ isOpen, onClose, onCreated }: Props) {
             <label className="block text-sm font-medium text-gray-700 mb-1">Address</label>
             <input
               type="text" value={form.addressLine1}
-              onChange={(e) => update('addressLine1', e.target.value)}
+              onChange={(e) => { update('addressLine1', e.target.value); }}
               className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
           </div>
@@ -110,7 +110,7 @@ export function CreateRestaurantModal({ isOpen, onClose, onCreated }: Props) {
               <label className="block text-sm font-medium text-gray-700 mb-1">City</label>
               <input
                 type="text" value={form.city}
-                onChange={(e) => update('city', e.target.value)}
+                onChange={(e) => { update('city', e.target.value); }}
                 className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
@@ -118,7 +118,7 @@ export function CreateRestaurantModal({ isOpen, onClose, onCreated }: Props) {
               <label className="block text-sm font-medium text-gray-700 mb-1">State</label>
               <input
                 type="text" value={form.state}
-                onChange={(e) => update('state', e.target.value)}
+                onChange={(e) => { update('state', e.target.value); }}
                 className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
@@ -129,7 +129,7 @@ export function CreateRestaurantModal({ isOpen, onClose, onCreated }: Props) {
               <label className="block text-sm font-medium text-gray-700 mb-1">Timezone</label>
               <input
                 type="text" value={form.timezone}
-                onChange={(e) => update('timezone', e.target.value)}
+                onChange={(e) => { update('timezone', e.target.value); }}
                 className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
@@ -137,7 +137,7 @@ export function CreateRestaurantModal({ isOpen, onClose, onCreated }: Props) {
               <label className="block text-sm font-medium text-gray-700 mb-1">Currency</label>
               <input
                 type="text" value={form.currency}
-                onChange={(e) => update('currency', e.target.value)}
+                onChange={(e) => { update('currency', e.target.value); }}
                 className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>

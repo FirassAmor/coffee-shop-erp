@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	stderrors "errors"
 	"fmt"
 	"strings"
 	"time"
@@ -83,7 +84,7 @@ func (r *UserRepository) GetByID(ctx context.Context, id uuid.UUID) (*domain.Use
 	var user domain.User
 	err := r.db.GetContext(ctx, &user, query, id)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if stderrors.Is(err, sql.ErrNoRows) {
 			return nil, errors.UserNotFound()
 		}
 		return nil, errors.Wrap(err, "failed to get user by ID", errors.CodeDBQuery)
@@ -109,7 +110,7 @@ func (r *UserRepository) GetByEmail(ctx context.Context, email string) (*domain.
 	var user domain.User
 	err := r.db.GetContext(ctx, &user, query, strings.ToLower(email))
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if stderrors.Is(err, sql.ErrNoRows) {
 			return nil, errors.UserNotFound()
 		}
 		return nil, errors.Wrap(err, "failed to get user by email", errors.CodeDBQuery)
