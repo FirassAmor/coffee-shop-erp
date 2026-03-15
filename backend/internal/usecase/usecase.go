@@ -1741,7 +1741,7 @@ func (uc *TableUseCase) ReleaseTable(_ context.Context, input *ReleaseTableInput
 func (uc *TableUseCase) MarkTableForCleaning(_ context.Context, tableID uuid.UUID) (*domain.Table, error) {
 	table, err := uc.tableRepo.GetByID(tableID)
 	if err != nil {
-		return nil, errors.Wrap(err, "table not found")
+		return nil, err
 	}
 
 	if !table.CanTransitionTo(domain.TableStatusCleaning) {
@@ -1774,7 +1774,7 @@ func (uc *TableUseCase) MarkTableForCleaning(_ context.Context, tableID uuid.UUI
 func (uc *TableUseCase) MarkTableAsClean(_ context.Context, tableID uuid.UUID) (*domain.Table, error) {
 	table, err := uc.tableRepo.GetByID(tableID)
 	if err != nil {
-		return nil, errors.Wrap(err, "table not found")
+		return nil, err
 	}
 
 	if !table.CanTransitionTo(domain.TableStatusAvailable) {
