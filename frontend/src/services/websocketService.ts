@@ -73,20 +73,27 @@ class WebSocketService {
     };
 
     this.ws.onmessage = (event) => {
-      try {
-        const msg = JSON.parse(event.data as string) as WebSocketMessage;
-        const handlers = this.listeners.get(msg.type);
-        if (handlers) {
-          handlers.forEach((handler) => {
-            try {
-              handler(typeof msg.payload === 'string' ? JSON.parse(msg.payload as string) : msg.payload);
-            } catch {
-              // Ignore handler errors
-            }
-          });
+      // The server may batch multiple JSON messages in one frame (newline-delimited).
+      // Split and process each line independently so batched frames don't get dropped.
+      const lines = (event.data as string).split('\n');
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) {continue;}
+        try {
+          const msg = JSON.parse(trimmed) as WebSocketMessage;
+          const handlers = this.listeners.get(msg.type);
+          if (handlers) {
+            handlers.forEach((handler) => {
+              try {
+                handler(typeof msg.payload === 'string' ? JSON.parse(msg.payload) : msg.payload);
+              } catch {
+                // Ignore handler errors
+              }
+            });
+          }
+        } catch {
+          // Ignore parse errors
         }
-      } catch {
-        // Ignore parse errors
       }
     };
 
