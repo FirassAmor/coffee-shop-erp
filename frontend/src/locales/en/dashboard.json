@@ -8,6 +8,27 @@
     "loadingAnalytics": "Loading analytics...",
     "refreshing": "Refreshing...",
     "noDataTitle": "No data available",
-    "noDataSubtitle": "Try selecting a different time period"
+    "noDataSubtitle": "Try selecting a different time period",
+    "dateRange": {
+      "today": "Today",
+      "last7Days": "Last 7 Days",
+      "last30Days": "Last 30 Days",
+      "thisWeek": "This Week",
+      "thisMonth": "This Month",
+      "to": "to"
+    },
+    "metrics": {
+      "totalRevenue": "Total Revenue",
+      "totalOrders": "Total Orders",
+      "avgOrderValue": "Average Order Value",
+      "tableOccupancy": "Table Occupancy",
+      "avgSessionTime": "Avg Session Time",
+      "completionRate": "Completion Rate",
+      "completed": "{{count}} completed",
+      "sessions": "{{count}} sessions",
+      "tables": "{{count}} tables",
+      "cancelled": "{{count}} cancelled",
+      "min": "min"
+    }
   }
 }
