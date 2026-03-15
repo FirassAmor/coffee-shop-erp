@@ -389,7 +389,7 @@ func seedSuperAdmin(ctx context.Context, db *postgres.DB) error {
 	query := `
 		INSERT INTO admin_users (email, password_hash, full_name)
 		VALUES ($1, $2, $3)
-		ON CONFLICT (email) DO NOTHING
+		ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash
 	`
 	_, err = db.ExecContext(ctx, query, "admin@yourplatform.com", string(hashedPassword), "Platform Admin")
 	if err != nil {
