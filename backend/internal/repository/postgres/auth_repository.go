@@ -4,6 +4,7 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	stderrors "errors"
 	"time"
 
 	"github.com/coffee-shop-erp/backend/internal/domain"
@@ -63,7 +64,7 @@ func (r *RefreshTokenRepository) GetByHash(ctx context.Context, tokenHash string
 	var token domain.RefreshToken
 	err := r.db.GetContext(ctx, &token, query, tokenHash)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if stderrors.Is(err, sql.ErrNoRows) {
 			return nil, errors.NotFound("refresh token", "hash", tokenHash)
 		}
 		return nil, errors.Wrap(err, "failed to get refresh token")
@@ -123,7 +124,10 @@ func (r *RefreshTokenRepository) Revoke(ctx context.Context, tokenHash string) e
 		return errors.Wrap(err, "failed to revoke refresh token")
 	}
 
-	rowsAffected, _ := result.RowsAffected()
+	rowsAffected, rowsErr := result.RowsAffected()
+	if rowsErr != nil {
+		return errors.Wrap(rowsErr, "failed to get rows affected")
+	}
 	if rowsAffected == 0 {
 		return errors.NotFound("refresh token", "hash", tokenHash)
 	}
@@ -364,7 +368,7 @@ func (r *PasswordResetRepository) GetByHash(ctx context.Context, tokenHash strin
 	var token domain.PasswordResetToken
 	err := r.db.GetContext(ctx, &token, query, tokenHash)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if stderrors.Is(err, sql.ErrNoRows) {
 			return nil, errors.NotFound("password reset token", "hash", tokenHash)
 		}
 		return nil, errors.Wrap(err, "failed to get password reset token")
@@ -386,7 +390,7 @@ func (r *PasswordResetRepository) GetLatestByUserID(ctx context.Context, userID 
 	var token domain.PasswordResetToken
 	err := r.db.GetContext(ctx, &token, query, userID)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if stderrors.Is(err, sql.ErrNoRows) {
 			return nil, nil // No token found is not an error
 		}
 		return nil, errors.Wrap(err, "failed to get latest password reset token")
@@ -505,7 +509,7 @@ func (r *EmailVerificationRepository) GetByHash(ctx context.Context, tokenHash s
 	var token domain.EmailVerificationToken
 	err := r.db.GetContext(ctx, &token, query, tokenHash)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if stderrors.Is(err, sql.ErrNoRows) {
 			return nil, errors.NotFound("email verification token", "hash", tokenHash)
 		}
 		return nil, errors.Wrap(err, "failed to get email verification token")
@@ -612,7 +616,7 @@ func (r *UserSessionRepository) GetByID(ctx context.Context, id uuid.UUID) (*dom
 	var session domain.UserSession
 	err := r.db.GetContext(ctx, &session, query, id)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if stderrors.Is(err, sql.ErrNoRows) {
 			return nil, errors.NotFound("user session", "id", id.String())
 		}
 		return nil, errors.Wrap(err, "failed to get user session")

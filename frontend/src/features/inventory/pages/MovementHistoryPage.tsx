@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
   Search,
@@ -29,27 +30,27 @@ import type {
 // Constants
 // ============================================================================
 
-const ITEM_TYPES: { value: ItemType; label: string }[] = [
-  { value: 'INGREDIENT', label: 'Ingredients' },
-  { value: 'SUPPLY', label: 'Supplies' },
+const ITEM_TYPES: { value: ItemType; tKey: string }[] = [
+  { value: 'INGREDIENT', tKey: 'inventory.itemTypeIngredients' },
+  { value: 'SUPPLY', tKey: 'inventory.itemTypeSupplies' },
 ];
 
-const MOVEMENT_TYPES: { value: MovementType; label: string }[] = [
-  { value: 'ADD', label: 'Add' },
-  { value: 'REDUCE', label: 'Reduce' },
-  { value: 'AUTO_DEDUCT', label: 'Auto Deduct' },
-  { value: 'RESTORE', label: 'Restore' },
+const MOVEMENT_TYPES: { value: MovementType; tKey: string }[] = [
+  { value: 'ADD', tKey: 'inventory.movementTypeAdd' },
+  { value: 'REDUCE', tKey: 'inventory.movementTypeReduce' },
+  { value: 'AUTO_DEDUCT', tKey: 'inventory.movementTypeAutoDeduct' },
+  { value: 'RESTORE', tKey: 'inventory.movementTypeRestore' },
 ];
 
-const REASON_OPTIONS: { value: MovementReason; label: string }[] = [
-  { value: 'PURCHASE', label: 'Purchase' },
-  { value: 'DONATION', label: 'Donation' },
-  { value: 'WASTE', label: 'Waste' },
-  { value: 'DAMAGED', label: 'Damaged' },
-  { value: 'THEFT', label: 'Theft' },
-  { value: 'CORRECTION', label: 'Correction' },
-  { value: 'ORDER', label: 'Order' },
-  { value: 'ORDER_CANCELLED', label: 'Order Cancelled' },
+const REASON_OPTIONS: { value: MovementReason; tKey: string }[] = [
+  { value: 'PURCHASE', tKey: 'inventory.reasonPurchase' },
+  { value: 'DONATION', tKey: 'inventory.reasonDonation' },
+  { value: 'WASTE', tKey: 'inventory.reasonWaste' },
+  { value: 'DAMAGED', tKey: 'inventory.reasonDamaged' },
+  { value: 'THEFT', tKey: 'inventory.reasonTheft' },
+  { value: 'CORRECTION', tKey: 'inventory.reasonCorrection' },
+  { value: 'ORDER', tKey: 'inventory.reasonOrder' },
+  { value: 'ORDER_CANCELLED', tKey: 'inventory.reasonOrderCancelled' },
 ];
 
 const PAGE_SIZES = [10, 25, 50, 100];
@@ -65,21 +66,27 @@ interface MovementRowProps {
 }
 
 function MovementRow({ movement, ingredients, supplies }: MovementRowProps) {
+  const { t } = useTranslation();
   const isAdd = movement.movementType === 'ADD' || movement.movementType === 'RESTORE';
 
   // Get item name
   const itemName =
     movement.itemType === 'INGREDIENT'
-      ? ingredients[movement.itemId] || 'Unknown Ingredient'
-      : supplies[movement.itemId] || 'Unknown Supply';
+      ? ingredients[movement.itemId] ?? t('inventory.unknownIngredient')
+      : supplies[movement.itemId] ?? t('inventory.unknownSupply');
 
   // Format quantity
   const quantity =
     movement.itemType === 'INGREDIENT'
       ? movement.quantityPortions
-        ? `${movement.quantityPortions} portions`
-        : `${movement.quantityUnits || 0} units`
-      : `${movement.quantityBoxes || 0} boxes`;
+        ? `${movement.quantityPortions} ${t('inventory.portions')}`
+        : `${movement.quantityUnits ?? 0} ${t('inventory.units')}`
+      : `${movement.quantityBoxes ?? 0} ${t('inventory.boxes')}`;
+
+  // Translate movement type and reason
+  const movementTypeLabel = MOVEMENT_TYPES.find((m) => m.value === movement.movementType)?.tKey;
+  const reasonLabel = REASON_OPTIONS.find((r) => r.value === movement.reason)?.tKey;
+  const itemTypeLabel = ITEM_TYPES.find((i) => i.value === movement.itemType)?.tKey;
 
   return (
     <tr className="hover:bg-gray-50">
@@ -100,7 +107,7 @@ function MovementRow({ movement, ingredients, supplies }: MovementRowProps) {
           {itemName}
         </Link>
         <span className="ml-2 inline-flex rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">
-          {movement.itemType}
+          {itemTypeLabel ? t(itemTypeLabel) : movement.itemType}
         </span>
       </td>
       <td className="whitespace-nowrap px-4 py-3 text-sm">
@@ -112,7 +119,7 @@ function MovementRow({ movement, ingredients, supplies }: MovementRowProps) {
           }`}
         >
           {isAdd ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
-          {movement.movementType.replaceAll('_', ' ')}
+          {movementTypeLabel ? t(movementTypeLabel) : movement.movementType.replaceAll('_', ' ')}
         </span>
       </td>
       <td className="whitespace-nowrap px-4 py-3 text-sm">
@@ -121,10 +128,10 @@ function MovementRow({ movement, ingredients, supplies }: MovementRowProps) {
         </span>
       </td>
       <td className="whitespace-nowrap px-4 py-3 text-sm text-gray-700">
-        {movement.reason.replaceAll('_', ' ')}
+        {reasonLabel ? t(reasonLabel) : movement.reason.replaceAll('_', ' ')}
       </td>
       <td className="px-4 py-3 text-sm text-gray-500">
-        {movement.notes || '-'}
+        {(movement.notes as string | null | undefined) ?? '-'}
       </td>
       <td className="whitespace-nowrap px-4 py-3 text-sm text-gray-500">
         {movement.cost ? `${movement.cost.toFixed(3)} DT` : '-'}
@@ -161,12 +168,13 @@ function MovementListSkeleton() {
 }
 
 function EmptyState() {
+  const { t } = useTranslation();
   return (
     <div className="rounded-xl border border-gray-200 bg-white py-16 text-center">
       <Clock className="mx-auto h-12 w-12 text-gray-400" />
-      <h3 className="mt-4 text-lg font-medium text-gray-900">No movements found</h3>
+      <h3 className="mt-4 text-lg font-medium text-gray-900">{t('inventory.noMovementsFound')}</h3>
       <p className="mt-2 text-gray-500">
-        Stock movements will appear here when you add or reduce stock
+        {t('inventory.movementsAppearHere')}
       </p>
     </div>
   );
@@ -178,6 +186,7 @@ function EmptyState() {
 
 export function MovementHistoryPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { t } = useTranslation();
   const { currentRestaurant } = useRestaurantStore();
   const {
     movements,
@@ -230,18 +239,16 @@ export function MovementHistoryPage() {
     if (currentRestaurant?.id) {
       setRestaurantId(currentRestaurant.id);
       if (ingredients.length === 0) {
-        fetchIngredients();
+        void fetchIngredients();
       }
       if (supplies.length === 0) {
-        fetchSupplies();
+        void fetchSupplies();
       }
-      fetchMovements({
-        itemType: itemTypeFilter || undefined,
-        itemId: itemIdParam || undefined,
-        movementType: movementTypeFilter || undefined,
-        reason: reasonFilter || undefined,
-        startDate: startDate || undefined,
-        endDate: endDate || undefined,
+      void fetchMovements({
+        itemType: itemTypeFilter ?? undefined,
+        itemId: itemIdParam ?? undefined,
+        movementType: movementTypeFilter ?? undefined,
+        reason: reasonFilter ?? undefined,
         page: currentPage,
         limit: pageSize,
       });
@@ -299,14 +306,12 @@ export function MovementHistoryPage() {
   const handleRefresh = useCallback(async () => {
     setIsRefreshing(true);
     await fetchMovements({
-      itemType: itemTypeFilter || undefined,
-      movementType: movementTypeFilter || undefined,
-      reason: reasonFilter || undefined,
-      startDate: startDate || undefined,
-      endDate: endDate || undefined,
+      itemType: itemTypeFilter ?? undefined,
+      movementType: movementTypeFilter ?? undefined,
+      reason: reasonFilter ?? undefined,
     });
     setIsRefreshing(false);
-  }, [fetchMovements, itemTypeFilter, movementTypeFilter, reasonFilter, startDate, endDate]);
+  }, [fetchMovements, itemTypeFilter, movementTypeFilter, reasonFilter]);
 
   const handleExportCSV = useCallback(() => {
     const headers = ['Date', 'Time', 'Item', 'Type', 'Movement Type', 'Quantity', 'Reason', 'Notes', 'Cost'];
@@ -316,19 +321,19 @@ export function MovementHistoryPage() {
         m.itemType === 'INGREDIENT'
           ? m.quantityPortions
             ? `${m.quantityPortions} portions`
-            : `${m.quantityUnits || 0} units`
-          : `${m.quantityBoxes || 0} boxes`;
+            : `${m.quantityUnits ?? 0} units`
+          : `${m.quantityBoxes ?? 0} boxes`;
       const isAdd = m.movementType === 'ADD' || m.movementType === 'RESTORE';
 
       return [
         new Date(m.createdAt).toLocaleDateString(),
         new Date(m.createdAt).toLocaleTimeString(),
-        name || 'Unknown',
+        name ?? 'Unknown',
         m.itemType,
         m.movementType,
         `${isAdd ? '+' : '-'}${quantity}`,
         m.reason,
-        m.notes || '',
+        (m.notes as string | null | undefined) ?? '',
         m.cost ? `${m.cost.toFixed(3)} DT` : '',
       ].join(',');
     });
@@ -372,6 +377,7 @@ export function MovementHistoryPage() {
     setSearchParams({});
   }, [setSearchParams]);
 
+  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
   const hasActiveFilters = search || itemTypeFilter || movementTypeFilter || reasonFilter || startDate || endDate;
 
   // Loading state
@@ -385,7 +391,7 @@ export function MovementHistoryPage() {
           >
             <ArrowLeft className="h-5 w-5" />
           </Link>
-          <h1 className="text-2xl font-bold text-gray-900">Stock Movement History</h1>
+          <h1 className="text-2xl font-bold text-gray-900">{t('inventory.movementHistoryTitle')}</h1>
         </div>
         <MovementListSkeleton />
       </div>
@@ -404,7 +410,7 @@ export function MovementHistoryPage() {
             <ArrowLeft className="h-5 w-5" />
           </Link>
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Stock Movement History</h1>
+            <h1 className="text-2xl font-bold text-gray-900">{t('inventory.movementHistoryTitle')}</h1>
             <p className="text-sm text-gray-500">
               {filteredMovements.length} movement{filteredMovements.length !== 1 ? 's' : ''}
             </p>
@@ -417,14 +423,14 @@ export function MovementHistoryPage() {
             className="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
           >
             <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
-            Refresh
+            {t('common.refresh')}
           </button>
           <button
             onClick={handleExportCSV}
             className="flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
           >
             <Download className="h-4 w-4" />
-            Export CSV
+            {t('common.exportCsv')}
           </button>
         </div>
       </div>
@@ -437,7 +443,7 @@ export function MovementHistoryPage() {
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
             <input
               type="text"
-              placeholder="Search by item name..."
+              placeholder={t('inventory.searchByItemName')}
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
@@ -449,7 +455,7 @@ export function MovementHistoryPage() {
 
           {/* Filter Toggle */}
           <button
-            onClick={() => setShowFilters(!showFilters)}
+            onClick={() => { setShowFilters(!showFilters); }}
             className={`flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium ${
               hasActiveFilters
                 ? 'border-primary-300 bg-primary-50 text-primary-700'
@@ -457,7 +463,7 @@ export function MovementHistoryPage() {
             }`}
           >
             <Filter className="h-4 w-4" />
-            Filters
+            {t('common.filters')}
             {hasActiveFilters && (
               <span className="rounded-full bg-primary-600 px-1.5 text-xs text-white">
                 {[itemTypeFilter, movementTypeFilter, reasonFilter, startDate, endDate].filter(Boolean).length}
@@ -473,7 +479,7 @@ export function MovementHistoryPage() {
               className="flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-600 hover:bg-gray-50"
             >
               <X className="h-4 w-4" />
-              Clear
+              {t('common.clear')}
             </button>
           )}
         </div>
@@ -485,18 +491,18 @@ export function MovementHistoryPage() {
               {/* Item Type */}
               <div>
                 <label htmlFor="itemType-filter" className="mb-1 block text-sm font-medium text-gray-700">
-                  Item Type
+                  {t('inventory.itemTypeLabel')}
                 </label>
                 <select
                   id="itemType-filter"
-                  value={itemTypeFilter || ''}
-                  onChange={(e) => handleFilterChange('itemType', e.target.value || null)}
+                  value={itemTypeFilter ?? ''}
+                  onChange={(e) => { handleFilterChange('itemType', e.target.value || null); }}
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                 >
-                  <option value="">All Types</option>
+                  <option value="">{t('inventory.allTypes')}</option>
                   {ITEM_TYPES.map((type) => (
                     <option key={type.value} value={type.value}>
-                      {type.label}
+                      {t(type.tKey)}
                     </option>
                   ))}
                 </select>
@@ -505,18 +511,18 @@ export function MovementHistoryPage() {
               {/* Movement Type */}
               <div>
                 <label htmlFor="movementType-filter" className="mb-1 block text-sm font-medium text-gray-700">
-                  Movement Type
+                  {t('inventory.movementTypeLabel')}
                 </label>
                 <select
                   id="movementType-filter"
-                  value={movementTypeFilter || ''}
-                  onChange={(e) => handleFilterChange('movementType', e.target.value || null)}
+                  value={movementTypeFilter ?? ''}
+                  onChange={(e) => { handleFilterChange('movementType', e.target.value || null); }}
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                 >
-                  <option value="">All</option>
+                  <option value="">{t('inventory.allMovementTypes')}</option>
                   {MOVEMENT_TYPES.map((type) => (
                     <option key={type.value} value={type.value}>
-                      {type.label}
+                      {t(type.tKey)}
                     </option>
                   ))}
                 </select>
@@ -525,18 +531,18 @@ export function MovementHistoryPage() {
               {/* Reason */}
               <div>
                 <label htmlFor="reason-filter" className="mb-1 block text-sm font-medium text-gray-700">
-                  Reason
+                  {t('inventory.reasonLabel')}
                 </label>
                 <select
                   id="reason-filter"
-                  value={reasonFilter || ''}
-                  onChange={(e) => handleFilterChange('reason', e.target.value || null)}
+                  value={reasonFilter ?? ''}
+                  onChange={(e) => { handleFilterChange('reason', e.target.value || null); }}
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                 >
-                  <option value="">All Reasons</option>
+                  <option value="">{t('inventory.allReasons')}</option>
                   {REASON_OPTIONS.map((reason) => (
                     <option key={reason.value} value={reason.value}>
-                      {reason.label}
+                      {t(reason.tKey)}
                     </option>
                   ))}
                 </select>
@@ -545,7 +551,7 @@ export function MovementHistoryPage() {
               {/* Start Date */}
               <div>
                 <label htmlFor="startDate" className="mb-1 block text-sm font-medium text-gray-700">
-                  Start Date
+                  {t('inventory.startDateLabel')}
                 </label>
                 <div className="relative">
                   <Calendar className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
@@ -565,7 +571,7 @@ export function MovementHistoryPage() {
               {/* End Date */}
               <div>
                 <label htmlFor="endDate" className="mb-1 block text-sm font-medium text-gray-700">
-                  End Date
+                  {t('inventory.endDateLabel')}
                 </label>
                 <div className="relative">
                   <Calendar className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
@@ -596,25 +602,25 @@ export function MovementHistoryPage() {
               <thead className="bg-gray-50">
                 <tr>
                   <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                    Date / Time
+                    {t('inventory.colDateTime')}
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                    Item
+                    {t('inventory.colItem')}
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                    Type
+                    {t('inventory.colType')}
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                    Quantity
+                    {t('inventory.colQuantity')}
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                    Reason
+                    {t('inventory.colReason')}
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                    Notes
+                    {t('inventory.colNotes')}
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                    Cost
+                    {t('inventory.colCost')}
                   </th>
                 </tr>
               </thead>
@@ -636,12 +642,11 @@ export function MovementHistoryPage() {
             <div className="flex items-center justify-between border-t border-gray-200 bg-white px-4 py-3">
               <div className="flex items-center gap-4">
                 <span className="text-sm text-gray-700">
-                  Showing{' '}
-                  <span className="font-medium">{(currentPage - 1) * pageSize + 1}</span> to{' '}
-                  <span className="font-medium">
-                    {Math.min(currentPage * pageSize, filteredMovements.length)}
-                  </span>{' '}
-                  of <span className="font-medium">{filteredMovements.length}</span>
+                  {t('inventory.filterShowing', {
+                    from: (currentPage - 1) * pageSize + 1,
+                    to: Math.min(currentPage * pageSize, filteredMovements.length),
+                    total: filteredMovements.length,
+                  })}
                 </span>
                 <select
                   value={pageSize}
@@ -653,14 +658,14 @@ export function MovementHistoryPage() {
                 >
                   {PAGE_SIZES.map((size) => (
                     <option key={size} value={size}>
-                      {size} per page
+                      {size} {t('common.perPage')}
                     </option>
                   ))}
                 </select>
               </div>
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  onClick={() => { setCurrentPage((p) => Math.max(1, p - 1)); }}
                   disabled={currentPage === 1}
                   className="rounded border border-gray-300 p-1.5 text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
@@ -680,7 +685,7 @@ export function MovementHistoryPage() {
                   return (
                     <button
                       key={pageNum}
-                      onClick={() => setCurrentPage(pageNum)}
+                      onClick={() => { setCurrentPage(pageNum); }}
                       className={`rounded px-3 py-1 text-sm font-medium ${
                         currentPage === pageNum
                           ? 'bg-primary-600 text-white'
@@ -692,7 +697,7 @@ export function MovementHistoryPage() {
                   );
                 })}
                 <button
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  onClick={() => { setCurrentPage((p) => Math.min(totalPages, p + 1)); }}
                   disabled={currentPage === totalPages}
                   className="rounded border border-gray-300 p-1.5 text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                 >

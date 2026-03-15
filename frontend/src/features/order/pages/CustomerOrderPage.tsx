@@ -315,7 +315,7 @@ export default function CustomerOrderPage() {
         }}
         onRequestBill={() => { void handleRequestBill(); }}
         onCallWaiter={() => { void handleRequestWaiter(); }}
-        onFeedback={() => setShowClaimForm(true)}
+        onFeedback={() => { setShowClaimForm(true); }}
         billPending={billPending}
         billAcknowledged={billAcknowledged}
         waiterPending={waiterPending}
@@ -328,7 +328,7 @@ export default function CustomerOrderPage() {
         <CustomerClaimForm
           restaurantId={tableInfo.restaurantId}
           restaurantSlug={slug}
-          onClose={() => setShowClaimForm(false)}
+          onClose={() => { setShowClaimForm(false); }}
         />
       )}
     </div>

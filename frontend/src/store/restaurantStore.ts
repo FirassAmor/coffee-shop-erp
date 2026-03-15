@@ -134,7 +134,7 @@ export const useRestaurantStore = create<RestaurantState>()(
 
       // Fetch my restaurants
       fetchMyRestaurants: async () => {
-        if (get().isLoading || get().hasFetched) return;
+        if (get().isLoading || get().hasFetched) {return;}
         set({ isLoading: true, error: null });
         try {
           const response = await restaurantService.getMyRestaurants();
@@ -375,7 +375,7 @@ export const useRestaurantError = () =>
 // Check if restaurant has feature
 export const useHasFeature = (feature: string) => {
   const restaurant = useRestaurantStore((state) => state.currentRestaurant);
-  if (!restaurant) return false;
+  if (!restaurant) {return false;}
   return restaurant.featuresEnabled?.[feature] ?? false;
 };
 

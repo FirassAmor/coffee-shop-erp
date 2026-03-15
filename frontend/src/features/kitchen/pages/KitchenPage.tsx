@@ -11,9 +11,10 @@ import {
   Play,
   UtensilsCrossed,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { useKitchenStore } from '@/store/kitchenStore';
-import type { Order, OrderItem, OrderItemStatus } from '@/types';
+import type { Order, OrderItem } from '@/types';
 
 // ============================================================================
 // Elapsed Timer Component
@@ -23,8 +24,8 @@ function ElapsedTimer({ createdAt }: { createdAt: string }) {
   const [now, setNow] = useState(Date.now());
 
   useEffect(() => {
-    const interval = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(interval);
+    const interval = setInterval(() => { setNow(Date.now()); }, 1000);
+    return () => { clearInterval(interval); };
   }, []);
 
   const diff = now - new Date(createdAt).getTime();
@@ -319,6 +320,7 @@ function KitchenColumn({
 // ============================================================================
 
 export default function KitchenPage() {
+  const { t } = useTranslation();
   const { currentRestaurant } = useRestaurantStore();
   const {
     orders,
@@ -385,7 +387,7 @@ export default function KitchenPage() {
       <div className="min-h-screen bg-gray-950 flex items-center justify-center">
         <div className="text-center">
           <AlertCircle className="h-12 w-12 text-gray-600 mx-auto mb-4" />
-          <p className="text-gray-400">Please select a restaurant first</p>
+          <p className="text-gray-400">{t('common.pleaseSelectRestaurant')}</p>
         </div>
       </div>
     );
@@ -400,10 +402,10 @@ export default function KitchenPage() {
             <ChefHat className="h-5 w-5 text-amber-400" />
           </div>
           <div>
-            <h1 className="text-lg font-bold text-white">Kitchen Display</h1>
+            <h1 className="text-lg font-bold text-white">{t('kitchen.title')}</h1>
             <div className="flex items-center gap-2">
               <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" />
-              <span className="text-gray-500 text-xs">Live updates</span>
+              <span className="text-gray-500 text-xs">{t('kitchen.liveUpdates')}</span>
             </div>
           </div>
         </div>
@@ -414,8 +416,8 @@ export default function KitchenPage() {
           <button
             onClick={toggleSound}
             className="p-2 rounded-lg bg-gray-800 text-gray-400 hover:text-white transition-colors"
-            title={soundEnabled ? 'Mute notifications' : 'Enable notifications'}
-            aria-label={soundEnabled ? 'Mute notifications' : 'Enable notifications'}
+            title={soundEnabled ? t('kitchen.muteNotifications') : t('kitchen.enableNotifications')}
+            aria-label={soundEnabled ? t('kitchen.muteNotifications') : t('kitchen.enableNotifications')}
           >
             {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
           </button>
@@ -437,7 +439,7 @@ export default function KitchenPage() {
           <AlertCircle className="h-4 w-4 text-red-400 shrink-0" />
           <p className="text-red-300 text-sm flex-1">{error}</p>
           <button onClick={clearError} className="text-red-400 hover:text-red-300 text-xs">
-            Dismiss
+            {t('kitchen.dismiss')}
           </button>
         </div>
       ) : null}
@@ -452,27 +454,27 @@ export default function KitchenPage() {
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center">
             <ChefHat className="h-16 w-16 mx-auto text-gray-700 mb-4" />
-            <p className="text-gray-400 text-lg font-medium">No active orders</p>
-            <p className="text-gray-600 text-sm mt-1">New orders will appear automatically</p>
+            <p className="text-gray-400 text-lg font-medium">{t('kitchen.noActiveOrders')}</p>
+            <p className="text-gray-600 text-sm mt-1">{t('kitchen.newOrdersAppear')}</p>
           </div>
         </div>
       ) : (
         /* Three-column grid */
         <div className="flex-1 grid grid-cols-1 lg:grid-cols-3 gap-4 min-h-0">
           <KitchenColumn
-            title="New"
+            title={t('kitchen.colNew')}
             icon={<Clock className="h-4 w-4" />}
             orders={newOrders}
             color="text-amber-400"
           />
           <KitchenColumn
-            title="Preparing"
+            title={t('kitchen.colPreparing')}
             icon={<ChefHat className="h-4 w-4" />}
             orders={preparingOrders}
             color="text-blue-400"
           />
           <KitchenColumn
-            title="Ready"
+            title={t('kitchen.colReady')}
             icon={<CheckCircle2 className="h-4 w-4" />}
             orders={readyOrders}
             color="text-green-400"

@@ -1,4 +1,3 @@
-import { useState } from 'react'; // Added useState
 import { useNotificationStore } from '@/store/notificationStore';
 import { Button } from '@/components/ui/Button';
 import { Bell, X } from 'lucide-react';
@@ -6,32 +5,16 @@ import { formatDistanceToNow } from 'date-fns';
 import toast from 'react-hot-toast';
 
 export function WaiterRequestAlert() {
-  const { waiterRequests } = useNotificationStore();
-  // State to track IDs that the user has manually "closed" locally
-  const [dismissedIds, setDismissedIds] = useState<string[]>([]);
+  const { waiterRequests, acknowledgeWaiterRequest } = useNotificationStore();
 
-  // Filter out the requests that have been dismissed
-  const visibleRequests = waiterRequests.filter(
-    (req) => !dismissedIds.includes(req.id)
-  );
+  if (waiterRequests.length === 0) {return null;}
 
-  // If there are no requests or all have been dismissed, hide the component
-  if (visibleRequests.length === 0) return null;
-
-  /* FUTURE ENHANCEMENT: Re-enable server-side acknowledgment
-  const handleAcknowledge = async (id: string) => {
+  const handleDismiss = async (id: string) => {
     try {
-      const { acknowledgeWaiterRequest } = useNotificationStore.getState();
       await acknowledgeWaiterRequest(id);
-      toast.success('Waiter request acknowledged');
     } catch {
-      toast.error('Failed to acknowledge');
+      toast.error('Failed to acknowledge waiter request');
     }
-  };
-  */
-
-  const handleDismiss = (id: string) => {
-    setDismissedIds((prev) => [...prev, id]);
   };
 
   return (
@@ -41,13 +24,13 @@ export function WaiterRequestAlert() {
           <div className="flex items-center gap-2 text-white">
             <Bell className="w-5 h-5" />
             <span className="font-bold">
-              Waiter Requests ({visibleRequests.length})
+              Waiter Requests ({waiterRequests.length})
             </span>
           </div>
         </div>
 
         <div className="max-h-96 overflow-y-auto">
-          {visibleRequests.map((req) => (
+          {waiterRequests.map((req) => (
             <div
               key={req.id}
               className="px-4 py-3 border-b border-blue-200 last:border-0"
@@ -72,9 +55,9 @@ export function WaiterRequestAlert() {
                 <Button
                   size="sm"
                   variant="ghost"
-                  onClick={() => handleDismiss(req.id)} // Now updates local state
+                  onClick={() => { void handleDismiss(req.id); }}
                   className="shrink-0 text-gray-500 hover:bg-gray-100"
-                  title="Close"
+                  title="Acknowledge"
                 >
                   <X className="w-4 h-4" />
                 </Button>

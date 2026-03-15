@@ -15,7 +15,6 @@ function Skeleton({ className = '' }: SkeletonProps) {
 
 // Static arrays for generating skeleton elements
 const STAT_CARD_KEYS = ['stat-1', 'stat-2', 'stat-3', 'stat-4'];
-const ALERT_SECTION_KEYS = ['alert-1', 'alert-2'];
 const ALERT_ITEM_KEYS = ['alert-item-1', 'alert-item-2', 'alert-item-3'];
 const QUICK_ACTION_KEYS = ['action-1', 'action-2', 'action-3', 'action-4'];
 const MOVEMENT_KEYS = ['mov-1', 'mov-2', 'mov-3', 'mov-4', 'mov-5'];

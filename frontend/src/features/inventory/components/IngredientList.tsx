@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Plus,
@@ -27,20 +28,20 @@ import type { Ingredient, IngredientCategory, StockStatus } from '@/types/invent
 // Constants
 // ============================================================================
 
-const CATEGORIES: { value: IngredientCategory; label: string }[] = [
-  { value: 'COFFEE', label: 'Coffee' },
-  { value: 'MILK', label: 'Milk' },
-  { value: 'SYRUP', label: 'Syrup' },
-  { value: 'PASTRY', label: 'Pastry' },
-  { value: 'PRODUCE', label: 'Produce' },
-  { value: 'CONDIMENT', label: 'Condiment' },
-  { value: 'OTHER', label: 'Other' },
+const CATEGORIES: { value: IngredientCategory; tKey: string }[] = [
+  { value: 'COFFEE', tKey: 'inventory.catCoffee' },
+  { value: 'MILK', tKey: 'inventory.catMilk' },
+  { value: 'SYRUP', tKey: 'inventory.catSyrup' },
+  { value: 'PASTRY', tKey: 'inventory.catPastry' },
+  { value: 'PRODUCE', tKey: 'inventory.catProduce' },
+  { value: 'CONDIMENT', tKey: 'inventory.catCondiment' },
+  { value: 'OTHER', tKey: 'inventory.catOther' },
 ];
 
-const STATUS_OPTIONS: { value: StockStatus; label: string }[] = [
-  { value: 'IN_STOCK', label: 'In Stock' },
-  { value: 'LOW_STOCK', label: 'Low Stock' },
-  { value: 'OUT_OF_STOCK', label: 'Out of Stock' },
+const STATUS_OPTIONS: { value: StockStatus; tKey: string }[] = [
+  { value: 'IN_STOCK', tKey: 'inventory.statusInStock' },
+  { value: 'LOW_STOCK', tKey: 'inventory.statusLowStock' },
+  { value: 'OUT_OF_STOCK', tKey: 'inventory.statusOutOfStock' },
 ];
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
@@ -66,7 +67,7 @@ function SortableHeader({ label, field, currentSort, sortOrder, onSort }: Sortab
   return (
     <th
       className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 cursor-pointer hover:bg-gray-100 select-none"
-      onClick={() => onSort(field)}
+      onClick={() => { onSort(field); }}
     >
       <div className="flex items-center gap-1">
         {label}
@@ -99,6 +100,7 @@ function IngredientRow({
   onEdit,
   onDelete,
 }: IngredientRowProps) {
+  const { t } = useTranslation();
   const [showMenu, setShowMenu] = useState(false);
   const navigate = useNavigate();
 
@@ -111,11 +113,11 @@ function IngredientRow({
       className={`hover:bg-gray-50 cursor-pointer ${isSelected ? 'bg-primary-50' : ''}`}
       onClick={handleRowClick}
     >
-      <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+      <td className="px-4 py-3" onClick={(e) => { e.stopPropagation(); }}>
         <input
           type="checkbox"
           checked={isSelected}
-          onChange={(e) => onSelect(ingredient.id, e.target.checked)}
+          onChange={(e) => { onSelect(ingredient.id, e.target.checked); }}
           className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
         />
       </td>
@@ -157,33 +159,33 @@ function IngredientRow({
       <td className="px-4 py-3 text-gray-500 text-sm">
         &lt;{ingredient.minimumAlertPortions}
       </td>
-      <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+      <td className="px-4 py-3" onClick={(e) => { e.stopPropagation(); }}>
         <div className="flex items-center gap-1">
           <button
-            onClick={() => onAddStock(ingredient)}
+            onClick={() => { onAddStock(ingredient); }}
             className="rounded p-1.5 text-green-600 hover:bg-green-50"
-            title="Add Stock"
+            title={t('inventory.addStockTooltip')}
           >
             <TrendingUp className="h-4 w-4" />
           </button>
           <button
-            onClick={() => onReduceStock(ingredient)}
+            onClick={() => { onReduceStock(ingredient); }}
             className="rounded p-1.5 text-red-600 hover:bg-red-50"
-            title="Reduce Stock"
+            title={t('inventory.reduceStockTooltip')}
             disabled={ingredient.currentPortions === 0}
           >
             <TrendingDown className="h-4 w-4" />
           </button>
           <div className="relative">
             <button
-              onClick={() => setShowMenu(!showMenu)}
+              onClick={() => { setShowMenu(!showMenu); }}
               className="rounded p-1.5 text-gray-600 hover:bg-gray-100"
             >
               <MoreVertical className="h-4 w-4" />
             </button>
             {showMenu && (
               <>
-                <div className="fixed inset-0 z-10" onClick={() => setShowMenu(false)} />
+                <div className="fixed inset-0 z-10" onClick={() => { setShowMenu(false); }} />
                 <div className="absolute right-0 z-20 mt-1 w-32 rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
                   <button
                     onClick={() => {
@@ -193,7 +195,7 @@ function IngredientRow({
                     className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100"
                   >
                     <Edit className="h-3.5 w-3.5" />
-                    Edit
+                    {t('common.edit')}
                   </button>
                   <button
                     onClick={() => {
@@ -203,7 +205,7 @@ function IngredientRow({
                     className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    Delete
+                    {t('common.delete')}
                   </button>
                 </div>
               </>
@@ -232,6 +234,7 @@ function Pagination({
   onPageChange,
   onPageSizeChange,
 }: PaginationProps) {
+  const { t } = useTranslation();
   const startItem = (currentPage - 1) * pageSize + 1;
   const endItem = Math.min(currentPage * pageSize, totalItems);
 
@@ -239,25 +242,23 @@ function Pagination({
     <div className="flex items-center justify-between border-t border-gray-200 bg-white px-4 py-3">
       <div className="flex items-center gap-4">
         <span className="text-sm text-gray-700">
-          Showing <span className="font-medium">{startItem}</span> to{' '}
-          <span className="font-medium">{endItem}</span> of{' '}
-          <span className="font-medium">{totalItems}</span> results
+          {t('inventory.filterShowing', { from: startItem, to: endItem, total: totalItems })}
         </span>
         <select
           value={pageSize}
-          onChange={(e) => onPageSizeChange(Number(e.target.value))}
+          onChange={(e) => { onPageSizeChange(Number(e.target.value)); }}
           className="rounded border border-gray-300 px-2 py-1 text-sm"
         >
           {PAGE_SIZE_OPTIONS.map((size) => (
             <option key={size} value={size}>
-              {size} per page
+              {size} {t('common.perPage')}
             </option>
           ))}
         </select>
       </div>
       <div className="flex items-center gap-2">
         <button
-          onClick={() => onPageChange(currentPage - 1)}
+          onClick={() => { onPageChange(currentPage - 1); }}
           disabled={currentPage === 1}
           className="rounded border border-gray-300 p-1.5 text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
         >
@@ -277,7 +278,7 @@ function Pagination({
           return (
             <button
               key={pageNum}
-              onClick={() => onPageChange(pageNum)}
+              onClick={() => { onPageChange(pageNum); }}
               className={`rounded px-3 py-1 text-sm font-medium ${
                 currentPage === pageNum
                   ? 'bg-primary-600 text-white'
@@ -289,7 +290,7 @@ function Pagination({
           );
         })}
         <button
-          onClick={() => onPageChange(currentPage + 1)}
+          onClick={() => { onPageChange(currentPage + 1); }}
           disabled={currentPage === totalPages}
           className="rounded border border-gray-300 p-1.5 text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
         >
@@ -332,17 +333,18 @@ function IngredientListSkeleton() {
 }
 
 function EmptyState() {
+  const { t } = useTranslation();
   return (
     <div className="rounded-xl border border-gray-200 bg-white py-16 text-center">
       <Package className="mx-auto h-12 w-12 text-gray-400" />
-      <h3 className="mt-4 text-lg font-medium text-gray-900">No ingredients found</h3>
-      <p className="mt-2 text-gray-500">Get started by adding your first ingredient</p>
+      <h3 className="mt-4 text-lg font-medium text-gray-900">{t('inventory.noIngredientsFound')}</h3>
+      <p className="mt-2 text-gray-500">{t('inventory.addFirstIngredient')}</p>
       <Link
         to="/inventory/ingredients/new"
         className="mt-4 inline-flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
       >
         <Plus className="h-4 w-4" />
-        Add Ingredient
+        {t('inventory.addIngredient')}
       </Link>
     </div>
   );
@@ -359,6 +361,7 @@ interface IngredientListProps {
 
 export function IngredientList({ onAddStock, onReduceStock }: IngredientListProps) {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const { ingredients, ingredientsLoading, deleteIngredient } = useInventoryStore();
   const [deleteTarget, setDeleteTarget] = useState<Ingredient | null>(null);
 
@@ -476,7 +479,7 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
   }, [navigate]);
 
   const confirmDelete = useCallback(async () => {
-    if (!deleteTarget) return;
+    if (!deleteTarget) {return;}
     await deleteIngredient(deleteTarget.id);
     setDeleteTarget(null);
   }, [deleteTarget, deleteIngredient]);
@@ -503,6 +506,7 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
     return <IngredientListSkeleton />;
   }
 
+  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
   const hasActiveFilters = search || categoryFilter || statusFilter;
   const allSelected = paginatedIngredients.length > 0 && 
     paginatedIngredients.every((i) => selectedIds.has(i.id));
@@ -512,9 +516,9 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900">Ingredients</h2>
+          <h2 className="text-2xl font-bold text-gray-900">{t('inventory.ingredientsTitle')}</h2>
           <p className="text-sm text-gray-500">
-            {filteredIngredients.length} ingredient{filteredIngredients.length !== 1 ? 's' : ''}
+            {t('inventory.ingredientCount', { count: filteredIngredients.length })}
           </p>
         </div>
         <Link
@@ -522,7 +526,7 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
           className="flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary-700"
         >
           <Plus className="h-4 w-4" />
-          Add Ingredient
+          {t('inventory.addIngredient')}
         </Link>
       </div>
 
@@ -530,32 +534,32 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
       {selectedIds.size > 0 && (
         <div className="flex items-center gap-4 rounded-lg bg-primary-50 px-4 py-2">
           <span className="text-sm font-medium text-primary-700">
-            {selectedIds.size} selected
+            {t('inventory.selectedCount', { count: selectedIds.size })}
           </span>
           <button
-            onClick={() => setSelectedIds(new Set())}
+            onClick={() => { setSelectedIds(new Set()); }}
             className="text-sm text-primary-600 hover:text-primary-700"
           >
-            Clear
+            {t('common.clear')}
           </button>
           <div className="h-4 w-px bg-primary-200" />
           <button
             onClick={() => {
-              toast.success(`${selectedIds.size} ingredient(s) activated`);
+              toast.success(t('inventory.ingredientsActivated', { count: selectedIds.size }));
               setSelectedIds(new Set());
             }}
             className="text-sm text-primary-600 hover:text-primary-700"
           >
-            Activate
+            {t('common.activate')}
           </button>
           <button
             onClick={() => {
-              toast.success(`${selectedIds.size} ingredient(s) deactivated`);
+              toast.success(t('inventory.ingredientsDeactivated', { count: selectedIds.size }));
               setSelectedIds(new Set());
             }}
             className="text-sm text-primary-600 hover:text-primary-700"
           >
-            Deactivate
+            {t('common.deactivate')}
           </button>
         </div>
       )}
@@ -566,7 +570,7 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
           <input
             type="text"
-            placeholder="Search ingredients..."
+            placeholder={t('inventory.searchIngredients')}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -590,7 +594,7 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
             }`}
           >
             <Filter className="h-4 w-4" />
-            Category
+            {t('common.category')}
             {categoryFilter && (
               <span className="rounded-full bg-primary-600 px-1.5 text-xs text-white">1</span>
             )}
@@ -598,7 +602,7 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
           </button>
           {showCategoryFilter && (
             <>
-              <div className="fixed inset-0 z-10" onClick={() => setShowCategoryFilter(false)} />
+              <div className="fixed inset-0 z-10" onClick={() => { setShowCategoryFilter(false); }} />
               <div className="absolute left-0 z-20 mt-1 w-48 rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
                 <button
                   onClick={() => {
@@ -610,7 +614,7 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
                     !categoryFilter ? 'bg-gray-50 font-medium' : ''
                   }`}
                 >
-                  All Categories
+                  {t('common.allCategories')}
                 </button>
                 {CATEGORIES.map((cat) => (
                   <button
@@ -624,7 +628,7 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
                       categoryFilter === cat.value ? 'bg-primary-50 font-medium text-primary-700' : ''
                     }`}
                   >
-                    {cat.label}
+                    {t(cat.tKey)}
                   </button>
                 ))}
               </div>
@@ -646,7 +650,7 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
             }`}
           >
             <Filter className="h-4 w-4" />
-            Status
+            {t('common.status')}
             {statusFilter && (
               <span className="rounded-full bg-primary-600 px-1.5 text-xs text-white">1</span>
             )}
@@ -654,7 +658,7 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
           </button>
           {showStatusFilter && (
             <>
-              <div className="fixed inset-0 z-10" onClick={() => setShowStatusFilter(false)} />
+              <div className="fixed inset-0 z-10" onClick={() => { setShowStatusFilter(false); }} />
               <div className="absolute left-0 z-20 mt-1 w-48 rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
                 <button
                   onClick={() => {
@@ -666,7 +670,7 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
                     !statusFilter ? 'bg-gray-50 font-medium' : ''
                   }`}
                 >
-                  All Status
+                  {t('common.allStatuses')}
                 </button>
                 {STATUS_OPTIONS.map((status) => (
                   <button
@@ -680,7 +684,7 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
                       statusFilter === status.value ? 'bg-primary-50 font-medium text-primary-700' : ''
                     }`}
                   >
-                    {status.label}
+                    {t(status.tKey)}
                   </button>
                 ))}
               </div>
@@ -695,7 +699,7 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
             className="flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-600 hover:bg-gray-50"
           >
             <X className="h-4 w-4" />
-            Clear
+            {t('common.clear')}
           </button>
         )}
       </div>
@@ -713,46 +717,46 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
                     <input
                       type="checkbox"
                       checked={allSelected}
-                      onChange={(e) => handleSelectAll(e.target.checked)}
+                      onChange={(e) => { handleSelectAll(e.target.checked); }}
                       className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
                     />
                   </th>
                   <SortableHeader
-                    label="Name"
+                    label={t('inventory.colName')}
                     field="name"
                     currentSort={sortField}
                     sortOrder={sortOrder}
                     onSort={handleSort}
                   />
                   <SortableHeader
-                    label="Category"
+                    label={t('common.category')}
                     field="category"
                     currentSort={sortField}
                     sortOrder={sortOrder}
                     onSort={handleSort}
                   />
                   <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                    Units
+                    {t('inventory.colUnits')}
                   </th>
                   <SortableHeader
-                    label="Portions"
+                    label={t('inventory.colPortions')}
                     field="currentPortions"
                     currentSort={sortField}
                     sortOrder={sortOrder}
                     onSort={handleSort}
                   />
                   <SortableHeader
-                    label="Status"
+                    label={t('common.status')}
                     field="stockStatus"
                     currentSort={sortField}
                     sortOrder={sortOrder}
                     onSort={handleSort}
                   />
                   <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                    Alert At
+                    {t('inventory.colAlertAt')}
                   </th>
                   <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500">
-                    Actions
+                    {t('common.actions')}
                   </th>
                 </tr>
               </thead>
@@ -796,12 +800,12 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
 
       <ConfirmDialog
         open={!!deleteTarget}
-        title="Delete Ingredient"
-        description={`Are you sure you want to delete "${deleteTarget?.name}"?`}
-        confirmLabel="Delete"
+        title={t('inventory.deleteIngredientTitle')}
+        description={t('inventory.deleteIngredientConfirm', { name: deleteTarget?.name })}
+        confirmLabel={t('common.delete')}
         variant="danger"
         onConfirm={confirmDelete}
-        onCancel={() => setDeleteTarget(null)}
+        onCancel={() => { setDeleteTarget(null); }}
       />
     </div>
   );

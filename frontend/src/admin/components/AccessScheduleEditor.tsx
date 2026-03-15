@@ -24,8 +24,8 @@ export function AccessScheduleEditor({
   onSaved,
 }: Props) {
   const getInitialMode = (): Mode => {
-    if (!currentActiveFrom && !currentActiveUntil) return 'unlimited';
-    if (currentActiveUntil) return 'scheduled';
+    if (!currentActiveFrom && !currentActiveUntil) {return 'unlimited';}
+    if (currentActiveUntil) {return 'scheduled';}
     return 'immediate';
   };
 
@@ -40,7 +40,7 @@ export function AccessScheduleEditor({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  if (!isOpen) return null;
+  if (!isOpen) {return null;}
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -74,7 +74,7 @@ export function AccessScheduleEditor({
       onClose();
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { error?: { message?: string } } } };
-      setError(axiosErr.response?.data?.error?.message || 'Failed to update access schedule');
+      setError(axiosErr.response?.data?.error?.message ?? 'Failed to update access schedule');
     } finally {
       setIsSubmitting(false);
     }
@@ -124,7 +124,7 @@ export function AccessScheduleEditor({
                 <button
                   key={opt.value}
                   type="button"
-                  onClick={() => setMode(opt.value)}
+                  onClick={() => { setMode(opt.value); }}
                   className={`px-3 py-2 text-sm font-medium rounded-lg border transition-colors ${
                     mode === opt.value
                       ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
@@ -148,7 +148,7 @@ export function AccessScheduleEditor({
                   id="active-from"
                   type="datetime-local"
                   value={activeFrom}
-                  onChange={(e) => setActiveFrom(e.target.value)}
+                  onChange={(e) => { setActiveFrom(e.target.value); }}
                   className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                 />
               </div>
@@ -160,7 +160,7 @@ export function AccessScheduleEditor({
                   id="active-until"
                   type="datetime-local"
                   value={activeUntil}
-                  onChange={(e) => setActiveUntil(e.target.value)}
+                  onChange={(e) => { setActiveUntil(e.target.value); }}
                   min={activeFrom || undefined}
                   className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                 />
@@ -176,7 +176,7 @@ export function AccessScheduleEditor({
             <textarea
               id="schedule-notes"
               value={notes}
-              onChange={(e) => setNotes(e.target.value)}
+              onChange={(e) => { setNotes(e.target.value); }}
               rows={2}
               placeholder="Reason for schedule change..."
               className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"

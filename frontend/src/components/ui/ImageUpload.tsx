@@ -59,7 +59,7 @@ export function ImageUpload({ value, onChange }: ImageUploadProps) {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      handleUpload(file);
+      void handleUpload(file);
     }
     // Reset input so the same file can be selected again
     e.target.value = '';
@@ -70,7 +70,7 @@ export function ImageUpload({ value, onChange }: ImageUploadProps) {
     setDragOver(false);
     const file = e.dataTransfer.files[0];
     if (file) {
-      handleUpload(file);
+      void handleUpload(file);
     }
   }, [handleUpload]);
 
@@ -89,7 +89,7 @@ export function ImageUpload({ value, onChange }: ImageUploadProps) {
     setPreview(null);
   };
 
-  const displayUrl = preview || resolveImageUrl(value);
+  const displayUrl = preview ?? resolveImageUrl(value);
 
   return (
     <div className="space-y-2">
@@ -173,7 +173,7 @@ export function ImageUpload({ value, onChange }: ImageUploadProps) {
         <div>
           <button
             type="button"
-            onClick={() => setShowUrlInput(!showUrlInput)}
+            onClick={() => { setShowUrlInput(!showUrlInput); }}
             className="flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700"
           >
             <Link className="h-3 w-3" />
@@ -183,7 +183,7 @@ export function ImageUpload({ value, onChange }: ImageUploadProps) {
             <input
               type="url"
               value={value}
-              onChange={(e) => onChange(e.target.value)}
+              onChange={(e) => { onChange(e.target.value); }}
               placeholder="https://example.com/image.jpg"
               className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
             />

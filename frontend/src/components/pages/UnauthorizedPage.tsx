@@ -29,7 +29,7 @@ export function UnauthorizedPage() {
 
         {/* Description */}
         <p className="mt-4 text-lg text-gray-600">
-          You don't have permission to access this page.
+          You don&apos;t have permission to access this page.
         </p>
         <p className="mt-2 text-gray-500">
           If you believe this is an error, please contact your administrator.
@@ -37,7 +37,7 @@ export function UnauthorizedPage() {
 
         {/* Actions */}
         <div className="mt-8 flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
-          <Button onClick={() => navigate(-1)} variant="outline">
+          <Button onClick={() => { navigate(-1); }} variant="outline">
             Go Back
           </Button>
           <Link to="/dashboard">

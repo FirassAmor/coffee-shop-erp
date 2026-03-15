@@ -7,6 +7,7 @@ import { Toaster } from 'react-hot-toast';
 
 import App from './App';
 import './index.css';
+import './lib/i18n';
 
 // Create a QueryClient instance with default options
 const queryClient = new QueryClient({

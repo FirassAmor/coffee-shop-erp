@@ -62,7 +62,7 @@ func (uc *ClaimUseCase) UpdateStatus(ctx context.Context, id uuid.UUID, status d
 }
 
 // Assign assigns a claim to a staff member.
-func (uc *ClaimUseCase) Assign(ctx context.Context, id uuid.UUID, userID uuid.UUID) error {
+func (uc *ClaimUseCase) Assign(ctx context.Context, id, userID uuid.UUID) error {
 	return uc.claimRepo.Assign(ctx, id, userID)
 }
 

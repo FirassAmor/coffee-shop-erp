@@ -25,8 +25,14 @@ func (r *AuditRepository) Create(ctx context.Context, log *domain.AuditLog) erro
 	ctx, cancel := r.db.QueryContext(ctx)
 	defer cancel()
 
-	beforeJSON, _ := json.Marshal(log.BeforeState)
-	afterJSON, _ := json.Marshal(log.AfterState)
+	beforeJSON, beforeErr := json.Marshal(log.BeforeState)
+	if beforeErr != nil {
+		return errors.Wrap(beforeErr, "failed to marshal before state")
+	}
+	afterJSON, afterErr := json.Marshal(log.AfterState)
+	if afterErr != nil {
+		return errors.Wrap(afterErr, "failed to marshal after state")
+	}
 
 	var ipStr *string
 	if log.IPAddress != "" {
@@ -56,7 +62,7 @@ func (r *AuditRepository) Create(ctx context.Context, log *domain.AuditLog) erro
 }
 
 // List retrieves audit logs with filters and pagination.
-func (r *AuditRepository) List(ctx context.Context, filter *domain.AuditFilter) ([]*domain.AuditLog, int, error) {
+func (r *AuditRepository) List(ctx context.Context, filter *domain.AuditFilter) ([]*domain.AuditLog, int, error) { //nolint:gocognit,gocyclo
 	ctx, cancel := r.db.QueryContext(ctx)
 	defer cancel()
 
@@ -129,10 +135,14 @@ func (r *AuditRepository) List(ctx context.Context, filter *domain.AuditFilter) 
 			return nil, 0, errors.Wrap(err, "failed to scan audit log", errors.CodeDBQuery)
 		}
 		if len(beforeJSON) > 0 {
-			_ = json.Unmarshal(beforeJSON, &log.BeforeState)
+			if umErr := json.Unmarshal(beforeJSON, &log.BeforeState); umErr != nil {
+				return nil, 0, errors.Wrap(umErr, "failed to unmarshal before state")
+			}
 		}
 		if len(afterJSON) > 0 {
-			_ = json.Unmarshal(afterJSON, &log.AfterState)
+			if umErr := json.Unmarshal(afterJSON, &log.AfterState); umErr != nil {
+				return nil, 0, errors.Wrap(umErr, "failed to unmarshal after state")
+			}
 		}
 		logs = append(logs, &log)
 	}

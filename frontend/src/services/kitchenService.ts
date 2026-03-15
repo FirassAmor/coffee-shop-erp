@@ -51,6 +51,7 @@ export const kitchenService = {
     const response = await api.get<KitchenOrdersResponse>('/kitchen/orders', { params });
     const data = response.data;
     return {
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
       orders: (data.orders ?? []).map(mapOrder),
     };
   },

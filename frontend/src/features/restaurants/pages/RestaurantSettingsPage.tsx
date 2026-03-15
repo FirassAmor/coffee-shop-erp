@@ -30,13 +30,13 @@ export function RestaurantSettingsPage() {
 
   useEffect(() => {
     if (id) {
-      fetchRestaurant(id);
+      void fetchRestaurant(id);
       fetchSettings(id).then(setSettings).catch(console.error);
     }
   }, [id, fetchRestaurant, fetchSettings]);
 
   const handleSaveSettings = async () => {
-    if (!id || !settings) return;
+    if (!id || !settings) {return;}
 
     setIsSaving(true);
     try {
@@ -50,7 +50,7 @@ export function RestaurantSettingsPage() {
   };
 
   const handleSettingChange = (key: keyof RestaurantSettings, value: unknown) => {
-    if (!settings) return;
+    if (!settings) {return;}
     setSettings({ ...settings, [key]: value });
   };
 
@@ -96,7 +96,7 @@ export function RestaurantSettingsPage() {
             {tabs.map((tab) => (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => { setActiveTab(tab.id); }}
                 className={`whitespace-nowrap border-b-2 py-4 px-1 text-sm font-medium transition-colors ${
                   activeTab === tab.id
                     ? 'border-primary-500 text-primary-600'
@@ -123,39 +123,39 @@ export function RestaurantSettingsPage() {
                     label="Allow Online Ordering"
                     description="Enable customers to place orders online"
                     checked={settings.allowOnlineOrdering}
-                    onChange={(v) => handleSettingChange('allowOnlineOrdering', v)}
+                    onChange={(v) => { handleSettingChange('allowOnlineOrdering', v); }}
                   />
                   <ToggleSetting
                     label="Auto Accept Orders"
                     description="Automatically confirm incoming orders"
                     checked={settings.autoAcceptOrders}
-                    onChange={(v) => handleSettingChange('autoAcceptOrders', v)}
+                    onChange={(v) => { handleSettingChange('autoAcceptOrders', v); }}
                   />
                   <ToggleSetting
                     label="Enable Table Service"
                     description="Allow ordering from tables via QR codes"
                     checked={settings.enableTableService}
-                    onChange={(v) => handleSettingChange('enableTableService', v)}
+                    onChange={(v) => { handleSettingChange('enableTableService', v); }}
                   />
                   <ToggleSetting
                     label="Enable Takeout"
                     description="Allow customers to order for pickup"
                     checked={settings.enableTakeout}
-                    onChange={(v) => handleSettingChange('enableTakeout', v)}
+                    onChange={(v) => { handleSettingChange('enableTakeout', v); }}
                   />
                   <ToggleSetting
                     label="Enable Delivery"
                     description="Allow delivery orders"
                     checked={settings.enableDelivery}
-                    onChange={(v) => handleSettingChange('enableDelivery', v)}
-                    disabled={!currentRestaurant?.featuresEnabled?.delivery}
+                    onChange={(v) => { handleSettingChange('enableDelivery', v); }}
+                    disabled={!currentRestaurant?.featuresEnabled?.['delivery']}
                     disabledReason="Upgrade to Premium for delivery"
                   />
                   <ToggleSetting
                     label="Require Customer Info"
                     description="Require name/phone for orders"
                     checked={settings.requireCustomerInfo}
-                    onChange={(v) => handleSettingChange('requireCustomerInfo', v)}
+                    onChange={(v) => { handleSettingChange('requireCustomerInfo', v); }}
                   />
                 </div>
 
@@ -165,7 +165,7 @@ export function RestaurantSettingsPage() {
                     label="Minimum Order Amount"
                     value={settings.minimumOrderAmount}
                     onChange={(e) =>
-                      handleSettingChange('minimumOrderAmount', parseFloat(e.target.value) || 0)
+                      { handleSettingChange('minimumOrderAmount', parseFloat(e.target.value) || 0); }
                     }
                   />
                   <Input
@@ -173,7 +173,7 @@ export function RestaurantSettingsPage() {
                     label="Max Items Per Order"
                     value={settings.maxItemsPerOrder}
                     onChange={(e) =>
-                      handleSettingChange('maxItemsPerOrder', parseInt(e.target.value) || 50)
+                      { handleSettingChange('maxItemsPerOrder', parseInt(e.target.value) || 50); }
                     }
                   />
                   <Input
@@ -181,7 +181,7 @@ export function RestaurantSettingsPage() {
                     label="Prep Time (minutes)"
                     value={settings.orderPreparationTime}
                     onChange={(e) =>
-                      handleSettingChange('orderPreparationTime', parseInt(e.target.value) || 15)
+                      { handleSettingChange('orderPreparationTime', parseInt(e.target.value) || 15); }
                     }
                   />
                 </div>
@@ -199,25 +199,25 @@ export function RestaurantSettingsPage() {
                     label="Enable Tips"
                     description="Allow customers to add tips"
                     checked={settings.enableTips}
-                    onChange={(v) => handleSettingChange('enableTips', v)}
+                    onChange={(v) => { handleSettingChange('enableTips', v); }}
                   />
                   <ToggleSetting
                     label="Enable Cash Payment"
                     description="Accept cash payments"
                     checked={settings.enableCashPayment ?? true}
-                    onChange={(v) => handleSettingChange('enableCashPayment', v)}
+                    onChange={(v) => { handleSettingChange('enableCashPayment', v); }}
                   />
                   <ToggleSetting
                     label="Enable Card Payment"
                     description="Accept card payments"
                     checked={settings.enableCardPayment ?? true}
-                    onChange={(v) => handleSettingChange('enableCardPayment', v)}
+                    onChange={(v) => { handleSettingChange('enableCardPayment', v); }}
                   />
                   <ToggleSetting
                     label="Enable Split Payment"
                     description="Allow splitting bills"
                     checked={settings.enableSplitPayment ?? false}
-                    onChange={(v) => handleSettingChange('enableSplitPayment', v)}
+                    onChange={(v) => { handleSettingChange('enableSplitPayment', v); }}
                   />
                 </div>
 
@@ -258,25 +258,25 @@ export function RestaurantSettingsPage() {
                     label="Email Notifications"
                     description="Receive order notifications via email"
                     checked={settings.notifyNewOrderEmail}
-                    onChange={(v) => handleSettingChange('notifyNewOrderEmail', v)}
+                    onChange={(v) => { handleSettingChange('notifyNewOrderEmail', v); }}
                   />
                   <ToggleSetting
                     label="SMS Notifications"
                     description="Receive order notifications via SMS"
                     checked={settings.notifyNewOrderSms}
-                    onChange={(v) => handleSettingChange('notifyNewOrderSms', v)}
+                    onChange={(v) => { handleSettingChange('notifyNewOrderSms', v); }}
                   />
                   <ToggleSetting
                     label="Notify Customers"
                     description="Send notifications when orders are ready"
                     checked={settings.notifyOrderReadyCustomer}
-                    onChange={(v) => handleSettingChange('notifyOrderReadyCustomer', v)}
+                    onChange={(v) => { handleSettingChange('notifyOrderReadyCustomer', v); }}
                   />
                   <ToggleSetting
                     label="Notification Sound"
                     description="Play sound for new orders"
                     checked={settings.notificationSound ?? true}
-                    onChange={(v) => handleSettingChange('notificationSound', v)}
+                    onChange={(v) => { handleSettingChange('notificationSound', v); }}
                   />
                 </div>
               </CardContent>
@@ -292,7 +292,7 @@ export function RestaurantSettingsPage() {
                   label="Enable Kitchen Display"
                   description="Show orders on kitchen display screen"
                   checked={settings.kitchenDisplayEnabled}
-                  onChange={(v) => handleSettingChange('kitchenDisplayEnabled', v)}
+                  onChange={(v) => { handleSettingChange('kitchenDisplayEnabled', v); }}
                 />
 
                 {settings.kitchenDisplayEnabled && (
@@ -304,7 +304,7 @@ export function RestaurantSettingsPage() {
                       <select
                         value={settings.kitchenDisplayColumns}
                         onChange={(e) =>
-                          handleSettingChange('kitchenDisplayColumns', parseInt(e.target.value))
+                          { handleSettingChange('kitchenDisplayColumns', parseInt(e.target.value)); }
                         }
                         className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
                       >
@@ -317,7 +317,7 @@ export function RestaurantSettingsPage() {
                       label="Auto Print Orders"
                       description="Automatically print new orders"
                       checked={settings.kitchenDisplayAutoPrint ?? false}
-                      onChange={(v) => handleSettingChange('kitchenDisplayAutoPrint', v)}
+                      onChange={(v) => { handleSettingChange('kitchenDisplayAutoPrint', v); }}
                     />
                   </div>
                 )}
@@ -334,8 +334,8 @@ export function RestaurantSettingsPage() {
                   label="Enable Loyalty Program"
                   description="Reward customers with points"
                   checked={settings.enableLoyaltyProgram}
-                  onChange={(v) => handleSettingChange('enableLoyaltyProgram', v)}
-                  disabled={!currentRestaurant?.featuresEnabled?.loyalty_program}
+                  onChange={(v) => { handleSettingChange('enableLoyaltyProgram', v); }}
+                  disabled={!currentRestaurant?.featuresEnabled?.['loyalty_program']}
                   disabledReason="Upgrade to Premium for loyalty program"
                 />
 
@@ -346,7 +346,7 @@ export function RestaurantSettingsPage() {
                       label="Points Per Dollar"
                       value={settings.loyaltyPointsPerDollar}
                       onChange={(e) =>
-                        handleSettingChange('loyaltyPointsPerDollar', parseInt(e.target.value) || 1)
+                        { handleSettingChange('loyaltyPointsPerDollar', parseInt(e.target.value) || 1); }
                       }
                     />
                     <Input
@@ -355,7 +355,7 @@ export function RestaurantSettingsPage() {
                       value={settings.loyaltyRedemptionRate ?? 0.01}
                       step="0.01"
                       onChange={(e) =>
-                        handleSettingChange('loyaltyRedemptionRate', parseFloat(e.target.value) || 0.01)
+                        { handleSettingChange('loyaltyRedemptionRate', parseFloat(e.target.value) || 0.01); }
                       }
                     />
                   </div>
@@ -420,7 +420,7 @@ function ToggleSetting({
         role="switch"
         aria-checked={checked}
         disabled={disabled}
-        onClick={() => !disabled && onChange(!checked)}
+        onClick={() => { if (!disabled) { onChange(!checked); } }}
         className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 ${
           checked ? 'bg-primary-600' : 'bg-gray-200'
         } ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}

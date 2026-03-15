@@ -20,12 +20,10 @@ const NotFoundPage = lazy(() => import('@/components/pages/NotFoundPage'));
 
 // Inventory pages
 const InventoryDashboardPage = lazy(() => import('@/features/inventory/pages/InventoryDashboardPage'));
-const IngredientsPage = lazy(() => import('@/features/inventory/pages/IngredientsPage'));
 const IngredientListPage = lazy(() => import('@/features/inventory/pages/IngredientListPage'));
 const IngredientCreatePage = lazy(() => import('@/features/inventory/pages/IngredientCreatePage'));
 const IngredientEditPage = lazy(() => import('@/features/inventory/pages/IngredientEditPage'));
 const IngredientDetailPage = lazy(() => import('@/features/inventory/pages/IngredientDetailPage'));
-const SuppliesPage = lazy(() => import('@/features/inventory/pages/SuppliesPage'));
 const SupplyListPage = lazy(() => import('@/features/inventory/pages/SupplyListPage'));
 const SupplyCreatePage = lazy(() => import('@/features/inventory/pages/SupplyCreatePage'));
 const SupplyEditPage = lazy(() => import('@/features/inventory/pages/SupplyEditPage'));
@@ -71,13 +69,13 @@ function App() {
         setIsInitialized(true);
       }
     };
-    initApp();
+    void initApp();
   }, [initialize]);
 
   // Fetch restaurants when authenticated (skip on admin pages)
   useEffect(() => {
     if (isAuthenticated && isInitialized && !window.location.pathname.startsWith('/admin')) {
-      fetchMyRestaurants();
+      void fetchMyRestaurants();
     }
   }, [isAuthenticated, isInitialized, fetchMyRestaurants]);
 

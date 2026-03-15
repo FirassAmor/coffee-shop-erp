@@ -25,11 +25,11 @@ func NewAnalyticsHandler(useCase *usecase.AnalyticsUseCase, log *zap.Logger) *An
 
 // analyticsResponse represents the JSON response for dashboard analytics.
 type analyticsResponse struct {
-	TotalRevenue      int64   `json:"totalRevenue"`
-	TotalOrders       int     `json:"totalOrders"`
-	AverageOrderValue int64   `json:"averageOrderValue"`
-	CompletedOrders   int     `json:"completedOrders"`
-	CancelledOrders   int     `json:"cancelledOrders"`
+	TotalRevenue      int64 `json:"totalRevenue"`
+	TotalOrders       int   `json:"totalOrders"`
+	AverageOrderValue int64 `json:"averageOrderValue"`
+	CompletedOrders   int   `json:"completedOrders"`
+	CancelledOrders   int   `json:"cancelledOrders"`
 
 	TotalTableSessions int     `json:"totalTableSessions"`
 	AverageSessionTime int     `json:"averageSessionTime"`

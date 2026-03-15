@@ -17,20 +17,20 @@ type MessageType string
 
 const (
 	// Message types
-	MessageTypeOrderCreated       MessageType = "order.created"
-	MessageTypeOrderUpdated       MessageType = "order.updated"
-	MessageTypeOrderStatusChanged MessageType = "order.status_changed"
-	MessageTypeItemStatusChanged  MessageType = "item.status_changed"
-	MessageTypeTableStatusChanged MessageType = "table.status_changed"
-	MessageTypeStockUpdated           MessageType = "stock.updated"
-	MessageTypeNotificationCreated    MessageType = "notification.created"
-	MessageTypeNotificationRead       MessageType = "notification.read"
-	MessageTypeBillRequested          MessageType = "bill_requested"
-	MessageTypeBillAcknowledged       MessageType = "bill_acknowledged"
-	MessageTypeWaiterRequested        MessageType = "waiter.requested"
-	MessageTypeWaiterAcknowledged     MessageType = "waiter.acknowledged"
-	MessageTypePing                   MessageType = "ping"
-	MessageTypePong                   MessageType = "pong"
+	MessageTypeOrderCreated        MessageType = "order.created"
+	MessageTypeOrderUpdated        MessageType = "order.updated"
+	MessageTypeOrderStatusChanged  MessageType = "order.status_changed"
+	MessageTypeItemStatusChanged   MessageType = "item.status_changed"
+	MessageTypeTableStatusChanged  MessageType = "table.status_changed"
+	MessageTypeStockUpdated        MessageType = "stock.updated"
+	MessageTypeNotificationCreated MessageType = "notification.created"
+	MessageTypeNotificationRead    MessageType = "notification.read"
+	MessageTypeBillRequested       MessageType = "bill_requested"
+	MessageTypeBillAcknowledged    MessageType = "bill_acknowledged"
+	MessageTypeWaiterRequested     MessageType = "waiter.requested"
+	MessageTypeWaiterAcknowledged  MessageType = "waiter.acknowledged"
+	MessageTypePing                MessageType = "ping"
+	MessageTypePong                MessageType = "pong"
 )
 
 // Message represents a WebSocket message.
@@ -80,8 +80,8 @@ type Hub struct {
 
 // BroadcastMessage represents a message to be broadcast.
 type BroadcastMessage struct {
-	RestaurantID string
-	Message      []byte
+	RestaurantID  string
+	Message       []byte
 	ExcludeClient *Client
 }
 
@@ -333,6 +333,7 @@ func (h *Hub) unregisterClient(client *Client) {
 	}
 }
 
+//nolint:gocognit // complex broadcast routing requires many checks
 func (h *Hub) broadcastMessage(message *BroadcastMessage) {
 	h.mu.RLock()
 	defer h.mu.RUnlock()

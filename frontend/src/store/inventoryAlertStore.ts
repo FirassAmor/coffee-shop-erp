@@ -167,10 +167,10 @@ export const useInventoryAlertStore = create<InventoryAlertState>((set, get) => 
   },
 
   // Clear error
-  clearError: () => set({ error: null }),
+  clearError: () => { set({ error: null }); },
 
   // Reset store
-  reset: () => set(initialState),
+  reset: () => { set(initialState); },
 }));
 
 // Selector hooks
@@ -183,10 +183,10 @@ export const useAlertError = () => useInventoryAlertStore((state) => state.error
 
 // Computed selectors
 export const useCriticalAlerts = () =>
-  useInventoryAlertStore((state) => state.alerts?.critical || []);
+  useInventoryAlertStore((state) => state.alerts?.critical ?? []);
 
 export const useLowStockAlerts = () =>
-  useInventoryAlertStore((state) => state.alerts?.low || []);
+  useInventoryAlertStore((state) => state.alerts?.low ?? []);
 
 export const useUnreadNotifications = () =>
   useInventoryAlertStore((state) =>
@@ -200,8 +200,8 @@ export const useCriticalNotifications = () =>
 
 export const useHasAlerts = () =>
   useInventoryAlertStore((state) =>
-    (state.alerts?.summary?.totalCritical || 0) + (state.alerts?.summary?.totalLow || 0) > 0
+    (state.alerts?.summary.totalCritical ?? 0) + (state.alerts?.summary.totalLow ?? 0) > 0
   );
 
 export const useDashboardSummary = () =>
-  useInventoryAlertStore((state) => state.dashboard?.summary || null);
+  useInventoryAlertStore((state) => state.dashboard?.summary ?? null);

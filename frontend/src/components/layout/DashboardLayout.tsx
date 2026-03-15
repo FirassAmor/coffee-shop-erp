@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import {
   Coffee,
@@ -17,9 +17,12 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import { clsx } from 'clsx';
+import { useTranslation } from 'react-i18next';
+import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
 
 import toast from 'react-hot-toast';
 
+import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { useAuthStore } from '@/store/authStore';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { useNotificationStore } from '@/store/notificationStore';
@@ -33,22 +36,23 @@ import { useWebSocket } from '@/hooks/useWebSocket';
 import { websocketService } from '@/services/websocketService';
 import type { Notification } from '@/types';
 
-const navigation = [
-  { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-  { name: 'Menu', href: '/menu', icon: UtensilsCrossed },
-  { name: 'Orders', href: '/orders', icon: ClipboardList },
-  { name: 'Tables', href: '/tables', icon: Grid3X3 },
-  { name: 'Kitchen', href: '/kitchen', icon: ChefHat },
-  { name: 'Inventory', href: '/inventory', icon: Package },
-  { name: 'Claims', href: '/claims', icon: MessageSquareWarning },
+const NAV_ITEMS = [
+  { key: 'nav.dashboard', href: '/dashboard', icon: LayoutDashboard },
+  { key: 'nav.menu', href: '/menu', icon: UtensilsCrossed },
+  { key: 'nav.orders', href: '/orders', icon: ClipboardList },
+  { key: 'nav.tables', href: '/tables', icon: Grid3X3 },
+  { key: 'nav.kitchen', href: '/kitchen', icon: ChefHat },
+  { key: 'nav.inventory', href: '/inventory', icon: Package },
+  { key: 'nav.claims', href: '/claims', icon: MessageSquareWarning },
 ];
 
 export function DashboardLayout() {
+  const { t } = useTranslation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [restaurantSelectorOpen, setRestaurantSelectorOpen] = useState(false);
   const { user, logout } = useAuthStore();
   const { currentRestaurant, restaurants, setCurrentRestaurant } = useRestaurantStore();
-  const { startPolling, stopPolling, addNotification, fetchUnreadCount, refreshBillRequests, refreshWaiterRequests } = useNotificationStore();
+  const { startPolling, stopPolling, addNotification, fetchUnreadCount, refreshBillRequests, refreshWaiterRequests, refreshCleaningRequests } = useNotificationStore();
   const navigate = useNavigate();
 
   // Connect WebSocket
@@ -60,13 +64,22 @@ export function DashboardLayout() {
       const notification = payload as Notification;
       addNotification(notification);
 
-      // Refresh bill requests immediately when a bill-related notification arrives
+      // Immediately refresh the relevant alert panel so it doesn't wait for the 30s poll
       if (notification.type === 'bill.requested' || notification.type === 'bill.acknowledged') {
         refreshBillRequests();
+      } else if (notification.type === 'waiter.requested') {
+        refreshWaiterRequests();
+      } else if (notification.type === 'table.cleaning') {
+        refreshCleaningRequests();
       }
 
-      // Show toast for critical/warning severity
-      if (notification.severity === 'critical' || notification.severity === 'warning') {
+      // Don't toast for types that already have dedicated floating alert panels —
+      // those panels are the visual feedback. Toast only for stock alerts and other types.
+      const handledByPanel = notification.type === 'bill.requested'
+        || notification.type === 'waiter.requested'
+        || notification.type === 'table.cleaning';
+
+      if (!handledByPanel && (notification.severity === 'critical' || notification.severity === 'warning')) {
         toast(notification.title + ': ' + notification.message, {
           icon: notification.severity === 'critical' ? '🚨' : '⚠️',
           duration: 6000,
@@ -106,18 +119,18 @@ export function DashboardLayout() {
       unsubWaiterAck();
       unsubConnection();
     };
-  }, [addNotification, fetchUnreadCount, refreshBillRequests, refreshWaiterRequests, currentRestaurant?.id]);
+  }, [addNotification, fetchUnreadCount, refreshBillRequests, refreshWaiterRequests, refreshCleaningRequests, currentRestaurant?.id]);
 
   // Fallback polling (longer interval since WebSocket handles real-time)
   useEffect(() => {
     if (currentRestaurant?.id) {
       startPolling(currentRestaurant.id, 30000);
     }
-    return () => stopPolling();
+    return () => { stopPolling(); };
   }, [currentRestaurant?.id, startPolling, stopPolling]);
 
   const handleLogout = () => {
-    logout();
+    void logout();
     navigate('/login');
   };
 
@@ -134,7 +147,7 @@ export function DashboardLayout() {
       {sidebarOpen && (
         <div
           className="fixed inset-0 z-40 bg-gray-600 bg-opacity-75 lg:hidden"
-          onClick={() => setSidebarOpen(false)}
+          onClick={() => { setSidebarOpen(false); }}
         />
       )}
 
@@ -148,18 +161,18 @@ export function DashboardLayout() {
         <div className="flex items-center justify-between h-16 px-4 border-b">
           <div className="flex items-center gap-2">
             <Coffee className="h-8 w-8 text-primary-600" />
-            <span className="font-bold text-gray-900">Coffee Shop</span>
+            <span className="font-bold text-gray-900">{t('layout.appNameShort')}</span>
           </div>
-          <button onClick={() => setSidebarOpen(false)} className="p-2 text-gray-500">
+          <button onClick={() => { setSidebarOpen(false); }} className="p-2 text-gray-500">
             <X className="h-6 w-6" />
           </button>
         </div>
         <nav className="px-2 py-4 space-y-1">
-          {navigation.map((item) => (
+          {NAV_ITEMS.map((item) => (
             <NavLink
-              key={item.name}
+              key={item.key}
               to={item.href}
-              onClick={() => setSidebarOpen(false)}
+              onClick={() => { setSidebarOpen(false); }}
               className={({ isActive }) =>
                 clsx(
                   'flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors',
@@ -170,7 +183,7 @@ export function DashboardLayout() {
               }
             >
               <item.icon className="h-5 w-5" />
-              {item.name}
+              {t(item.key)}
             </NavLink>
           ))}
         </nav>
@@ -182,13 +195,13 @@ export function DashboardLayout() {
           <div className="flex items-center h-16 px-4 border-b">
             <div className="flex items-center gap-2">
               <Coffee className="h-8 w-8 text-primary-600" />
-              <span className="font-bold text-gray-900">Coffee Shop ERP</span>
+              <span className="font-bold text-gray-900">{t('layout.appName')}</span>
             </div>
           </div>
           <nav className="flex-1 px-2 py-4 space-y-1 overflow-y-auto">
-            {navigation.map((item) => (
+            {NAV_ITEMS.map((item) => (
               <NavLink
-                key={item.name}
+                key={item.key}
                 to={item.href}
                 className={({ isActive }) =>
                   clsx(
@@ -200,7 +213,7 @@ export function DashboardLayout() {
                 }
               >
                 <item.icon className="h-5 w-5" />
-                {item.name}
+                {t(item.key)}
               </NavLink>
             ))}
           </nav>
@@ -218,7 +231,7 @@ export function DashboardLayout() {
             </div>
             <Button variant="ghost" size="sm" className="w-full" onClick={handleLogout}>
               <LogOut className="h-4 w-4" />
-              Logout
+              {t('common.logout')}
             </Button>
           </div>
         </div>
@@ -229,7 +242,7 @@ export function DashboardLayout() {
         {/* Top bar */}
         <div className="sticky top-0 z-30 flex items-center h-16 bg-white border-b border-gray-200 px-4 lg:px-8">
           <button
-            onClick={() => setSidebarOpen(true)}
+            onClick={() => { setSidebarOpen(true); }}
             className="p-2 text-gray-500 lg:hidden"
           >
             <Menu className="h-6 w-6" />
@@ -238,12 +251,12 @@ export function DashboardLayout() {
           {/* Restaurant Selector */}
           <div className="relative ml-4">
             <button
-              onClick={() => setRestaurantSelectorOpen(!restaurantSelectorOpen)}
+              onClick={() => { setRestaurantSelectorOpen(!restaurantSelectorOpen); }}
               className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
             >
               <Store className="h-4 w-4" />
               <span className="max-w-[200px] truncate">
-                {currentRestaurant?.name || 'Select Restaurant'}
+                {currentRestaurant?.name ?? t('common.selectRestaurant')}
               </span>
               <ChevronDown className={clsx('h-4 w-4 transition-transform', restaurantSelectorOpen && 'rotate-180')} />
             </button>
@@ -252,13 +265,13 @@ export function DashboardLayout() {
               <div className="absolute top-full left-0 mt-1 w-64 max-w-[calc(100vw-2rem)] bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
                 {restaurants.length === 0 ? (
                   <div className="px-4 py-3 text-sm text-gray-500">
-                    No restaurants found
+                    {t('common.noRestaurantsFound')}
                   </div>
                 ) : (
                   restaurants.map((restaurant) => (
                     <button
                       key={restaurant.id}
-                      onClick={() => handleSelectRestaurant(restaurant)}
+                      onClick={() => { handleSelectRestaurant(restaurant); }}
                       className={clsx(
                         'w-full px-4 py-2 text-left text-sm hover:bg-gray-100 transition-colors',
                         currentRestaurant?.id === restaurant.id && 'bg-primary-50 text-primary-700'
@@ -274,6 +287,7 @@ export function DashboardLayout() {
           
           <div className="flex-1" />
           <div className="flex items-center gap-4">
+            <LanguageSwitcher />
             <ClaimsBadge />
             <NotificationDropdown />
             <span className="text-sm text-gray-500">
@@ -284,7 +298,15 @@ export function DashboardLayout() {
 
         {/* Page content */}
         <main className="p-4 lg:p-8">
-          <Outlet />
+          <Suspense
+            fallback={
+              <div className="flex items-center justify-center min-h-[60vh]">
+                <LoadingSpinner size="lg" />
+              </div>
+            }
+          >
+            <Outlet />
+          </Suspense>
         </main>
       </div>
 

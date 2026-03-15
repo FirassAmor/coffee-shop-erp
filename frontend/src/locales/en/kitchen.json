@@ -1,0 +1,16 @@
+{
+  "kitchen": {
+    "title": "Kitchen Display",
+    "subtitle": "Manage and track incoming orders",
+    "liveUpdates": "Live updates",
+    "noActiveOrders": "No active orders",
+    "newOrdersAppear": "New orders will appear automatically",
+    "muteNotifications": "Mute notifications",
+    "enableNotifications": "Enable notifications",
+    "dismiss": "Dismiss",
+    "colNew": "New",
+    "colPreparing": "Preparing",
+    "colReady": "Ready",
+    "allOrdersComplete": "All orders are complete"
+  }
+}

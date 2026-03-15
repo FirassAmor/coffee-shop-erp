@@ -55,12 +55,12 @@ export function ForgotPasswordPage() {
         </div>
         <h2 className="text-2xl font-bold text-gray-900">Check your email</h2>
         <p className="mt-2 text-gray-600">
-          If an account exists for {getValues('email')}, we've sent password reset instructions.
+          If an account exists for {getValues('email')}, we&apos;ve sent password reset instructions.
         </p>
         <p className="mt-4 text-sm text-gray-500">
-          Didn't receive the email? Check your spam folder or{' '}
+          Didn&apos;t receive the email? Check your spam folder or{' '}
           <button
-            onClick={() => setIsSubmitted(false)}
+            onClick={() => { setIsSubmitted(false); }}
             className="text-primary-600 hover:text-primary-700 font-medium"
           >
             try again
@@ -82,7 +82,7 @@ export function ForgotPasswordPage() {
     <div>
       <h2 className="text-2xl font-bold text-gray-900">Forgot password?</h2>
       <p className="mt-2 text-gray-600">
-        No worries, we'll send you reset instructions.
+        No worries, we&apos;ll send you reset instructions.
       </p>
 
       <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-6">

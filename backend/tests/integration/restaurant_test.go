@@ -357,17 +357,17 @@ func TestRestaurantAPI_Settings(t *testing.T) {
 			expectedStatus: http.StatusOK,
 		},
 		{
-			name:     "manager can update settings",
-			authRole: "MANAGER",
-			isManager:true,
+			name:      "manager can update settings",
+			authRole:  "MANAGER",
+			isManager: true,
 			body: map[string]interface{}{
 				"orderPreparationTime": 20,
 			},
 			expectedStatus: http.StatusOK,
 		},
 		{
-			name:           "staff cannot update settings",
-			authRole:       "STAFF",
+			name:     "staff cannot update settings",
+			authRole: "STAFF",
 			body: map[string]interface{}{
 				"enableTips": false,
 			},
@@ -437,9 +437,9 @@ func TestRestaurantAPI_Staff(t *testing.T) {
 			expectedStatus: http.StatusOK,
 		},
 		{
-			name:           "staff cannot manage other staff",
-			method:         "POST",
-			authRole:       "STAFF",
+			name:     "staff cannot manage other staff",
+			method:   "POST",
+			authRole: "STAFF",
 			body: map[string]interface{}{
 				"userId": "valid-user-uuid",
 				"role":   "STAFF",
@@ -506,9 +506,9 @@ func TestRestaurantAPI_SlugGeneration(t *testing.T) {
 	t.Skip("Requires full router setup - placeholder for integration tests")
 
 	testCases := []struct {
-		name         string
+		name           string
 		restaurantName string
-		expectedSlug string
+		expectedSlug   string
 	}{
 		{
 			name:           "simple name",
@@ -587,8 +587,8 @@ func TestExampleRestaurantFlow(t *testing.T) {
 
 	// 5. Update settings
 	settingsData := map[string]interface{}{
-		"allowOnlineOrdering": true,
-		"enableTakeout":       true,
+		"allowOnlineOrdering":  true,
+		"enableTakeout":        true,
 		"orderPreparationTime": 15,
 	}
 	_ = settingsData

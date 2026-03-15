@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	stderrors "errors"
 	"fmt"
 	"strings"
 	"time"
@@ -105,7 +106,7 @@ func (r *SupplyRepository) GetByID(ctx context.Context, id uuid.UUID) (*domain.S
 	var supply domain.Supply
 	err := r.exec.QueryRowxContext(ctx, query, id).StructScan(&supply)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if stderrors.Is(err, sql.ErrNoRows) {
 			return nil, fmt.Errorf(errSupplyNotFound)
 		}
 		return nil, fmt.Errorf("failed to get supply: %w", err)
@@ -130,7 +131,7 @@ func (r *SupplyRepository) GetByName(ctx context.Context, restaurantID uuid.UUID
 	var supply domain.Supply
 	err := r.exec.QueryRowxContext(ctx, query, restaurantID, name).StructScan(&supply)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if stderrors.Is(err, sql.ErrNoRows) {
 			return nil, nil
 		}
 		return nil, fmt.Errorf("failed to get supply by name: %w", err)
@@ -174,7 +175,6 @@ func (r *SupplyRepository) List(ctx context.Context, restaurantID uuid.UUID, fil
 		if filters.Search != "" {
 			conditions = append(conditions, fmt.Sprintf("name ILIKE $%d", argNum))
 			args = append(args, "%"+filters.Search+"%")
-			argNum++
 		}
 	}
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { RefreshCw, Download, AlertCircle, BarChart3 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { useAnalyticsStore } from '@/store/analyticsStore';
@@ -13,6 +14,7 @@ import { TopProductsTable } from '../components/TopProductsTable';
 import toast from 'react-hot-toast';
 
 export default function DashboardPage() {
+  const { t } = useTranslation();
   const { currentRestaurant } = useRestaurantStore();
   const {
     analytics,
@@ -35,7 +37,7 @@ export default function DashboardPage() {
   // Fetch analytics when restaurant ID is set
   useEffect(() => {
     if (currentRestaurant?.id) {
-      fetchAnalytics();
+      void fetchAnalytics();
     }
   }, [currentRestaurant?.id, fetchAnalytics]);
 
@@ -57,7 +59,7 @@ export default function DashboardPage() {
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
           <AlertCircle className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-          <p className="text-gray-500">Please select a restaurant first</p>
+          <p className="text-gray-500">{t('common.pleaseSelectRestaurant')}</p>
         </div>
       </div>
     );
@@ -69,10 +71,10 @@ export default function DashboardPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">
-            Dashboard Analytics
+            {t('dashboard.title')}
           </h1>
           <p className="text-sm text-gray-500 mt-0.5">
-            Performance metrics and insights for {currentRestaurant.name}
+            {t('dashboard.subtitle', { restaurant: currentRestaurant.name })}
           </p>
         </div>
 
@@ -86,7 +88,7 @@ export default function DashboardPage() {
             <RefreshCw
               className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`}
             />
-            Refresh
+            {t('dashboard.refresh')}
           </Button>
 
           <Button
@@ -96,7 +98,7 @@ export default function DashboardPage() {
             disabled={exporting || loading}
           >
             <Download className="w-4 h-4 mr-2" />
-            {exporting ? 'Exporting...' : 'Export CSV'}
+            {exporting ? t('dashboard.exporting') : t('dashboard.exportCsv')}
           </Button>
         </div>
       </div>
@@ -115,7 +117,7 @@ export default function DashboardPage() {
             onClick={fetchAnalytics}
             className="ml-auto text-red-700"
           >
-            Retry
+            {t('common.retry')}
           </Button>
         </div>
       )}
@@ -124,7 +126,7 @@ export default function DashboardPage() {
       {loading && !analytics && (
         <div className="text-center py-20 text-gray-500">
           <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-3" />
-          <p>Loading analytics...</p>
+          <p>{t('dashboard.loadingAnalytics')}</p>
         </div>
       )}
 
@@ -159,8 +161,8 @@ export default function DashboardPage() {
           <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-gray-100">
             <BarChart3 className="h-7 w-7 text-gray-400" />
           </div>
-          <p className="text-base font-semibold text-gray-900">No data available</p>
-          <p className="mt-1 text-sm text-gray-500">Try selecting a different time period</p>
+          <p className="text-base font-semibold text-gray-900">{t('dashboard.noDataTitle')}</p>
+          <p className="mt-1 text-sm text-gray-500">{t('dashboard.noDataSubtitle')}</p>
         </div>
       )}
 
@@ -168,7 +170,7 @@ export default function DashboardPage() {
       {loading && analytics && (
         <div className="fixed bottom-4 right-4 bg-white shadow-lg rounded-lg px-4 py-2 flex items-center gap-2 border border-gray-200">
           <RefreshCw className="h-4 w-4 animate-spin text-primary-500" />
-          <span className="text-sm text-gray-600">Refreshing...</span>
+          <span className="text-sm text-gray-600">{t('dashboard.refreshing')}</span>
         </div>
       )}
     </div>

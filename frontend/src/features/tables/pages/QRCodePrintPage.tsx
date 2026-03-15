@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Printer, CheckSquare } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { useTableStore } from '@/store/tableStore';
 import { useRestaurantStore } from '@/store/restaurantStore';
@@ -8,6 +9,7 @@ import { QRCodeGrid } from '../components/QRCodeGrid';
 
 export default function QRCodePrintPage() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const { tables, isLoading, fetchTables } = useTableStore();
   const { currentRestaurant } = useRestaurantStore();
 
@@ -69,12 +71,12 @@ export default function QRCodePrintPage() {
               }}
               leftIcon={<ArrowLeft className="w-5 h-5" />}
             >
-              Back
+              {t('common.back')}
             </Button>
             <div>
-              <h1 className="text-2xl font-bold">Print All QR Codes</h1>
+              <h1 className="text-2xl font-bold">{t('tables.printAllQrCodes')}</h1>
               <p className="text-sm text-gray-500">
-                Select tables and print their QR tent cards
+                {t('tables.printAllSubtitle')}
               </p>
             </div>
           </div>
@@ -111,7 +113,7 @@ export default function QRCodePrintPage() {
                   className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
                 />
                 <span className="font-semibold text-sm">
-                  Select All ({activeTables.length} tables)
+                  {t('tables.selectAll', { count: activeTables.length })}
                 </span>
               </label>
             </div>
@@ -156,12 +158,8 @@ export default function QRCodePrintPage() {
 
         {/* Print instructions */}
         <div className="mt-4 bg-blue-50 rounded-2xl p-4 text-sm text-blue-700">
-          <p className="font-semibold mb-1">Printing Instructions:</p>
-          <p>
-            Use <strong>A4 paper</strong>, landscape orientation. Each tent
-            card will print at 10x14cm. Cut along dashed borders and fold in
-            the middle.
-          </p>
+          <p className="font-semibold mb-1">{t('tables.printingInstructions')}</p>
+          <p>{t('tables.printingInstructionsText')}</p>
         </div>
       </div>
 
@@ -178,7 +176,7 @@ export default function QRCodePrintPage() {
       ) : selectedTables.length === 0 ? (
         <div className="text-center py-20 text-gray-500 print:hidden">
           <CheckSquare className="w-12 h-12 mx-auto mb-4 opacity-30" />
-          <p>No tables selected. Select at least one to preview.</p>
+          <p>{t('tables.noTablesSelected')}</p>
         </div>
       ) : (
         <QRCodeGrid

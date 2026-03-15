@@ -58,26 +58,27 @@ export function CustomerClaimForm({ restaurantId, orderId, restaurantSlug, onClo
 
   // Load menu items for product picker
   useEffect(() => {
-    if (claimType !== 'PRODUCT_QUALITY' || !restaurantSlug) return;
+    if (claimType !== 'PRODUCT_QUALITY' || !restaurantSlug) {return;}
     let cancelled = false;
     setMenuItemsLoading(true);
     publicService.getPublicMenu(restaurantSlug).then((res) => {
-      if (cancelled) return;
+      if (cancelled) {return;}
       const items: MenuItem[] = [];
       for (const cat of res.categories) {
-        if (cat.items) items.push(...cat.items);
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+        if (cat.items) {items.push(...cat.items);}
       }
       setMenuItems(items);
     }).catch(() => {
       // non-critical
     }).finally(() => {
-      if (!cancelled) setMenuItemsLoading(false);
+      if (!cancelled) {setMenuItemsLoading(false);}
     });
     return () => { cancelled = true; };
   }, [claimType, restaurantSlug]);
 
   const filteredMenuItems = useMemo(() => {
-    if (!menuItemSearch.trim()) return menuItems;
+    if (!menuItemSearch.trim()) {return menuItems;}
     const q = menuItemSearch.toLowerCase();
     return menuItems.filter((item) => item.name.toLowerCase().includes(q));
   }, [menuItems, menuItemSearch]);
@@ -174,7 +175,7 @@ export function CustomerClaimForm({ restaurantId, orderId, restaurantSlug, onClo
                   <button
                     key={t.value}
                     type="button"
-                    onClick={() => handleTypeChange(t.value)}
+                    onClick={() => { handleTypeChange(t.value); }}
                     className={`w-full flex items-center gap-3 p-3.5 rounded-xl border-2 text-left transition-all ${
                       isActive
                         ? 'border-amber-500 bg-amber-50'
@@ -203,7 +204,7 @@ export function CustomerClaimForm({ restaurantId, orderId, restaurantSlug, onClo
             <label className="block text-sm font-semibold text-gray-800 mb-1.5">Category</label>
             <select
               value={category}
-              onChange={(e) => setCategory(e.target.value as ClaimCategory)}
+              onChange={(e) => { setCategory(e.target.value as ClaimCategory); }}
               className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-white"
             >
               {CATEGORIES_BY_TYPE[claimType].map((cat) => (
@@ -236,7 +237,7 @@ export function CustomerClaimForm({ restaurantId, orderId, restaurantSlug, onClo
                       type="text"
                       placeholder="Search menu items..."
                       value={menuItemSearch}
-                      onChange={(e) => setMenuItemSearch(e.target.value)}
+                      onChange={(e) => { setMenuItemSearch(e.target.value); }}
                       className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
                     />
                   </div>
@@ -288,7 +289,7 @@ export function CustomerClaimForm({ restaurantId, orderId, restaurantSlug, onClo
             <input
               type="text"
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={(e) => { setTitle(e.target.value); }}
               placeholder="Brief summary of your feedback"
               maxLength={255}
               className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
@@ -302,7 +303,7 @@ export function CustomerClaimForm({ restaurantId, orderId, restaurantSlug, onClo
             </label>
             <textarea
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              onChange={(e) => { setDescription(e.target.value); }}
               placeholder="Please describe in detail what happened..."
               rows={4}
               className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm resize-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
@@ -321,21 +322,21 @@ export function CustomerClaimForm({ restaurantId, orderId, restaurantSlug, onClo
               <input
                 type="text"
                 value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
+                onChange={(e) => { setCustomerName(e.target.value); }}
                 placeholder="Your name"
                 className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-white"
               />
               <input
                 type="email"
                 value={customerEmail}
-                onChange={(e) => setCustomerEmail(e.target.value)}
+                onChange={(e) => { setCustomerEmail(e.target.value); }}
                 placeholder="Email address"
                 className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-white"
               />
               <input
                 type="tel"
                 value={customerPhone}
-                onChange={(e) => setCustomerPhone(e.target.value)}
+                onChange={(e) => { setCustomerPhone(e.target.value); }}
                 placeholder="Phone number"
                 className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-white"
               />

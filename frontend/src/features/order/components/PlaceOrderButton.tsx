@@ -56,6 +56,7 @@ export function PlaceOrderButton({
           {/* Request Bill */}
           <button
             onClick={onRequestBill}
+            // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
             disabled={isRequesting || billPending || billAcknowledged}
             className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-medium transition-all active:scale-[0.97] ${
               billAcknowledged

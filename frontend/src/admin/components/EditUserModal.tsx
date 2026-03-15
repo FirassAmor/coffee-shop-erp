@@ -23,21 +23,22 @@ export function EditUserModal({ isOpen, onClose, user, onSaved }: Props) {
   });
 
   useEffect(() => {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     if (user && isOpen) {
       setForm({
-        firstName: user.firstName || '',
-        lastName: user.lastName || '',
-        phone: user.phone || '',
-        email: user.email || '',
-        status: user.status || 'active',
+        firstName: user.firstName,
+        lastName: user.lastName,
+        phone: user.phone ?? '',
+        email: user.email,
+        status: user.status,
         password: '',
       });
     }
   }, [user, isOpen]);
 
-  if (!isOpen) return null;
+  if (!isOpen) {return null;}
 
-  const update = (field: string, value: string) => setForm((f) => ({ ...f, [field]: value }));
+  const update = (field: string, value: string) => { setForm((f) => ({ ...f, [field]: value })); };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -73,7 +74,7 @@ export function EditUserModal({ isOpen, onClose, user, onSaved }: Props) {
               <label className="block text-sm font-medium text-gray-700 mb-1">First Name</label>
               <input
                 type="text" value={form.firstName}
-                onChange={(e) => update('firstName', e.target.value)}
+                onChange={(e) => { update('firstName', e.target.value); }}
                 className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
@@ -81,7 +82,7 @@ export function EditUserModal({ isOpen, onClose, user, onSaved }: Props) {
               <label className="block text-sm font-medium text-gray-700 mb-1">Last Name</label>
               <input
                 type="text" value={form.lastName}
-                onChange={(e) => update('lastName', e.target.value)}
+                onChange={(e) => { update('lastName', e.target.value); }}
                 className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
@@ -91,7 +92,7 @@ export function EditUserModal({ isOpen, onClose, user, onSaved }: Props) {
             <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
             <input
               type="email" value={form.email}
-              onChange={(e) => update('email', e.target.value)}
+              onChange={(e) => { update('email', e.target.value); }}
               className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
           </div>
@@ -100,7 +101,7 @@ export function EditUserModal({ isOpen, onClose, user, onSaved }: Props) {
             <label className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
             <input
               type="text" value={form.phone}
-              onChange={(e) => update('phone', e.target.value)}
+              onChange={(e) => { update('phone', e.target.value); }}
               className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
           </div>
@@ -109,7 +110,7 @@ export function EditUserModal({ isOpen, onClose, user, onSaved }: Props) {
             <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
             <select
               value={form.status}
-              onChange={(e) => update('status', e.target.value)}
+              onChange={(e) => { update('status', e.target.value); }}
               className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
               <option value="active">Active</option>
@@ -122,7 +123,7 @@ export function EditUserModal({ isOpen, onClose, user, onSaved }: Props) {
             <label className="block text-sm font-medium text-gray-700 mb-1">New Password (leave blank to keep)</label>
             <input
               type="password" value={form.password} minLength={8}
-              onChange={(e) => update('password', e.target.value)}
+              onChange={(e) => { update('password', e.target.value); }}
               placeholder="Leave blank to keep current"
               className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />

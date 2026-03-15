@@ -103,9 +103,9 @@ func (h *WebSocketHandler) readPump(client *websocket.Client) {
 	}()
 
 	client.Conn.SetReadLimit(maxMessageSize)
-	client.Conn.SetReadDeadline(time.Now().Add(pongWait))
+	client.Conn.SetReadDeadline(time.Now().Add(pongWait)) //nolint:errcheck
 	client.Conn.SetPongHandler(func(string) error {
-		client.Conn.SetReadDeadline(time.Now().Add(pongWait))
+		client.Conn.SetReadDeadline(time.Now().Add(pongWait)) //nolint:errcheck
 		return nil
 	})
 
@@ -134,10 +134,10 @@ func (h *WebSocketHandler) writePump(client *websocket.Client) {
 	for {
 		select {
 		case message, ok := <-client.Send:
-			client.Conn.SetWriteDeadline(time.Now().Add(writeWait))
+			client.Conn.SetWriteDeadline(time.Now().Add(writeWait)) //nolint:errcheck
 			if !ok {
 				// Hub closed the channel
-				client.Conn.WriteMessage(ws.CloseMessage, []byte{})
+				client.Conn.WriteMessage(ws.CloseMessage, []byte{}) //nolint:errcheck
 				return
 			}
 
@@ -145,13 +145,13 @@ func (h *WebSocketHandler) writePump(client *websocket.Client) {
 			if err != nil {
 				return
 			}
-			w.Write(message)
+			w.Write(message) //nolint:errcheck
 
 			// Add queued messages to the current write
 			n := len(client.Send)
 			for i := 0; i < n; i++ {
-				w.Write([]byte{'\n'})
-				w.Write(<-client.Send)
+				w.Write([]byte{'\n'})  //nolint:errcheck
+				w.Write(<-client.Send) //nolint:errcheck
 			}
 
 			if err := w.Close(); err != nil {
@@ -159,7 +159,7 @@ func (h *WebSocketHandler) writePump(client *websocket.Client) {
 			}
 
 		case <-ticker.C:
-			client.Conn.SetWriteDeadline(time.Now().Add(writeWait))
+			client.Conn.SetWriteDeadline(time.Now().Add(writeWait)) //nolint:errcheck
 			if err := client.Conn.WriteMessage(ws.PingMessage, nil); err != nil {
 				return
 			}

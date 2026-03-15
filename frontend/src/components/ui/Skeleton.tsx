@@ -32,7 +32,7 @@ export function Skeleton({
     />
   ));
 
-  if (count === 1) return elements[0];
+  if (count === 1) {return elements[0];}
   return <div className="space-y-3">{elements}</div>;
 }
 

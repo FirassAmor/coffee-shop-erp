@@ -4,6 +4,7 @@ package redis
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
@@ -49,7 +50,7 @@ func NewCacheRepository(client *Client) *CacheRepository {
 // Get retrieves a value from cache.
 func (r *CacheRepository) Get(ctx context.Context, key string) ([]byte, error) {
 	val, err := r.client.Get(ctx, key).Bytes()
-	if err == redis.Nil {
+	if errors.Is(err, redis.Nil) {
 		return nil, nil
 	}
 	return val, err
@@ -131,13 +132,13 @@ func NewSessionRepository(client *Client) *SessionRepository {
 }
 
 const (
-	sessionPrefix       = "session:"
-	refreshTokenPrefix  = "refresh:"
-	userSessionsPrefix  = "user_sessions:"
+	sessionPrefix      = "session:"
+	refreshTokenPrefix = "refresh:"
+	userSessionsPrefix = "user_sessions:"
 )
 
 // CreateSession stores a new session.
-func (r *SessionRepository) CreateSession(ctx context.Context, sessionID string, userID string, expiration time.Duration) error {
+func (r *SessionRepository) CreateSession(ctx context.Context, sessionID, userID string, expiration time.Duration) error {
 	pipe := r.client.Pipeline()
 
 	// Store session -> userID mapping
@@ -154,7 +155,7 @@ func (r *SessionRepository) CreateSession(ctx context.Context, sessionID string,
 // GetSession retrieves session data.
 func (r *SessionRepository) GetSession(ctx context.Context, sessionID string) (string, error) {
 	userID, err := r.client.Get(ctx, sessionPrefix+sessionID).Result()
-	if err == redis.Nil {
+	if errors.Is(err, redis.Nil) {
 		return "", nil
 	}
 	return userID, err
@@ -164,7 +165,7 @@ func (r *SessionRepository) GetSession(ctx context.Context, sessionID string) (s
 func (r *SessionRepository) DeleteSession(ctx context.Context, sessionID string) error {
 	// Get userID to remove from user sessions set
 	userID, err := r.client.Get(ctx, sessionPrefix+sessionID).Result()
-	if err != nil && err != redis.Nil {
+	if err != nil && !errors.Is(err, redis.Nil) {
 		return err
 	}
 
@@ -206,17 +207,17 @@ func (r *SessionRepository) InvalidateUserSessions(ctx context.Context, userID s
 }
 
 // StoreRefreshToken stores a refresh token for a user.
-func (r *SessionRepository) StoreRefreshToken(ctx context.Context, userID string, token string, expiration time.Duration) error {
+func (r *SessionRepository) StoreRefreshToken(ctx context.Context, userID, token string, expiration time.Duration) error {
 	return r.client.Set(ctx, refreshTokenPrefix+userID+":"+token, "1", expiration).Err()
 }
 
 // ValidateRefreshToken checks if a refresh token is valid.
-func (r *SessionRepository) ValidateRefreshToken(ctx context.Context, userID string, token string) (bool, error) {
+func (r *SessionRepository) ValidateRefreshToken(ctx context.Context, userID, token string) (bool, error) {
 	exists, err := r.client.Exists(ctx, refreshTokenPrefix+userID+":"+token).Result()
 	return exists > 0, err
 }
 
 // DeleteRefreshToken removes a refresh token.
-func (r *SessionRepository) DeleteRefreshToken(ctx context.Context, userID string, token string) error {
+func (r *SessionRepository) DeleteRefreshToken(ctx context.Context, userID, token string) error {
 	return r.client.Del(ctx, refreshTokenPrefix+userID+":"+token).Err()
 }

@@ -16,10 +16,11 @@ export function MenuItemCard({ item, onAdd }: MenuItemCardProps) {
   const handleAdd = () => {
     onAdd();
     setJustAdded(true);
-    setTimeout(() => setJustAdded(false), 800);
+    setTimeout(() => { setJustAdded(false); }, 800);
   };
 
   const hasModifiers =
+    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
     (item.options && item.options.length > 0) ||
     (item.variants && item.variants.length > 1);
 

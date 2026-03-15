@@ -27,7 +27,7 @@ func WithJWTService(jwtService *security.JWTService) Option {
 }
 
 // New creates and configures a new Gin router with all routes.
-func New(cfg *config.Config, h *handler.Handlers, mw *middleware.Middleware, log *zap.Logger, opts ...Option) *gin.Engine {
+func New(cfg *config.Config, h *handler.Handlers, mw *middleware.Middleware, _ *zap.Logger, opts ...Option) *gin.Engine {
 	var options routerOptions
 	for _, opt := range opts {
 		opt(&options)

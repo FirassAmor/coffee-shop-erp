@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -32,6 +33,7 @@ interface StockGaugeProps {
 }
 
 function StockGauge({ current, minimum, unit }: StockGaugeProps) {
+  const { t } = useTranslation();
   const maxDisplay = Math.max(minimum * 3, 10);
   const percentage = Math.min((current / maxDisplay) * 100, 100);
   const thresholdPercent = (minimum / maxDisplay) * 100;
@@ -59,7 +61,7 @@ function StockGauge({ current, minimum, unit }: StockGaugeProps) {
         <span>0 {unit}s</span>
         <span className="flex items-center gap-1">
           <div className="h-2 w-2 rounded-full bg-gray-600" />
-          Alert at {minimum}
+          {t('inventory.alertAt', { count: minimum })}
         </span>
         <span>{maxDisplay}+ {unit}s</span>
       </div>
@@ -106,6 +108,17 @@ interface MovementHistoryProps {
 }
 
 function MovementHistory({ movements, loading, unit }: MovementHistoryProps) {
+  const { t } = useTranslation();
+  const reasonKeyMap: Record<string, string> = {
+    PURCHASE: 'inventory.reasonPurchase',
+    WASTE: 'inventory.reasonWaste',
+    DAMAGED: 'inventory.reasonDamaged',
+    THEFT: 'inventory.reasonTheft',
+    CORRECTION: 'inventory.reasonCorrection',
+    DONATION: 'inventory.reasonDonation',
+    AUTO_DEDUCT: 'inventory.reasonAutoDeduct',
+    RESTORE: 'inventory.reasonRestore',
+  };
   if (loading) {
     return (
       <div className="flex justify-center py-8">
@@ -118,7 +131,7 @@ function MovementHistory({ movements, loading, unit }: MovementHistoryProps) {
     return (
       <div className="py-8 text-center text-gray-500">
         <Clock className="mx-auto h-8 w-8 text-gray-400" />
-        <p className="mt-2">No stock movements yet</p>
+        <p className="mt-2">{t('inventory.noMovementsYet')}</p>
       </div>
     );
   }
@@ -127,7 +140,7 @@ function MovementHistory({ movements, loading, unit }: MovementHistoryProps) {
     <div className="space-y-3">
       {movements.map((movement) => {
         const isAdd = movement.movementType === 'ADD' || movement.movementType === 'RESTORE';
-        const quantity = movement.quantityBoxes || 0;
+        const quantity = movement.quantityBoxes ?? 0;
 
         return (
           <div
@@ -144,7 +157,7 @@ function MovementHistory({ movements, loading, unit }: MovementHistoryProps) {
               </div>
               <div>
                 <p className="font-medium text-gray-900">
-                  {movement.reason.replaceAll('_', ' ')}
+                  {t(reasonKeyMap[movement.reason] ?? 'inventory.reasonCorrection')}
                 </p>
                 <p className="text-xs text-gray-500">
                   {new Date(movement.createdAt).toLocaleDateString()} at{' '}
@@ -154,6 +167,7 @@ function MovementHistory({ movements, loading, unit }: MovementHistoryProps) {
             </div>
             <div className={`font-semibold ${isAdd ? 'text-green-600' : 'text-red-600'}`}>
               {isAdd ? '+' : '-'}{quantity} {unit}s
+
             </div>
           </div>
         );
@@ -169,6 +183,7 @@ function MovementHistory({ movements, loading, unit }: MovementHistoryProps) {
 export function SupplyDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const { currentRestaurant } = useRestaurantStore();
   const {
     supplies,
@@ -193,7 +208,7 @@ export function SupplyDetail() {
     if (currentRestaurant?.id) {
       setRestaurantId(currentRestaurant.id);
       if (supplies.length === 0) {
-        fetchSupplies();
+        void fetchSupplies();
       }
     }
   }, [currentRestaurant?.id, setRestaurantId, fetchSupplies, supplies.length]);
@@ -202,17 +217,17 @@ export function SupplyDetail() {
   useEffect(() => {
     if (id && supplies.length > 0) {
       const found = supplies.find((s) => s.id === id);
-      setSupply(found || null);
+      setSupply(found ?? null);
       if (found) {
         setSelectedSupply(found);
-        fetchMovements({ itemType: 'SUPPLY', itemId: id, limit: 10 });
+        void fetchMovements({ itemType: 'SUPPLY', itemId: id, limit: 10 });
       }
     }
   }, [id, supplies, setSelectedSupply, fetchMovements]);
 
   // Handlers
   const handleDelete = async () => {
-    if (!supply) return;
+    if (!supply) {return;}
     await deleteSupply(supply.id);
     setShowDeleteConfirm(false);
     navigate('/inventory/supplies');
@@ -220,9 +235,9 @@ export function SupplyDetail() {
 
   const handleStockUpdated = () => {
     if (currentRestaurant?.id) {
-      fetchSupplies();
+      void fetchSupplies();
       if (id) {
-        fetchMovements({ itemType: 'SUPPLY', itemId: id, limit: 10 });
+        void fetchMovements({ itemType: 'SUPPLY', itemId: id, limit: 10 });
       }
     }
   };
@@ -241,14 +256,14 @@ export function SupplyDetail() {
     return (
       <div className="py-16 text-center">
         <Box className="mx-auto h-12 w-12 text-gray-400" />
-        <h2 className="mt-4 text-lg font-medium text-gray-900">Supply not found</h2>
-        <p className="mt-2 text-gray-500">The supply you're looking for doesn't exist.</p>
+        <h2 className="mt-4 text-lg font-medium text-gray-900">{t('inventory.supplyNotFound')}</h2>
+        <p className="mt-2 text-gray-500">{t('inventory.supplyNotFoundDesc')}</p>
         <Link
           to="/inventory/supplies"
           className="mt-4 inline-flex items-center gap-2 text-primary-600 hover:text-primary-700"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to supplies
+          {t('inventory.backToSupplies')}
         </Link>
       </div>
     );
@@ -267,7 +282,7 @@ export function SupplyDetail() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <button
-            onClick={() => navigate('/inventory/supplies')}
+            onClick={() => { navigate('/inventory/supplies'); }}
             className="rounded-lg p-2 text-gray-600 hover:bg-gray-100"
           >
             <ArrowLeft className="h-5 w-5" />
@@ -289,14 +304,14 @@ export function SupplyDetail() {
             className="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
           >
             <Edit className="h-4 w-4" />
-            Edit
+            {t('common.edit')}
           </Link>
           <button
-            onClick={() => setShowDeleteConfirm(true)}
+            onClick={() => { setShowDeleteConfirm(true); }}
             className="flex items-center gap-2 rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
           >
             <Trash2 className="h-4 w-4" />
-            Delete
+            {t('common.delete')}
           </button>
         </div>
       </div>
@@ -314,30 +329,30 @@ export function SupplyDetail() {
       {/* Stats Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatsCard
-          title="Current Stock"
+          title={t('inventory.currentStockLabel')}
           value={`${supply.currentBoxes} ${supply.unit}s`}
-          subtitle={totalItems ? `~${totalItems} items` : undefined}
+          subtitle={totalItems ? t('inventory.itemsCount', { count: totalItems }) : undefined}
           icon={<Box className="h-5 w-5" />}
           color="purple"
         />
         <StatsCard
-          title="Items per Unit"
-          value={supply.itemsPerUnit || 'N/A'}
-          subtitle={supply.itemsPerUnit ? `items per ${supply.unit}` : 'Not tracked'}
+          title={t('inventory.itemsPerUnitStat')}
+          value={supply.itemsPerUnit ?? t('common.na')}
+          subtitle={supply.itemsPerUnit ? t('inventory.itemsPerUnitLabel', { unit: supply.unit }) : t('inventory.notTracked')}
           icon={<Package className="h-5 w-5" />}
           color="blue"
         />
         <StatsCard
-          title="Alert Threshold"
+          title={t('inventory.alertThresholdStat')}
           value={supply.minimumAlertBoxes}
-          subtitle={`${supply.unit}s minimum`}
+          subtitle={t('inventory.unitMinimum', { unit: supply.unit })}
           icon={<AlertTriangle className="h-5 w-5" />}
           color="yellow"
         />
         <StatsCard
-          title="Cost per Unit"
+          title={t('inventory.costPerUnitStat')}
           value={`${supply.costPerUnit.toFixed(3)} DT`}
-          subtitle={`per ${supply.unit}`}
+          subtitle={t('inventory.perUnit', { unit: supply.unit })}
           icon={<DollarSign className="h-5 w-5" />}
           color="green"
         />
@@ -346,22 +361,22 @@ export function SupplyDetail() {
       {/* Stock Level */}
       <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-gray-900">Stock Level</h2>
+          <h2 className="text-lg font-semibold text-gray-900">{t('inventory.stockLevel')}</h2>
           <div className="flex items-center gap-2">
             <button
-              onClick={() => setShowAddBoxesModal(true)}
+              onClick={() => { setShowAddBoxesModal(true); }}
               className="flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700"
             >
               <TrendingUp className="h-4 w-4" />
-              Add {supply.unit}s
+              {t('inventory.addUnitsTitle', { unit: supply.unit })}
             </button>
             <button
-              onClick={() => setShowUseBoxModal(true)}
+              onClick={() => { setShowUseBoxModal(true); }}
               disabled={supply.currentBoxes === 0}
               className="flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <TrendingDown className="h-4 w-4" />
-              Use {supply.unit}
+              {t('inventory.useUnitBtn', { unit: supply.unit })}
             </button>
           </div>
         </div>
@@ -375,7 +390,7 @@ export function SupplyDetail() {
         <div className="mt-4 rounded-lg bg-gray-50 p-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <p className="text-sm text-gray-500">Current Stock</p>
+              <p className="text-sm text-gray-500">{t('inventory.currentStockLabel')}</p>
               <p className="text-2xl font-bold text-gray-900">
                 {supply.currentBoxes}
                 <span className="ml-1 text-sm font-normal text-gray-500">{supply.unit}s</span>
@@ -383,10 +398,10 @@ export function SupplyDetail() {
             </div>
             {supply.itemsPerUnit && (
               <div>
-                <p className="text-sm text-gray-500">Estimated Items</p>
+                <p className="text-sm text-gray-500">{t('inventory.estimatedItemsStat')}</p>
                 <p className="text-2xl font-bold text-gray-900">
                   ~{totalItems}
-                  <span className="ml-1 text-sm font-normal text-gray-500">items</span>
+                  <span className="ml-1 text-sm font-normal text-gray-500">{t('inventory.itemsSuffix')}</span>
                 </p>
               </div>
             )}
@@ -397,12 +412,12 @@ export function SupplyDetail() {
       {/* Recent Movements */}
       <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-gray-900">Recent Stock Movements</h2>
+          <h2 className="text-lg font-semibold text-gray-900">{t('inventory.recentMovementsTitle')}</h2>
           <Link
             to={`/inventory/movements?itemType=SUPPLY&itemId=${supply.id}`}
             className="text-sm font-medium text-primary-600 hover:text-primary-700"
           >
-            View All
+            {t('common.viewAll')}
           </Link>
         </div>
 
@@ -417,7 +432,7 @@ export function SupplyDetail() {
       {showAddBoxesModal && (
         <AddBoxesModal
           supply={supply}
-          onClose={() => setShowAddBoxesModal(false)}
+          onClose={() => { setShowAddBoxesModal(false); }}
           onSuccess={() => {
             setShowAddBoxesModal(false);
             handleStockUpdated();
@@ -428,7 +443,7 @@ export function SupplyDetail() {
       {showUseBoxModal && (
         <UseBoxModal
           supply={supply}
-          onClose={() => setShowUseBoxModal(false)}
+          onClose={() => { setShowUseBoxModal(false); }}
           onSuccess={() => {
             setShowUseBoxModal(false);
             handleStockUpdated();
@@ -438,12 +453,12 @@ export function SupplyDetail() {
 
       <ConfirmDialog
         open={showDeleteConfirm}
-        title="Delete Supply"
-        description={`Are you sure you want to delete "${supply?.name}"? This action cannot be undone.`}
-        confirmLabel="Delete"
+        title={t('inventory.deleteSupplyTitle')}
+        description={t('inventory.deleteSupplyConfirm', { name: supply.name })}
+        confirmLabel={t('common.delete')}
         variant="danger"
         onConfirm={handleDelete}
-        onCancel={() => setShowDeleteConfirm(false)}
+        onCancel={() => { setShowDeleteConfirm(false); }}
       />
     </div>
   );

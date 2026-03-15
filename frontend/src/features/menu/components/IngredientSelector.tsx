@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { X, Search, Package } from 'lucide-react';
 import type { Ingredient } from '@/types/inventory';
 
@@ -18,6 +19,7 @@ export function IngredientSelector({
   excludeIds,
 }: IngredientSelectorProps) {
   const [search, setSearch] = useState('');
+  const { t } = useTranslation();
 
   const filtered = useMemo(() => {
     const available = ingredients.filter(
@@ -49,7 +51,7 @@ export function IngredientSelector({
       <div className="w-full max-w-md rounded-xl bg-white shadow-lg">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-gray-200 p-4">
-          <h3 className="text-sm font-semibold text-gray-900">Select Ingredient</h3>
+          <h3 className="text-sm font-semibold text-gray-900">{t('inventory.selectIngredientTitle')}</h3>
           <button
             onClick={() => { onClose(); }}
             className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
@@ -64,7 +66,7 @@ export function IngredientSelector({
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
             <input
               type="text"
-              placeholder="Search ingredients..."
+              placeholder={t('inventory.searchIngredientsInput')}
               value={search}
               onChange={(e) => { setSearch(e.target.value); }}
               autoFocus
@@ -79,7 +81,7 @@ export function IngredientSelector({
             <div className="py-8 text-center">
               <Package className="mx-auto h-8 w-8 text-gray-300" />
               <p className="mt-2 text-sm text-gray-500">
-                {search ? 'No ingredients match your search' : 'No ingredients available'}
+                {search ? t('inventory.noIngredientsMatch') : t('inventory.noIngredientsAvailable')}
               </p>
             </div>
           ) : (
@@ -94,7 +96,7 @@ export function IngredientSelector({
                     {ingredient.name}
                   </p>
                   <p className="text-xs text-gray-500">
-                    {ingredient.currentPortions} portions available
+                    {t('inventory.portionsAvailable', { count: ingredient.currentPortions })}
                   </p>
                 </div>
                 <span className="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">
@@ -110,10 +112,10 @@ export function IngredientSelector({
                   }`}
                 >
                   {ingredient.stockStatus === 'IN_STOCK'
-                    ? 'In Stock'
+                    ? t('inventory.stockInStock')
                     : ingredient.stockStatus === 'LOW_STOCK'
-                      ? 'Low'
-                      : 'Out'}
+                      ? t('inventory.stockLow')
+                      : t('inventory.stockOut')}
                 </span>
               </button>
             ))

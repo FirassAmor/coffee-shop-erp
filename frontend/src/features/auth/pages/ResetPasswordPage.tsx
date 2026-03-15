@@ -52,7 +52,7 @@ export function ResetPasswordPage() {
   }, [token]);
 
   const onSubmit = async (data: ResetPasswordFormData) => {
-    if (!token) return;
+    if (!token) {return;}
 
     try {
       await resetPassword(token, data.password);

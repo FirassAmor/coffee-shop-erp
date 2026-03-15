@@ -1,0 +1,16 @@
+{
+  "nav": {
+    "dashboard": "Tableau de bord",
+    "menu": "Menu",
+    "orders": "Commandes",
+    "tables": "Tables",
+    "kitchen": "Cuisine",
+    "inventory": "Inventaire",
+    "claims": "Réclamations",
+    "restaurants": "Restaurants",
+    "users": "Utilisateurs",
+    "auditLogs": "Journaux d'audit",
+    "signOut": "Se déconnecter",
+    "superAdmin": "Super Admin"
+  }
+}

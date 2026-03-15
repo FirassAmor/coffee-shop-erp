@@ -113,7 +113,7 @@ export const useMenuStore = create<MenuState>()(
 
       createCategory: async (data: CreateCategoryInput) => {
         const { restaurantId } = get();
-        if (!restaurantId) throw new Error('Restaurant ID not set');
+        if (!restaurantId) {throw new Error('Restaurant ID not set');}
         
         set({ error: null });
         try {
@@ -131,10 +131,10 @@ export const useMenuStore = create<MenuState>()(
 
       updateCategory: async (id: string, data: UpdateCategoryInput) => {
         const { restaurantId } = get();
-        if (!restaurantId) throw new Error('Restaurant ID not set');
+        if (!restaurantId) {throw new Error('Restaurant ID not set');}
         
         const category = get().categories.find((c) => c.id === id);
-        if (!category) throw new Error('Category not found');
+        if (!category) {throw new Error('Category not found');}
 
         // Optimistic update
         const optimistic: MenuCategory = { ...category, ...data, updatedAt: new Date().toISOString() };
@@ -165,11 +165,11 @@ export const useMenuStore = create<MenuState>()(
 
       deleteCategory: async (id: string) => {
         const { restaurantId } = get();
-        if (!restaurantId) throw new Error('Restaurant ID not set');
+        if (!restaurantId) {throw new Error('Restaurant ID not set');}
         
         const categories = get().categories;
         const category = categories.find((c) => c.id === id);
-        if (!category) throw new Error('Category not found');
+        if (!category) {throw new Error('Category not found');}
 
         // Optimistic delete
         set((state) => ({
@@ -210,7 +210,7 @@ export const useMenuStore = create<MenuState>()(
 
       createItem: async (data: CreateItemInput) => {
         const { restaurantId } = get();
-        if (!restaurantId) throw new Error('Restaurant ID not set');
+        if (!restaurantId) {throw new Error('Restaurant ID not set');}
         
         set({ error: null });
         try {
@@ -229,10 +229,10 @@ export const useMenuStore = create<MenuState>()(
 
       updateItem: async (id: string, data: UpdateItemInput) => {
         const { restaurantId } = get();
-        if (!restaurantId) throw new Error('Restaurant ID not set');
+        if (!restaurantId) {throw new Error('Restaurant ID not set');}
         
         const item = get().items.find((i) => i.id === id);
-        if (!item) throw new Error('Item not found');
+        if (!item) {throw new Error('Item not found');}
 
         // Optimistic update
         const optimistic: MenuItem = { ...item, ...data, updatedAt: new Date().toISOString() };
@@ -263,11 +263,11 @@ export const useMenuStore = create<MenuState>()(
 
       deleteItem: async (id: string) => {
         const { restaurantId } = get();
-        if (!restaurantId) throw new Error('Restaurant ID not set');
+        if (!restaurantId) {throw new Error('Restaurant ID not set');}
         
         const items = get().items;
         const item = items.find((i) => i.id === id);
-        if (!item) throw new Error('Item not found');
+        if (!item) {throw new Error('Item not found');}
 
         // Optimistic delete
         set((state) => ({
@@ -290,10 +290,10 @@ export const useMenuStore = create<MenuState>()(
 
       toggleItemAvailability: async (id: string) => {
         const { restaurantId } = get();
-        if (!restaurantId) throw new Error('Restaurant ID not set');
+        if (!restaurantId) {throw new Error('Restaurant ID not set');}
         
         const item = get().items.find((i) => i.id === id);
-        if (!item) throw new Error('Item not found');
+        if (!item) {throw new Error('Item not found');}
 
         const newAvailability = !item.isAvailable;
 

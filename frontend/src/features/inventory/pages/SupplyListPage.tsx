@@ -17,7 +17,7 @@ export function SupplyListPage() {
     if (currentRestaurant?.id) {
       setRestaurantId(currentRestaurant.id);
       if (supplies.length === 0) {
-        fetchSupplies();
+        void fetchSupplies();
       }
     }
   }, [currentRestaurant?.id, setRestaurantId, fetchSupplies, supplies.length]);
@@ -37,7 +37,7 @@ export function SupplyListPage() {
 
   const handleSuccess = () => {
     handleModalClose();
-    fetchSupplies();
+    void fetchSupplies();
   };
 
   return (

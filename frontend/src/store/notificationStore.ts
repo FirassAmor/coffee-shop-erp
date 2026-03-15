@@ -35,6 +35,7 @@ interface NotificationState {
   acknowledgeBillRequest: (orderId: string) => Promise<void>;
   acknowledgeWaiterRequest: (id: string) => Promise<void>;
   refreshBillRequests: () => void;
+  refreshCleaningRequests: () => void;
   refreshWaiterRequests: () => void;
   startPolling: (restaurantId: string, intervalMs?: number) => void;
   stopPolling: () => void;
@@ -66,6 +67,7 @@ export const useNotificationStore = create<NotificationState>()(
             limit: 50,
           });
           set({
+            // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
             notifications: data.notifications ?? [],
             total: data.total,
             loading: false,
@@ -86,10 +88,15 @@ export const useNotificationStore = create<NotificationState>()(
       },
 
       addNotification: (notification: Notification) => {
-        set((state) => ({
-          notifications: [notification, ...state.notifications],
-          unreadCount: state.unreadCount + 1,
-        }));
+        set((state) => {
+          if (state.notifications.some((n) => n.id === notification.id)) {
+            return {};
+          }
+          return {
+            notifications: [notification, ...state.notifications],
+            unreadCount: state.unreadCount + 1,
+          };
+        });
       },
 
       markRead: async (id: string) => {
@@ -118,7 +125,7 @@ export const useNotificationStore = create<NotificationState>()(
           notifications: state.notifications.map((n) => ({
             ...n,
             isRead: true,
-            readAt: n.readAt || new Date().toISOString(),
+            readAt: n.readAt ?? new Date().toISOString(),
           })),
           unreadCount: 0,
         }));
@@ -206,6 +213,12 @@ export const useNotificationStore = create<NotificationState>()(
       refreshBillRequests: () => {
         if (pollingRestaurantId) {
           void get().fetchBillRequests(pollingRestaurantId);
+        }
+      },
+
+      refreshCleaningRequests: () => {
+        if (pollingRestaurantId) {
+          void get().fetchCleaningRequests(pollingRestaurantId);
         }
       },
 

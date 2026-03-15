@@ -48,11 +48,7 @@ const STATUS_CONFIG: Record<
 };
 
 export function OrderStatusBadge({ status, size = 'md' }: OrderStatusBadgeProps) {
-  const config = STATUS_CONFIG[status] ?? {
-    label: status ?? 'Unknown',
-    className: 'bg-gray-100 text-gray-500 border-gray-200',
-    icon: Clock,
-  };
+  const config = STATUS_CONFIG[status];
 
   const StatusIcon = config.icon;
 

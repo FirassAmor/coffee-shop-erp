@@ -50,9 +50,7 @@ let audioContext: AudioContext | null = null;
 
 function playNotificationSound(): void {
   try {
-    if (!audioContext) {
-      audioContext = new AudioContext();
-    }
+    audioContext ??= new AudioContext();
     const oscillator = audioContext.createOscillator();
     const gainNode = audioContext.createGain();
     oscillator.connect(gainNode);

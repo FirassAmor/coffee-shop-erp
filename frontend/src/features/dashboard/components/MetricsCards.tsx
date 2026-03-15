@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { DashboardAnalytics } from '@/services/analyticsService';
 import { TrendingUp, TrendingDown } from 'lucide-react';
 
@@ -10,6 +11,8 @@ function formatAmount(cents: number): string {
 }
 
 export function MetricsCards({ analytics }: MetricsCardsProps) {
+  const { t } = useTranslation();
+
   const completionRate =
     analytics.totalOrders > 0
       ? ((analytics.completedOrders / analytics.totalOrders) * 100).toFixed(1)
@@ -17,33 +20,33 @@ export function MetricsCards({ analytics }: MetricsCardsProps) {
 
   const metrics = [
     {
-      label: 'Total Revenue',
+      label: t('dashboard.metrics.totalRevenue'),
       value: formatAmount(analytics.totalRevenue),
       change: analytics.revenueGrowth,
     },
     {
-      label: 'Total Orders',
+      label: t('dashboard.metrics.totalOrders'),
       value: analytics.totalOrders.toString(),
-      subValue: `${analytics.completedOrders} completed`,
+      subValue: t('dashboard.metrics.completed', { count: analytics.completedOrders }),
     },
     {
-      label: 'Average Order Value',
+      label: t('dashboard.metrics.avgOrderValue'),
       value: formatAmount(analytics.averageOrderValue),
     },
     {
-      label: 'Table Occupancy',
+      label: t('dashboard.metrics.tableOccupancy'),
       value: `${analytics.tableOccupancyRate.toFixed(1)}%`,
-      subValue: `${analytics.totalTableSessions} sessions`,
+      subValue: t('dashboard.metrics.sessions', { count: analytics.totalTableSessions }),
     },
     {
-      label: 'Avg Session Time',
-      value: `${analytics.averageSessionTime} min`,
-      subValue: `${analytics.totalTables} tables`,
+      label: t('dashboard.metrics.avgSessionTime'),
+      value: `${analytics.averageSessionTime} ${t('dashboard.metrics.min')}`,
+      subValue: t('dashboard.metrics.tables', { count: analytics.totalTables }),
     },
     {
-      label: 'Completion Rate',
+      label: t('dashboard.metrics.completionRate'),
       value: `${completionRate}%`,
-      subValue: `${analytics.cancelledOrders} cancelled`,
+      subValue: t('dashboard.metrics.cancelled', { count: analytics.cancelledOrders }),
     },
   ];
 
@@ -57,7 +60,7 @@ export function MetricsCards({ analytics }: MetricsCardsProps) {
           <p className="text-sm text-gray-500 font-medium">{metric.label}</p>
           <div className="flex items-baseline gap-2 mt-2">
             <p className="text-3xl font-bold text-gray-900">{metric.value}</p>
-            {metric.change !== undefined && metric.change !== null && (
+            {metric.change !== undefined && (
               <span
                 className={`text-sm font-semibold flex items-center gap-1 ${
                   metric.change >= 0 ? 'text-green-600' : 'text-red-600'

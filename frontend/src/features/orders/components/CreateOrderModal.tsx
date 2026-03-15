@@ -136,15 +136,15 @@ export function CreateOrderModal({ open, onClose, onCreated }: CreateOrderModalP
 
       // Refresh inventory alerts to detect new low-stock warnings
       const { fetchAlerts, alerts: alertsBefore } = useInventoryAlertStore.getState();
-      const prevCriticalCount = alertsBefore?.summary?.totalCritical ?? 0;
-      const prevLowCount = alertsBefore?.summary?.totalLow ?? 0;
+      const prevCriticalCount = alertsBefore?.summary.totalCritical ?? 0;
+      const prevLowCount = alertsBefore?.summary.totalLow ?? 0;
       await fetchAlerts(currentRestaurant.id);
       const alertsAfter = useInventoryAlertStore.getState().alerts;
-      const newCriticalCount = alertsAfter?.summary?.totalCritical ?? 0;
-      const newLowCount = alertsAfter?.summary?.totalLow ?? 0;
+      const newCriticalCount = alertsAfter?.summary.totalCritical ?? 0;
+      const newLowCount = alertsAfter?.summary.totalLow ?? 0;
 
       if (newCriticalCount > prevCriticalCount) {
-        const criticalNames = alertsAfter?.critical?.map((a) => a.name).join(', ') ?? '';
+        const criticalNames = alertsAfter?.critical.map((a) => a.name).join(', ') ?? '';
         toast.error(`Stock alert: ${criticalNames} out of stock!`);
       } else if (newLowCount > prevLowCount) {
         toast.error('Some ingredients are running low on stock');
@@ -156,7 +156,7 @@ export function CreateOrderModal({ open, onClose, onCreated }: CreateOrderModalP
       handleClose();
     } catch (error: unknown) {
       if (error instanceof ApiError && error.code === 'INSUFFICIENT_STOCK') {
-        const details = error.details as { insufficientIngredients?: Array<{ ingredientName?: string }> } | undefined;
+        const details = error.details as { insufficientIngredients?: { ingredientName?: string }[] } | undefined;
         const ingredients = details?.insufficientIngredients;
         if (ingredients && ingredients.length > 0) {
           const names = ingredients.map((i) => i.ingredientName).filter(Boolean).join(', ');

@@ -116,7 +116,6 @@ func (r *AdminRepository) List(ctx context.Context, filter *domain.AdminFilter) 
 	if filter.IsActive != nil {
 		baseQuery += fmt.Sprintf(" AND is_active = $%d", argIndex)
 		args = append(args, *filter.IsActive)
-		argIndex++
 	}
 
 	// Count total
@@ -165,7 +164,10 @@ func (r *AdminRepository) Update(ctx context.Context, admin *domain.AdminUser) e
 		return errors.Wrap(err, "failed to update admin user", errors.CodeDBQuery)
 	}
 
-	rows, _ := result.RowsAffected()
+	rows, rowsErr := result.RowsAffected()
+	if rowsErr != nil {
+		return errors.Wrap(rowsErr, "failed to get rows affected")
+	}
 	if rows == 0 {
 		return errors.NotFound("admin", "id", admin.ID.String())
 	}
@@ -184,7 +186,10 @@ func (r *AdminRepository) Delete(ctx context.Context, id uuid.UUID) error {
 		return errors.Wrap(err, "failed to delete admin user", errors.CodeDBQuery)
 	}
 
-	rows, _ := result.RowsAffected()
+	rows, rowsErr := result.RowsAffected()
+	if rowsErr != nil {
+		return errors.Wrap(rowsErr, "failed to get rows affected")
+	}
 	if rows == 0 {
 		return errors.NotFound("admin", "id", id.String())
 	}

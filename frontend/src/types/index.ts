@@ -353,6 +353,7 @@ export type NotificationType =
   | 'bill.requested'
   | 'bill.acknowledged'
   | 'table.cleaning'
+  | 'waiter.requested'
   | 'stock.low'
   | 'stock.critical';
 

@@ -79,7 +79,6 @@ interface TableState {
 // ============================================================================
 
 let pollingInterval: ReturnType<typeof setInterval> | null = null;
-let pollingRestaurantId: string | null = null;
 
 // ============================================================================
 // Store
@@ -112,8 +111,9 @@ export const useTableStore = create<TableState>()(
             ...filters,
           });
           set({
-            tables: response.tables || [],
-            total: response.total || 0,
+            tables: response.tables,
+            // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+            total: response.total ?? 0,
             isLoading: false,
           });
         } catch (error) {
@@ -144,7 +144,7 @@ export const useTableStore = create<TableState>()(
             isLoading: false,
           }));
           // Refresh stats after table creation
-          get().fetchStats();
+          void get().fetchStats();
           return newTable;
         } catch (error) {
           const message = error instanceof Error ? error.message : 'Failed to create table';
@@ -193,7 +193,7 @@ export const useTableStore = create<TableState>()(
 
         try {
           await tableService.delete(id);
-          get().fetchStats();
+          void get().fetchStats();
         } catch (error) {
           // Rollback on error
           set({ tables: previousTables, total: previousTotal });
@@ -225,7 +225,7 @@ export const useTableStore = create<TableState>()(
             selectedTable:
               state.selectedTable?.id === id ? response.table : state.selectedTable,
           }));
-          get().fetchStats();
+          void get().fetchStats();
         } catch (error) {
           // Rollback on error
           set({ tables: previousTables });
@@ -253,7 +253,7 @@ export const useTableStore = create<TableState>()(
             selectedTable:
               state.selectedTable?.id === id ? response.table : state.selectedTable,
           }));
-          get().fetchStats();
+          void get().fetchStats();
         } catch (error) {
           set({ tables: previousTables });
           const message = error instanceof Error ? error.message : 'Failed to occupy table';
@@ -289,7 +289,7 @@ export const useTableStore = create<TableState>()(
             selectedTable:
               state.selectedTable?.id === id ? response.table : state.selectedTable,
           }));
-          get().fetchStats();
+          void get().fetchStats();
         } catch (error) {
           set({ tables: previousTables });
           const message = error instanceof Error ? error.message : 'Failed to release table';
@@ -324,7 +324,7 @@ export const useTableStore = create<TableState>()(
             selectedTable:
               state.selectedTable?.id === id ? response.table : state.selectedTable,
           }));
-          get().fetchStats();
+          void get().fetchStats();
         } catch (error) {
           set({ tables: previousTables });
           const message = error instanceof Error ? error.message : 'Failed to mark table as clean';
@@ -351,7 +351,7 @@ export const useTableStore = create<TableState>()(
             selectedTable:
               state.selectedTable?.id === id ? response.table : state.selectedTable,
           }));
-          get().fetchStats();
+          void get().fetchStats();
         } catch (error) {
           set({ tables: previousTables });
           const message = error instanceof Error ? error.message : 'Failed to mark for cleaning';
@@ -465,12 +465,11 @@ export const useTableStore = create<TableState>()(
       startPolling: (restaurantId: string, intervalMs = 30000) => {
         // Stop existing polling
         get().stopPolling();
-        pollingRestaurantId = restaurantId;
 
         // Start new polling
         pollingInterval = setInterval(() => {
-          get().fetchTables(restaurantId);
-          get().fetchStats();
+          void get().fetchTables(restaurantId);
+          void get().fetchStats();
         }, intervalMs);
       },
 
@@ -478,7 +477,6 @@ export const useTableStore = create<TableState>()(
         if (pollingInterval) {
           clearInterval(pollingInterval);
           pollingInterval = null;
-          pollingRestaurantId = null;
         }
       },
 
@@ -486,7 +484,7 @@ export const useTableStore = create<TableState>()(
       // Helpers
       // ======================================================================
 
-      clearError: () => set({ error: null }),
+      clearError: () => { set({ error: null }); },
 
       reset: () => {
         get().stopPolling();

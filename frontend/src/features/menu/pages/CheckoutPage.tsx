@@ -33,7 +33,7 @@ export default function CheckoutPage() {
   const formatPrice = (cents: number) => `${(cents / 1000).toFixed(3)} DT`;
 
   const handleSubmitOrder = async () => {
-    if (!restaurantId || items.length === 0) return;
+    if (!restaurantId || items.length === 0) {return;}
 
     setIsSubmitting(true);
     setError(null);
@@ -41,6 +41,7 @@ export default function CheckoutPage() {
     try {
       const order = await orderService.create({
         restaurantId,
+        // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
         tableId: tableId || undefined,
         type: tableId ? 'dine_in' : 'takeout',
         customerName: customerName || undefined,
@@ -49,7 +50,7 @@ export default function CheckoutPage() {
           menuItemId: item.menuItem.id,
           quantity: item.quantity,
           notes: item.notes,
-          options: item.selectedOptions?.map((opt) => ({
+          options: item.selectedOptions.map((opt) => ({
             optionId: opt.option.id,
             quantity: opt.quantity,
           })),
@@ -76,7 +77,7 @@ export default function CheckoutPage() {
           </div>
           <h2 className="mt-4 text-xl font-bold text-gray-900">Order Placed!</h2>
           <p className="mt-2 text-gray-600">
-            Your order has been sent to the kitchen. We'll have it ready soon.
+            Your order has been sent to the kitchen. We&apos;ll have it ready soon.
           </p>
           {orderId && (
             <p className="mt-4 text-sm text-gray-500">
@@ -85,7 +86,7 @@ export default function CheckoutPage() {
           )}
           <Button
             className="mt-6 w-full"
-            onClick={() => navigate(`/menu/${slug}/${qrCode}`)}
+            onClick={() => { navigate(`/menu/${slug}/${qrCode}`); }}
           >
             Back to Menu
           </Button>
@@ -101,7 +102,7 @@ export default function CheckoutPage() {
         <header className="sticky top-0 z-50 bg-white border-b shadow-sm">
           <div className="max-w-lg mx-auto px-4 py-3 flex items-center gap-3">
             <button
-              onClick={() => navigate(-1)}
+              onClick={() => { navigate(-1); }}
               className="p-2 hover:bg-gray-100 rounded-full"
             >
               <ArrowLeft className="h-5 w-5" />
@@ -115,7 +116,7 @@ export default function CheckoutPage() {
           <p className="mt-4 text-gray-500">Your cart is empty</p>
           <Button
             className="mt-4"
-            onClick={() => navigate(`/menu/${slug}/${qrCode}`)}
+            onClick={() => { navigate(`/menu/${slug}/${qrCode}`); }}
           >
             Browse Menu
           </Button>
@@ -130,7 +131,7 @@ export default function CheckoutPage() {
       <header className="sticky top-0 z-50 bg-white border-b shadow-sm">
         <div className="max-w-lg mx-auto px-4 py-3 flex items-center gap-3">
           <button
-            onClick={() => navigate(-1)}
+            onClick={() => { navigate(-1); }}
             className="p-2 hover:bg-gray-100 rounded-full"
           >
             <ArrowLeft className="h-5 w-5" />
@@ -158,7 +159,7 @@ export default function CheckoutPage() {
                   </p>
                 </div>
                 <button
-                  onClick={() => removeItem(index)}
+                  onClick={() => { removeItem(index); }}
                   className="p-1 text-gray-400 hover:text-red-500"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -166,14 +167,14 @@ export default function CheckoutPage() {
               </div>
               <div className="flex items-center justify-end gap-2 mt-3">
                 <button
-                  onClick={() => updateItemQuantity(index, item.quantity - 1)}
+                  onClick={() => { updateItemQuantity(index, item.quantity - 1); }}
                   className="p-1 rounded-full bg-gray-100 hover:bg-gray-200"
                 >
                   <Minus className="h-4 w-4" />
                 </button>
                 <span className="w-8 text-center font-medium">{item.quantity}</span>
                 <button
-                  onClick={() => updateItemQuantity(index, item.quantity + 1)}
+                  onClick={() => { updateItemQuantity(index, item.quantity + 1); }}
                   className="p-1 rounded-full bg-primary-100 hover:bg-primary-200 text-primary-600"
                 >
                   <Plus className="h-4 w-4" />
@@ -190,13 +191,13 @@ export default function CheckoutPage() {
             <input
               type="text"
               value={customerName}
-              onChange={(e) => setCustomerName(e.target.value)}
+              onChange={(e) => { setCustomerName(e.target.value); }}
               placeholder="Your name"
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
             />
             <textarea
               value={notes}
-              onChange={(e) => setNotes(e.target.value)}
+              onChange={(e) => { setNotes(e.target.value); }}
               placeholder="Special instructions (allergies, preferences...)"
               rows={2}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent resize-none"

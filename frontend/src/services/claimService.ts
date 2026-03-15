@@ -41,13 +41,13 @@ export const claimService = {
   list: async (params: ListParams): Promise<ClaimListResponse> => {
     const query = new URLSearchParams();
     query.set('restaurant_id', params.restaurantId);
-    if (params.status) query.set('status', params.status);
-    if (params.priority) query.set('priority', params.priority);
-    if (params.claimType) query.set('claimType', params.claimType);
-    if (params.category) query.set('category', params.category);
-    if (params.search) query.set('search', params.search);
-    if (params.limit) query.set('limit', String(params.limit));
-    if (params.offset) query.set('offset', String(params.offset));
+    if (params.status) {query.set('status', params.status);}
+    if (params.priority) {query.set('priority', params.priority);}
+    if (params.claimType) {query.set('claimType', params.claimType);}
+    if (params.category) {query.set('category', params.category);}
+    if (params.search) {query.set('search', params.search);}
+    if (params.limit) {query.set('limit', String(params.limit));}
+    if (params.offset) {query.set('offset', String(params.offset));}
 
     return fetcher<ClaimListResponse>(`/claims?${query.toString()}`);
   },

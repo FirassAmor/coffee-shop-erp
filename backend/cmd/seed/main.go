@@ -17,19 +17,23 @@ import (
 
 func main() {
 	fmt.Println("Starting database seeding...")
+	if err := run(); err != nil {
+		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		os.Exit(1)
+	}
+}
 
+func run() error {
 	// Load configuration
 	cfg, err := config.Load()
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error loading config: %v\n", err)
-		os.Exit(1)
+		return fmt.Errorf("loading config: %w", err)
 	}
 
 	// Connect to database
-	db, err := postgres.NewConnection(cfg.Database)
+	db, err := postgres.NewConnection(&cfg.Database)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error connecting to database: %v\n", err)
-		os.Exit(1)
+		return fmt.Errorf("connecting to database: %w", err)
 	}
 	defer db.Close()
 
@@ -39,43 +43,37 @@ func main() {
 	// Seed data - order matters due to foreign key constraints
 	// 1. First create users without restaurant_id (for owner reference)
 	if err := seedUsersWithoutRestaurant(ctx, db); err != nil {
-		fmt.Fprintf(os.Stderr, "Error seeding users: %v\n", err)
-		os.Exit(1)
+		return fmt.Errorf("seeding users: %w", err)
 	}
 
 	// 2. Then create restaurants (references owner user)
 	if err := seedRestaurants(ctx, db); err != nil {
-		fmt.Fprintf(os.Stderr, "Error seeding restaurants: %v\n", err)
-		os.Exit(1)
+		return fmt.Errorf("seeding restaurants: %w", err)
 	}
 
 	// 3. Then update users with restaurant_id
 	if err := seedUpdateUsersWithRestaurant(ctx, db); err != nil {
-		fmt.Fprintf(os.Stderr, "Error updating users with restaurant: %v\n", err)
-		os.Exit(1)
+		return fmt.Errorf("updating users with restaurant: %w", err)
 	}
 
 	if err := seedMenuCategories(ctx, db); err != nil {
-		fmt.Fprintf(os.Stderr, "Error seeding menu categories: %v\n", err)
-		os.Exit(1)
+		return fmt.Errorf("seeding menu categories: %w", err)
 	}
 
 	if err := seedMenuItems(ctx, db); err != nil {
-		fmt.Fprintf(os.Stderr, "Error seeding menu items: %v\n", err)
-		os.Exit(1)
+		return fmt.Errorf("seeding menu items: %w", err)
 	}
 
 	if err := seedTables(ctx, db); err != nil {
-		fmt.Fprintf(os.Stderr, "Error seeding tables: %v\n", err)
-		os.Exit(1)
+		return fmt.Errorf("seeding tables: %w", err)
 	}
 
 	if err := seedSuperAdmin(ctx, db); err != nil {
-		fmt.Fprintf(os.Stderr, "Error seeding super admin: %v\n", err)
-		os.Exit(1)
+		return fmt.Errorf("seeding super admin: %w", err)
 	}
 
 	fmt.Println("Database seeding completed successfully!")
+	return nil
 }
 
 func seedUsersWithoutRestaurant(ctx context.Context, db *postgres.DB) error {
@@ -134,7 +132,8 @@ func seedUsersWithoutRestaurant(ctx context.Context, db *postgres.DB) error {
 		},
 	}
 
-	for _, user := range users {
+	for i := range users {
+		user := &users[i]
 		query := `
 			INSERT INTO users (id, email, password_hash, first_name, last_name, role, status, created_at, updated_at)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
@@ -168,7 +167,7 @@ func seedUpdateUsersWithRestaurant(ctx context.Context, db *postgres.DB) error {
 		return fmt.Errorf("failed to update users with restaurant: %w", err)
 	}
 
-	rows, _ := result.RowsAffected()
+	rows, _ := result.RowsAffected() //nolint:errcheck
 	fmt.Printf("  Updated %d users with restaurant ID\n", rows)
 	return nil
 }
@@ -265,7 +264,8 @@ func seedMenuCategories(ctx context.Context, db *postgres.DB) error {
 		},
 	}
 
-	for _, c := range categories {
+	for i := range categories {
+		c := &categories[i]
 		query := `
 			INSERT INTO menu_categories (id, restaurant_id, name, description, sort_order, is_active, created_at, updated_at)
 			VALUES ($1, $2, $3, $4, $5, true, NOW(), NOW())
@@ -373,7 +373,10 @@ func seedSuperAdmin(ctx context.Context, db *postgres.DB) error {
 			WHERE table_name = 'admin_users'
 		)
 	`)
-	if err != nil || !exists {
+	if err != nil {
+		return fmt.Errorf("failed to check admin_users table: %w", err)
+	}
+	if !exists {
 		fmt.Println("  Skipping super admin seed: admin_users table does not exist (run migration 000011 first)")
 		return nil
 	}
@@ -386,7 +389,7 @@ func seedSuperAdmin(ctx context.Context, db *postgres.DB) error {
 	query := `
 		INSERT INTO admin_users (email, password_hash, full_name)
 		VALUES ($1, $2, $3)
-		ON CONFLICT (email) DO NOTHING
+		ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash
 	`
 	_, err = db.ExecContext(ctx, query, "admin@yourplatform.com", string(hashedPassword), "Platform Admin")
 	if err != nil {

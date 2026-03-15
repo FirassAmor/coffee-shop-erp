@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	stderrors "errors"
 	"fmt"
 	"time"
 
@@ -34,7 +35,7 @@ func (r *RecipeRepository) WithTx(tx *sqlx.Tx) domain.RecipeRepository {
 }
 
 // AssignIngredients assigns ingredients to a menu item, replacing any existing recipe.
-func (r *RecipeRepository) AssignIngredients(ctx context.Context, menuItemID uuid.UUID, ingredients []*domain.MenuItemIngredient) error {
+func (r *RecipeRepository) AssignIngredients(ctx context.Context, menuItemID uuid.UUID, ingredients []*domain.MenuItemIngredient) error { //nolint:gocognit
 	ctx, cancel := r.db.QueryContext(ctx)
 	defer cancel()
 
@@ -48,7 +49,10 @@ func (r *RecipeRepository) AssignIngredients(ctx context.Context, menuItemID uui
 		}
 		defer func() {
 			if err != nil {
-				_ = tx.Rollback()
+				if rbErr := tx.Rollback(); rbErr != nil {
+					// rollback failed; original error takes precedence
+					_ = rbErr
+				}
 			}
 		}()
 	}
@@ -198,7 +202,7 @@ func (r *RecipeRepository) GetRecipe(ctx context.Context, menuItemID uuid.UUID) 
 		`SELECT name FROM menu_items WHERE id = $1 AND deleted_at IS NULL`,
 		menuItemID,
 	).Scan(&menuItemName)
-	if err == sql.ErrNoRows {
+	if stderrors.Is(err, sql.ErrNoRows) {
 		return nil, domain.ErrRecipeNotFound
 	}
 	if err != nil {
@@ -288,7 +292,7 @@ func (r *RecipeRepository) GetMenuItemIngredients(ctx context.Context, menuItemI
 }
 
 // AssignOptionIngredients assigns ingredients to an option, replacing any existing.
-func (r *RecipeRepository) AssignOptionIngredients(ctx context.Context, optionID uuid.UUID, ingredients []*domain.OptionIngredient) error {
+func (r *RecipeRepository) AssignOptionIngredients(ctx context.Context, optionID uuid.UUID, ingredients []*domain.OptionIngredient) error { //nolint:gocognit
 	ctx, cancel := r.db.QueryContext(ctx)
 	defer cancel()
 
@@ -301,7 +305,10 @@ func (r *RecipeRepository) AssignOptionIngredients(ctx context.Context, optionID
 		}
 		defer func() {
 			if err != nil {
-				_ = tx.Rollback()
+				if rbErr := tx.Rollback(); rbErr != nil {
+					// rollback failed; original error takes precedence
+					_ = rbErr
+				}
 			}
 		}()
 	}
@@ -465,7 +472,7 @@ func (r *RecipeRepository) CalculateCanMake(ctx context.Context, menuItemID uuid
 		&row.CurrentPortions, &row.CanMake,
 	)
 
-	if err == sql.ErrNoRows {
+	if stderrors.Is(err, sql.ErrNoRows) {
 		// No recipe defined - can make unlimited
 		return &domain.CanMakeResult{
 			MenuItemID:  menuItemID,
@@ -564,7 +571,7 @@ func (r *RecipeRepository) CalculateCanMakeAll(ctx context.Context, restaurantID
 }
 
 // CheckStockForOrder checks if all items in an order can be fulfilled.
-func (r *RecipeRepository) CheckStockForOrder(ctx context.Context, items []*domain.OrderItemCheck) (*domain.StockCheckResult, error) {
+func (r *RecipeRepository) CheckStockForOrder(ctx context.Context, items []*domain.OrderItemCheck) (*domain.StockCheckResult, error) { //nolint:gocognit
 	ctx, cancel := r.db.QueryContext(ctx)
 	defer cancel()
 

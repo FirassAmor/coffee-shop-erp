@@ -1,0 +1,34 @@
+{
+  "dashboard": {
+    "title": "Analyses du tableau de bord",
+    "subtitle": "Indicateurs de performance et insights pour {{restaurant}}",
+    "refresh": "Actualiser",
+    "exportCsv": "Exporter CSV",
+    "exporting": "Exportation...",
+    "loadingAnalytics": "Chargement des analyses...",
+    "refreshing": "Actualisation...",
+    "noDataTitle": "Aucune donnée disponible",
+    "noDataSubtitle": "Essayez de sélectionner une autre période",
+    "dateRange": {
+      "today": "Aujourd'hui",
+      "last7Days": "7 derniers jours",
+      "last30Days": "30 derniers jours",
+      "thisWeek": "Cette semaine",
+      "thisMonth": "Ce mois-ci",
+      "to": "à"
+    },
+    "metrics": {
+      "totalRevenue": "Revenu total",
+      "totalOrders": "Commandes totales",
+      "avgOrderValue": "Valeur moyenne des commandes",
+      "tableOccupancy": "Occupation des tables",
+      "avgSessionTime": "Temps moyen de session",
+      "completionRate": "Taux de complétion",
+      "completed": "{{count}} terminées",
+      "sessions": "{{count}} sessions",
+      "tables": "{{count}} tables",
+      "cancelled": "{{count}} annulées",
+      "min": "min"
+    }
+  }
+}

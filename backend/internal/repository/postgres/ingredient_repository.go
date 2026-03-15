@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -105,7 +106,7 @@ func (r *IngredientRepository) GetByID(ctx context.Context, id uuid.UUID) (*doma
 	var ingredient domain.Ingredient
 	err := r.exec.QueryRowxContext(ctx, query, id).StructScan(&ingredient)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if errors.Is(err, sql.ErrNoRows) {
 			return nil, fmt.Errorf(errIngredientNotFound)
 		}
 		return nil, fmt.Errorf("failed to get ingredient: %w", err)
@@ -130,7 +131,7 @@ func (r *IngredientRepository) GetByName(ctx context.Context, restaurantID uuid.
 	var ingredient domain.Ingredient
 	err := r.exec.QueryRowxContext(ctx, query, restaurantID, name).StructScan(&ingredient)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if errors.Is(err, sql.ErrNoRows) {
 			return nil, nil
 		}
 		return nil, fmt.Errorf("failed to get ingredient by name: %w", err)
@@ -178,7 +179,6 @@ func (r *IngredientRepository) List(ctx context.Context, restaurantID uuid.UUID,
 		if filters.Search != "" {
 			conditions = append(conditions, fmt.Sprintf("name ILIKE $%d", argNum))
 			args = append(args, "%"+filters.Search+"%")
-			argNum++
 		}
 	}
 
@@ -251,7 +251,10 @@ func (r *IngredientRepository) Update(ctx context.Context, ingredient *domain.In
 		return fmt.Errorf("failed to update ingredient: %w", err)
 	}
 
-	rowsAffected, _ := result.RowsAffected()
+	rowsAffected, rowsErr := result.RowsAffected()
+	if rowsErr != nil {
+		return fmt.Errorf("rows affected: %w", rowsErr)
+	}
 	if rowsAffected == 0 {
 		return fmt.Errorf(errIngredientNotFound)
 	}
@@ -271,7 +274,10 @@ func (r *IngredientRepository) Delete(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("failed to delete ingredient: %w", err)
 	}
 
-	rowsAffected, _ := result.RowsAffected()
+	rowsAffected, rowsErr := result.RowsAffected()
+	if rowsErr != nil {
+		return fmt.Errorf("rows affected: %w", rowsErr)
+	}
 	if rowsAffected == 0 {
 		return fmt.Errorf(errIngredientNotFound)
 	}
@@ -296,7 +302,10 @@ func (r *IngredientRepository) UpdateStock(ctx context.Context, id uuid.UUID, po
 		return fmt.Errorf("failed to update ingredient stock: %w", err)
 	}
 
-	rowsAffected, _ := result.RowsAffected()
+	rowsAffected, rowsErr := result.RowsAffected()
+	if rowsErr != nil {
+		return fmt.Errorf("rows affected: %w", rowsErr)
+	}
 	if rowsAffected == 0 {
 		return fmt.Errorf(errIngredientInsufficientStock)
 	}

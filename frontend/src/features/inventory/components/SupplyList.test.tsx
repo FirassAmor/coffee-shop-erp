@@ -383,7 +383,7 @@ describe('SupplyList', () => {
       renderWithRouter(<SupplyList />);
 
       const checkboxes = screen.getAllByRole('checkbox');
-      await user.click(checkboxes[1]); // First supply checkbox
+      await user.click(checkboxes[1]!); // First supply checkbox
 
       await waitFor(() => {
         expect(screen.getByText('1 selected')).toBeInTheDocument();
@@ -403,7 +403,7 @@ describe('SupplyList', () => {
 
       renderWithRouter(<SupplyList />);
 
-      const headerCheckbox = screen.getAllByRole('checkbox')[0];
+      const headerCheckbox = screen.getAllByRole('checkbox')[0]!;
       await user.click(headerCheckbox);
 
       await waitFor(() => {

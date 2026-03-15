@@ -3,6 +3,7 @@ package middleware
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 
@@ -42,6 +43,8 @@ func NewAuthMiddleware(jwtService *security.JWTService, userRepo domain.UserRepo
 }
 
 // Authenticate validates the JWT token and sets the user in context.
+//
+//nolint:gocognit // complex auth logic with multiple token types and error paths
 func (m *AuthMiddleware) Authenticate() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		// Extract token from Authorization header or query parameter (for WebSocket)
@@ -91,7 +94,7 @@ func (m *AuthMiddleware) Authenticate() gin.HandlerFunc {
 			code := "INVALID_TOKEN"
 			message := "Invalid or expired token"
 
-			if err == security.ErrTokenExpired {
+			if errors.Is(err, security.ErrTokenExpired) {
 				code = "TOKEN_EXPIRED"
 				message = "Token has expired"
 			}
@@ -364,7 +367,13 @@ func RequireEmailVerified() gin.HandlerFunc {
 			return
 		}
 
-		user := userValue.(*domain.User)
+		user, ok := userValue.(*domain.User)
+		if !ok {
+			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{
+				"error": gin.H{"code": "INTERNAL", "message": "Internal server error"},
+			})
+			return
+		}
 		if !user.IsEmailVerified {
 			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
 				"error": gin.H{

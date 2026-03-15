@@ -10,7 +10,7 @@ interface PasswordInputProps extends React.InputHTMLAttributes<HTMLInputElement>
 export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
   ({ label, error, helperText, className, id, ...props }, ref) => {
     const [showPassword, setShowPassword] = useState(false);
-    const inputId = id || `password-${Math.random().toString(36).substr(2, 9)}`;
+    const inputId = id ?? `password-${Math.random().toString(36).substr(2, 9)}`;
 
     const togglePasswordVisibility = () => {
       setShowPassword((prev) => !prev);
