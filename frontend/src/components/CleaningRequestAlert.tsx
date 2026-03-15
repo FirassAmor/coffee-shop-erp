@@ -6,7 +6,7 @@ import { formatDistanceToNow } from 'date-fns';
 import toast from 'react-hot-toast';
 
 export function CleaningRequestAlert() {
-  const { cleaningRequests } = useNotificationStore();
+  const { cleaningRequests, refreshCleaningRequests } = useNotificationStore();
   const { markTableAsClean } = useTableStore();
 
   if (cleaningRequests.length === 0) {
@@ -16,6 +16,7 @@ export function CleaningRequestAlert() {
   const handleMarkClean = async (tableId: string) => {
     try {
       await markTableAsClean(tableId);
+      refreshCleaningRequests();
       toast.success('Table marked as clean');
     } catch {
       toast.error('Failed to mark table as clean');
