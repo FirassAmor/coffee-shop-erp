@@ -35,7 +35,8 @@
       "Bash(docker cp:*)",
       "Bash(TOKEN=\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiZWI1ZWVjOTUtYWU4Ni00YmRkLWI3NWQtZGQxYWQ5YjM3NjlhIiwiZW1haWwiOiJvd25lckBjb2ZmZWVzaG9wLmNvbSIsInJvbGUiOiJvd25lciIsInJlc3RhdXJhbnRfaWQiOiI1NTBlODQwMC1lMjliLTQxZDQtYTcxNi00NDY2NTU0NDAwMDEiLCJzZXNzaW9uX2lkIjoiYWQyZDIxNTA0NWYwZTdiYmIxMGNmM2I3MmY2YjRjZjkiLCJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiaXNzIjoiY29mZmVlLXNob3AtZXJwIiwic3ViIjoiZWI1ZWVjOTUtYWU4Ni00YmRkLWI3NWQtZGQxYWQ5YjM3NjlhIiwiZXhwIjoxNzcxMTk0MjcwLCJuYmYiOjE3NzExMDc4NzAsImlhdCI6MTc3MTEwNzg3MH0.ZOTErLBerjp6XNfs6TlqFfcuDg7hZDYDI-3ZnYmDkuQ\")",
       "Bash(echo:*)",
-      "Bash(cat:*)"
+      "Bash(cat:*)",
+      "Bash(printf '{\"email\":\"admin@yourplatform.com\",\"password\":\"ChangeMe123!\"}' | curl -s -X POST http://localhost:8083/admin/api/v1/auth/login \\\\\n  -H \"Content-Type: application/json\" \\\\\n  --data-binary @- 2>&1)"
     ]
   }
 }

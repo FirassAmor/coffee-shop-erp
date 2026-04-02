@@ -248,6 +248,7 @@ export const useNotificationStore = create<NotificationState>()(
 
         pollingInterval = setInterval(() => {
           if (pollingRestaurantId) {
+            void get().fetchNotifications(pollingRestaurantId);
             void get().fetchUnreadCount(pollingRestaurantId);
             void get().fetchBillRequests(pollingRestaurantId);
             void get().fetchCleaningRequests(pollingRestaurantId);
