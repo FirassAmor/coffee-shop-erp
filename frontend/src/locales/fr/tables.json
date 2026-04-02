@@ -35,6 +35,16 @@
     "selectAll": "Tout sélectionner ({{count}} tables)",
     "printingInstructions": "Instructions d'impression :",
     "printingInstructionsText": "Utilisez du papier A4 en orientation paysage. Chaque tente sera imprimée en 10x14 cm. Découpez et pliez au milieu.",
-    "noTablesSelected": "Aucune table sélectionnée. Sélectionnez au moins une pour prévisualiser."
+    "noTablesSelected": "Aucune table sélectionnée. Sélectionnez au moins une pour prévisualiser.",
+    "toast": {
+      "created": "Table créée",
+      "deleted": "Table supprimée",
+      "markedAvailable": "Table marquée disponible",
+      "noRestaurant": "Aucun restaurant sélectionné",
+      "statusError": "Impossible de mettre à jour le statut de la table",
+      "deleteError": "Impossible de supprimer la table",
+      "qrCopied": "QR code copié dans le presse-papiers",
+      "qrCopyError": "Impossible de copier \u2014 essayez de télécharger à la place"
+    }
   }
 }

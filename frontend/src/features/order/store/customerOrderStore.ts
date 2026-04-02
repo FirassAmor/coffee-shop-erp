@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 
 import { publicService } from '@/services/publicService';
+import type { OrderStatus, PlacedOrder, PlacedOrderItem } from '../types';
 import { orderService } from '@/services/orderService';
 import type {
   Table,
@@ -24,7 +25,9 @@ export interface CustomerCartItem {
   notes?: string;
 }
 
-interface CustomerOrderState {
+export type { OrderStatus, PlacedOrder, PlacedOrderItem } from '../types';
+
+export interface CustomerOrderState {
   // Table
   tableInfo: Table | null;
   tableLoading: boolean;
@@ -38,10 +41,11 @@ interface CustomerOrderState {
   // Cart (persisted)
   cart: CustomerCartItem[];
 
-  // Order
+  // Placed orders (persisted) — all orders in this session
+  placedOrders: PlacedOrder[];
+
+  // Order placement
   isPlacingOrder: boolean;
-  orderPlaced: boolean;
-  placedOrderId: string | null;
   orderError: string | null;
 
   // Actions
@@ -59,7 +63,8 @@ interface CustomerOrderState {
   updateQuantity: (index: number, quantity: number) => void;
   clearCart: () => void;
   placeOrder: (customerName?: string, notes?: string) => Promise<string>;
-  resetOrder: () => void;
+  fetchOrderStatus: (orderId: string) => Promise<void>;
+  requestBillForOrder: (orderId: string) => Promise<void>;
 
   // Computed
   getCartCount: () => number;
@@ -78,10 +83,9 @@ export const useCustomerOrderStore = create<CustomerOrderState>()(
       activeCategory: '',
 
       cart: [],
+      placedOrders: [],
 
       isPlacingOrder: false,
-      orderPlaced: false,
-      placedOrderId: null,
       orderError: null,
 
       loadTable: async (tableId: string) => {
@@ -94,6 +98,11 @@ export const useCustomerOrderStore = create<CustomerOrderState>()(
               tableLoading: false,
             });
             return;
+          }
+          // If switching to a different table, wipe the previous session's cart and orders
+          const currentTableId = get().tableInfo?.id;
+          if (currentTableId && currentTableId !== response.table.id) {
+            set({ cart: [], placedOrders: [] });
           }
           set({ tableInfo: response.table, tableLoading: false });
         } catch (err) {
@@ -132,15 +141,9 @@ export const useCustomerOrderStore = create<CustomerOrderState>()(
       addToCart: (item, quantity, variant, options = [], notes) => {
         set((state) => {
           const existingIndex = state.cart.findIndex((ci) => {
-            if (ci.menuItem.id !== item.id) {
-              return false;
-            }
-            if (ci.variant?.id !== variant?.id) {
-              return false;
-            }
-            if (ci.selectedOptions.length !== options.length) {
-              return false;
-            }
+            if (ci.menuItem.id !== item.id) {return false;}
+            if (ci.variant?.id !== variant?.id) {return false;}
+            if (ci.selectedOptions.length !== options.length) {return false;}
             return ci.selectedOptions.every((so) =>
               options.some(
                 (o) => o.option.id === so.option.id && o.quantity === so.quantity
@@ -151,9 +154,7 @@ export const useCustomerOrderStore = create<CustomerOrderState>()(
           if (existingIndex >= 0) {
             const updatedCart = [...state.cart];
             const existing = updatedCart[existingIndex];
-            if (existing) {
-              existing.quantity += quantity;
-            }
+            if (existing) {existing.quantity += quantity;}
             return { cart: updatedCart };
           }
 
@@ -181,9 +182,7 @@ export const useCustomerOrderStore = create<CustomerOrderState>()(
           }
           const updatedCart = [...state.cart];
           const item = updatedCart[index];
-          if (item) {
-            item.quantity = quantity;
-          }
+          if (item) {item.quantity = quantity;}
           return { cart: updatedCart };
         });
       },
@@ -221,12 +220,42 @@ export const useCustomerOrderStore = create<CustomerOrderState>()(
             items,
           });
 
-          set({
-            isPlacingOrder: false,
-            orderPlaced: true,
-            placedOrderId: order.id,
-            cart: [],
+          // Build PlacedOrder summary from current cart
+          const placedItems: PlacedOrderItem[] = cart.map((ci) => {
+            let unitPrice = ci.menuItem.price;
+            if (ci.variant) {unitPrice += ci.variant.priceModifier;}
+            const optionsPrice = ci.selectedOptions.reduce(
+              (s, so) => s + so.option.priceModifier * so.quantity,
+              0
+            );
+            return {
+              name: ci.menuItem.name,
+              quantity: ci.quantity,
+              variant: ci.variant?.name,
+              options: ci.selectedOptions.map((so) => so.option.name),
+              total: (unitPrice + optionsPrice) * ci.quantity,
+            };
           });
+
+          const total = placedItems.reduce((s, i) => s + i.total, 0);
+
+          const placedOrder: PlacedOrder = {
+            id: order.id,
+            items: placedItems,
+            total,
+            customerName,
+            notes,
+            placedAt: new Date().toISOString(),
+            status: 'pending',
+            billRequested: false,
+            billAcknowledged: false,
+          };
+
+          set((state) => ({
+            isPlacingOrder: false,
+            cart: [],
+            placedOrders: [...state.placedOrders, placedOrder],
+          }));
 
           return order.id;
         } catch (err) {
@@ -237,12 +266,47 @@ export const useCustomerOrderStore = create<CustomerOrderState>()(
         }
       },
 
-      resetOrder: () => {
-        set({
-          orderPlaced: false,
-          placedOrderId: null,
-          orderError: null,
-        });
+      fetchOrderStatus: async (orderId: string) => {
+        try {
+          const [statusRes, billRes] = await Promise.all([
+            publicService.getOrderStatus(orderId),
+            publicService.getBillStatus(orderId),
+          ]);
+          set((state) => ({
+            placedOrders: state.placedOrders.map((o) =>
+              o.id === orderId
+                ? {
+                    ...o,
+                    status: statusRes.status as OrderStatus,
+                    billRequested: billRes.billRequested,
+                    billAcknowledged: billRes.billAcknowledged,
+                  }
+                : o
+            ),
+          }));
+        } catch {
+          // silently ignore poll errors
+        }
+      },
+
+      requestBillForOrder: async (orderId: string) => {
+        // Optimistic update
+        set((state) => ({
+          placedOrders: state.placedOrders.map((o) =>
+            o.id === orderId ? { ...o, billRequested: true } : o
+          ),
+        }));
+        try {
+          await publicService.requestBill(orderId);
+        } catch {
+          // Rollback on failure
+          set((state) => ({
+            placedOrders: state.placedOrders.map((o) =>
+              o.id === orderId ? { ...o, billRequested: false } : o
+            ),
+          }));
+          throw new Error('Failed to request bill');
+        }
       },
 
       getCartCount: () => {
@@ -252,9 +316,7 @@ export const useCustomerOrderStore = create<CustomerOrderState>()(
       getCartTotal: () => {
         return get().cart.reduce((sum, item) => {
           let itemPrice = item.menuItem.price;
-          if (item.variant) {
-            itemPrice += item.variant.priceModifier;
-          }
+          if (item.variant) {itemPrice += item.variant.priceModifier;}
           const optionsPrice = item.selectedOptions.reduce(
             (optSum, so) => optSum + so.option.priceModifier * so.quantity,
             0
@@ -266,7 +328,26 @@ export const useCustomerOrderStore = create<CustomerOrderState>()(
     {
       name: 'customer-order-storage',
       storage: createJSONStorage(() => sessionStorage),
-      partialize: (state) => ({ cart: state.cart }),
+      partialize: (state) => ({
+        cart: state.cart,
+        tableInfo: state.tableInfo,
+        placedOrders: state.placedOrders,
+      }),
     }
   )
 );
+
+
+export interface CustomerCartItemOption {
+  option: MenuItemOption;
+  quantity: number;
+}
+
+export interface CustomerCartItem {
+  menuItem: MenuItem;
+  quantity: number;
+  variant?: MenuItemVariant;
+  selectedOptions: CustomerCartItemOption[];
+  notes?: string;
+}
+

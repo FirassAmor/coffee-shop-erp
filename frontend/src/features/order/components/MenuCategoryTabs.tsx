@@ -34,18 +34,16 @@ export function MenuCategoryTabs({
       className="overflow-x-auto scrollbar-none"
       style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
     >
-      <div className="flex gap-2 pb-1">
+      <div className="flex gap-1.5 pb-0.5 pt-0.5">
         {categories.map((cat) => (
           <button
             key={cat.id}
             ref={cat.id === activeId ? activeRef : undefined}
-            onClick={() => {
-              onChange(cat.id);
-            }}
-            className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
+            onClick={() => { onChange(cat.id); }}
+            className={`px-4 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap transition-all ${
               cat.id === activeId
-                ? 'bg-amber-500 text-white'
-                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                ? 'bg-amber-500 text-white shadow-sm shadow-amber-500/30 scale-[1.04]'
+                : 'bg-gray-100 text-gray-500 hover:bg-amber-50 hover:text-amber-700'
             }`}
           >
             {cat.name}

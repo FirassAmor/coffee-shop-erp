@@ -1,10 +1,12 @@
 import { useNotificationStore } from '@/store/notificationStore';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Receipt, Check } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import toast from 'react-hot-toast';
 
 export function BillRequestAlert() {
+  const { t } = useTranslation();
   const { billRequests, acknowledgeBillRequest } = useNotificationStore();
 
   if (billRequests.length === 0) {return null;}
@@ -12,9 +14,9 @@ export function BillRequestAlert() {
   const handleAcknowledge = async (orderId: string) => {
     try {
       await acknowledgeBillRequest(orderId);
-      toast.success('Bill request acknowledged');
+      toast.success(t('billRequest.toast.success'));
     } catch {
-      toast.error('Failed to acknowledge');
+      toast.error(t('billRequest.toast.error'));
     }
   };
 

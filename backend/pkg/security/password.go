@@ -53,26 +53,27 @@ var (
 
 // commonPasswords contains a list of common passwords to reject.
 var commonPasswords = map[string]bool{
-	"password":    true,
-	"password1":   true,
-	"password123": true,
-	"12345678":    true,
-	"123456789":   true,
-	"qwerty123":   true,
-	"letmein":     true,
-	"welcome":     true,
-	"admin123":    true,
-	"iloveyou":    true,
-	"sunshine":    true,
-	"princess":    true,
-	"football":    true,
-	"baseball":    true,
-	"dragon":      true,
-	"master":      true,
-	"monkey":      true,
-	"shadow":      true,
-	"michael":     true,
-	"jennifer":    true,
+	"password":     true,
+	"password1":    true,
+	"password123":  true,
+	"password123!": true,
+	"12345678":     true,
+	"123456789":    true,
+	"qwerty123":    true,
+	"letmein":      true,
+	"welcome":      true,
+	"admin123":     true,
+	"iloveyou":     true,
+	"sunshine":     true,
+	"princess":     true,
+	"football":     true,
+	"baseball":     true,
+	"dragon":       true,
+	"master":       true,
+	"monkey":       true,
+	"shadow":       true,
+	"michael":      true,
+	"jennifer":     true,
 }
 
 // PasswordStrength represents the strength level of a password.
@@ -340,7 +341,7 @@ func MaskEmail(email string) string {
 	local := parts[0]
 	domain := parts[1]
 
-	if len(local) <= 2 {
+	if len(local) < 2 {
 		return local[:1] + "***@" + domain
 	}
 

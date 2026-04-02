@@ -10,15 +10,15 @@ import {
 
 describe('formatPrice', () => {
   it('formats cents to USD currency', () => {
-    expect(formatPrice(100)).toBe('$1.00');
-    expect(formatPrice(1234)).toBe('$12.34');
-    expect(formatPrice(0)).toBe('$0.00');
-    expect(formatPrice(99)).toBe('$0.99');
+    expect(formatPrice(1000)).toBe('1.000 DT');
+    expect(formatPrice(12340)).toBe('12.340 DT');
+    expect(formatPrice(0)).toBe('0.000 DT');
+    expect(formatPrice(990)).toBe('0.990 DT');
   });
 
   it('handles large amounts', () => {
-    expect(formatPrice(100000)).toBe('$1,000.00');
-    expect(formatPrice(1234567)).toBe('$12,345.67');
+    expect(formatPrice(1000000)).toBe('1000.000 DT');
+    expect(formatPrice(12345670)).toBe('12345.670 DT');
   });
 });
 

@@ -52,6 +52,16 @@
     "cleanliness": "Cleanliness",
     "compliment": "Compliment",
     "suggestion": "Suggestion",
-    "other": "Other"
+    "other": "Other",
+    "toast": {
+      "responseAdded": "Response added",
+      "responseError": "Failed to add response",
+      "resolved": "Claim resolved",
+      "resolveError": "Failed to resolve claim",
+      "statusUpdated": "Status updated",
+      "statusError": "Failed to update status",
+      "deleted": "Claim deleted",
+      "deleteError": "Failed to delete claim"
+    }
   }
 }

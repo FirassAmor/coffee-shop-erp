@@ -10,6 +10,7 @@ import kitchen from './kitchen.json';
 import inventory from './inventory.json';
 import claims from './claims.json';
 import notifications from './notifications.json';
+import customerOrder from './customerOrder.json';
 
 const fr = {
   ...nav,
@@ -24,6 +25,7 @@ const fr = {
   ...inventory,
   ...claims,
   ...notifications,
+  ...customerOrder,
 };
 
 export default fr;

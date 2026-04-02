@@ -35,6 +35,16 @@
     "selectAll": "Select All ({{count}} tables)",
     "printingInstructions": "Printing Instructions:",
     "printingInstructionsText": "Use A4 paper, landscape orientation. Each tent card will print at 10x14cm. Cut along dashed borders and fold in the middle.",
-    "noTablesSelected": "No tables selected. Select at least one to preview."
+    "noTablesSelected": "No tables selected. Select at least one to preview.",
+    "toast": {
+      "created": "Table created",
+      "deleted": "Table deleted",
+      "markedAvailable": "Table marked as available",
+      "noRestaurant": "No restaurant selected",
+      "statusError": "Failed to update table status",
+      "deleteError": "Failed to delete table",
+      "qrCopied": "QR code copied to clipboard",
+      "qrCopyError": "Failed to copy \u2014 try downloading instead"
+    }
   }
 }

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { CategoryRevenue } from '@/services/analyticsService';
 import {
   PieChart,
@@ -18,17 +19,18 @@ const COLORS = [
 ];
 
 export function CategoryPieChart({ data }: CategoryPieChartProps) {
+  const { t } = useTranslation();
   const chartData = data.map((d) => ({
-    name: d.category || 'Uncategorized',
+    name: d.category || t('dashboard.charts.uncategorized'),
     value: d.revenue / 100,
   }));
 
   if (chartData.length === 0) {
     return (
       <div className="bg-white rounded-2xl border border-gray-100 shadow-soft p-5">
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">Revenue by Category</h3>
+        <h3 className="text-lg font-semibold text-gray-900 mb-4">{t('dashboard.charts.revenueByCategory')}</h3>
         <div className="h-[300px] flex items-center justify-center text-gray-400">
-          No category data available
+          {t('dashboard.charts.noCategoryData')}
         </div>
       </div>
     );
@@ -36,7 +38,7 @@ export function CategoryPieChart({ data }: CategoryPieChartProps) {
 
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-soft p-5">
-      <h3 className="text-lg font-semibold text-gray-900 mb-4">Revenue by Category</h3>
+      <h3 className="text-lg font-semibold text-gray-900 mb-4">{t('dashboard.charts.revenueByCategory')}</h3>
       <ResponsiveContainer width="100%" height={300}>
         <PieChart>
           <Pie

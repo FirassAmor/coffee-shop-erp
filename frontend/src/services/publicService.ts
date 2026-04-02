@@ -126,6 +126,12 @@ export const publicService = {
     return response.data;
   },
 
+  // Get order status (public, no auth required)
+  async getOrderStatus(orderId: string): Promise<{ status: string }> {
+    const response = await api.get<{ status: string }>(`/orders/${orderId}/status`);
+    return response.data;
+  },
+
   // Get bill status for an order (public, no auth required)
   async getBillStatus(orderId: string): Promise<{
     billRequested: boolean;

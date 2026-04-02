@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { RevenueByDay } from '@/services/analyticsService';
 import {
   LineChart,
@@ -16,6 +17,7 @@ interface RevenueChartProps {
 }
 
 export function RevenueChart({ data }: RevenueChartProps) {
+  const { t } = useTranslation();
   const chartData = data.map((d) => ({
     date: format(parseISO(d.date), 'MMM dd'),
     revenue: d.revenue / 100,
@@ -25,9 +27,9 @@ export function RevenueChart({ data }: RevenueChartProps) {
   if (chartData.length === 0) {
     return (
       <div className="bg-white rounded-2xl border border-gray-100 shadow-soft p-5">
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">Revenue Trend</h3>
+        <h3 className="text-lg font-semibold text-gray-900 mb-4">{t('dashboard.charts.revenueTrend')}</h3>
         <div className="h-[300px] flex items-center justify-center text-gray-400">
-          No revenue data available
+          {t('dashboard.charts.noRevenueData')}
         </div>
       </div>
     );
@@ -35,7 +37,7 @@ export function RevenueChart({ data }: RevenueChartProps) {
 
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-soft p-5">
-      <h3 className="text-lg font-semibold text-gray-900 mb-4">Revenue Trend</h3>
+      <h3 className="text-lg font-semibold text-gray-900 mb-4">{t('dashboard.charts.revenueTrend')}</h3>
       <ResponsiveContainer width="100%" height={300}>
         <LineChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
@@ -54,8 +56,8 @@ export function RevenueChart({ data }: RevenueChartProps) {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             formatter={(value: any, name: any) =>
               name === 'revenue'
-                ? [`${Number(value).toFixed(3)} DT`, 'Revenue']
-                : [value, 'Orders']
+                ? [`${Number(value).toFixed(3)} DT`, t('dashboard.charts.revenue')]
+                : [value, t('dashboard.charts.orders')]
             }
           />
           <Legend />

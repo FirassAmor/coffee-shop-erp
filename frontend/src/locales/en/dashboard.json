@@ -8,6 +8,49 @@
     "loadingAnalytics": "Loading analytics...",
     "refreshing": "Refreshing...",
     "noDataTitle": "No data available",
-    "noDataSubtitle": "Try selecting a different time period"
+    "noDataSubtitle": "Try selecting a different time period",
+    "charts": {
+      "revenueByCategory": "Revenue by Category",
+      "uncategorized": "Uncategorized",
+      "noCategoryData": "No category data available",
+      "revenueTrend": "Revenue Trend",
+      "noRevenueData": "No revenue data available",
+      "revenue": "Revenue",
+      "orders": "Orders",
+      "revenueByHour": "Revenue by Hour",
+      "noHourlyData": "No hourly data available",
+      "topSellingItems": "Top Selling Items",
+      "noSalesData": "No sales data available",
+      "quantitySold": "{{count}} sold"
+    },
+    "metrics": {
+      "totalRevenue": "Total Revenue",
+      "totalOrders": "Total Orders",
+      "completedOrders": "{{count}} completed",
+      "averageOrderValue": "Average Order Value",
+      "tableOccupancy": "Table Occupancy",
+      "tableSessions": "{{count}} sessions",
+      "avgSessionTime": "Avg Session Time",
+      "tables": "{{count}} tables",
+      "completionRate": "Completion Rate",
+      "cancelledOrders": "{{count}} cancelled"
+    },
+    "dateRange": {
+      "today": "Today",
+      "last7Days": "Last 7 Days",
+      "last30Days": "Last 30 Days",
+      "thisWeek": "This Week",
+      "thisMonth": "This Month",
+      "to": "to"
+    },
+    "claimsWidget": {
+      "pendingClaims": "Pending Claims",
+      "highPriority": "{{count}} high priority",
+      "total": "{{count}} total",
+      "resolved": "{{count}} resolved"
+    },
+    "toast": {
+      "exported": "Orders exported successfully"
+    }
   }
 }

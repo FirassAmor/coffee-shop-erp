@@ -132,9 +132,9 @@ function ClaimDetailModal({
     try {
       await onAddResponse(claim.id, responseMessage.trim(), isInternal);
       setResponseMessage('');
-      toast.success('Response added');
+      toast.success(t('claims.toast.responseAdded'));
     } catch {
-      toast.error('Failed to add response');
+      toast.error(t('claims.toast.responseError'));
     } finally {
       setSubmitting(false);
     }
@@ -144,10 +144,10 @@ function ClaimDetailModal({
     setSubmitting(true);
     try {
       await onResolve(claim.id, resolveNotes);
-      toast.success('Claim resolved');
+      toast.success(t('claims.toast.resolved'));
       setShowResolve(false);
     } catch {
-      toast.error('Failed to resolve claim');
+      toast.error(t('claims.toast.resolveError'));
     } finally {
       setSubmitting(false);
     }
@@ -156,9 +156,9 @@ function ClaimDetailModal({
   const handleStatusChange = async (newStatus: ClaimStatus) => {
     try {
       await onUpdateStatus(claim.id, newStatus);
-      toast.success('Status updated');
+      toast.success(t('claims.toast.statusUpdated'));
     } catch {
-      toast.error('Failed to update status');
+      toast.error(t('claims.toast.statusError'));
     }
   };
 
@@ -459,9 +459,9 @@ export default function ClaimsPage() {
   const handleDelete = async (id: string) => {
     try {
       await deleteClaim(id);
-      toast.success('Claim deleted');
+      toast.success(t('claims.toast.deleted'));
     } catch {
-      toast.error('Failed to delete claim');
+      toast.error(t('claims.toast.deleteError'));
     } finally {
       setDeleteTargetId(null);
     }

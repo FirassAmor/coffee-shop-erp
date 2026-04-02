@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { DashboardAnalytics } from '@/services/analyticsService';
 import { TrendingUp, TrendingDown } from 'lucide-react';
 
@@ -10,6 +11,7 @@ function formatAmount(cents: number): string {
 }
 
 export function MetricsCards({ analytics }: MetricsCardsProps) {
+  const { t } = useTranslation();
   const completionRate =
     analytics.totalOrders > 0
       ? ((analytics.completedOrders / analytics.totalOrders) * 100).toFixed(1)
@@ -17,33 +19,33 @@ export function MetricsCards({ analytics }: MetricsCardsProps) {
 
   const metrics = [
     {
-      label: 'Total Revenue',
+      label: t('dashboard.metrics.totalRevenue'),
       value: formatAmount(analytics.totalRevenue),
       change: analytics.revenueGrowth,
     },
     {
-      label: 'Total Orders',
+      label: t('dashboard.metrics.totalOrders'),
       value: analytics.totalOrders.toString(),
-      subValue: `${analytics.completedOrders} completed`,
+      subValue: t('dashboard.metrics.completedOrders', { count: analytics.completedOrders }),
     },
     {
-      label: 'Average Order Value',
+      label: t('dashboard.metrics.averageOrderValue'),
       value: formatAmount(analytics.averageOrderValue),
     },
     {
-      label: 'Table Occupancy',
+      label: t('dashboard.metrics.tableOccupancy'),
       value: `${analytics.tableOccupancyRate.toFixed(1)}%`,
-      subValue: `${analytics.totalTableSessions} sessions`,
+      subValue: t('dashboard.metrics.tableSessions', { count: analytics.totalTableSessions }),
     },
     {
-      label: 'Avg Session Time',
+      label: t('dashboard.metrics.avgSessionTime'),
       value: `${analytics.averageSessionTime} min`,
-      subValue: `${analytics.totalTables} tables`,
+      subValue: t('dashboard.metrics.tables', { count: analytics.totalTables }),
     },
     {
-      label: 'Completion Rate',
+      label: t('dashboard.metrics.completionRate'),
       value: `${completionRate}%`,
-      subValue: `${analytics.cancelledOrders} cancelled`,
+      subValue: t('dashboard.metrics.cancelledOrders', { count: analytics.cancelledOrders }),
     },
   ];
 

@@ -36,6 +36,14 @@
     "status": "Statut",
     "created": "Créée le",
     "type": "Type",
-    "view": "Voir"
+    "view": "Voir",
+    "toast": {
+      "created": "Commande créée avec succès",
+      "noRestaurant": "Aucun restaurant sélectionné",
+      "noItems": "Ajoutez au moins un article à la commande",
+      "addItemsFirst": "Ajoutez au moins un article pour continuer",
+      "lowStock": "Certains ingrédients sont presque épuisés",
+      "insufficientStock": "Impossible de créer la commande : stock insuffisant"
+    }
   }
 }

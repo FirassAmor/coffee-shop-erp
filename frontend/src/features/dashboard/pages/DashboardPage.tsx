@@ -45,7 +45,7 @@ export default function DashboardPage() {
     setExporting(true);
     try {
       await exportOrders();
-      toast.success('Orders exported successfully');
+      toast.success(t('dashboard.toast.exported'));
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Export failed';
       toast.error(message);

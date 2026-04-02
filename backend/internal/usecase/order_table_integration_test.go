@@ -673,7 +673,7 @@ func TestOrderCancel_CannotCancelCompletedOrder(t *testing.T) {
 
 	err := uc.CancelWithReason(context.Background(), order.ID, "test", nil)
 	assert.Error(t, err)
-	assert.Contains(t, err.Error(), "cannot be cancelled")
+	assert.Contains(t, err.Error(), "cannot be canceled")
 
 	// No table operations
 	tableRepo.AssertNotCalled(t, "GetByID", mock.Anything)

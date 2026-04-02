@@ -89,16 +89,13 @@ export function MenuItemFormModal({
     try {
       const recipe = await recipeService.getRecipe(menuItemId);
       setRecipeIngredients(
-        recipe.ingredients.map((ing) => {
-          const inventoryItem = availableIngredients.find((a) => a.id === ing.ingredientId);
-          return {
-            ingredientId: ing.ingredientId,
-            ingredientName: ing.ingredientName,
-            portionsRequired: ing.portionsRequired,
-            isOptional: ing.isOptional,
-            currentStock: inventoryItem?.currentPortions ?? 0,
-          };
-        })
+        recipe.ingredients.map((ing) => ({
+          ingredientId: ing.ingredient.id,
+          ingredientName: ing.ingredient.name,
+          portionsRequired: ing.portionsRequired,
+          isOptional: ing.isOptional,
+          currentStock: ing.ingredient.currentPortions,
+        }))
       );
     } catch {
       // No recipe assigned yet — that's fine
@@ -106,7 +103,7 @@ export function MenuItemFormModal({
     } finally {
       setRecipeLoading(false);
     }
-  }, [availableIngredients]);
+  }, []);
 
   // Initialize form
   useEffect(() => {

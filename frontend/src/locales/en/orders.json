@@ -36,6 +36,14 @@
     "status": "Status",
     "created": "Created",
     "type": "Type",
-    "view": "View"
+    "view": "View",
+    "toast": {
+      "created": "Order created successfully",
+      "noRestaurant": "No restaurant selected",
+      "noItems": "Add at least one item to the order",
+      "addItemsFirst": "Add at least one item to continue",
+      "lowStock": "Some ingredients are running low on stock",
+      "insufficientStock": "Cannot create order: insufficient stock"
+    }
   }
 }

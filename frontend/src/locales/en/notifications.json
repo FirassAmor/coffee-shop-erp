@@ -7,16 +7,28 @@
   "waiterRequest": {
     "title": "Waiter Requested",
     "acknowledge": "Acknowledge",
-    "table": "Table {{number}}"
+    "table": "Table {{number}}",
+    "toast": {
+      "success": "Waiter request acknowledged",
+      "error": "Failed to acknowledge"
+    }
   },
   "billRequest": {
     "title": "Bill Requested",
     "acknowledge": "Acknowledge",
-    "table": "Table {{number}}"
+    "table": "Table {{number}}",
+    "toast": {
+      "success": "Bill request acknowledged",
+      "error": "Failed to acknowledge"
+    }
   },
   "cleaningRequest": {
     "title": "Cleaning Required",
     "acknowledge": "Acknowledge",
-    "table": "Table {{number}}"
+    "table": "Table {{number}}",
+    "toast": {
+      "success": "Table marked as clean",
+      "error": "Failed to mark table as clean"
+    }
   }
 }

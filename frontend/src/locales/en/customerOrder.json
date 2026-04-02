@@ -1,0 +1,105 @@
+{
+  "customerOrder": {
+    "loadingMenu": "Loading menu...",
+    "unableToLoadMenu": "Unable to load menu",
+    "tryAgain": "Try Again",
+    "table": "Table {{number}}",
+    "noItemsInCategory": "No items in this category",
+    "itemAdded": "Added to cart",
+    "orderPlacedSuccess": "Order placed!",
+    "tabs": {
+      "menu": "Menu",
+      "myOrders": "My Orders"
+    },
+    "banner": {
+      "billBeingPrepared": "Your bill is being prepared!",
+      "billRequested": "Bill requested — staff has been notified",
+      "waiterOnTheWay": "Waiter is on the way!",
+      "waiterNotified": "Waiter has been notified"
+    },
+    "cart": {
+      "items_one": "{{count}} item",
+      "items_other": "{{count}} items",
+      "yourOrder": "Your Order",
+      "confirmAndPlace": "Confirm & Place",
+      "cartEmpty": "Your cart is empty",
+      "browseMenu": "Browse the menu to add items",
+      "yourName": "Your name (optional)",
+      "namePlaceholder": "So we can call you when it's ready",
+      "orderNotes": "Order notes (optional)",
+      "notesPlaceholder": "Any special requests for the kitchen?",
+      "orderSummary": "Order Summary",
+      "total": "Total",
+      "continueToCheckout": "Continue to Checkout",
+      "placeOrder": "Place Order — {{total}}",
+      "placingOrder": "Placing your order..."
+    },
+    "actions": {
+      "viewOrder": "View Order",
+      "getBill": "Get Bill",
+      "billRequested": "Bill Requested",
+      "billComing": "Bill Coming",
+      "callWaiter": "Call Waiter",
+      "waiterCalled": "Waiter Called",
+      "onTheWay": "On the Way",
+      "feedback": "Feedback"
+    },
+    "modifier": {
+      "customizeOrder": "Customize your order",
+      "chooseSize": "Choose Size",
+      "addOns": "Add-ons",
+      "specialInstructions": "Special instructions",
+      "instructionsPlaceholder": "e.g. no ice, extra hot...",
+      "addToOrder": "Add to Order — {{total}}",
+      "customizable": "Customizable"
+    },
+    "status": {
+      "pending": "Received",
+      "confirmed": "Confirmed",
+      "preparing": "Preparing",
+      "ready": "Ready!",
+      "served": "Served",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "progressSteps": {
+      "pending": "Received",
+      "preparing": "Preparing",
+      "ready": "Ready",
+      "served": "Served"
+    },
+    "orders": {
+      "empty": "No orders yet",
+      "emptySubtitle": "Your orders will appear here once you place them",
+      "browseMenu": "Browse the Menu",
+      "liveTracking": "Tracking {{count}} active order(s)",
+      "cancelledNote": "This order was cancelled",
+      "comingUp": "Coming right up!"
+    },
+    "success": {
+      "orderPlaced": "Order Placed!",
+      "sentToKitchen": "Your order has been sent to the kitchen",
+      "orderId": "Order ID",
+      "table": "Table",
+      "tableNumber": "Table {{number}}",
+      "steps": {
+        "orderReceived": "Order Received",
+        "preparing": "Preparing",
+        "ready": "Ready"
+      },
+      "billIsOnTheWay": "Bill Is On The Way!",
+      "billRequestedStaff": "Bill Requested — Staff Notified",
+      "requesting": "Requesting...",
+      "requestBill": "Request Bill",
+      "staffBringingBill": "A staff member will bring your bill shortly",
+      "addMoreItems": "Add More Items",
+      "reportIssue": "Report an Issue or Give Feedback"
+    },
+    "toast": {
+      "noActiveOrder": "No active order found",
+      "billRequested": "Bill requested. Staff will bring it shortly.",
+      "failedToRequestBill": "Failed to request bill",
+      "staffOnTheWay": "Staff is on the way with your bill!"
+    }
+  }
+}

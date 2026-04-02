@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { X, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { ApiError } from '@/services/api';
 import { orderService } from '@/services/orderService';
@@ -47,6 +48,7 @@ function resolveOrderType(
 }
 
 export function CreateOrderModal({ open, onClose, onCreated }: CreateOrderModalProps) {
+  const { t } = useTranslation();
   const { currentRestaurant } = useRestaurantStore();
 
   const [step, setStep] = useState(1);
@@ -108,12 +110,12 @@ export function CreateOrderModal({ open, onClose, onCreated }: CreateOrderModalP
 
   const handleSubmit = async () => {
     if (!currentRestaurant?.id) {
-      toast.error('No restaurant selected');
+      toast.error(t('orders.toast.noRestaurant'));
       return;
     }
 
     if (cartItems.length === 0) {
-      toast.error('Add at least one item to the order');
+      toast.error(t('orders.toast.noItems'));
       return;
     }
 
@@ -132,7 +134,7 @@ export function CreateOrderModal({ open, onClose, onCreated }: CreateOrderModalP
         })),
       });
 
-      toast.success('Order created successfully');
+      toast.success(t('orders.toast.created'));
 
       // Refresh inventory alerts to detect new low-stock warnings
       const { fetchAlerts, alerts: alertsBefore } = useInventoryAlertStore.getState();
@@ -147,7 +149,7 @@ export function CreateOrderModal({ open, onClose, onCreated }: CreateOrderModalP
         const criticalNames = alertsAfter?.critical.map((a) => a.name).join(', ') ?? '';
         toast.error(`Stock alert: ${criticalNames} out of stock!`);
       } else if (newLowCount > prevLowCount) {
-        toast.error('Some ingredients are running low on stock');
+        toast.error(t('orders.toast.lowStock'));
       }
 
       if (onCreated) {
@@ -162,7 +164,7 @@ export function CreateOrderModal({ open, onClose, onCreated }: CreateOrderModalP
           const names = ingredients.map((i) => i.ingredientName).filter(Boolean).join(', ');
           toast.error(`Cannot create order: ${names || 'some ingredients'} out of stock`);
         } else {
-          toast.error('Cannot create order: insufficient stock');
+          toast.error(t('orders.toast.insufficientStock'));
         }
       } else {
         const message =
@@ -300,7 +302,7 @@ export function CreateOrderModal({ open, onClose, onCreated }: CreateOrderModalP
               <Button
                 onClick={() => {
                   if (step === 2 && cartItems.length === 0) {
-                    toast.error('Add at least one item to continue');
+                    toast.error(t('orders.toast.addItemsFirst'));
                     return;
                   }
                   setStep((s) => s + 1);

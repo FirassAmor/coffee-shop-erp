@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { RevenueByHour } from '@/services/analyticsService';
 import {
   BarChart,
@@ -14,6 +15,7 @@ interface HourlyHeatmapProps {
 }
 
 export function HourlyHeatmap({ data }: HourlyHeatmapProps) {
+  const { t } = useTranslation();
   const chartData = Array.from({ length: 24 }, (_, i) => {
     const hourData = data.find((d) => d.hour === i);
     return {
@@ -28,9 +30,9 @@ export function HourlyHeatmap({ data }: HourlyHeatmapProps) {
   if (!hasData) {
     return (
       <div className="bg-white rounded-2xl border border-gray-100 shadow-soft p-5">
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">Revenue by Hour</h3>
+        <h3 className="text-lg font-semibold text-gray-900 mb-4">{t('dashboard.charts.revenueByHour')}</h3>
         <div className="h-[300px] flex items-center justify-center text-gray-400">
-          No hourly data available
+          {t('dashboard.charts.noHourlyData')}
         </div>
       </div>
     );
@@ -38,7 +40,7 @@ export function HourlyHeatmap({ data }: HourlyHeatmapProps) {
 
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-soft p-5">
-      <h3 className="text-lg font-semibold text-gray-900 mb-4">Revenue by Hour</h3>
+      <h3 className="text-lg font-semibold text-gray-900 mb-4">{t('dashboard.charts.revenueByHour')}</h3>
       <ResponsiveContainer width="100%" height={300}>
         <BarChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
@@ -58,8 +60,8 @@ export function HourlyHeatmap({ data }: HourlyHeatmapProps) {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             formatter={(value: any, name: any) =>
               name === 'revenue'
-                ? [`${Number(value).toFixed(3)} DT`, 'Revenue']
-                : [value, 'Orders']
+                ? [`${Number(value).toFixed(3)} DT`, t('dashboard.charts.revenue')]
+                : [value, t('dashboard.charts.orders')]
             }
           />
           <Bar dataKey="revenue" fill="#f59e0b" radius={[4, 4, 0, 0]} />

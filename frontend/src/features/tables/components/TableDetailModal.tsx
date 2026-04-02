@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { X, Users, MapPin, Download, Trash2, Clock, QrCode } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/Button';
@@ -26,6 +27,7 @@ function getOccupiedDuration(occupiedAt?: string): string | null {
 }
 
 export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [isEditing, setIsEditing] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -49,7 +51,7 @@ export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
       toast.success(successMsg);
       onClose();
     } catch {
-      toast.error('Failed to update table status');
+      toast.error(t('tables.toast.statusError'));
     } finally {
       setActionLoading(false);
     }
@@ -59,10 +61,10 @@ export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
     setActionLoading(true);
     try {
       await deleteTable(table.id);
-      toast.success('Table deleted');
+      toast.success(t('tables.toast.deleted'));
       onClose();
     } catch {
-      toast.error('Failed to delete table');
+      toast.error(t('tables.toast.deleteError'));
     } finally {
       setActionLoading(false);
     }
@@ -159,7 +161,7 @@ export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
                   <Button
                     className="w-full bg-green-600 hover:bg-green-700 text-white"
                     onClick={() =>
-                      handleStatusAction(() => markTableAsClean(table.id), 'Table marked as available')
+                      handleStatusAction(() => markTableAsClean(table.id), t('tables.toast.markedAvailable'))
                     }
                     disabled={actionLoading}
                     isLoading={actionLoading}

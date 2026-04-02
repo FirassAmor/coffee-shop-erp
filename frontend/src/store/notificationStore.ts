@@ -32,6 +32,7 @@ interface NotificationState {
   fetchBillRequests: (restaurantId: string) => Promise<void>;
   fetchCleaningRequests: (restaurantId: string) => Promise<void>;
   fetchWaiterRequests: (restaurantId: string) => Promise<void>;
+  removeCleaningRequest: (tableId: string) => void;
   acknowledgeBillRequest: (orderId: string) => Promise<void>;
   acknowledgeWaiterRequest: (id: string) => Promise<void>;
   refreshBillRequests: () => void;
@@ -165,6 +166,12 @@ export const useNotificationStore = create<NotificationState>()(
         } catch (error) {
           console.error('Failed to fetch cleaning requests:', error);
         }
+      },
+
+      removeCleaningRequest: (tableId: string) => {
+        set((state) => ({
+          cleaningRequests: state.cleaningRequests.filter((r) => r.tableId !== tableId),
+        }));
       },
 
       fetchWaiterRequests: async (restaurantId: string) => {

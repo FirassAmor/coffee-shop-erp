@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Download, Copy, CheckCircle2, ExternalLink, AlertCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { useQRCode } from '../hooks/useQRCode';
 import type { Table } from '@/types';
@@ -21,6 +22,7 @@ export function QRCodeCard({
   const { dataUrl, loading, error, regenerate, download, copyToClipboard } =
     useQRCode(orderUrl, { size });
 
+  const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
 
   const handleDownload = () => {
@@ -32,12 +34,12 @@ export function QRCodeCard({
     try {
       await copyToClipboard();
       setCopied(true);
-      toast.success('QR code copied to clipboard');
+      toast.success(t('tables.toast.qrCopied'));
       setTimeout(() => {
         setCopied(false);
       }, 2000);
     } catch {
-      toast.error('Failed to copy — try downloading instead');
+      toast.error(t('tables.toast.qrCopyError'));
     }
   };
 

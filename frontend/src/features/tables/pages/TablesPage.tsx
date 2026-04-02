@@ -66,7 +66,7 @@ export default function TablesPage() {
   const handleCreate = useCallback(
     async (data: { tableNumber: number; capacity: number; location?: string }) => {
       if (!currentRestaurant?.id) {
-        toast.error('No restaurant selected');
+        toast.error(t('tables.toast.noRestaurant'));
         return;
       }
       await createTable({
@@ -75,10 +75,10 @@ export default function TablesPage() {
         capacity: data.capacity,
         location: data.location,
       });
-      toast.success('Table created');
+      toast.success(t('tables.toast.created'));
       setShowCreateForm(false);
     },
-    [currentRestaurant?.id, createTable]
+    [currentRestaurant?.id, createTable, t]
   );
 
   const handleTableClick = useCallback((table: Table) => {

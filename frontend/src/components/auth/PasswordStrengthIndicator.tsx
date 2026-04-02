@@ -86,7 +86,7 @@ export function PasswordStrengthIndicator({
     if (length >= 16 && metCount === 5) {score += 1;}
 
     // Common password check (simplified)
-    const commonPasswords = ['password', 'password1', '123456789', 'qwerty123'];
+    const commonPasswords = ['password', 'password1', 'password123', '123456789', 'qwerty123'];
     if (commonPasswords.includes(password.toLowerCase())) {
       return {
         level: 'weak',

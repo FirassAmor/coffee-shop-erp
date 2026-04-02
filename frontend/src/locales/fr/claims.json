@@ -52,6 +52,16 @@
     "cleanliness": "Propreté",
     "compliment": "Compliment",
     "suggestion": "Suggestion",
-    "other": "Autre"
+    "other": "Autre",
+    "toast": {
+      "responseAdded": "Réponse ajoutée",
+      "responseError": "Impossible d'ajouter la réponse",
+      "resolved": "Réclamation résolue",
+      "resolveError": "Impossible de résoudre la réclamation",
+      "statusUpdated": "Statut mis à jour",
+      "statusError": "Impossible de mettre à jour le statut",
+      "deleted": "Réclamation supprimée",
+      "deleteError": "Impossible de supprimer la réclamation"
+    }
   }
 }

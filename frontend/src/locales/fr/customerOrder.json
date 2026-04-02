@@ -1,0 +1,105 @@
+{
+  "customerOrder": {
+    "loadingMenu": "Chargement du menu...",
+    "unableToLoadMenu": "Impossible de charger le menu",
+    "tryAgain": "Réessayer",
+    "table": "Table {{number}}",
+    "noItemsInCategory": "Aucun article dans cette catégorie",
+    "itemAdded": "Ajouté au panier",
+    "orderPlacedSuccess": "Commande passée !",
+    "tabs": {
+      "menu": "Menu",
+      "myOrders": "Mes commandes"
+    },
+    "banner": {
+      "billBeingPrepared": "Votre addition est en cours de préparation !",
+      "billRequested": "Addition demandée — le personnel a été notifié",
+      "waiterOnTheWay": "Le serveur est en chemin !",
+      "waiterNotified": "Le serveur a été notifié"
+    },
+    "cart": {
+      "items_one": "{{count}} article",
+      "items_other": "{{count}} articles",
+      "yourOrder": "Votre commande",
+      "confirmAndPlace": "Confirmer & Passer",
+      "cartEmpty": "Votre panier est vide",
+      "browseMenu": "Parcourez le menu pour ajouter des articles",
+      "yourName": "Votre nom (optionnel)",
+      "namePlaceholder": "Pour qu'on puisse vous appeler quand c'est prêt",
+      "orderNotes": "Notes de commande (optionnel)",
+      "notesPlaceholder": "Demandes spéciales pour la cuisine ?",
+      "orderSummary": "Récapitulatif de la commande",
+      "total": "Total",
+      "continueToCheckout": "Continuer vers la validation",
+      "placeOrder": "Passer la commande — {{total}}",
+      "placingOrder": "Envoi de votre commande..."
+    },
+    "actions": {
+      "viewOrder": "Voir la commande",
+      "getBill": "Demander l'addition",
+      "billRequested": "Addition demandée",
+      "billComing": "Addition en route",
+      "callWaiter": "Appeler un serveur",
+      "waiterCalled": "Serveur appelé",
+      "onTheWay": "En chemin",
+      "feedback": "Retour"
+    },
+    "modifier": {
+      "customizeOrder": "Personnalisez votre commande",
+      "chooseSize": "Choisir la taille",
+      "addOns": "Suppléments",
+      "specialInstructions": "Instructions spéciales",
+      "instructionsPlaceholder": "ex. sans glace, extra chaud...",
+      "addToOrder": "Ajouter à la commande — {{total}}",
+      "customizable": "Personnalisable"
+    },
+    "status": {
+      "pending": "Reçue",
+      "confirmed": "Confirmée",
+      "preparing": "En préparation",
+      "ready": "Prête !",
+      "served": "Servie",
+      "completed": "Terminée",
+      "cancelled": "Annulée"
+    },
+    "progressSteps": {
+      "pending": "Reçue",
+      "preparing": "En préparation",
+      "ready": "Prête",
+      "served": "Servie"
+    },
+    "orders": {
+      "empty": "Aucune commande pour l'instant",
+      "emptySubtitle": "Vos commandes apparaîtront ici une fois passées",
+      "browseMenu": "Parcourir le menu",
+      "liveTracking": "Suivi de {{count}} commande(s) active(s)",
+      "cancelledNote": "Cette commande a été annulée",
+      "comingUp": "Ça arrive !"
+    },
+    "success": {
+      "orderPlaced": "Commande passée !",
+      "sentToKitchen": "Votre commande a été envoyée à la cuisine",
+      "orderId": "N° de commande",
+      "table": "Table",
+      "tableNumber": "Table {{number}}",
+      "steps": {
+        "orderReceived": "Commande reçue",
+        "preparing": "En préparation",
+        "ready": "Prêt"
+      },
+      "billIsOnTheWay": "L'addition est en route !",
+      "billRequestedStaff": "Addition demandée — Personnel notifié",
+      "requesting": "Envoi...",
+      "requestBill": "Demander l'addition",
+      "staffBringingBill": "Un membre du personnel apportera votre addition sous peu",
+      "addMoreItems": "Ajouter d'autres articles",
+      "reportIssue": "Signaler un problème ou donner un avis"
+    },
+    "toast": {
+      "noActiveOrder": "Aucune commande active trouvée",
+      "billRequested": "Addition demandée. Le personnel vous l'apportera bientôt.",
+      "failedToRequestBill": "Impossible de demander l'addition",
+      "staffOnTheWay": "Le personnel est en route avec votre addition !"
+    }
+  }
+}

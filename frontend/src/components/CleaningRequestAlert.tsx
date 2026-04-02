@@ -1,12 +1,14 @@
 import { useNotificationStore } from '@/store/notificationStore';
 import { useTableStore } from '@/store/tableStore';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { SprayCan, Check } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import toast from 'react-hot-toast';
 
 export function CleaningRequestAlert() {
-  const { cleaningRequests } = useNotificationStore();
+  const { t } = useTranslation();
+  const { cleaningRequests, removeCleaningRequest } = useNotificationStore();
   const { markTableAsClean } = useTableStore();
 
   if (cleaningRequests.length === 0) {
@@ -16,9 +18,10 @@ export function CleaningRequestAlert() {
   const handleMarkClean = async (tableId: string) => {
     try {
       await markTableAsClean(tableId);
-      toast.success('Table marked as clean');
+      removeCleaningRequest(tableId);
+      toast.success(t('cleaningRequest.toast.success'));
     } catch {
-      toast.error('Failed to mark table as clean');
+      toast.error(t('cleaningRequest.toast.error'));
     }
   };
 

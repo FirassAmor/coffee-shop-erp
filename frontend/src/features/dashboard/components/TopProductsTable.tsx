@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { TopSellingItem } from '@/services/analyticsService';
 
 interface TopProductsTableProps {
@@ -9,9 +10,10 @@ function formatAmount(cents: number): string {
 }
 
 export function TopProductsTable({ items }: TopProductsTableProps) {
+  const { t } = useTranslation();
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-soft p-5">
-      <h3 className="text-lg font-semibold text-gray-900 mb-4">Top Selling Items</h3>
+      <h3 className="text-lg font-semibold text-gray-900 mb-4">{t('dashboard.charts.topSellingItems')}</h3>
       <div className="space-y-3">
         {items.length > 0 ? (
           items.map((item, index) => (
@@ -27,19 +29,19 @@ export function TopProductsTable({ items }: TopProductsTableProps) {
                   {item.menuItemName}
                 </p>
                 <p className="text-xs text-gray-500">
-                  {item.category || 'Uncategorized'}
+                  {item.category || t('dashboard.charts.uncategorized')}
                 </p>
               </div>
               <div className="text-right flex-shrink-0">
                 <p className="font-semibold text-gray-900">
                   {formatAmount(item.revenue)}
                 </p>
-                <p className="text-xs text-gray-500">{item.quantitySold} sold</p>
+                <p className="text-xs text-gray-500">{t('dashboard.charts.quantitySold', { count: item.quantitySold })}</p>
               </div>
             </div>
           ))
         ) : (
-          <p className="text-center text-gray-400 py-8">No sales data available</p>
+          <p className="text-center text-gray-400 py-8">{t('dashboard.charts.noSalesData')}</p>
         )}
       </div>
     </div>
