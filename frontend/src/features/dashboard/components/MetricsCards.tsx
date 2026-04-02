@@ -12,6 +12,7 @@ function formatAmount(cents: number): string {
 
 export function MetricsCards({ analytics }: MetricsCardsProps) {
   const { t } = useTranslation();
+
   const completionRate =
     analytics.totalOrders > 0
       ? ((analytics.completedOrders / analytics.totalOrders) * 100).toFixed(1)
@@ -26,26 +27,26 @@ export function MetricsCards({ analytics }: MetricsCardsProps) {
     {
       label: t('dashboard.metrics.totalOrders'),
       value: analytics.totalOrders.toString(),
-      subValue: t('dashboard.metrics.completedOrders', { count: analytics.completedOrders }),
+      subValue: t('dashboard.metrics.completed', { count: analytics.completedOrders }),
     },
     {
-      label: t('dashboard.metrics.averageOrderValue'),
+      label: t('dashboard.metrics.avgOrderValue'),
       value: formatAmount(analytics.averageOrderValue),
     },
     {
       label: t('dashboard.metrics.tableOccupancy'),
       value: `${analytics.tableOccupancyRate.toFixed(1)}%`,
-      subValue: t('dashboard.metrics.tableSessions', { count: analytics.totalTableSessions }),
+      subValue: t('dashboard.metrics.sessions', { count: analytics.totalTableSessions }),
     },
     {
       label: t('dashboard.metrics.avgSessionTime'),
-      value: `${analytics.averageSessionTime} min`,
+      value: `${analytics.averageSessionTime} ${t('dashboard.metrics.min')}`,
       subValue: t('dashboard.metrics.tables', { count: analytics.totalTables }),
     },
     {
       label: t('dashboard.metrics.completionRate'),
       value: `${completionRate}%`,
-      subValue: t('dashboard.metrics.cancelledOrders', { count: analytics.cancelledOrders }),
+      subValue: t('dashboard.metrics.cancelled', { count: analytics.cancelledOrders }),
     },
   ];
 

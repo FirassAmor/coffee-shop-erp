@@ -23,18 +23,6 @@
       "noSalesData": "No sales data available",
       "quantitySold": "{{count}} sold"
     },
-    "metrics": {
-      "totalRevenue": "Total Revenue",
-      "totalOrders": "Total Orders",
-      "completedOrders": "{{count}} completed",
-      "averageOrderValue": "Average Order Value",
-      "tableOccupancy": "Table Occupancy",
-      "tableSessions": "{{count}} sessions",
-      "avgSessionTime": "Avg Session Time",
-      "tables": "{{count}} tables",
-      "completionRate": "Completion Rate",
-      "cancelledOrders": "{{count}} cancelled"
-    },
     "dateRange": {
       "today": "Today",
       "last7Days": "Last 7 Days",
@@ -42,6 +30,19 @@
       "thisWeek": "This Week",
       "thisMonth": "This Month",
       "to": "to"
+    },
+    "metrics": {
+      "totalRevenue": "Total Revenue",
+      "totalOrders": "Total Orders",
+      "avgOrderValue": "Average Order Value",
+      "tableOccupancy": "Table Occupancy",
+      "avgSessionTime": "Avg Session Time",
+      "completionRate": "Completion Rate",
+      "completed": "{{count}} completed",
+      "sessions": "{{count}} sessions",
+      "tables": "{{count}} tables",
+      "cancelled": "{{count}} cancelled",
+      "min": "min"
     },
     "claimsWidget": {
       "pendingClaims": "Pending Claims",

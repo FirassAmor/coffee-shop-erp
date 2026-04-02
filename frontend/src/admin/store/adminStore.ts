@@ -5,6 +5,7 @@ import { adminService, type DashboardStats, type Restaurant, type SubscriptionPl
 interface AdminState {
   // Auth
   token: string | null;
+  tokenExpiresAt: string | null;
   admin: { id: string; email: string; fullName: string } | null;
   isAuthenticated: boolean;
   isLoading: boolean;
@@ -54,7 +55,7 @@ interface AdminState {
 
   fetchAuditLogs: (params?: { page?: number; pageSize?: number; action?: string; targetType?: string }) => Promise<void>;
 
-  createImpersonationToken: (restaurantId: string, targetUserId: string) => Promise<string>;
+  createImpersonationToken: (restaurantId: string) => Promise<string>;
 }
 
 export const useAdminStore = create<AdminState>()(
@@ -62,6 +63,7 @@ export const useAdminStore = create<AdminState>()(
     (set, get) => ({
       // Initial state
       token: null,
+      tokenExpiresAt: null,
       admin: null,
       isAuthenticated: false,
       isLoading: false,
@@ -86,6 +88,7 @@ export const useAdminStore = create<AdminState>()(
           const res = await adminService.login(email, password);
           set({
             token: res.token,
+            tokenExpiresAt: res.expiresAt,
             admin: res.admin,
             isAuthenticated: true,
             error: null,
@@ -102,6 +105,7 @@ export const useAdminStore = create<AdminState>()(
       logout: () => {
         set({
           token: null,
+          tokenExpiresAt: null,
           admin: null,
           isAuthenticated: false,
           stats: null,
@@ -389,8 +393,8 @@ export const useAdminStore = create<AdminState>()(
         }
       },
 
-      createImpersonationToken: async (restaurantId, targetUserId) => {
-        const res = await adminService.createImpersonationToken(restaurantId, targetUserId);
+      createImpersonationToken: async (restaurantId) => {
+        const res = await adminService.createImpersonationToken(restaurantId);
         return res.token;
       },
     }),
@@ -399,6 +403,7 @@ export const useAdminStore = create<AdminState>()(
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         token: state.token,
+        tokenExpiresAt: state.tokenExpiresAt,
         admin: state.admin,
         isAuthenticated: state.isAuthenticated,
       }),

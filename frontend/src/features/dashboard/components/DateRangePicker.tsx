@@ -5,41 +5,41 @@ import { Calendar } from 'lucide-react';
 import { format, startOfDay, endOfDay, subDays, startOfWeek, startOfMonth } from 'date-fns';
 
 interface QuickRange {
-  id: string;
+  labelKey: string;
   getRange: () => { start: Date; end: Date };
 }
 
 const QUICK_RANGES: QuickRange[] = [
   {
-    id: 'today',
+    labelKey: 'dashboard.dateRange.today',
     getRange: () => ({
       start: startOfDay(new Date()),
       end: endOfDay(new Date()),
     }),
   },
   {
-    id: 'last7Days',
+    labelKey: 'dashboard.dateRange.last7Days',
     getRange: () => ({
       start: startOfDay(subDays(new Date(), 7)),
       end: endOfDay(new Date()),
     }),
   },
   {
-    id: 'last30Days',
+    labelKey: 'dashboard.dateRange.last30Days',
     getRange: () => ({
       start: startOfDay(subDays(new Date(), 30)),
       end: endOfDay(new Date()),
     }),
   },
   {
-    id: 'thisWeek',
+    labelKey: 'dashboard.dateRange.thisWeek',
     getRange: () => ({
       start: startOfWeek(new Date(), { weekStartsOn: 1 }),
       end: endOfDay(new Date()),
     }),
   },
   {
-    id: 'thisMonth',
+    labelKey: 'dashboard.dateRange.thisMonth',
     getRange: () => ({
       start: startOfMonth(new Date()),
       end: endOfDay(new Date()),
@@ -76,12 +76,12 @@ export function DateRangePicker() {
       <div className="flex flex-wrap gap-2">
         {QUICK_RANGES.map((range) => (
           <Button
-            key={range.id}
+            key={range.labelKey}
             variant="ghost"
             size="sm"
             onClick={() => { handleQuickRange(range); }}
           >
-            {t(`dashboard.dateRange.${range.id}`)}
+            {t(range.labelKey)}
           </Button>
         ))}
       </div>

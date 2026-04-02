@@ -52,7 +52,7 @@ export function DashboardLayout() {
   const [restaurantSelectorOpen, setRestaurantSelectorOpen] = useState(false);
   const { user, logout } = useAuthStore();
   const { currentRestaurant, restaurants, setCurrentRestaurant } = useRestaurantStore();
-  const { startPolling, stopPolling, addNotification, fetchUnreadCount, refreshBillRequests, refreshWaiterRequests } = useNotificationStore();
+  const { startPolling, stopPolling, addNotification, fetchUnreadCount, refreshBillRequests, refreshWaiterRequests, refreshCleaningRequests } = useNotificationStore();
   const navigate = useNavigate();
 
   // Connect WebSocket
@@ -64,13 +64,22 @@ export function DashboardLayout() {
       const notification = payload as Notification;
       addNotification(notification);
 
-      // Refresh bill requests immediately when a bill-related notification arrives
+      // Immediately refresh the relevant alert panel so it doesn't wait for the 30s poll
       if (notification.type === 'bill.requested' || notification.type === 'bill.acknowledged') {
         refreshBillRequests();
+      } else if (notification.type === 'waiter.requested') {
+        refreshWaiterRequests();
+      } else if (notification.type === 'table.cleaning') {
+        refreshCleaningRequests();
       }
 
-      // Show toast for critical/warning severity
-      if (notification.severity === 'critical' || notification.severity === 'warning') {
+      // Don't toast for types that already have dedicated floating alert panels —
+      // those panels are the visual feedback. Toast only for stock alerts and other types.
+      const handledByPanel = notification.type === 'bill.requested'
+        || notification.type === 'waiter.requested'
+        || notification.type === 'table.cleaning';
+
+      if (!handledByPanel && (notification.severity === 'critical' || notification.severity === 'warning')) {
         toast(notification.title + ': ' + notification.message, {
           icon: notification.severity === 'critical' ? '🚨' : '⚠️',
           duration: 6000,
@@ -110,7 +119,7 @@ export function DashboardLayout() {
       unsubWaiterAck();
       unsubConnection();
     };
-  }, [addNotification, fetchUnreadCount, refreshBillRequests, refreshWaiterRequests, currentRestaurant?.id]);
+  }, [addNotification, fetchUnreadCount, refreshBillRequests, refreshWaiterRequests, refreshCleaningRequests, currentRestaurant?.id]);
 
   // Fallback polling (longer interval since WebSocket handles real-time)
   useEffect(() => {

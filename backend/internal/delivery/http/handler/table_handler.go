@@ -6,6 +6,7 @@ import (
 
 	"github.com/coffee-shop-erp/backend/internal/delivery/http/dto"
 	"github.com/coffee-shop-erp/backend/internal/domain"
+	"github.com/coffee-shop-erp/backend/internal/middleware"
 	"github.com/coffee-shop-erp/backend/internal/usecase"
 	"github.com/coffee-shop-erp/backend/pkg/errors"
 	"github.com/gin-gonic/gin"
@@ -922,12 +923,13 @@ func (h *TableHandler) AcknowledgeWaiterRequest(c *gin.Context) {
 		return
 	}
 
-	userID := uuid.Nil
-	if uid := getUserIDFromContext(c); uid != nil {
-		userID = *uid
+	user, ok := middleware.GetUserFromContext(c)
+	if !ok {
+		respondError(c, http.StatusUnauthorized, "UNAUTHORIZED", "user not found in context")
+		return
 	}
 
-	if err := h.useCase.AcknowledgeWaiterRequest(c.Request.Context(), requestID, userID); err != nil {
+	if err := h.useCase.AcknowledgeWaiterRequest(c.Request.Context(), requestID, user.ID); err != nil {
 		h.respondTableError(c, err)
 		return
 	}
