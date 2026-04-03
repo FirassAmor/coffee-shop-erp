@@ -2,7 +2,7 @@
 // User Types
 // ============================================================================
 
-export type UserRole = 'SUPER_ADMIN' | 'OWNER' | 'MANAGER' | 'STAFF' | 'CUSTOMER';
+export type UserRole = 'SUPER_ADMIN' | 'OWNER' | 'MANAGER' | 'STAFF' | 'KITCHEN' | 'CUSTOMER';
 
 export interface User {
   id: string;

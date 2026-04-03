@@ -252,6 +252,8 @@ export interface MovementFilters {
   itemId?: string;
   movementType?: MovementType;
   reason?: MovementReason;
+  startDate?: string;
+  endDate?: string;
   page?: number;
   limit?: number;
 }
