@@ -11,7 +11,6 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Calendar,
   RefreshCw,
   X,
   Clock,
@@ -19,6 +18,7 @@ import {
 import { useInventoryStore } from '@/store/inventoryStore';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { DateInput } from '@/components/ui/DateRangePicker';
 import type { StockMovement, MovementType, MovementReason, ItemType } from '@/types/inventory';
 
 // ============================================================================
@@ -309,30 +309,32 @@ export function MovementHistoryPage() {
 
   const handleExportCSV = useCallback(() => {
     const headers = [
-      'Date',
-      'Time',
-      'Item',
-      'Type',
-      'Movement Type',
-      'Quantity',
-      'Reason',
-      'Notes',
-      'Cost',
+      t('inventory.csvDate'),
+      t('inventory.csvTime'),
+      t('inventory.csvItem'),
+      t('inventory.csvType'),
+      t('inventory.csvMovementType'),
+      t('inventory.csvQuantity'),
+      t('inventory.csvReason'),
+      t('inventory.csvNotes'),
+      t('inventory.csvCost'),
     ];
     const rows = filteredMovements.map((m) => {
-      const name = m.itemType === 'INGREDIENT' ? ingredientNames[m.itemId] : supplyNames[m.itemId];
+      const name = m.itemType === 'INGREDIENT'
+        ? (ingredientNames[m.itemId] ?? t('inventory.unknownIngredient'))
+        : (supplyNames[m.itemId] ?? t('inventory.unknownSupply'));
       const quantity =
         m.itemType === 'INGREDIENT'
           ? m.quantityPortions
-            ? `${m.quantityPortions} portions`
-            : `${m.quantityUnits ?? 0} units`
-          : `${m.quantityBoxes ?? 0} boxes`;
+            ? `${m.quantityPortions} ${t('inventory.portions')}`
+            : `${m.quantityUnits ?? 0} ${t('inventory.units')}`
+          : `${m.quantityBoxes ?? 0} ${t('inventory.boxes')}`;
       const isAdd = m.movementType === 'ADD' || m.movementType === 'RESTORE';
 
       return [
         new Date(m.createdAt).toLocaleDateString(),
         new Date(m.createdAt).toLocaleTimeString(),
-        name ?? 'Unknown',
+        name,
         m.itemType,
         m.movementType,
         `${isAdd ? '+' : '-'}${quantity}`,
@@ -347,10 +349,10 @@ export function MovementHistoryPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `stock-movements-${new Date().toISOString().split('T')[0]}.csv`;
+    a.download = `${t('inventory.exportFilename')}-${new Date().toISOString().split('T')[0]}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-  }, [filteredMovements, ingredientNames, supplyNames]);
+  }, [filteredMovements, ingredientNames, supplyNames, t]);
 
   const handleFilterChange = useCallback((key: string, value: string | null) => {
     setCurrentPage(1);
@@ -581,19 +583,14 @@ export function MovementHistoryPage() {
                 <label htmlFor="startDate" className="mb-1 block text-sm font-medium text-gray-700">
                   {t('inventory.startDateLabel')}
                 </label>
-                <div className="relative">
-                  <Calendar className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                  <input
-                    id="startDate"
-                    type="date"
-                    value={startDate}
-                    onChange={(e) => {
-                      setStartDate(e.target.value);
-                      setCurrentPage(1);
-                    }}
-                    className="w-full rounded-lg border border-gray-300 py-2 pl-10 pr-3 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
-                  />
-                </div>
+                <DateInput
+                  id="startDate"
+                  value={startDate}
+                  onChange={(v) => {
+                    setStartDate(v);
+                    setCurrentPage(1);
+                  }}
+                />
               </div>
 
               {/* End Date */}
@@ -601,19 +598,15 @@ export function MovementHistoryPage() {
                 <label htmlFor="endDate" className="mb-1 block text-sm font-medium text-gray-700">
                   {t('inventory.endDateLabel')}
                 </label>
-                <div className="relative">
-                  <Calendar className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                  <input
-                    id="endDate"
-                    type="date"
-                    value={endDate}
-                    onChange={(e) => {
-                      setEndDate(e.target.value);
-                      setCurrentPage(1);
-                    }}
-                    className="w-full rounded-lg border border-gray-300 py-2 pl-10 pr-3 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
-                  />
-                </div>
+                <DateInput
+                  id="endDate"
+                  value={endDate}
+                  onChange={(v) => {
+                    setEndDate(v);
+                    setCurrentPage(1);
+                  }}
+                  min={startDate || undefined}
+                />
               </div>
             </div>
           </div>

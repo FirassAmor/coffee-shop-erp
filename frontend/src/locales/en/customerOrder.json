@@ -36,6 +36,7 @@
     },
     "actions": {
       "viewOrder": "View Order",
+      "tapToReview": "Tap to review your order before placing it",
       "getBill": "Get Bill",
       "billRequested": "Bill Requested",
       "billComing": "Bill Coming",

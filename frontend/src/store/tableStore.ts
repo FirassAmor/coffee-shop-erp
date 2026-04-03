@@ -105,10 +105,8 @@ export const useTableStore = create<TableState>()(
       fetchTables: async (restaurantId: string) => {
         set({ isLoading: true, error: null });
         try {
-          const { filters } = get();
           const response = await tableService.list({
             restaurantId,
-            ...filters,
           });
           set({
             tables: response.tables,

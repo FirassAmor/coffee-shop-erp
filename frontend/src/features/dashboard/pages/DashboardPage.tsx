@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { useAnalyticsStore } from '@/store/analyticsStore';
+import { type CsvTranslations } from '@/services/analyticsService';
 import { DateRangePicker } from '../components/DateRangePicker';
 import { MetricsCards } from '../components/MetricsCards';
 import { ClaimsWidget } from '../components/ClaimsWidget';
@@ -38,10 +39,46 @@ export default function DashboardPage() {
   const handleExport = async () => {
     setExporting(true);
     try {
-      await exportOrders();
+      const csvTranslations: CsvTranslations = {
+        headers: [
+          t('dashboard.csv.orderId'),
+          t('dashboard.csv.createdAt'),
+          t('dashboard.csv.table'),
+          t('dashboard.csv.customer'),
+          t('dashboard.csv.status'),
+          t('dashboard.csv.source'),
+          t('dashboard.csv.total'),
+          t('dashboard.csv.paymentMethod'),
+          t('dashboard.csv.paidAt'),
+        ],
+        statuses: {
+          pending:   t('orders.pending'),
+          confirmed: t('orders.confirmed'),
+          preparing: t('orders.preparing'),
+          ready:     t('orders.ready'),
+          served:    t('orders.served'),
+          completed: t('orders.completed'),
+          cancelled: t('orders.cancelled'),
+        },
+        sources: {
+          QR_SCAN:     t('orders.source.QR_SCAN'),
+          COUNTER:     t('orders.source.COUNTER'),
+          PHONE:       t('orders.source.PHONE'),
+          ONLINE:      t('orders.source.ONLINE'),
+          THIRD_PARTY: t('orders.source.THIRD_PARTY'),
+        },
+        paymentMethods: {
+          cash:   t('orders.paymentMethod.cash'),
+          card:   t('orders.paymentMethod.card'),
+          mobile: t('orders.paymentMethod.mobile'),
+          check:  t('orders.paymentMethod.check'),
+          other:  t('orders.paymentMethod.other'),
+        },
+      };
+      await exportOrders(t('dashboard.exportFilename'), csvTranslations);
       toast.success(t('dashboard.toast.exported'));
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Export failed';
+      const message = err instanceof Error ? err.message : t('common.error');
       toast.error(message);
     } finally {
       setExporting(false);
@@ -60,31 +97,44 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">{t('dashboard.title')}</h1>
-          <p className="text-sm text-gray-500 mt-0.5">
-            {t('dashboard.subtitle', { restaurant: currentRestaurant.name })}
-          </p>
-        </div>
+    <div className="space-y-6 -mt-2">
+      {/* ── Hero header banner ── */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 px-6 py-6 shadow-xl">
+        {/* decorative blobs */}
+        <div className="pointer-events-none absolute -right-10 -top-10 h-48 w-48 rounded-full bg-amber-500/10 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-8 left-1/3 h-36 w-36 rounded-full bg-blue-500/10 blur-2xl" />
 
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="sm" onClick={fetchAnalytics} disabled={loading}>
-            <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
-            {t('dashboard.refresh')}
-          </Button>
+        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-amber-400/80 mb-1">
+              {t('dashboard.title')}
+            </p>
+            <h1 className="text-2xl font-extrabold text-white leading-tight">
+              {currentRestaurant.name}
+            </h1>
+            <p className="text-sm text-gray-400 mt-0.5">
+              {t('dashboard.subtitle', { restaurant: currentRestaurant.name })}
+            </p>
+          </div>
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleExport}
-            disabled={exporting || loading}
-          >
-            <Download className="w-4 h-4 mr-2" />
-            {exporting ? t('dashboard.exporting') : t('dashboard.exportCsv')}
-          </Button>
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              onClick={fetchAnalytics}
+              disabled={loading}
+              className="flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/20 px-3.5 py-2 text-sm font-medium text-white transition-all disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              {t('dashboard.refresh')}
+            </button>
+            <button
+              onClick={handleExport}
+              disabled={exporting || loading}
+              className="flex items-center gap-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 px-3.5 py-2 text-sm font-semibold text-white shadow-lg shadow-amber-500/30 transition-all disabled:opacity-50"
+            >
+              <Download className="w-3.5 h-3.5" />
+              {exporting ? t('dashboard.exporting') : t('dashboard.exportCsv')}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -93,7 +143,7 @@ export default function DashboardPage() {
 
       {/* Error display */}
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-md p-4 flex items-center gap-2 text-red-700">
+        <div className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-center gap-2 text-red-700">
           <AlertCircle className="h-5 w-5 flex-shrink-0" />
           <span>{error}</span>
           <Button
@@ -110,7 +160,7 @@ export default function DashboardPage() {
       {/* Loading state */}
       {loading && !analytics && (
         <div className="text-center py-20 text-gray-500">
-          <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-3" />
+          <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-3 text-amber-500" />
           <p>{t('dashboard.loadingAnalytics')}</p>
         </div>
       )}
@@ -118,17 +168,21 @@ export default function DashboardPage() {
       {/* Analytics content */}
       {analytics && (
         <>
-          {/* Metrics Overview */}
-          <MetricsCards analytics={analytics} />
-
-          {/* Claims Widget */}
-          <div className="max-w-xs">
-            <ClaimsWidget restaurantId={currentRestaurant.id} />
+          {/* Metrics + Claims in one unified grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            <div className="lg:col-span-3 xl:col-span-3">
+              <MetricsCards analytics={analytics} />
+            </div>
+            <div className="lg:col-span-3 xl:col-span-1">
+              <ClaimsWidget restaurantId={currentRestaurant.id} />
+            </div>
           </div>
 
           {/* Charts Row 1 */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <RevenueChart data={analytics.revenueByDay} />
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2">
+              <RevenueChart data={analytics.revenueByDay} />
+            </div>
             <CategoryPieChart data={analytics.categoryBreakdown} />
           </div>
 
@@ -153,8 +207,8 @@ export default function DashboardPage() {
 
       {/* Refresh indicator */}
       {loading && analytics && (
-        <div className="fixed bottom-4 right-4 bg-white shadow-lg rounded-lg px-4 py-2 flex items-center gap-2 border border-gray-200">
-          <RefreshCw className="h-4 w-4 animate-spin text-primary-500" />
+        <div className="fixed bottom-4 right-4 bg-white shadow-lg rounded-xl px-4 py-2 flex items-center gap-2 border border-gray-200 z-50">
+          <RefreshCw className="h-4 w-4 animate-spin text-amber-500" />
           <span className="text-sm text-gray-600">{t('dashboard.refreshing')}</span>
         </div>
       )}

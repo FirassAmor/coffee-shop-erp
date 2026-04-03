@@ -29,9 +29,9 @@ interface CreateOrderModalProps {
 type OrderSource = 'COUNTER' | 'PHONE' | 'DELIVERY';
 
 const STEPS = [
-  { number: 1, label: 'Table & Source' },
-  { number: 2, label: 'Add Items' },
-  { number: 3, label: 'Review' },
+  { number: 1, labelKey: 'orders.createOrder.steps.tableSource' },
+  { number: 2, labelKey: 'orders.createOrder.steps.addItems' },
+  { number: 3, labelKey: 'orders.createOrder.steps.review' },
 ];
 
 function resolveOrderType(
@@ -138,7 +138,7 @@ export function CreateOrderModal({ open, onClose, onCreated }: CreateOrderModalP
 
       if (newCriticalCount > prevCriticalCount) {
         const criticalNames = alertsAfter?.critical.map((a) => a.name).join(', ') ?? '';
-        toast.error(`Stock alert: ${criticalNames} out of stock!`);
+        toast.error(t('orders.createOrder.stockAlert', { names: criticalNames }));
       } else if (newLowCount > prevLowCount) {
         toast.error(t('orders.toast.lowStock'));
       }
@@ -158,12 +158,16 @@ export function CreateOrderModal({ open, onClose, onCreated }: CreateOrderModalP
             .map((i) => i.ingredientName)
             .filter(Boolean)
             .join(', ');
-          toast.error(`Cannot create order: ${names || 'some ingredients'} out of stock`);
+          toast.error(
+            names
+              ? t('orders.createOrder.cannotCreate', { names })
+              : t('orders.toast.insufficientStock')
+          );
         } else {
           toast.error(t('orders.toast.insufficientStock'));
         }
       } else {
-        const message = error instanceof Error ? error.message : 'Failed to create order';
+        const message = error instanceof Error ? error.message : t('orders.createOrder.failedCreate');
         toast.error(message);
       }
     } finally {
@@ -181,7 +185,7 @@ export function CreateOrderModal({ open, onClose, onCreated }: CreateOrderModalP
         {/* Header */}
         <div className="px-6 py-4 border-b shrink-0">
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold text-gray-900">New Order</h2>
+            <h2 className="text-xl font-bold text-gray-900">{t('orders.createOrder.title')}</h2>
             <button
               type="button"
               onClick={handleClose}
@@ -213,7 +217,7 @@ export function CreateOrderModal({ open, onClose, onCreated }: CreateOrderModalP
                       step === s.number ? 'text-gray-900' : 'text-gray-400'
                     }`}
                   >
-                    {s.label}
+                    {t(s.labelKey)}
                   </span>
                 </div>
                 {index < STEPS.length - 1 && (
@@ -266,7 +270,7 @@ export function CreateOrderModal({ open, onClose, onCreated }: CreateOrderModalP
         <div className="px-6 py-4 border-t shrink-0 flex items-center justify-between bg-gray-50">
           {step === 2 ? (
             <div className="text-sm text-gray-600">
-              {cartItems.length} item{cartItems.length !== 1 ? 's' : ''}
+              {t('orders.createOrder.itemCount', { count: cartItems.length })}
               {' -- '}
               <span className="font-semibold text-gray-900">{formatPrice(cartTotal)}</span>
             </div>
@@ -283,7 +287,7 @@ export function CreateOrderModal({ open, onClose, onCreated }: CreateOrderModalP
                 }}
                 disabled={submitting}
               >
-                Back
+                {t('orders.createOrder.back')}
               </Button>
             )}
 
@@ -298,7 +302,7 @@ export function CreateOrderModal({ open, onClose, onCreated }: CreateOrderModalP
                 }}
                 className="bg-amber-600 hover:bg-amber-700 text-white"
               >
-                {step === 2 ? 'Review Order' : 'Next'}
+                {step === 2 ? t('orders.createOrder.reviewOrder') : t('orders.createOrder.next')}
               </Button>
             ) : (
               <Button
@@ -307,7 +311,7 @@ export function CreateOrderModal({ open, onClose, onCreated }: CreateOrderModalP
                 isLoading={submitting}
                 className="bg-amber-600 hover:bg-amber-700 text-white min-w-[120px]"
               >
-                Place Order
+                {t('orders.createOrder.placeOrder')}
               </Button>
             )}
           </div>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useTableStore } from '@/store/tableStore';
 
 interface CartItem {
@@ -17,12 +18,6 @@ interface CreateOrderStep3Props {
   cartTotal: number;
 }
 
-const SOURCE_LABELS: Record<string, string> = {
-  COUNTER: 'Counter',
-  PHONE: 'Phone',
-  DELIVERY: 'Delivery',
-};
-
 import { formatPrice } from '@/utils/format';
 
 function formatCurrency(cents: number): string {
@@ -37,42 +32,49 @@ export function CreateOrderStep3({
   orderNotes,
   cartTotal,
 }: CreateOrderStep3Props) {
+  const { t } = useTranslation();
   const { tables } = useTableStore();
-  const table = tables.find((t) => t.id === tableId);
+  const table = tables.find((tbl) => tbl.id === tableId);
+
+  const SOURCE_LABELS: Record<string, string> = {
+    COUNTER: t('orders.createOrder.step1.sources.counter'),
+    PHONE: t('orders.createOrder.step1.sources.phone'),
+    DELIVERY: t('orders.createOrder.step1.sources.delivery'),
+  };
 
   return (
     <div className="p-6 overflow-y-auto h-full space-y-5">
-      <p className="text-sm text-gray-500">Review the order details before placing.</p>
+      <p className="text-sm text-gray-500">{t('orders.createOrder.step3.reviewNote')}</p>
 
       {/* Order details */}
       <div className="rounded-2xl border bg-white overflow-hidden">
         <div className="px-5 py-3 bg-gray-50 border-b">
-          <p className="text-sm font-semibold text-gray-700">Order Details</p>
+          <p className="text-sm font-semibold text-gray-700">{t('orders.createOrder.step3.orderDetails')}</p>
         </div>
 
         <div className="px-5 py-4 space-y-3">
           <div className="flex justify-between text-sm">
-            <span className="text-gray-500">Source</span>
+            <span className="text-gray-500">{t('orders.createOrder.step3.source')}</span>
             <span className="font-medium">{SOURCE_LABELS[orderSource] ?? orderSource}</span>
           </div>
 
           <div className="flex justify-between text-sm">
-            <span className="text-gray-500">Table</span>
+            <span className="text-gray-500">{t('orders.createOrder.step3.table')}</span>
             <span className="font-medium">
-              {table ? `Table ${table.tableNumber}` : 'No table assigned'}
+              {table ? t('orders.createOrder.step3.tableLabel', { number: table.tableNumber }) : t('orders.createOrder.step3.noTableAssigned')}
             </span>
           </div>
 
           {customerName && (
             <div className="flex justify-between text-sm">
-              <span className="text-gray-500">Customer</span>
+              <span className="text-gray-500">{t('orders.createOrder.step3.customer')}</span>
               <span className="font-medium">{customerName}</span>
             </div>
           )}
 
           {orderNotes && (
             <div className="flex justify-between text-sm">
-              <span className="text-gray-500">Notes</span>
+              <span className="text-gray-500">{t('orders.createOrder.step3.notes')}</span>
               <span className="font-medium text-right max-w-[200px]">{orderNotes}</span>
             </div>
           )}
@@ -82,7 +84,7 @@ export function CreateOrderStep3({
       {/* Items list */}
       <div className="rounded-2xl border bg-white overflow-hidden">
         <div className="px-5 py-3 bg-gray-50 border-b">
-          <p className="text-sm font-semibold text-gray-700">Items ({cartItems.length})</p>
+          <p className="text-sm font-semibold text-gray-700">{t('orders.createOrder.step3.items', { count: cartItems.length })}</p>
         </div>
 
         <div className="divide-y">
@@ -103,7 +105,7 @@ export function CreateOrderStep3({
 
         {/* Total */}
         <div className="px-5 py-4 bg-gray-50 border-t flex justify-between items-center">
-          <span className="font-semibold text-gray-700">Total</span>
+          <span className="font-semibold text-gray-700">{t('orders.createOrder.step3.total')}</span>
           <span className="text-xl font-bold text-gray-900">{formatCurrency(cartTotal)}</span>
         </div>
       </div>

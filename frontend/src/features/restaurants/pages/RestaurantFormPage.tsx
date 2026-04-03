@@ -81,8 +81,8 @@ export function RestaurantFormPage() {
       country: 'US',
       timezone: 'America/New_York',
       currency: 'USD',
-      taxRate: 0,
-      serviceChargeRate: 0,
+      taxRate: undefined,
+      serviceChargeRate: undefined,
       subscriptionTier: 'FREE',
     },
   });

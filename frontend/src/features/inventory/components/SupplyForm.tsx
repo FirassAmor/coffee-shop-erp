@@ -40,9 +40,9 @@ interface FormData {
   category: SupplyCategory | '';
   unit: string;
   itemsPerUnit: number | null;
-  currentBoxes: number;
-  minimumAlertBoxes: number;
-  costPerUnit: number;
+  currentBoxes: number | '';
+  minimumAlertBoxes: number | '';
+  costPerUnit: number | '';
 }
 
 interface FormErrors {
@@ -101,9 +101,9 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
     category: '',
     unit: 'Box',
     itemsPerUnit: null,
-    currentBoxes: 0,
-    minimumAlertBoxes: 0,
-    costPerUnit: 0,
+    currentBoxes: '',
+    minimumAlertBoxes: '',
+    costPerUnit: '',
   });
 
   const [errors, setErrors] = useState<FormErrors>({});
@@ -148,15 +148,15 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
       newErrors.unit = t('inventory.unitRequired');
     }
 
-    if (formData.currentBoxes < 0) {
+    if (Number(formData.currentBoxes) < 0) {
       newErrors.currentBoxes = t('inventory.stockNegative');
     }
 
-    if (formData.minimumAlertBoxes < 0) {
+    if (Number(formData.minimumAlertBoxes) < 0) {
       newErrors.minimumAlertBoxes = t('inventory.minimumNegative');
     }
 
-    if (formData.costPerUnit < 0) {
+    if (Number(formData.costPerUnit) < 0) {
       newErrors.costPerUnit = t('inventory.costNegative');
     }
 
@@ -192,9 +192,9 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
           unit: formData.unit,
           // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
           itemsPerUnit: formData.itemsPerUnit || undefined,
-          currentBoxes: formData.currentBoxes,
-          minimumAlertBoxes: formData.minimumAlertBoxes,
-          costPerUnit: formData.costPerUnit,
+          currentBoxes: Number(formData.currentBoxes),
+          minimumAlertBoxes: Number(formData.minimumAlertBoxes),
+          costPerUnit: Number(formData.costPerUnit),
         };
         await createSupply(input);
 
@@ -204,9 +204,9 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
             category: formData.category,
             unit: formData.unit,
             itemsPerUnit: null,
-            currentBoxes: 0,
-            minimumAlertBoxes: 0,
-            costPerUnit: 0,
+            currentBoxes: '',
+            minimumAlertBoxes: '',
+            costPerUnit: '',
           });
           setSaveAndAddAnother(false);
         } else {
@@ -220,8 +220,8 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
           unit: formData.unit,
           // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
           itemsPerUnit: formData.itemsPerUnit || undefined,
-          minimumAlertBoxes: formData.minimumAlertBoxes,
-          costPerUnit: formData.costPerUnit,
+          minimumAlertBoxes: Number(formData.minimumAlertBoxes),
+          costPerUnit: Number(formData.costPerUnit),
         };
         await updateSupply(supply.id, input);
         navigate(`/inventory/supplies/${supply.id}`);
@@ -406,8 +406,9 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
                   type="number"
                   min="0"
                   value={formData.currentBoxes}
+                  placeholder="0"
                   onChange={(e) => {
-                    handleChange('currentBoxes', Number.parseInt(e.target.value, 10) || 0);
+                    handleChange('currentBoxes', e.target.value === '' ? '' : Number.parseInt(e.target.value, 10));
                   }}
                   className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                     errors.currentBoxes
@@ -430,8 +431,9 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
                 type="number"
                 min="0"
                 value={formData.minimumAlertBoxes}
+                placeholder="0"
                 onChange={(e) => {
-                  handleChange('minimumAlertBoxes', Number.parseInt(e.target.value, 10) || 0);
+                  handleChange('minimumAlertBoxes', e.target.value === '' ? '' : Number.parseInt(e.target.value, 10));
                 }}
                 className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                   errors.minimumAlertBoxes
@@ -456,8 +458,9 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
                   min="0"
                   step="0.01"
                   value={formData.costPerUnit}
+                  placeholder="0.00"
                   onChange={(e) => {
-                    handleChange('costPerUnit', Number.parseFloat(e.target.value) || 0);
+                    handleChange('costPerUnit', e.target.value === '' ? '' : Number.parseFloat(e.target.value));
                   }}
                   className={`w-full rounded-lg border py-2 pl-8 pr-4 focus:outline-none focus:ring-1 ${
                     errors.costPerUnit

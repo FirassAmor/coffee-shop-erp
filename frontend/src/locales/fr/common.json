@@ -37,6 +37,14 @@
     "selected": "{{count}} sélectionné(s)",
     "activate": "Activer",
     "deactivate": "Désactiver",
+    "role": {
+      "OWNER": "Propriétaire",
+      "MANAGER": "Gérant",
+      "STAFF": "Employé",
+      "KITCHEN": "Cuisine",
+      "CUSTOMER": "Client",
+      "SUPER_ADMIN": "Super Admin"
+    },
     "next": "Suivant",
     "viewAll": "Voir tout",
     "processing": "Traitement...",
@@ -75,6 +83,18 @@
       "addError": "Échec de l'ajout",
       "addBtn": "Ajouter",
       "editComingSoon": "Modification du personnel bientôt disponible"
+    },
+    "imageUpload": {
+      "label": "Image",
+      "uploading": "Téléchargement...",
+      "clickOrDrag": "Cliquez ou faites glisser pour télécharger",
+      "fileTypes": "JPEG, PNG ou WebP (max {{maxSize}} Mo)",
+      "pasteUrl": "Ou collez une URL d'image",
+      "replaceImage": "Remplacer l'image",
+      "removeImage": "Supprimer l'image",
+      "failedUpload": "Échec du téléchargement de l'image",
+      "invalidType": "Seuls les fichiers JPEG, PNG et WebP sont autorisés",
+      "fileTooLarge": "L'image doit faire moins de {{maxSize}} Mo"
     }
   }
 }

@@ -21,11 +21,11 @@ export function HourlyHeatmap({ data }: HourlyHeatmapProps) {
 
   if (!hasData) {
     return (
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-soft p-5">
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-soft p-5 h-full flex flex-col">
         <h3 className="text-lg font-semibold text-gray-900 mb-4">
           {t('dashboard.charts.revenueByHour')}
         </h3>
-        <div className="h-[300px] flex items-center justify-center text-gray-400">
+        <div className="flex-1 min-h-[280px] flex items-center justify-center text-gray-400">
           {t('dashboard.charts.noHourlyData')}
         </div>
       </div>
@@ -33,11 +33,12 @@ export function HourlyHeatmap({ data }: HourlyHeatmapProps) {
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-soft p-5">
-      <h3 className="text-lg font-semibold text-gray-900 mb-4">
+    <div className="bg-white rounded-2xl border border-gray-100 shadow-soft p-5 h-full flex flex-col">
+      <h3 className="text-lg font-semibold text-gray-900 mb-4 shrink-0">
         {t('dashboard.charts.revenueByHour')}
       </h3>
-      <ResponsiveContainer width="100%" height={300}>
+      <div className="flex-1 min-h-[280px]">
+        <ResponsiveContainer width="100%" height="100%">
         <BarChart data={chartData} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
           <defs>
             <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
@@ -83,6 +84,7 @@ export function HourlyHeatmap({ data }: HourlyHeatmapProps) {
           />
         </BarChart>
       </ResponsiveContainer>
+      </div>
     </div>
   );
 }

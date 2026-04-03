@@ -53,7 +53,9 @@ function StatCard({ title, value, icon, color, trend, link }: StatCardProps) {
 
   const content = (
     <div
-      className={`rounded-xl border p-6 ${colorClasses[color]} transition-transform hover:scale-[1.02]`}
+      className={`rounded-xl border p-6 ${colorClasses[color]} transition-all ${
+        link ? 'cursor-pointer hover:shadow-md hover:scale-[1.02] hover:brightness-95' : 'transition-transform hover:scale-[1.02]'
+      }`}
     >
       <div className="flex items-center justify-between">
         <div>
@@ -68,6 +70,11 @@ function StatCard({ title, value, icon, color, trend, link }: StatCardProps) {
               )}
               <span>{trend.value}% vs last week</span>
             </div>
+          )}
+          {link && (
+            <p className="mt-2 flex items-center gap-1 text-xs font-medium opacity-60">
+              View all <ArrowRight className="h-3 w-3" />
+            </p>
           )}
         </div>
         <div className={`rounded-full p-3 ${iconBgClasses[color]}`}>{icon}</div>
@@ -437,6 +444,50 @@ export function InventoryDashboardPage() {
         </div>
       </div>
 
+      {/* Ingredient Overview by Category */}
+      <div>
+        <h2 className="mb-4 text-lg font-semibold text-gray-900">
+          {t('inventory.ingredientsByCategory')}
+        </h2>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {(['COFFEE', 'MILK', 'SYRUP', 'PASTRY'] as const).map((category) => {
+            const categoryIngredients = ingredients.filter((i) => i.category === category);
+            const lowCount = categoryIngredients.filter((i) => i.stockStatus !== 'IN_STOCK').length;
+
+            return (
+              <div
+                key={category}
+                className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm"
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="text-sm font-semibold tracking-wide uppercase text-gray-700">{category}</h3>
+                  <span className="text-xs font-medium text-gray-500">
+                    {categoryIngredients.length} {t('inventory.items')}
+                  </span>
+                </div>
+                {lowCount > 0 && (
+                  <div className="flex items-center gap-1 text-sm text-yellow-600">
+                    <AlertTriangle className="h-4 w-4" />
+                    <span>
+                      {lowCount} {t('inventory.needAttention')}
+                    </span>
+                  </div>
+                )}
+                {lowCount === 0 && categoryIngredients.length > 0 && (
+                  <div className="flex items-center gap-1 text-sm text-green-600">
+                    <Package className="h-4 w-4" />
+                    <span>{t('inventory.allStocked')}</span>
+                  </div>
+                )}
+                {categoryIngredients.length === 0 && (
+                  <p className="text-sm text-gray-400">{t('inventory.noItems')}</p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Recent Movements */}
       <div>
         <div className="mb-4 flex items-center justify-between">
@@ -466,50 +517,6 @@ export function InventoryDashboardPage() {
             <p className="mt-1 text-sm text-gray-500">{t('inventory.noRecentMovementsDesc')}</p>
           </div>
         )}
-      </div>
-
-      {/* Ingredient Overview by Category */}
-      <div>
-        <h2 className="mb-4 text-lg font-semibold text-gray-900">
-          {t('inventory.ingredientsByCategory')}
-        </h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {['COFFEE', 'MILK', 'SYRUP', 'PASTRY'].map((category) => {
-            const categoryIngredients = ingredients.filter((i) => i.category === category);
-            const lowCount = categoryIngredients.filter((i) => i.stockStatus !== 'IN_STOCK').length;
-
-            return (
-              <div
-                key={category}
-                className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className="font-medium text-gray-900">{category}</h3>
-                  <span className="text-sm text-gray-500">
-                    {categoryIngredients.length} {t('inventory.items')}
-                  </span>
-                </div>
-                {lowCount > 0 && (
-                  <div className="flex items-center gap-1 text-sm text-yellow-600">
-                    <AlertTriangle className="h-4 w-4" />
-                    <span>
-                      {lowCount} {t('inventory.needAttention')}
-                    </span>
-                  </div>
-                )}
-                {lowCount === 0 && categoryIngredients.length > 0 && (
-                  <div className="flex items-center gap-1 text-sm text-green-600">
-                    <Package className="h-4 w-4" />
-                    <span>{t('inventory.allStocked')}</span>
-                  </div>
-                )}
-                {categoryIngredients.length === 0 && (
-                  <p className="text-sm text-gray-400">{t('inventory.noItems')}</p>
-                )}
-              </div>
-            );
-          })}
-        </div>
       </div>
 
       {showReceiveStock && (

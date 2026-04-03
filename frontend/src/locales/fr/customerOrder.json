@@ -36,6 +36,7 @@
     },
     "actions": {
       "viewOrder": "Voir la commande",
+      "tapToReview": "Appuyez pour revoir votre commande avant de la passer",
       "getBill": "Demander l'addition",
       "billRequested": "Addition demandée",
       "billComing": "Addition en route",

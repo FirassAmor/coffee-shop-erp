@@ -111,7 +111,7 @@ describe('useTableStore', () => {
       expect(state.error).toBeNull();
     });
 
-    it('should pass filters to service', async () => {
+    it('should fetch all tables without filters (filtering is client-side)', async () => {
       vi.mocked(tableService.list).mockResolvedValue({ tables: [], total: 0 });
 
       useTableStore.setState({ filters: { status: 'occupied', section: 'patio' } });
@@ -119,8 +119,6 @@ describe('useTableStore', () => {
 
       expect(tableService.list).toHaveBeenCalledWith({
         restaurantId: 'rest-1',
-        status: 'occupied',
-        section: 'patio',
       });
     });
 

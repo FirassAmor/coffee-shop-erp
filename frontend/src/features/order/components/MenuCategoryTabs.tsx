@@ -40,8 +40,8 @@ export function MenuCategoryTabs({ categories, activeId, onChange }: MenuCategor
             }}
             className={`px-4 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap transition-all ${
               cat.id === activeId
-                ? 'bg-amber-500 text-white shadow-sm shadow-amber-500/30 scale-[1.04]'
-                : 'bg-gray-100 text-gray-500 hover:bg-amber-50 hover:text-amber-700'
+                ? 'bg-amber-600 text-white shadow-sm shadow-amber-600/30 scale-[1.04]'
+                : 'bg-gray-100 text-gray-600 hover:bg-amber-50 hover:text-amber-700'
             }`}
           >
             {cat.name}

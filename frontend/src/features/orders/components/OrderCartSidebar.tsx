@@ -1,4 +1,5 @@
 import { Trash2, Plus, Minus } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface CartItem {
   menuItemId: string;
@@ -29,17 +30,18 @@ export function OrderCartSidebar({
   onUpdateQuantity,
   onNotesChange,
 }: OrderCartSidebarProps) {
+  const { t } = useTranslation();
   const total = cartItems.reduce((sum, i) => sum + i.price * i.quantity, 0);
 
   return (
     <div className="flex flex-col h-full bg-gray-50">
       {/* Header */}
       <div className="px-4 py-3 border-b bg-white shrink-0">
-        <p className="font-semibold text-gray-900">Order Summary</p>
+        <p className="font-semibold text-gray-900">{t('orders.createOrder.step2.cart.summary')}</p>
         <p className="text-xs text-gray-400 mt-0.5">
           {cartItems.length === 0
-            ? 'No items yet'
-            : `${cartItems.length} item type${cartItems.length !== 1 ? 's' : ''}`}
+            ? t('orders.createOrder.step2.cart.noItems')
+            : t('orders.createOrder.step2.cart.itemTypeCount', { count: cartItems.length })}
         </p>
       </div>
 
@@ -47,7 +49,7 @@ export function OrderCartSidebar({
       <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2">
         {cartItems.length === 0 ? (
           <div className="text-center py-10">
-            <p className="text-sm text-gray-400">Tap menu items to add them here</p>
+            <p className="text-sm text-gray-400">{t('orders.createOrder.step2.cart.tapToAdd')}</p>
           </div>
         ) : (
           cartItems.map((item) => (
@@ -105,9 +107,9 @@ export function OrderCartSidebar({
       {/* Notes + total */}
       <div className="px-4 pb-4 space-y-3 shrink-0 border-t bg-white pt-3">
         <div className="space-y-1.5">
-          <label className="text-xs text-gray-500">Order Notes</label>
+          <label className="text-xs text-gray-500">{t('orders.createOrder.step2.cart.orderNotes')}</label>
           <textarea
-            placeholder="Allergies, special requests..."
+            placeholder={t('orders.createOrder.step2.cart.notesPh')}
             value={orderNotes}
             onChange={(e) => {
               onNotesChange(e.target.value);
@@ -118,7 +120,7 @@ export function OrderCartSidebar({
         </div>
 
         <div className="flex items-center justify-between pt-1">
-          <span className="text-sm font-semibold text-gray-700">Total</span>
+          <span className="text-sm font-semibold text-gray-700">{t('orders.createOrder.step2.cart.total')}</span>
           <span className="text-lg font-bold text-gray-900">{formatCurrency(total)}</span>
         </div>
       </div>

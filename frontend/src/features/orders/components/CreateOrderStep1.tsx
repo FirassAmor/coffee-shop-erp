@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useTableStore } from '@/store/tableStore';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { Input } from '@/components/ui/Input';
@@ -14,12 +15,6 @@ interface CreateOrderStep1Props {
   onCustomerNameChange: (name: string) => void;
 }
 
-const ORDER_SOURCES: { value: OrderSource; label: string; description: string }[] = [
-  { value: 'COUNTER', label: 'Counter', description: 'Walk-in customer at counter' },
-  { value: 'PHONE', label: 'Phone', description: 'Order placed by phone call' },
-  { value: 'DELIVERY', label: 'Delivery', description: 'Delivery to address' },
-];
-
 export function CreateOrderStep1({
   tableId,
   orderSource,
@@ -28,8 +23,15 @@ export function CreateOrderStep1({
   onSourceChange,
   onCustomerNameChange,
 }: CreateOrderStep1Props) {
+  const { t } = useTranslation();
   const { tables, fetchTables } = useTableStore();
   const { currentRestaurant } = useRestaurantStore();
+
+  const ORDER_SOURCES: { value: OrderSource; label: string; description: string }[] = [
+    { value: 'COUNTER', label: t('orders.createOrder.step1.sources.counter'), description: t('orders.createOrder.step1.sources.counterDesc') },
+    { value: 'PHONE', label: t('orders.createOrder.step1.sources.phone'), description: t('orders.createOrder.step1.sources.phoneDesc') },
+    { value: 'DELIVERY', label: t('orders.createOrder.step1.sources.delivery'), description: t('orders.createOrder.step1.sources.deliveryDesc') },
+  ];
 
   useEffect(() => {
     if (currentRestaurant?.id) {
@@ -37,13 +39,13 @@ export function CreateOrderStep1({
     }
   }, [currentRestaurant?.id, fetchTables]);
 
-  const availableTables = tables.filter((t) => t.status === 'available' && t.isActive);
+  const availableTables = tables.filter((tbl) => tbl.status === 'available' && tbl.isActive);
 
   return (
     <div className="p-6 space-y-6 overflow-y-auto h-full">
       {/* Order source */}
       <div className="space-y-3">
-        <label className="text-base font-semibold text-gray-900 block">Order Source *</label>
+        <label className="text-base font-semibold text-gray-900 block">{t('orders.createOrder.step1.orderSource')} *</label>
         <div className="grid grid-cols-3 gap-3">
           {ORDER_SOURCES.map((source) => (
             <button
@@ -74,8 +76,8 @@ export function CreateOrderStep1({
       {/* Table selection (optional) */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <label className="text-base font-semibold text-gray-900">Assign to Table</label>
-          <span className="text-xs text-gray-400">Optional</span>
+          <label className="text-base font-semibold text-gray-900">{t('orders.createOrder.step1.assignTable')}</label>
+          <span className="text-xs text-gray-400">{t('orders.createOrder.step1.optional')}</span>
         </div>
 
         <select
@@ -85,19 +87,19 @@ export function CreateOrderStep1({
           }}
           className="block w-full h-11 px-3 border border-gray-300 rounded-lg shadow-sm text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white"
         >
-          <option value="">No table -- counter / takeaway</option>
-          {availableTables.map((t) => (
-            <option key={t.id} value={t.id}>
-              Table {t.tableNumber}
-              {t.location ? ` -- ${t.location}` : ''}
-              {` (${t.capacity} seats)`}
+          <option value="">{t('orders.createOrder.step1.noTable')}</option>
+          {availableTables.map((tbl) => (
+            <option key={tbl.id} value={tbl.id}>
+              {t('orders.createOrder.step1.tableLabel', { number: tbl.tableNumber })}
+              {tbl.location ? ` -- ${tbl.location}` : ''}
+              {' '}{t('orders.createOrder.step1.seats', { count: tbl.capacity })}
             </option>
           ))}
         </select>
 
         {availableTables.length === 0 && (
           <p className="text-xs text-amber-600 bg-amber-50 px-3 py-2 rounded-lg">
-            No available tables right now. All tables are currently occupied or inactive.
+            {t('orders.createOrder.step1.noTablesAvailable')}
           </p>
         )}
       </div>
@@ -105,11 +107,11 @@ export function CreateOrderStep1({
       {/* Customer name (optional) */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <label className="text-base font-semibold text-gray-900">Customer Name</label>
-          <span className="text-xs text-gray-400">Optional</span>
+          <label className="text-base font-semibold text-gray-900">{t('orders.createOrder.step1.customerName')}</label>
+          <span className="text-xs text-gray-400">{t('orders.createOrder.step1.optional')}</span>
         </div>
         <Input
-          placeholder="e.g. Ahmed, Table for 2..."
+          placeholder={t('orders.createOrder.step1.customerNamePlaceholder')}
           value={customerName}
           onChange={(e) => {
             onCustomerNameChange(e.target.value);

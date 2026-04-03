@@ -2,6 +2,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAdminStore } from '../store/adminStore';
 import clsx from 'clsx';
+import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
 
 export function AdminSidebar() {
   const admin = useAdminStore((s) => s.admin);
@@ -22,41 +23,78 @@ export function AdminSidebar() {
   };
 
   return (
-    <aside className="flex flex-col w-64 min-h-screen bg-indigo-950 text-white">
-      {/* Header */}
-      <div className="px-6 py-5 border-b border-indigo-800">
-        <h1 className="text-lg font-bold tracking-tight">{t('nav.superAdmin')}</h1>
-        <p className="text-xs text-indigo-300 mt-0.5 truncate">{admin?.email}</p>
+    <aside className="flex flex-col w-64 min-h-screen bg-gray-950 text-white shadow-xl">
+      {/* Logo / Header */}
+      <div className="px-5 py-5 border-b border-white/10">
+        <div className="flex items-center gap-3 mb-3">
+          <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-violet-500/30 flex-shrink-0">
+            <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+            </svg>
+          </div>
+          <div>
+            <h1 className="text-sm font-bold text-white leading-tight">{t('nav.superAdmin')}</h1>
+            <p className="text-[10px] text-white/40 font-medium uppercase tracking-widest">Platform</p>
+          </div>
+        </div>
+        {/* Admin user pill */}
+        <div className="flex items-center gap-2 bg-white/5 rounded-lg px-2.5 py-1.5">
+          <div className="h-6 w-6 rounded-md bg-violet-500/30 flex items-center justify-center flex-shrink-0">
+            <span className="text-xs font-bold text-violet-300">{admin?.email.charAt(0).toUpperCase() ?? 'A'}</span>
+          </div>
+          <p className="text-xs text-white/60 truncate">{admin?.email}</p>
+        </div>
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 px-3 py-4 space-y-1">
+      <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
         {navItems.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
             className={({ isActive }) =>
               clsx(
-                'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors',
+                'group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all relative',
                 isActive
-                  ? 'bg-indigo-800 text-white'
-                  : 'text-indigo-200 hover:bg-indigo-900 hover:text-white'
+                  ? 'bg-white/10 text-white font-semibold'
+                  : 'text-white/50 hover:bg-white/5 hover:text-white'
               )
             }
           >
-            <item.icon className="w-5 h-5 flex-shrink-0" />
-            {item.label}
+            {({ isActive }) => (
+              <>
+                {isActive && (
+                  <span className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 rounded-r-full bg-violet-400" />
+                )}
+                <span className={clsx(
+                  'flex items-center justify-center w-8 h-8 rounded-lg transition-all flex-shrink-0',
+                  isActive
+                    ? 'bg-violet-500/20 text-violet-300'
+                    : 'text-white/30 group-hover:bg-white/10 group-hover:text-white/70'
+                )}>
+                  <item.icon className="w-4.5 h-4.5" />
+                </span>
+                {item.label}
+              </>
+            )}
           </NavLink>
         ))}
       </nav>
 
       {/* Footer */}
-      <div className="px-3 py-4 border-t border-indigo-800">
+      <div className="px-3 pb-4 pt-3 border-t border-white/10 space-y-2">
+        {/* Language switcher */}
+        <div className="px-1">
+          <LanguageSwitcher theme="light" />
+        </div>
+        {/* Logout */}
         <button
           onClick={handleLogout}
-          className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm font-medium text-indigo-200 hover:bg-indigo-900 hover:text-white transition-colors"
+          className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-sm font-medium text-white/50 hover:bg-red-500/10 hover:text-red-400 transition-all"
         >
-          <LogoutIcon className="w-5 h-5" />
+          <span className="flex items-center justify-center w-8 h-8 rounded-lg text-white/30">
+            <LogoutIcon className="w-4.5 h-4.5" />
+          </span>
           {t('nav.signOut')}
         </button>
       </div>

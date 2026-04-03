@@ -9,9 +9,9 @@ import {
   ShoppingCart,
   ClipboardList,
   MessageSquare,
-  Globe,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
 import { Button } from '@/components/ui/Button';
 import { publicService } from '@/services/publicService';
 import { useCustomerOrderStore } from '../store/customerOrderStore';
@@ -42,12 +42,14 @@ type ActiveTab = 'menu' | 'orders';
 
 export default function CustomerOrderPage() {
   const { slug, tableId } = useParams<{ slug: string; tableId: string }>();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('menu');
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [showClaimForm, setShowClaimForm] = useState(false);
+  const [showCartHint, setShowCartHint] = useState(false);
+  const prevCartCount = useRef(0);
 
   // Waiter request state (table-level, not per-order)
   const [waiterRequest, setWaiterRequest] = useState<WaiterRequest | null>(null);
@@ -81,6 +83,22 @@ export default function CustomerOrderPage() {
     );
     return sum + (itemPrice + optionsPrice) * item.quantity;
   }, 0);
+
+  // Show a one-time hint (ever) when the first item is added to the cart
+  useEffect(() => {
+    if (prevCartCount.current === 0 && cartCount === 1) {
+      const alreadySeen = sessionStorage.getItem('cart_hint_seen');
+      if (!alreadySeen) {
+        setShowCartHint(true);
+        sessionStorage.setItem('cart_hint_seen', '1');
+        const timer = setTimeout(() => { setShowCartHint(false); }, 3000);
+        prevCartCount.current = cartCount;
+        return () => { clearTimeout(timer); };
+      }
+    }
+    prevCartCount.current = cartCount;
+    return undefined;
+  }, [cartCount]);
 
   const activeOrderCount = placedOrders.filter(
     (o) =>
@@ -222,44 +240,35 @@ export default function CustomerOrderPage() {
       {/* ── Sticky header ── */}
       <header className="sticky top-0 z-50">
         {/* Gradient brand bar */}
-        <div className="bg-gradient-to-r from-amber-500 to-orange-500 shadow-lg shadow-amber-500/20">
-          <div className="max-w-lg mx-auto px-4 py-3">
-            <div className="flex items-center justify-between gap-2">
-              {/* Restaurant info */}
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="h-10 w-10 rounded-2xl bg-white/20 backdrop-blur-sm flex-shrink-0 flex items-center justify-center">
-                  <Coffee className="h-5 w-5 text-white" />
-                </div>
-                <div className="min-w-0">
-                  <h1 className="font-bold text-white text-base leading-tight capitalize truncate">
-                    {restaurantName}
-                  </h1>
-                  {tableInfo && (
-                    <span className="text-xs text-amber-100 font-medium">
-                      {t('customerOrder.table', { number: tableInfo.tableNumber })}
-                    </span>
-                  )}
-                </div>
+        <div className="bg-gradient-to-r from-stone-900 to-amber-900 shadow-lg shadow-stone-900/30">
+          <div className="max-w-lg mx-auto px-4 pt-3 pb-2">
+            {/* Row 1: Restaurant info + language switcher on the right */}
+            <div className="flex items-center gap-3 mb-2">
+              <div className="h-10 w-10 rounded-2xl bg-white/20 backdrop-blur-sm flex-shrink-0 flex items-center justify-center">
+                <Coffee className="h-5 w-5 text-white" />
               </div>
+              <div className="min-w-0 flex-1">
+                <h1 className="font-bold text-white text-base leading-tight capitalize truncate">
+                  {restaurantName}
+                </h1>
+                {tableInfo && (
+                  <span className="text-xs text-amber-300 font-medium">
+                    {t('customerOrder.table', { number: tableInfo.tableNumber })}
+                  </span>
+                )}
+              </div>
+              <LanguageSwitcher theme="light" iconOnly />
+            </div>
 
-              {/* Lang toggle */}
-              <button
-                onClick={() => {
-                  void i18n.changeLanguage(i18n.language === 'fr' ? 'en' : 'fr');
-                }}
-                className="flex-shrink-0 flex items-center gap-1 bg-white/20 hover:bg-white/30 text-white px-2.5 py-1.5 rounded-full text-xs font-bold transition-all active:scale-95"
-              >
-                <Globe className="h-3 w-3" />
-                <span>{i18n.language === 'fr' ? 'EN' : 'FR'}</span>
-              </button>
-
+            {/* Row 2: Action buttons */}
+            <div className="flex items-center justify-end gap-2">
               {/* Call waiter chip */}
               <button
                 onClick={() => {
                   void handleRequestWaiter();
                 }}
                 disabled={isRequestingWaiter || waiterAcknowledged}
-                className={`flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all active:scale-95 shadow-sm ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all active:scale-95 shadow-sm ${
                   waiterAcknowledged
                     ? 'bg-green-500 text-white'
                     : waiterPending
@@ -397,13 +406,21 @@ export default function CustomerOrderPage() {
       {/* ── Cart button (menu tab, has items) ── */}
       {activeTab === 'menu' && cartCount > 0 && (
         <div className="fixed bottom-0 inset-x-0 z-40">
+          {/* One-time hint tooltip */}
+          {showCartHint && (
+            <div className="mx-auto max-w-lg px-4 pb-1">
+              <div className="bg-gray-900/80 text-white text-xs font-medium text-center py-1.5 rounded-xl animate-fade-in">
+                {t('customerOrder.actions.tapToReview')}
+              </div>
+            </div>
+          )}
           <div className="bg-white/80 backdrop-blur-md border-t border-amber-100 shadow-[0_-4px_24px_rgba(245,158,11,0.15)]">
             <div className="max-w-lg mx-auto px-4 py-3">
               <button
                 onClick={() => {
                   setCartOpen(true);
                 }}
-                className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold py-3.5 px-5 rounded-2xl flex items-center justify-between transition-all active:scale-[0.97] shadow-lg shadow-amber-500/30"
+                className={`w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold py-3.5 px-5 rounded-2xl flex items-center justify-between transition-all active:scale-[0.97] shadow-lg shadow-amber-500/30 ${showCartHint ? 'animate-bounce' : ''}`}
               >
                 <span className="flex items-center gap-2">
                   <span className="bg-white/25 rounded-full h-7 w-7 flex items-center justify-center text-sm font-black">
@@ -420,6 +437,7 @@ export default function CustomerOrderPage() {
       )}
 
       {/* Feedback floating button */}
+      {!showCartHint && (
       <button
         onClick={() => {
           if (tableInfo) {
@@ -434,6 +452,7 @@ export default function CustomerOrderPage() {
         <MessageSquare className="h-4 w-4" />
         <span className="text-xs font-semibold">{t('customerOrder.actions.feedback')}</span>
       </button>
+      )}
 
       {/* Modifier Selector */}
       {selectedItem && (

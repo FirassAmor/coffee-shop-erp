@@ -36,14 +36,14 @@ export function ReceiveStockModal({ onClose }: ReceiveStockModalProps) {
 
   // Ingredient fields
   const [units, setUnits] = useState(1);
-  const [portions, setPortions] = useState(0);
+  const [portions, setPortions] = useState<number | ''>(0);
 
   // Supply fields
   const [boxes, setBoxes] = useState(1);
 
   // Common fields
   const [reason, setReason] = useState<MovementReason>('PURCHASE');
-  const [cost, setCost] = useState(0);
+  const [cost, setCost] = useState<number | ''>('');
   const [notes, setNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -62,7 +62,7 @@ export function ReceiveStockModal({ onClose }: ReceiveStockModalProps) {
   const selectedSupply = supplies.find((s) => s.id === selectedId);
 
   const totalPortions = selectedIngredient
-    ? units * selectedIngredient.portionsPerUnit + portions
+    ? units * selectedIngredient.portionsPerUnit + (typeof portions === 'number' ? portions : 0)
     : 0;
 
   const handleNext = () => {
@@ -72,9 +72,9 @@ export function ReceiveStockModal({ onClose }: ReceiveStockModalProps) {
     }
     setError('');
     if (selectedIngredient) {
-      setCost(selectedIngredient.costPerUnit);
+      setCost(selectedIngredient.costPerUnit > 0 ? selectedIngredient.costPerUnit : '');
     } else if (selectedSupply) {
-      setCost(selectedSupply.costPerUnit);
+      setCost(selectedSupply.costPerUnit > 0 ? selectedSupply.costPerUnit : '');
     }
     setStep(2);
   };
@@ -100,17 +100,17 @@ export function ReceiveStockModal({ onClose }: ReceiveStockModalProps) {
       if (itemType === 'ingredient') {
         await addStock(selectedId, {
           units,
-          portions,
+          portions: typeof portions === 'number' ? portions : 0,
           reason,
           notes: notes.trim() || undefined,
-          cost: cost > 0 ? cost : undefined,
+          cost: typeof cost === 'number' && cost > 0 ? cost : undefined,
         });
       } else {
         await addBoxes(selectedId, {
           boxes,
           reason,
           notes: notes.trim() || undefined,
-          cost: cost > 0 ? cost : undefined,
+          cost: typeof cost === 'number' && cost > 0 ? cost : undefined,
         });
       }
       toast.success(t('inventory.stockReceived'));
@@ -389,8 +389,9 @@ export function ReceiveStockModal({ onClose }: ReceiveStockModalProps) {
                     type="number"
                     min="0"
                     value={portions}
+                    placeholder="0"
                     onChange={(e) => {
-                      setPortions(Math.max(0, parseInt(e.target.value, 10) || 0));
+                      setPortions(e.target.value === '' ? '' : Math.max(0, parseInt(e.target.value, 10)));
                     }}
                     className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                   />
@@ -527,8 +528,9 @@ export function ReceiveStockModal({ onClose }: ReceiveStockModalProps) {
                     min="0"
                     step="0.01"
                     value={cost}
+                    placeholder="0.00"
                     onChange={(e) => {
-                      setCost(parseFloat(e.target.value) || 0);
+                      setCost(e.target.value === '' ? '' : (parseFloat(e.target.value) || 0));
                     }}
                     className="w-full rounded-lg border border-gray-300 py-2 pl-10 pr-4 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                   />

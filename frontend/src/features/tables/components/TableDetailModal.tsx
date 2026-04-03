@@ -89,20 +89,20 @@ export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
         capacity: data.capacity,
         location: data.location,
       });
-      toast.success('Table updated');
+      toast.success(t('tables.toast.updated'));
       setIsEditing(false);
       onClose();
     } catch {
-      toast.error('Failed to update table');
+      toast.error(t('tables.toast.updateError'));
     }
   };
 
   const handleDownloadQR = async () => {
     try {
       await downloadQRCode(table.id);
-      toast.success('QR code downloaded');
+      toast.success(t('tables.toast.qrDownloaded'));
     } catch {
-      toast.error('Failed to download QR code');
+      toast.error(t('tables.toast.qrDownloadError'));
     }
   };
 
@@ -122,7 +122,7 @@ export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
         {/* Header */}
         <div className="flex items-center justify-between border-b px-6 py-4">
           <div>
-            <h2 className="text-xl font-bold text-gray-900">Table {table.tableNumber}</h2>
+            <h2 className="text-xl font-bold text-gray-900">{t('tables.tableNumber', { number: table.tableNumber })}</h2>
             <TableStatusBadge status={table.status} />
           </div>
           <button
@@ -154,7 +154,7 @@ export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
               <div className="space-y-2">
                 <div className="flex items-center gap-2 text-gray-600">
                   <Users className="h-4 w-4" />
-                  <span className="text-sm">{table.capacity} seats</span>
+                  <span className="text-sm">{t('tables.seats', { count: table.capacity })}</span>
                 </div>
                 {table.location && (
                   <div className="flex items-center gap-2 text-gray-600">
@@ -166,12 +166,13 @@ export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
                   <div className="flex items-center gap-2 text-red-600">
                     <Clock className="h-4 w-4" />
                     <span className="text-sm font-medium">
-                      Occupied for {duration} (since{' '}
-                      {new Date(table.occupiedAt).toLocaleTimeString([], {
-                        hour: '2-digit',
-                        minute: '2-digit',
+                      {t('tables.occupiedFor', {
+                        duration,
+                        time: new Date(table.occupiedAt).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        }),
                       })}
-                      )
                     </span>
                   </div>
                 )}
@@ -179,7 +180,7 @@ export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
 
               {/* Status Actions */}
               <div className="space-y-2">
-                <p className="text-sm font-medium text-gray-700">Actions</p>
+                <p className="text-sm font-medium text-gray-700">{t('common.actions')}</p>
 
                 {table.status === 'cleaning' && (
                   <Button
@@ -193,7 +194,7 @@ export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
                     disabled={actionLoading}
                     isLoading={actionLoading}
                   >
-                    Mark as Clean & Available
+                    {t('tables.markCleanAvailable')}
                   </Button>
                 )}
 
@@ -210,7 +211,7 @@ export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
                           navigate('/orders');
                         }}
                       >
-                        View Current Order
+                        {t('tables.viewCurrentOrder')}
                       </Button>
                     )}
                     <Button
@@ -219,13 +220,13 @@ export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
                       onClick={() =>
                         handleStatusAction(
                           () => markTableForCleaning(table.id),
-                          'Table marked for cleaning'
+                          t('tables.toast.markedCleaning')
                         )
                       }
                       disabled={actionLoading}
                       isLoading={actionLoading}
                     >
-                      Mark as Cleaning
+                      {t('tables.markCleaning')}
                     </Button>
                   </>
                 )}
@@ -237,13 +238,13 @@ export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
                     onClick={() =>
                       handleStatusAction(
                         () => updateTableStatus(table.id, 'out_of_service'),
-                        'Table marked out of service'
+                        t('tables.toast.markedOutOfService')
                       )
                     }
                     disabled={actionLoading}
                     isLoading={actionLoading}
                   >
-                    Mark as Out of Service
+                    {t('tables.markOutOfService')}
                   </Button>
                 )}
 
@@ -253,13 +254,13 @@ export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
                     onClick={() =>
                       handleStatusAction(
                         () => updateTableStatus(table.id, 'available'),
-                        'Table marked as available'
+                        t('tables.toast.markedAvailable')
                       )
                     }
                     disabled={actionLoading}
                     isLoading={actionLoading}
                   >
-                    Mark as Available
+                    {t('tables.markAvailable')}
                   </Button>
                 )}
               </div>
@@ -278,7 +279,7 @@ export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
                     isLoading={isDownloading}
                     leftIcon={<Download className="h-4 w-4" />}
                   >
-                    Download
+                    {t('tables.download')}
                   </Button>
                   <Button
                     variant="outline"
@@ -286,7 +287,7 @@ export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
                     onClick={handleViewQRCode}
                     leftIcon={<QrCode className="h-4 w-4" />}
                   >
-                    Manage QR
+                    {t('tables.manageQR')}
                   </Button>
                 </div>
               </div>
@@ -300,7 +301,7 @@ export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
                     setIsEditing(true);
                   }}
                 >
-                  Edit Table
+                  {t('tables.editTable')}
                 </Button>
 
                 {!showDeleteConfirm ? (
@@ -313,7 +314,7 @@ export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
                     }}
                     leftIcon={<Trash2 className="h-4 w-4" />}
                   >
-                    Delete
+                    {t('common.delete')}
                   </Button>
                 ) : (
                   <div className="flex gap-2">
@@ -324,7 +325,7 @@ export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
                         setShowDeleteConfirm(false);
                       }}
                     >
-                      Cancel
+                      {t('common.cancel')}
                     </Button>
                     <Button
                       variant="danger"
@@ -333,7 +334,7 @@ export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
                       disabled={actionLoading}
                       isLoading={actionLoading}
                     >
-                      Confirm Delete
+                      {t('tables.confirmDelete')}
                     </Button>
                   </div>
                 )}

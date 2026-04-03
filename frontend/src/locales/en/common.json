@@ -37,6 +37,14 @@
     "selected": "{{count}} selected",
     "activate": "Activate",
     "deactivate": "Deactivate",
+    "role": {
+      "OWNER": "Owner",
+      "MANAGER": "Manager",
+      "STAFF": "Staff",
+      "KITCHEN": "Kitchen",
+      "CUSTOMER": "Customer",
+      "SUPER_ADMIN": "Super Admin"
+    },
     "next": "Next",
     "viewAll": "View All",
     "processing": "Processing...",
@@ -75,6 +83,18 @@
       "addError": "Failed to add staff member",
       "addBtn": "Add Staff",
       "editComingSoon": "Staff editing coming soon"
+    },
+    "imageUpload": {
+      "label": "Image",
+      "uploading": "Uploading...",
+      "clickOrDrag": "Click or drag to upload",
+      "fileTypes": "JPEG, PNG, or WebP (max {{maxSize}}MB)",
+      "pasteUrl": "Or paste image URL",
+      "replaceImage": "Replace image",
+      "removeImage": "Remove image",
+      "failedUpload": "Failed to upload image",
+      "invalidType": "Only JPEG, PNG, and WebP images are allowed",
+      "fileTooLarge": "Image must be less than {{maxSize}}MB"
     }
   }
 }

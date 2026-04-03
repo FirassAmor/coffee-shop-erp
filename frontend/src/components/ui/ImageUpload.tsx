@@ -1,6 +1,7 @@
 import { useState, useRef, useCallback } from 'react';
 import { Upload, X, Image as ImageIcon, Loader2, Link } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useTranslation } from 'react-i18next';
 import { uploadService } from '@/services/uploadService';
 import { resolveImageUrl } from '@/utils/imageUrl';
 
@@ -14,6 +15,7 @@ interface ImageUploadProps {
 }
 
 export function ImageUpload({ value, onChange }: ImageUploadProps) {
+  const { t } = useTranslation();
   const [uploading, setUploading] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
@@ -22,10 +24,10 @@ export function ImageUpload({ value, onChange }: ImageUploadProps) {
 
   const validateFile = (file: File): string | null => {
     if (!ACCEPTED_TYPES.includes(file.type)) {
-      return 'Only JPEG, PNG, and WebP images are allowed';
+      return t('common.imageUpload.invalidType');
     }
     if (file.size > MAX_SIZE_BYTES) {
-      return `Image must be less than ${MAX_SIZE_MB}MB`;
+      return t('common.imageUpload.fileTooLarge', { maxSize: MAX_SIZE_MB });
     }
     return null;
   };
@@ -49,13 +51,14 @@ export function ImageUpload({ value, onChange }: ImageUploadProps) {
         setPreview(null);
         URL.revokeObjectURL(localPreview);
       } catch {
-        toast.error('Failed to upload image');
+        toast.error(t('common.imageUpload.failedUpload'));
         setPreview(null);
         URL.revokeObjectURL(localPreview);
       } finally {
         setUploading(false);
       }
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [onChange]
   );
 
@@ -99,7 +102,7 @@ export function ImageUpload({ value, onChange }: ImageUploadProps) {
 
   return (
     <div className="space-y-2">
-      <label className="mb-1 block text-sm font-medium text-gray-700">Image</label>
+      <label className="mb-1 block text-sm font-medium text-gray-700">{t('common.imageUpload.label')}</label>
 
       {displayUrl ? (
         <div className="relative group">
@@ -117,7 +120,7 @@ export function ImageUpload({ value, onChange }: ImageUploadProps) {
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 className="rounded-full bg-white/90 p-1.5 text-gray-600 shadow hover:bg-white"
-                title="Replace image"
+                title={t('common.imageUpload.replaceImage')}
               >
                 <Upload className="h-4 w-4" />
               </button>
@@ -125,7 +128,7 @@ export function ImageUpload({ value, onChange }: ImageUploadProps) {
                 type="button"
                 onClick={handleRemove}
                 className="rounded-full bg-white/90 p-1.5 text-red-600 shadow hover:bg-white"
-                title="Remove image"
+                title={t('common.imageUpload.removeImage')}
               >
                 <X className="h-4 w-4" />
               </button>
@@ -154,9 +157,9 @@ export function ImageUpload({ value, onChange }: ImageUploadProps) {
           )}
           <div className="text-center">
             <p className="text-sm font-medium text-gray-700">
-              {uploading ? 'Uploading...' : 'Click or drag to upload'}
+              {uploading ? t('common.imageUpload.uploading') : t('common.imageUpload.clickOrDrag')}
             </p>
-            <p className="text-xs text-gray-500 mt-1">JPEG, PNG, or WebP (max {MAX_SIZE_MB}MB)</p>
+            <p className="text-xs text-gray-500 mt-1">{t('common.imageUpload.fileTypes', { maxSize: MAX_SIZE_MB })}</p>
           </div>
         </div>
       )}
@@ -180,7 +183,7 @@ export function ImageUpload({ value, onChange }: ImageUploadProps) {
             className="flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700"
           >
             <Link className="h-3 w-3" />
-            Or paste image URL
+            {t('common.imageUpload.pasteUrl')}
           </button>
           {showUrlInput && (
             <input

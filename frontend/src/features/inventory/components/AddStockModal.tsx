@@ -30,14 +30,14 @@ export function AddStockModal({ ingredient, onClose, onSuccess }: AddStockModalP
   const { t } = useTranslation();
 
   const [units, setUnits] = useState(1);
-  const [portions, setPortions] = useState(0);
+  const [portions, setPortions] = useState<number | ''>(0);
   const [reason, setReason] = useState<MovementReason>('PURCHASE');
   const [notes, setNotes] = useState('');
-  const [cost, setCost] = useState(ingredient.costPerUnit);
+  const [cost, setCost] = useState<number | ''>(ingredient.costPerUnit > 0 ? ingredient.costPerUnit : '');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [validationError, setValidationError] = useState('');
 
-  const totalPortions = units * ingredient.portionsPerUnit + portions;
+  const totalPortions = units * ingredient.portionsPerUnit + (typeof portions === 'number' ? portions : 0);
   const newTotal = ingredient.currentPortions + totalPortions;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -55,10 +55,10 @@ export function AddStockModal({ ingredient, onClose, onSuccess }: AddStockModalP
     try {
       await addStock(ingredient.id, {
         units,
-        portions,
+        portions: typeof portions === 'number' ? portions : 0,
         reason,
         notes: notes.trim() || undefined,
-        cost: cost > 0 ? cost : undefined,
+        cost: typeof cost === 'number' && cost > 0 ? cost : undefined,
       });
       onSuccess();
     } catch {
@@ -163,8 +163,9 @@ export function AddStockModal({ ingredient, onClose, onSuccess }: AddStockModalP
               min="0"
               max={ingredient.portionsPerUnit - 1}
               value={portions}
+              placeholder="0"
               onChange={(e) => {
-                setPortions(Math.max(0, Number.parseInt(e.target.value, 10) || 0));
+                setPortions(e.target.value === '' ? '' : Math.max(0, Number.parseInt(e.target.value, 10)));
               }}
               className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
             />
@@ -230,8 +231,9 @@ export function AddStockModal({ ingredient, onClose, onSuccess }: AddStockModalP
                   min="0"
                   step="0.01"
                   value={cost}
+                  placeholder="0.00"
                   onChange={(e) => {
-                    setCost(Number.parseFloat(e.target.value) || 0);
+                    setCost(e.target.value === '' ? '' : (Number.parseFloat(e.target.value) || 0));
                   }}
                   className="w-full rounded-lg border border-gray-300 py-2 pl-8 pr-4 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                 />

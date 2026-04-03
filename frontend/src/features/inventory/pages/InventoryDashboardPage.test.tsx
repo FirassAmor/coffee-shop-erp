@@ -417,7 +417,11 @@ describe('InventoryDashboardPage', () => {
 
       renderWithRouter(<InventoryDashboardPage />);
 
-      const viewAllLink = screen.getByRole('link', { name: /view all/i });
+      const viewAllLinks = screen.getAllByRole('link', { name: /view all/i });
+      const viewAllLink = viewAllLinks.find(
+        (l) => l.getAttribute('href') === '/inventory/movements'
+      );
+      expect(viewAllLink).toBeInTheDocument();
       expect(viewAllLink).toHaveAttribute('href', '/inventory/movements');
     });
 

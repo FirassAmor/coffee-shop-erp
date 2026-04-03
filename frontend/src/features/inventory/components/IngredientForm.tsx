@@ -42,9 +42,9 @@ interface FormData {
   category: IngredientCategory | '';
   purchaseUnit: PurchaseUnit | '';
   portionsPerUnit: number;
-  currentPortions: number;
-  minimumAlertPortions: number;
-  costPerUnit: number;
+  currentPortions: number | '';
+  minimumAlertPortions: number | '';
+  costPerUnit: number | '';
 }
 
 interface FormErrors {
@@ -139,9 +139,9 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
     category: '',
     purchaseUnit: '',
     portionsPerUnit: 1,
-    currentPortions: 0,
-    minimumAlertPortions: 0,
-    costPerUnit: 0,
+    currentPortions: '',
+    minimumAlertPortions: '',
+    costPerUnit: '',
   });
 
   const [errors, setErrors] = useState<FormErrors>({});
@@ -191,15 +191,15 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
       newErrors.portionsPerUnit = t('inventory.portionsMin1');
     }
 
-    if (formData.currentPortions < 0) {
+    if (Number(formData.currentPortions) < 0) {
       newErrors.currentPortions = t('inventory.portionsNegative');
     }
 
-    if (formData.minimumAlertPortions < 0) {
+    if (Number(formData.minimumAlertPortions) < 0) {
       newErrors.minimumAlertPortions = t('inventory.minimumNegative');
     }
 
-    if (formData.costPerUnit < 0) {
+    if (Number(formData.costPerUnit) < 0) {
       newErrors.costPerUnit = t('inventory.costNegative');
     }
 
@@ -239,9 +239,9 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
           category: formData.category as IngredientCategory,
           purchaseUnit: formData.purchaseUnit as PurchaseUnit,
           portionsPerUnit: formData.portionsPerUnit,
-          currentPortions: formData.currentPortions,
-          minimumAlertPortions: formData.minimumAlertPortions,
-          costPerUnit: formData.costPerUnit,
+          currentPortions: Number(formData.currentPortions),
+          minimumAlertPortions: Number(formData.minimumAlertPortions),
+          costPerUnit: Number(formData.costPerUnit),
         };
         await createIngredient(input);
 
@@ -252,9 +252,9 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
             category: formData.category, // Keep category for convenience
             purchaseUnit: '',
             portionsPerUnit: 1,
-            currentPortions: 0,
-            minimumAlertPortions: 0,
-            costPerUnit: 0,
+            currentPortions: '',
+            minimumAlertPortions: '',
+            costPerUnit: '',
           });
           setSaveAndAddAnother(false);
         } else {
@@ -266,8 +266,8 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
           name: formData.name.trim(),
           category: formData.category as IngredientCategory,
           portionsPerUnit: formData.portionsPerUnit,
-          minimumAlertPortions: formData.minimumAlertPortions,
-          costPerUnit: formData.costPerUnit,
+          minimumAlertPortions: Number(formData.minimumAlertPortions),
+          costPerUnit: Number(formData.costPerUnit),
         };
         await updateIngredient(ingredient.id, input);
         navigate(`/inventory/ingredients/${ingredient.id}`);
@@ -480,8 +480,9 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
                   type="number"
                   min="0"
                   value={formData.currentPortions}
+                  placeholder="0"
                   onChange={(e) => {
-                    handleChange('currentPortions', Number.parseInt(e.target.value, 10) || 0);
+                    handleChange('currentPortions', e.target.value === '' ? '' : Number.parseInt(e.target.value, 10));
                   }}
                   className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                     errors.currentPortions
@@ -504,8 +505,9 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
                 type="number"
                 min="0"
                 value={formData.minimumAlertPortions}
+                placeholder="0"
                 onChange={(e) => {
-                  handleChange('minimumAlertPortions', Number.parseInt(e.target.value, 10) || 0);
+                  handleChange('minimumAlertPortions', e.target.value === '' ? '' : Number.parseInt(e.target.value, 10));
                 }}
                 className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                   errors.minimumAlertPortions
@@ -530,8 +532,9 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
                   min="0"
                   step="0.01"
                   value={formData.costPerUnit}
+                  placeholder="0.00"
                   onChange={(e) => {
-                    handleChange('costPerUnit', Number.parseFloat(e.target.value) || 0);
+                    handleChange('costPerUnit', e.target.value === '' ? '' : Number.parseFloat(e.target.value));
                   }}
                   className={`w-full rounded-lg border py-2 pl-8 pr-4 focus:outline-none focus:ring-1 ${
                     errors.costPerUnit

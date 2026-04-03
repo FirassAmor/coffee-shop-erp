@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useMenuStore } from '@/store/menuStore';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { Input } from '@/components/ui/Input';
@@ -31,6 +32,7 @@ export function CreateOrderStep2({
   onUpdateQuantity,
   onNotesChange,
 }: CreateOrderStep2Props) {
+  const { t } = useTranslation();
   const { items: menuItems, categories, fetchItems, fetchCategories } = useMenuStore();
   const { currentRestaurant } = useRestaurantStore();
   const [activeCategory, setActiveCategory] = useState<string>('all');
@@ -45,7 +47,7 @@ export function CreateOrderStep2({
 
   // Build category list from loaded categories
   const categoryOptions = [
-    { id: 'all', name: 'All' },
+    { id: 'all', name: t('orders.createOrder.step2.allCategory') },
     ...categories.filter((c) => c.isActive).map((c) => ({ id: c.id, name: c.name })),
   ];
 
@@ -64,7 +66,7 @@ export function CreateOrderStep2({
         {/* Search */}
         <div className="px-4 pt-4 pb-3 shrink-0">
           <Input
-            placeholder="Search menu items..."
+            placeholder={t('orders.createOrder.step2.searchPlaceholder')}
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);

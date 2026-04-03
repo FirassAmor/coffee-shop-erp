@@ -53,6 +53,38 @@ const CATEGORY_OPTIONS: { value: ClaimCategory | ''; tKey: string }[] = [
   { value: 'OTHER', tKey: 'claims.other' },
 ];
 
+const STATUS_TKEY: Record<string, string> = {
+  PENDING: 'claims.pending',
+  UNDER_REVIEW: 'claims.underReview',
+  RESOLVED: 'claims.resolved',
+  CLOSED: 'claims.closed',
+};
+
+const PRIORITY_TKEY: Record<string, string> = {
+  URGENT: 'claims.urgent',
+  HIGH: 'claims.high',
+  MEDIUM: 'claims.medium',
+  LOW: 'claims.low',
+};
+
+const CATEGORY_TKEY: Record<string, string> = {
+  FOOD_QUALITY: 'claims.foodQuality',
+  WRONG_ITEM: 'claims.wrongItem',
+  MISSING_ITEM: 'claims.missingItem',
+  SLOW_SERVICE: 'claims.slowService',
+  RUDE_STAFF: 'claims.rudeStaff',
+  CLEANLINESS: 'claims.cleanliness',
+  COMPLIMENT: 'claims.compliment',
+  SUGGESTION: 'claims.suggestion',
+  OTHER: 'claims.other',
+};
+
+const CLAIM_TYPE_TKEY: Record<string, string> = {
+  PRODUCT_QUALITY: 'claims.claimTypeProductQuality',
+  SERVICE: 'claims.claimTypeService',
+  GENERAL_FEEDBACK: 'claims.claimTypeGeneralFeedback',
+};
+
 function statusColor(status: ClaimStatus): string {
   switch (status) {
     case 'PENDING':
@@ -98,31 +130,31 @@ function priorityIcon(priority: ClaimPriority) {
   }
 }
 
-function relativeTime(dateStr: string): string {
+function relativeTime(dateStr: string, t: (key: string, opts?: Record<string, unknown>) => string): string {
   const now = Date.now();
   const then = new Date(dateStr).getTime();
   const diffMs = now - then;
   const diffMin = Math.floor(diffMs / 60000);
 
   if (diffMin < 1) {
-    return 'just now';
+    return t('claims.justNow');
   }
   if (diffMin < 60) {
-    return `${diffMin}m ago`;
+    return t('claims.minutesAgo', { count: diffMin });
   }
   const diffHrs = Math.floor(diffMin / 60);
   if (diffHrs < 24) {
-    return `${diffHrs}h ago`;
+    return t('claims.hoursAgo', { count: diffHrs });
   }
   const diffDays = Math.floor(diffHrs / 24);
   if (diffDays < 7) {
-    return `${diffDays}d ago`;
+    return t('claims.daysAgo', { count: diffDays });
   }
-  return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return new Date(dateStr).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
 function formatDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString('en-US', {
+  return new Date(dateStr).toLocaleDateString(undefined, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -232,7 +264,7 @@ function ClaimDetailModal({
                   statusColor(claim.status)
                 )}
               >
-                {claim.status.replace('_', ' ')}
+                {t(STATUS_TKEY[claim.status] ?? 'claims.pending')}
               </span>
               <span
                 className={clsx(
@@ -241,13 +273,13 @@ function ClaimDetailModal({
                 )}
               >
                 {priorityIcon(claim.priority)}
-                {claim.priority}
+                {t(PRIORITY_TKEY[claim.priority] ?? 'claims.medium')}
               </span>
               <span className="px-2 py-1 bg-purple-100 text-purple-800 rounded-full text-xs font-medium">
-                {claim.claimType.replace(/_/g, ' ')}
+                {t(CLAIM_TYPE_TKEY[claim.claimType] ?? 'claims.claimTypeService')}
               </span>
               <span className="px-2 py-1 bg-indigo-100 text-indigo-800 rounded-full text-xs font-medium">
-                {claim.category.replace(/_/g, ' ')}
+                {t(CATEGORY_TKEY[claim.category] ?? 'claims.other')}
               </span>
             </div>
 
@@ -389,7 +421,7 @@ function ClaimDetailModal({
                 >
                   <div className="flex items-center justify-between mb-1">
                     <span className="font-medium text-xs">{resp.userName}</span>
-                    <span className="text-xs text-gray-400">{relativeTime(resp.createdAt)}</span>
+                    <span className="text-xs text-gray-400">{relativeTime(resp.createdAt, t)}</span>
                   </div>
                   {resp.isInternal && (
                     <span className="text-xs text-yellow-600 font-medium">
@@ -704,7 +736,7 @@ export default function ClaimsPage() {
       {!loading && claims.length === 0 && (
         <Card className="p-8 text-center">
           <MessageSquare className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-          <p className="text-gray-500">No claims found</p>
+          <p className="text-gray-500">{t('claims.noClaims')}</p>
         </Card>
       )}
 
@@ -735,7 +767,7 @@ export default function ClaimsPage() {
                         statusColor(claim.status)
                       )}
                     >
-                      {claim.status.replace(/_/g, ' ')}
+                      {t(STATUS_TKEY[claim.status] ?? 'claims.pending')}
                     </span>
                     <span
                       className={clsx(
@@ -744,22 +776,22 @@ export default function ClaimsPage() {
                       )}
                     >
                       {priorityIcon(claim.priority)}
-                      {claim.priority}
+                      {t(PRIORITY_TKEY[claim.priority] ?? 'claims.medium')}
                     </span>
                   </div>
                   <p className="text-sm text-gray-600 line-clamp-1 mb-2">{claim.description}</p>
                   <div className="flex items-center gap-4 text-xs text-gray-400 flex-wrap">
-                    <span>{claim.customerName || 'Anonymous'}</span>
+                    <span>{claim.customerName || t('claims.anonymous')}</span>
                     <span className="px-1.5 py-0.5 bg-gray-100 rounded text-xs">
-                      {claim.category.replace(/_/g, ' ')}
+                      {t(CATEGORY_TKEY[claim.category] ?? 'claims.other')}
                     </span>
                     {claim.menuItemName && (
-                      <span className="text-amber-600">Product: {claim.menuItemName}</span>
+                      <span className="text-amber-600">{t('claims.productLabel', { name: claim.menuItemName })}</span>
                     )}
-                    {claim.orderNumber && <span>Order #{claim.orderNumber}</span>}
-                    <span>{relativeTime(claim.createdAt)}</span>
+                    {claim.orderNumber && <span>{t('claims.orderRef', { number: claim.orderNumber })}</span>}
+                    <span>{relativeTime(claim.createdAt, t)}</span>
                     {claim.assignedToName && (
-                      <span className="text-blue-500">Assigned: {claim.assignedToName}</span>
+                      <span className="text-blue-500">{t('claims.assignedLabel', { name: claim.assignedToName })}</span>
                     )}
                   </div>
                 </div>
@@ -796,7 +828,7 @@ export default function ClaimsPage() {
           {totalPages > 1 && (
             <div className="flex items-center justify-between pt-2">
               <p className="text-sm text-gray-500">
-                Showing {page * pageSize + 1}-{Math.min((page + 1) * pageSize, total)} of {total}
+                {t('common.showing')} {page * pageSize + 1}–{Math.min((page + 1) * pageSize, total)} {t('common.of')} {total}
               </p>
               <div className="flex items-center gap-2">
                 <Button

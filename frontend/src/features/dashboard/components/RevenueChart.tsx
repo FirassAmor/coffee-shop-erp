@@ -29,7 +29,7 @@ export function RevenueChart({ data }: RevenueChartProps) {
 
   if (chartData.length === 0) {
     return (
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-soft p-5">
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
         <h3 className="text-lg font-semibold text-gray-900 mb-4">
           {t('dashboard.charts.revenueTrend')}
         </h3>
@@ -41,10 +41,25 @@ export function RevenueChart({ data }: RevenueChartProps) {
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-soft p-5">
-      <h3 className="text-lg font-semibold text-gray-900 mb-4">
-        {t('dashboard.charts.revenueTrend')}
-      </h3>
+    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+      <div className="flex items-center justify-between mb-5">
+        <div>
+          <h3 className="text-base font-bold text-gray-900">
+            {t('dashboard.charts.revenueTrend')}
+          </h3>
+          <p className="text-xs text-gray-400 mt-0.5">{t('dashboard.charts.revenueSubtitle', 'Revenue & orders over time')}</p>
+        </div>
+        <div className="flex items-center gap-3 text-xs text-gray-400">
+          <span className="flex items-center gap-1.5">
+            <span className="inline-block w-3 h-1.5 rounded-full bg-amber-400" />
+            {revenueLabel}
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="inline-block w-3 h-1.5 rounded-full bg-blue-400" />
+            {ordersLabel}
+          </span>
+        </div>
+      </div>
       <ResponsiveContainer width="100%" height={300}>
         <AreaChart data={chartData} margin={{ top: 5, right: 30, left: 0, bottom: 5 }}>
           <defs>

@@ -28,6 +28,20 @@
     "noOrders": "No orders found",
     "previous": "Previous",
     "next": "Next",
+    "source": {
+      "QR_SCAN": "QR Code",
+      "COUNTER": "Counter",
+      "PHONE": "Phone",
+      "ONLINE": "Online",
+      "THIRD_PARTY": "Third Party"
+    },
+    "paymentMethod": {
+      "cash": "Cash",
+      "card": "Card",
+      "mobile": "Mobile",
+      "check": "Check",
+      "other": "Other"
+    },
     "showing": "Showing {{from}}-{{to}} of {{total}} orders",
     "orderNumber": "Order #{{id}}",
     "customer": "Customer",
@@ -51,6 +65,68 @@
       "addItemsFirst": "Add at least one item to continue",
       "lowStock": "Some ingredients are running low on stock",
       "insufficientStock": "Cannot create order: insufficient stock"
+    },
+    "createOrder": {
+      "title": "New Order",
+      "steps": {
+        "tableSource": "Table & Source",
+        "addItems": "Add Items",
+        "review": "Review"
+      },
+      "back": "Back",
+      "reviewOrder": "Review Order",
+      "next": "Next",
+      "placeOrder": "Place Order",
+      "itemCount_one": "{{count}} item",
+      "itemCount_other": "{{count}} items",
+      "stockAlert": "Stock alert: {{names}} out of stock!",
+      "cannotCreate": "Cannot create order: {{names}} out of stock",
+      "failedCreate": "Failed to create order",
+      "step1": {
+        "orderSource": "Order Source",
+        "sources": {
+          "counter": "Counter",
+          "counterDesc": "Walk-in customer at counter",
+          "phone": "Phone",
+          "phoneDesc": "Order placed by phone call",
+          "delivery": "Delivery",
+          "deliveryDesc": "Delivery to address"
+        },
+        "assignTable": "Assign to Table",
+        "optional": "Optional",
+        "noTable": "No table -- counter / takeaway",
+        "tableLabel": "Table {{number}}",
+        "seats": "({{count}} seats)",
+        "noTablesAvailable": "No available tables right now. All tables are currently occupied or inactive.",
+        "customerName": "Customer Name",
+        "customerNamePlaceholder": "e.g. Ahmed, Table for 2..."
+      },
+      "step2": {
+        "searchPlaceholder": "Search menu items...",
+        "allCategory": "All",
+        "cart": {
+          "summary": "Order Summary",
+          "noItems": "No items yet",
+          "itemTypeCount_one": "{{count}} item type",
+          "itemTypeCount_other": "{{count}} item types",
+          "tapToAdd": "Tap menu items to add them here",
+          "orderNotes": "Order Notes",
+          "notesPh": "Allergies, special requests...",
+          "total": "Total"
+        }
+      },
+      "step3": {
+        "reviewNote": "Review the order details before placing.",
+        "orderDetails": "Order Details",
+        "source": "Source",
+        "table": "Table",
+        "customer": "Customer",
+        "notes": "Notes",
+        "noTableAssigned": "No table assigned",
+        "tableLabel": "Table {{number}}",
+        "items": "Items ({{count}})",
+        "total": "Total"
+      }
     }
   }
 }

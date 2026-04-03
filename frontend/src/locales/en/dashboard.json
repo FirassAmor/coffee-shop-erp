@@ -5,6 +5,7 @@
     "refresh": "Refresh",
     "exportCsv": "Export CSV",
     "exporting": "Exporting...",
+    "exportFilename": "orders",
     "loadingAnalytics": "Loading analytics...",
     "refreshing": "Refreshing...",
     "noDataTitle": "No data available",
@@ -20,6 +21,8 @@
       "revenueByHour": "Revenue by Hour",
       "noHourlyData": "No hourly data available",
       "topSellingItems": "Top Selling Items",
+      "top": "Top {{count}}",
+      "revenueSubtitle": "Revenue & orders over time",
       "noSalesData": "No sales data available",
       "quantitySold": "{{count}} sold"
     },
@@ -29,7 +32,9 @@
       "last30Days": "Last 30 Days",
       "thisWeek": "This Week",
       "thisMonth": "This Month",
-      "to": "to"
+      "to": "to",
+      "selectStart": "Select start date",
+      "selectEnd": "Select end date"
     },
     "metrics": {
       "totalRevenue": "Total Revenue",
@@ -52,6 +57,17 @@
     },
     "toast": {
       "exported": "Orders exported successfully"
+    },
+    "csv": {
+      "orderId": "Order ID",
+      "createdAt": "Created At",
+      "table": "Table",
+      "customer": "Customer",
+      "status": "Status",
+      "source": "Source",
+      "total": "Total",
+      "paymentMethod": "Payment Method",
+      "paidAt": "Paid At"
     }
   }
 }

@@ -4,6 +4,7 @@ import {
   getDashboardAnalytics,
   exportOrders,
   type DashboardAnalytics,
+  type CsvTranslations,
 } from '@/services/analyticsService';
 import { startOfDay, endOfDay, subDays } from 'date-fns';
 
@@ -23,7 +24,7 @@ interface AnalyticsState {
   setRestaurantId: (id: string | null) => void;
   fetchAnalytics: () => Promise<void>;
   setDateRange: (startDate: Date, endDate: Date) => void;
-  exportOrders: () => Promise<void>;
+  exportOrders: (filePrefix?: string, translations?: CsvTranslations) => Promise<void>;
 }
 
 export const useAnalyticsStore = create<AnalyticsState>()(
@@ -67,13 +68,13 @@ export const useAnalyticsStore = create<AnalyticsState>()(
         void get().fetchAnalytics();
       },
 
-      exportOrders: async () => {
+      exportOrders: async (filePrefix?: string, translations?: CsvTranslations) => {
         const { restaurantId, startDate, endDate } = get();
         if (!restaurantId) {
           throw new Error('No restaurant selected');
         }
 
-        await exportOrders(restaurantId, startDate, endDate);
+        await exportOrders(restaurantId, startDate, endDate, filePrefix, translations);
       },
     }),
     { name: 'analytics-store' }

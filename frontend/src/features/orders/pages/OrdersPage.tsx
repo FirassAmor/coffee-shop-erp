@@ -40,6 +40,15 @@ function canCancelOrder(status: string, isStaff: boolean): boolean {
   return isStaff || status === 'PENDING';
 }
 
+const ORDER_TYPE_KEY: Record<string, string> = {
+  dine_in: 'orders.dineIn',
+  DINE_IN: 'orders.dineIn',
+  takeout: 'orders.takeout',
+  TAKEOUT: 'orders.takeout',
+  delivery: 'orders.delivery',
+  DELIVERY: 'orders.delivery',
+};
+
 const STATUS_FILTER_OPTIONS: { value: OrderFilterStatus; tKey: string }[] = [
   { value: 'ALL', tKey: 'orders.allOrders' },
   { value: 'PENDING', tKey: 'orders.pending' },
@@ -336,7 +345,7 @@ export default function OrdersPage() {
 
             return (
               <Card key={order.id} className="hover:shadow-md transition-shadow">
-                <div className="flex items-start justify-between mb-4">
+                <div className="flex items-start justify-between mb-3">
                   <div>
                     <p className="font-mono font-bold text-gray-900">#{order.orderNumber}</p>
                     {order.tableId && (
@@ -344,92 +353,93 @@ export default function OrdersPage() {
                         {t('orders.table')} {tableNumberMap.get(order.tableId) ?? '—'}
                       </p>
                     )}
-                    <p className="text-xs text-gray-400">{order.type}</p>
+                    <p className="text-xs text-gray-400">
+                      {t(ORDER_TYPE_KEY[order.type] ?? order.type)}
+                    </p>
                   </div>
-                  {/* Status read directly from order object in store */}
                   <OrderStatusBadge status={order.status} />
                 </div>
-                <div className="space-y-2 text-sm text-gray-600">
-                  <p>{order.items.length || 0} items</p>
-                  <p className="text-lg font-bold text-gray-900">{formatCurrency(order.total)}</p>
+
+                <div className="flex items-end justify-between mb-4">
+                  <p className="text-xs text-gray-400">
+                    {t('orders.createOrder.itemCount', { count: order.items.length || 0 })}
+                  </p>
+                  <p className="text-xl font-extrabold text-gray-900">
+                    {formatCurrency(order.total)}
+                  </p>
                 </div>
-                <div className="mt-4 flex gap-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="flex-1"
+
+                {/* Action buttons */}
+                <div className="pt-3 border-t border-gray-100 flex items-center gap-2">
+                  {/* View */}
+                  <button
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold text-gray-600 bg-gray-50 hover:bg-gray-100 border border-gray-200 transition-all"
                     onClick={() => {
                       setSelectedOrder(order);
                     }}
                   >
-                    <Eye className="h-4 w-4 mr-1" />
+                    <Eye className="h-3.5 w-3.5" />
                     {t('orders.view')}
-                  </Button>
+                  </button>
+
+                  {/* Status progression */}
                   {order.status === 'PENDING' && (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      className="flex-1"
+                    <button
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 disabled:opacity-50 transition-all"
                       onClick={() => handleUpdateStatus(order.id, 'CONFIRMED')}
                       disabled={isUpdating}
                     >
                       {isUpdating ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       ) : (
                         t('orders.confirmed')
                       )}
-                    </Button>
+                    </button>
                   )}
                   {order.status === 'CONFIRMED' && (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      className="flex-1"
+                    <button
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 disabled:opacity-50 transition-all"
                       onClick={() => handleUpdateStatus(order.id, 'PREPARING')}
                       disabled={isUpdating}
                     >
                       {isUpdating ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       ) : (
                         t('orders.preparing')
                       )}
-                    </Button>
+                    </button>
                   )}
                   {order.status === 'READY' && (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      className="flex-1"
+                    <button
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 disabled:opacity-50 transition-all"
                       onClick={() => handleUpdateStatus(order.id, 'SERVED')}
                       disabled={isUpdating}
                     >
                       {isUpdating ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       ) : (
                         t('orders.served')
                       )}
-                    </Button>
+                    </button>
                   )}
                   {order.status === 'SERVED' && (
-                    <Button
-                      size="sm"
-                      variant="primary"
-                      className="flex-1"
+                    <button
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 disabled:opacity-50 transition-all"
                       onClick={() => handleUpdateStatus(order.id, 'COMPLETED')}
                       disabled={isUpdating}
                     >
                       {isUpdating ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       ) : (
                         t('orders.completed')
                       )}
-                    </Button>
+                    </button>
                   )}
+
+                  {/* Cancel */}
                   {canCancelOrder(order.status, isStaff) && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="border-red-200 text-red-600 hover:bg-red-50"
+                    <button
+                      className="inline-flex items-center justify-center w-8 h-8 rounded-xl text-red-500 bg-red-50 hover:bg-red-100 border border-red-200 disabled:opacity-50 transition-all flex-shrink-0"
                       onClick={() => {
                         setConfirmCancelId(order.id);
                       }}
@@ -437,7 +447,7 @@ export default function OrdersPage() {
                       title={t('orders.cancel')}
                     >
                       <XCircle className="h-4 w-4" />
-                    </Button>
+                    </button>
                   )}
                 </div>
               </Card>
