@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "prepare": "cd .. && npx --prefix frontend husky",
+    "prepare": "node -e \"require('fs').existsSync('../.git')&&require('child_process').execSync('npx --prefix frontend husky',{cwd:'..',stdio:'inherit',shell:true})\"",
     "lint": "eslint src --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "lint:fix": "eslint src --ext ts,tsx --fix",
     "format": "prettier --write \"src/**/*.{ts,tsx,css,json}\"",

@@ -13,7 +13,7 @@ ARG VITE_API_URL=""
 ENV VITE_API_URL=$VITE_API_URL
 
 COPY package*.json ./
-RUN HUSKY=0 npm ci
+RUN npm ci
 
 COPY . .
 RUN npx vite build
