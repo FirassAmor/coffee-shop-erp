@@ -36,6 +36,13 @@
     "printingInstructions": "Printing Instructions:",
     "printingInstructionsText": "Use A4 paper, landscape orientation. Each tent card will print at 10x14cm. Cut along dashed borders and fold in the middle.",
     "noTablesSelected": "No tables selected. Select at least one to preview.",
+    "statsTotal": "Total",
+    "statsOccupancy": "Occupancy",
+    "statsAvgSession": "Avg Session",
+    "allStatuses": "All Statuses",
+    "allLocations": "All Locations",
+    "tableCount_one": "{{count}} table",
+    "tableCount_other": "{{count}} tables",
     "toast": {
       "created": "Table created",
       "deleted": "Table deleted",

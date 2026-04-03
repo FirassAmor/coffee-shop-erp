@@ -623,7 +623,36 @@ func (r *OrderRepository) UpdateItemStatus(itemID uuid.UUID, status domain.Order
 	return err
 }
 
-// AddItem adds an item to an existing order.
+// ConfirmOrders transitions a batch of "pending" orders to "confirmed".
+func (r *OrderRepository) ConfirmOrders(ids []uuid.UUID) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	ctx, cancel := r.db.QueryContext(context.Background())
+	defer cancel()
+
+	// Build a parameterised ANY($1) using a UUID array.
+	query := `UPDATE orders SET status = 'confirmed', updated_at = $2
+			  WHERE id = ANY($1) AND status = 'pending'`
+	_, err := r.db.ExecContext(ctx, query, ids, time.Now())
+	return err
+}
+
+// PromoteOrderToPreparing sets the parent order's status to "preparing" when an item
+// begins preparation, but only if the order is still in an early state (pending/confirmed).
+func (r *OrderRepository) PromoteOrderToPreparing(itemID uuid.UUID) error {
+	ctx, cancel := r.db.QueryContext(context.Background())
+	defer cancel()
+
+	query := `
+		UPDATE orders SET status = 'preparing', updated_at = $2
+		WHERE id = (SELECT order_id FROM order_items WHERE id = $1)
+		  AND status IN ('pending', 'confirmed')
+	`
+	_, err := r.db.ExecContext(ctx, query, itemID, time.Now())
+	return err
+}
+
 func (r *OrderRepository) AddItem(item *domain.OrderItem) error {
 	ctx, cancel := r.db.QueryContext(context.Background())
 	defer cancel()

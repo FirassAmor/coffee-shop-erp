@@ -57,6 +57,21 @@
       "categoryRequired": "La catégorie est obligatoire",
       "priceRequired": "Un prix valide est obligatoire",
       "loadingRecipe": "Chargement de la recette..."
+    },
+    "categoryForm": {
+      "categoryName": "Nom de la cat\u00e9gorie",
+      "categoryNamePlaceholder": "ex. Boissons chaudes",
+      "categoryNameRequired": "Le nom de la cat\u00e9gorie est obligatoire",
+      "categoryNameTooLong": "Le nom doit comporter 100 caract\u00e8res maximum",
+      "description": "Description",
+      "descriptionPlaceholder": "Description optionnelle pour cette cat\u00e9gorie",
+      "imageUrl": "URL de l'image",
+      "imageUrlPlaceholder": "https://exemple.com/image.jpg",
+      "active": "Actif",
+      "activeDesc": "Afficher cette cat\u00e9gorie sur le menu",
+      "createCategory": "Cr\u00e9er la cat\u00e9gorie",
+      "saveChanges": "Enregistrer",
+      "saving": "Enregistrement..."
     }
   }
 }

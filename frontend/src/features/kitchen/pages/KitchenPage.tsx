@@ -10,8 +10,10 @@ import {
   CheckCircle2,
   Play,
   UtensilsCrossed,
+  XCircle,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import toast from 'react-hot-toast';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { useKitchenStore } from '@/store/kitchenStore';
 import type { Order, OrderItem } from '@/types';
@@ -99,17 +101,18 @@ function KitchenItemRow({
   item: OrderItem;
   orderId: string;
 }) {
+  const { t } = useTranslation();
   const { startPreparing, markItemReady, markItemServed, updatingItems } = useKitchenStore();
   const key = `${orderId}-${item.id}`;
   const isUpdating = updatingItems.has(key);
   const upperStatus = item.status.toUpperCase();
 
   const statusConfig: Record<string, { label: string; bg: string; text: string }> = {
-    PENDING: { label: 'Pending', bg: 'bg-amber-500/20', text: 'text-amber-300' },
-    PREPARING: { label: 'Cooking', bg: 'bg-blue-500/20', text: 'text-blue-300' },
-    READY: { label: 'Ready', bg: 'bg-green-500/20', text: 'text-green-300' },
-    SERVED: { label: 'Served', bg: 'bg-gray-500/20', text: 'text-gray-400' },
-    CANCELLED: { label: 'Cancelled', bg: 'bg-red-500/20', text: 'text-red-400' },
+    PENDING:   { label: t('kitchen.statusPending'),   bg: 'bg-amber-500/20', text: 'text-amber-300' },
+    PREPARING: { label: t('kitchen.statusCooking'),   bg: 'bg-blue-500/20',  text: 'text-blue-300' },
+    READY:     { label: t('kitchen.statusReady'),     bg: 'bg-green-500/20', text: 'text-green-300' },
+    SERVED:    { label: t('kitchen.statusServed'),    bg: 'bg-gray-500/20',  text: 'text-gray-400' },
+    CANCELLED: { label: t('kitchen.statusCancelled'), bg: 'bg-red-500/20',   text: 'text-red-400' },
   };
 
   const config = statusConfig[upperStatus] ?? { label: item.status, bg: 'bg-gray-500/20', text: 'text-gray-400' };
@@ -144,7 +147,7 @@ function KitchenItemRow({
             </p>
           ) : null}
           {item.notes ? (
-            <p className="text-amber-400/70 text-xs truncate">Note: {item.notes}</p>
+            <p className="text-amber-400/70 text-xs truncate">{t('kitchen.itemNote', { note: item.notes })}</p>
           ) : null}
         </div>
       </div>
@@ -159,8 +162,8 @@ function KitchenItemRow({
             disabled={isUpdating}
             className="p-1.5 rounded-lg bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white transition-colors disabled:opacity-50"
             aria-label={
-              upperStatus === 'PENDING' ? 'Start preparing' :
-              upperStatus === 'PREPARING' ? 'Mark as ready' : 'Mark as served'
+              upperStatus === 'PENDING' ? t('kitchen.startPreparing') :
+              upperStatus === 'PREPARING' ? t('kitchen.markAsReady') : t('kitchen.markAsServed')
             }
           >
             {isUpdating ? (
@@ -184,13 +187,20 @@ function KitchenItemRow({
 // ============================================================================
 
 function KitchenOrderCard({ order }: { order: Order }) {
-  const { completeOrder, updatingOrders } = useKitchenStore();
+  const { t } = useTranslation();
+  const { completeOrder, cancelOrder, updatingOrders } = useKitchenStore();
   const isUpdating = updatingOrders.has(order.id);
 
   const allReady = order.items.every((item) => {
     const s = item.status.toUpperCase();
     return s === 'READY' || s === 'SERVED' || s === 'CANCELLED';
   });
+
+  const handleCancel = useCallback(() => {
+    void cancelOrder(order.id).catch(() => {
+      toast.error(t('kitchen.cancelFailed'));
+    });
+  }, [cancelOrder, order.id, t]);
 
   const handleComplete = useCallback(() => {
     void completeOrder(order.id);
@@ -213,11 +223,11 @@ function KitchenOrderCard({ order }: { order: Order }) {
           </span>
           {order.tableId ? (
             <span className="px-2 py-0.5 rounded bg-gray-800 text-gray-400 text-xs">
-              Table
+              {t('kitchen.tableLabel')}
             </span>
           ) : (
             <span className="px-2 py-0.5 rounded bg-gray-800 text-gray-400 text-xs">
-              {order.type === 'TAKEOUT' ? 'Takeout' : order.type === 'DELIVERY' ? 'Delivery' : 'Dine-in'}
+              {order.type === 'TAKEOUT' ? t('kitchen.takeout') : order.type === 'DELIVERY' ? t('kitchen.delivery') : t('kitchen.dineIn')}
             </span>
           )}
         </div>
@@ -246,11 +256,20 @@ function KitchenOrderCard({ order }: { order: Order }) {
       ) : null}
 
       {/* Actions */}
-      <div className="px-3 pb-3">
+      <div className="px-3 pb-3 flex gap-2">
+        <button
+          onClick={() => { handleCancel(); }}
+          disabled={isUpdating}
+          className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg text-sm font-medium bg-red-900/30 text-red-400 hover:bg-red-900/50 transition-colors disabled:opacity-50"
+          title={t('kitchen.cancelOrderTitle')}
+        >
+          <XCircle className="h-4 w-4" />
+          {t('kitchen.cancelOrder')}
+        </button>
         <button
           onClick={handleComplete}
           disabled={!allReady || isUpdating}
-          className={`w-full py-2.5 rounded-lg text-sm font-medium transition-colors ${
+          className={`flex-1 py-2.5 rounded-lg text-sm font-medium transition-colors ${
             allReady
               ? 'bg-green-600 hover:bg-green-500 text-white'
               : 'bg-gray-800 text-gray-600 cursor-not-allowed'
@@ -259,12 +278,12 @@ function KitchenOrderCard({ order }: { order: Order }) {
           {isUpdating ? (
             <span className="flex items-center justify-center gap-2">
               <Loader2 className="h-4 w-4 animate-spin" />
-              Completing...
+              {t('kitchen.completing')}
             </span>
           ) : allReady ? (
-            'Complete Order'
+            t('kitchen.completeOrder')
           ) : (
-            `${String(pendingCount + preparingCount)} items remaining`
+            t('kitchen.itemsRemaining', { count: pendingCount + preparingCount })
           )}
         </button>
       </div>
@@ -287,6 +306,7 @@ function KitchenColumn({
   orders: Order[];
   color: string;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="flex flex-col min-h-0">
       {/* Column header */}
@@ -305,7 +325,7 @@ function KitchenColumn({
         {orders.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-32 rounded-xl border border-dashed border-gray-800">
             <ChefHat className="h-6 w-6 text-gray-600 mb-1" />
-            <p className="text-gray-600 text-sm">No orders</p>
+            <p className="text-gray-600 text-sm">{t('kitchen.noOrdersInColumn')}</p>
           </div>
         ) : (
           orders.map((order) => <KitchenOrderCard key={order.id} order={order} />)
@@ -426,7 +446,7 @@ export default function KitchenPage() {
             onClick={handleRefresh}
             disabled={isLoading}
             className="p-2 rounded-lg bg-gray-800 text-gray-400 hover:text-white transition-colors disabled:opacity-50"
-            aria-label="Refresh orders"
+            aria-label={t('kitchen.refreshOrders')}
           >
             <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
@@ -437,7 +457,9 @@ export default function KitchenPage() {
       {error ? (
         <div className="mb-4 px-4 py-3 rounded-lg bg-red-500/10 border border-red-500/20 flex items-center gap-2">
           <AlertCircle className="h-4 w-4 text-red-400 shrink-0" />
-          <p className="text-red-300 text-sm flex-1">{error}</p>
+          <p className="text-red-300 text-sm flex-1">
+            {t('kitchen.errorOccurred')}
+          </p>
           <button onClick={clearError} className="text-red-400 hover:text-red-300 text-xs">
             {t('kitchen.dismiss')}
           </button>

@@ -462,13 +462,20 @@ func (h *OrderHandler) Cancel(c *gin.Context) {
 	var req CancelOrderRequest
 	_ = c.ShouldBindJSON(&req) //nolint:errcheck // reason is optional, ignore bind errors
 
-	// Get user ID from context for audit trail
+	// Determine who is canceling and whether they have staff privileges.
+	// Staff (OWNER, MANAGER, STAFF, KITCHEN) can cancel any active order.
+	// Customers can only cancel pending orders.
 	var performedBy *uuid.UUID
+	staffOverride := false
 	if user, ok := middleware.GetUserFromContext(c); ok {
 		performedBy = &user.ID
+		switch user.Role {
+		case domain.RoleOwner, domain.RoleManager, domain.RoleStaff, domain.RoleKitchen:
+			staffOverride = true
+		}
 	}
 
-	if err := h.useCase.CancelWithReason(c.Request.Context(), orderID, req.Reason, performedBy); err != nil {
+	if err := h.useCase.CancelWithReason(c.Request.Context(), orderID, req.Reason, performedBy, staffOverride); err != nil {
 		h.log.Error("failed to cancel order", zap.Error(err))
 
 		// Check for specific error codes

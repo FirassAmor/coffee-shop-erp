@@ -136,6 +136,8 @@ type StockMovement struct {
 	PerformedBy *uuid.UUID `json:"performedBy,omitempty" db:"performed_by"`
 	// CreatedAt is when the movement was recorded.
 	CreatedAt time.Time `json:"createdAt" db:"created_at"`
+	// ItemName is populated via JOIN in repository queries; not a stored column.
+	ItemName string `json:"itemName,omitempty" db:"item_name"`
 }
 
 // Validate checks if movement data is valid.

@@ -42,29 +42,49 @@ export function HourlyHeatmap({ data }: HourlyHeatmapProps) {
     <div className="bg-white rounded-2xl border border-gray-100 shadow-soft p-5">
       <h3 className="text-lg font-semibold text-gray-900 mb-4">{t('dashboard.charts.revenueByHour')}</h3>
       <ResponsiveContainer width="100%" height={300}>
-        <BarChart data={chartData}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+        <BarChart data={chartData} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
+          <defs>
+            <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#f59e0b" stopOpacity={0.9} />
+              <stop offset="100%" stopColor="#fbbf24" stopOpacity={0.5} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
           <XAxis
             dataKey="hour"
-            tick={{ fontSize: 10 }}
-            stroke="#9ca3af"
+            tick={{ fontSize: 10, fill: '#9ca3af' }}
+            axisLine={false}
+            tickLine={false}
             interval={2}
           />
-          <YAxis tick={{ fontSize: 12 }} stroke="#9ca3af" />
+          <YAxis
+            tick={{ fontSize: 11, fill: '#9ca3af' }}
+            axisLine={false}
+            tickLine={false}
+            tickFormatter={(v: number) => v.toFixed(0)}
+          />
           <Tooltip
             contentStyle={{
               backgroundColor: '#fff',
               border: '1px solid #e5e7eb',
-              borderRadius: '8px',
+              borderRadius: '10px',
+              boxShadow: '0 4px 6px -1px rgba(0,0,0,0.07)',
+              fontSize: 13,
+              padding: '8px 12px',
             }}
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             formatter={(value: any, name: any) =>
-              name === 'revenue'
-                ? [`${Number(value).toFixed(3)} DT`, t('dashboard.charts.revenue')]
-                : [value, t('dashboard.charts.orders')]
+              name === t('dashboard.charts.revenue')
+                ? [`${Number(value).toFixed(2)} DT`, name]
+                : [Number(value), name]
             }
           />
-          <Bar dataKey="revenue" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+          <Bar
+            dataKey="revenue"
+            name={t('dashboard.charts.revenue')}
+            fill="url(#barGradient)"
+            radius={[4, 4, 0, 0]}
+          />
         </BarChart>
       </ResponsiveContainer>
     </div>

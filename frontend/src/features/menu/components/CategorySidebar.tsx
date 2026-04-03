@@ -22,7 +22,7 @@ export function CategorySidebar({
   onEditCategory,
   loading,
 }: CategorySidebarProps) {
-  const { deleteCategory } = useMenuStore();
+  const { deleteCategory, items } = useMenuStore();
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<MenuCategory | null>(null);
@@ -36,9 +36,9 @@ export function CategorySidebar({
     setDeleteTarget(null);
   };
 
-  // Count items per category
-  const getItemCount = (category: MenuCategory) => {
-    return category.items?.length ?? 0;
+  // Count items per category from the store's items array
+  const getItemCount = (categoryId: string) => {
+    return items.filter((item) => item.categoryId === categoryId).length;
   };
 
   if (loading) {
@@ -64,7 +64,7 @@ export function CategorySidebar({
       >
         <span>{t('menu.allItems')}</span>
         <span className="text-xs text-gray-400">
-          {categories.reduce((sum, cat) => sum + getItemCount(cat), 0)}
+          {categories.reduce((sum, cat) => sum + getItemCount(cat.id), 0)}
         </span>
       </button>
 
@@ -93,7 +93,7 @@ export function CategorySidebar({
               )}
             </div>
             <div className="flex items-center gap-1">
-              <span className="text-xs text-gray-400">{getItemCount(category)}</span>
+              <span className="text-xs text-gray-400">{getItemCount(category.id)}</span>
               <button
                 onClick={(e) => {
                   e.stopPropagation();

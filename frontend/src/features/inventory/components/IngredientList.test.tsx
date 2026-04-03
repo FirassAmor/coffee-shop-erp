@@ -424,7 +424,7 @@ describe('IngredientList', () => {
       );
 
       // Mock confirm
-      vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
+      // Note: component uses ConfirmDialog, not window.confirm
 
       const user = userEvent.setup();
       renderWithRouter(<IngredientList />);
@@ -433,8 +433,12 @@ describe('IngredientList', () => {
       const moreButton = screen.getByRole('button', { name: '' });
       await user.click(moreButton);
 
-      // Click delete
+      // Click delete from menu (opens ConfirmDialog)
       await user.click(screen.getByText('Delete'));
+
+      // Click confirm in the ConfirmDialog
+      const deleteButtons = screen.getAllByRole('button', { name: /delete/i });
+      await user.click(deleteButtons[deleteButtons.length - 1]!);
 
       expect(mockDeleteIngredient).toHaveBeenCalledWith(ingredient.id);
     });

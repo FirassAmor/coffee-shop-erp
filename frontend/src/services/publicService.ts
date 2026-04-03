@@ -145,6 +145,12 @@ export const publicService = {
     }>(`/orders/${orderId}/bill-status`);
     return response.data;
   },
+
+  // Cancel an order (public, no auth — only works for pending orders)
+  async cancelOrder(orderId: string, reason?: string): Promise<{ message: string }> {
+    const response = await api.post<{ message: string }>(`/orders/${orderId}/cancel`, { reason: reason ?? '' });
+    return response.data;
+  },
 };
 
 export default publicService;

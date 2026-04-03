@@ -57,6 +57,21 @@
       "categoryRequired": "Category is required",
       "priceRequired": "Valid price is required",
       "loadingRecipe": "Loading recipe..."
+    },
+    "categoryForm": {
+      "categoryName": "Category Name",
+      "categoryNamePlaceholder": "e.g., Hot Drinks",
+      "categoryNameRequired": "Category name is required",
+      "categoryNameTooLong": "Name must be 100 characters or less",
+      "description": "Description",
+      "descriptionPlaceholder": "Optional description for this category",
+      "imageUrl": "Image URL",
+      "imageUrlPlaceholder": "https://example.com/image.jpg",
+      "active": "Active",
+      "activeDesc": "Show this category on the menu",
+      "createCategory": "Create Category",
+      "saveChanges": "Save Changes",
+      "saving": "Saving..."
     }
   }
 }

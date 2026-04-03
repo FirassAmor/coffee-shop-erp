@@ -105,11 +105,20 @@ func (o *Order) IsActive() bool {
 	return o.Status != OrderStatusCompleted && o.Status != OrderStatusCancelled
 }
 
-// CanBeCancelled returns true if the order can still be canceled.
+// CanBeCancelled returns true if the order can still be canceled by a customer.
+// Only pending orders are self-cancellable.
 //
 //nolint:misspell // public API method name
 func (o *Order) CanBeCancelled() bool {
-	return o.Status == OrderStatusPending || o.Status == OrderStatusConfirmed
+	return o.Status == OrderStatusPending
+}
+
+// CanBeCancelledByStaff returns true if staff (owner/manager/staff/kitchen) can cancel the order.
+// Any non-terminal order can be cancelled by staff.
+//
+//nolint:misspell // public API method name
+func (o *Order) CanBeCancelledByStaff() bool {
+	return o.Status != OrderStatusCompleted && o.Status != OrderStatusCancelled
 }
 
 // HasPendingBillRequest checks if bill was requested but not acknowledged.
@@ -268,6 +277,16 @@ type OrderRepository interface {
 	UpdateItemStatus(itemID uuid.UUID, status OrderItemStatus) error
 	AddItem(item *OrderItem) error
 	RemoveItem(itemID uuid.UUID) error
+
+	// PromoteOrderToPreparing sets the order status to "preparing" if it is
+	// currently "pending" or "confirmed". It resolves the order from itemID.
+	// This is a no-op when the order is already in a later state.
+	PromoteOrderToPreparing(itemID uuid.UUID) error
+
+	// ConfirmOrders transitions a batch of "pending" orders to "confirmed" so
+	// customers can no longer self-cancel them. IDs not in "pending" state are
+	// silently skipped.
+	ConfirmOrders(ids []uuid.UUID) error
 
 	// Bill request operations
 	RequestBill(ctx context.Context, orderID uuid.UUID) error

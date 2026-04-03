@@ -496,8 +496,7 @@ describe('SupplyList', () => {
         }) as ReturnType<typeof useInventoryStore>
       );
 
-      // Mock confirm
-      vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
+      // Note: component uses ConfirmDialog, not window.confirm
 
       renderWithRouter(<SupplyList />);
 
@@ -505,9 +504,13 @@ describe('SupplyList', () => {
       const menuButton = screen.getByRole('button', { name: '' });
       await user.click(menuButton);
 
-      // Click delete
+      // Click delete from dropdown menu (opens ConfirmDialog)
       const deleteButton = screen.getByText('Delete');
       await user.click(deleteButton);
+
+      // Click confirm in the ConfirmDialog
+      const confirmDeleteButtons = screen.getAllByRole('button', { name: /delete/i });
+      await user.click(confirmDeleteButtons[confirmDeleteButtons.length - 1]!);
 
       await waitFor(() => {
         expect(mockDeleteSupply).toHaveBeenCalledWith('sup-1');

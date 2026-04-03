@@ -152,57 +152,57 @@ export function MenuItemCard({ item, onEdit, onView, canMake }: MenuItemCardProp
             >
               {item.isAvailable ? t('menu.available') : t('menu.unavailable')}
             </span>
+            {/* Actions — always visible, inline with badges */}
+            <div className="relative" onClick={(e) => { e.stopPropagation(); }}>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setMenuOpen(!menuOpen);
+                }}
+                className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                aria-label={t('menu.itemActionsMenu')}
+              >
+                <MoreVertical className="h-4 w-4" />
+              </button>
+
+              {menuOpen && (
+                <>
+                  <div className="fixed inset-0 z-10" onClick={() => { setMenuOpen(false); }} />
+                  <div className="absolute bottom-full right-0 z-20 mb-1 w-32 rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
+                    <button
+                      onClick={() => {
+                        onEdit(item);
+                        setMenuOpen(false);
+                      }}
+                      className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100"
+                    >
+                      <Edit2 className="h-3.5 w-3.5" />
+                      {t('common.edit')}
+                    </button>
+                    <button
+                      onClick={() => {
+                        setShowDeleteConfirm(true);
+                        setMenuOpen(false);
+                      }}
+                      className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      {t('common.delete')}
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </div>
-      </div>
-
-      {/* Actions Menu */}
-      <div className="absolute bottom-4 right-4">
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            setMenuOpen(!menuOpen);
-          }}
-          className="rounded p-1 text-gray-400 opacity-0 group-hover:opacity-100 hover:bg-gray-100 hover:text-gray-600"
-          aria-label={t('menu.itemActionsMenu')}
-        >
-          <MoreVertical className="h-4 w-4" />
-        </button>
-
-        {menuOpen && (
-          <>
-            <div className="fixed inset-0 z-10" onClick={() => { setMenuOpen(false); }} />
-            <div className="absolute bottom-full right-0 z-20 mb-1 w-32 rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
-              <button
-                onClick={() => {
-                  onEdit(item);
-                  setMenuOpen(false);
-                }}
-                className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100"
-              >
-                <Edit2 className="h-3.5 w-3.5" />
-                Edit
-              </button>
-              <button
-                onClick={() => {
-                  setShowDeleteConfirm(true);
-                  setMenuOpen(false);
-                }}
-                className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                Delete
-              </button>
-            </div>
-          </>
-        )}
       </div>
 
       <ConfirmDialog
         open={showDeleteConfirm}
         title={t('menu.deleteItem')}
         description={t('menu.deleteItemDescription', { name: item.name })}
-        confirmLabel="Delete"
+        confirmLabel={t('common.delete')}
+        cancelLabel={t('common.cancel')}
         variant="danger"
         onConfirm={handleDelete}
         onCancel={() => { setShowDeleteConfirm(false); }}

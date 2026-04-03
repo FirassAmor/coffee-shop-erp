@@ -88,12 +88,35 @@ func (uc *KitchenUseCase) DeleteStation(_ context.Context, id uuid.UUID) error {
 // --- Kitchen Order Operations ---
 
 // GetKitchenOrders retrieves active orders for the kitchen display.
+// Any orders still in "pending" state are auto-confirmed so customers can no
+// longer cancel them (kitchen has acknowledged receipt).
 func (uc *KitchenUseCase) GetKitchenOrders(_ context.Context, restaurantID uuid.UUID, stationID *uuid.UUID) ([]*domain.Order, error) {
 	orders, err := uc.kitchenRepo.GetKitchenOrders(restaurantID, stationID)
 	if err != nil {
 		uc.log.Error("failed to get kitchen orders", zap.Error(err))
 		return nil, err
 	}
+
+	// Auto-confirm any pending orders that have just become visible to the kitchen.
+	var pendingIDs []uuid.UUID
+	for _, o := range orders {
+		if o.Status == domain.OrderStatusPending {
+			pendingIDs = append(pendingIDs, o.ID)
+		}
+	}
+	if len(pendingIDs) > 0 {
+		if err := uc.orderRepo.ConfirmOrders(pendingIDs); err != nil {
+			uc.log.Warn("failed to auto-confirm pending orders", zap.Error(err))
+		} else {
+			// Update in-memory status so the response reflects the confirmed state.
+			for _, o := range orders {
+				if o.Status == domain.OrderStatusPending {
+					o.Status = domain.OrderStatusConfirmed
+				}
+			}
+		}
+	}
+
 	return orders, nil
 }
 
@@ -108,6 +131,12 @@ func (uc *KitchenUseCase) StartPreparing(_ context.Context, restaurantID, itemID
 
 	if err := uc.kitchenRepo.SetItemStartedAt(itemID, now); err != nil {
 		uc.log.Warn("failed to set item started_at", zap.Error(err))
+	}
+
+	// Promote the parent order to "preparing" so the customer sees the live status update.
+	// This is a no-op when the order is already in a later state (ready, served, etc.).
+	if err := uc.orderRepo.PromoteOrderToPreparing(itemID); err != nil {
+		uc.log.Warn("failed to promote order to preparing", zap.Error(err))
 	}
 
 	uc.broadcastItemUpdate(restaurantID, itemID, string(domain.OrderItemStatusPreparing))

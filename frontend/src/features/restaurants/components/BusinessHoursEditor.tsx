@@ -116,9 +116,9 @@ export function BusinessHoursEditor({ restaurantId }: BusinessHoursEditorProps) 
   return (
     <div className="space-y-6">
       <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold">Business Hours</h2>
+        <CardHeader
+          title="Business Hours"
+          action={
             <div className="flex gap-2">
               <Button
                 variant="outline"
@@ -135,8 +135,8 @@ export function BusinessHoursEditor({ restaurantId }: BusinessHoursEditorProps) 
                 Everyday 9-9
               </Button>
             </div>
-          </div>
-        </CardHeader>
+          }
+        />
         <CardContent>
           <div className="space-y-4">
             {hours.map((hour) => (
@@ -150,6 +150,8 @@ export function BusinessHoursEditor({ restaurantId }: BusinessHoursEditorProps) 
                 <div className="w-32 flex items-center gap-3">
                   <button
                     type="button"
+                    role="switch"
+                    aria-checked={hour.isOpen}
                     onClick={() => { handleToggleDay(hour.dayOfWeek); }}
                     className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 ${
                       hour.isOpen ? 'bg-green-500' : 'bg-gray-200'

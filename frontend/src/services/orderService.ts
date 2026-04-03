@@ -218,6 +218,15 @@ export const orderService = {
   },
 
   /**
+   * Cancel an order with an optional reason.
+   * Staff can cancel any active order; customers only pending ones.
+   */
+  async cancelWithReason(orderId: string, reason?: string): Promise<MessageResponse> {
+    const response = await api.post<MessageResponse>(`/orders/${orderId}/cancel`, { reason: reason ?? '' });
+    return response.data;
+  },
+
+  /**
    * Cancel an order
    */
   async cancel(orderId: string): Promise<MessageResponse> {

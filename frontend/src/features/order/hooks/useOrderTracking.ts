@@ -23,4 +23,8 @@ export function useRequestBillForOrder(): (orderId: string) => Promise<void> {
   return useCustomerOrderStore((s) => s.requestBillForOrder) as (orderId: string) => Promise<void>;
 }
 
+export function useCancelOrder(): (orderId: string) => Promise<void> {
+  return useCustomerOrderStore((s) => s.cancelOrder) as (orderId: string) => Promise<void>;
+}
+
  

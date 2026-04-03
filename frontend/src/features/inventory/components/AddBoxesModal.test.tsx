@@ -259,7 +259,7 @@ describe('AddBoxesModal', () => {
 
       await waitFor(() => {
         // 3 * 15.99 = $47.97
-        expect(screen.getByText(/total cost.*\$47.97/i)).toBeInTheDocument();
+        expect(screen.getByText(/total cost: 47.97 DT/i)).toBeInTheDocument();
       });
     });
   });

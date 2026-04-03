@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Receipt, ChefHat, Clock, Bell, CheckCircle, X } from 'lucide-react';
+import { Receipt, ChefHat, Clock, Bell, CheckCircle, XCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { formatPrice } from '@/utils/format';
 import { useRequestBillForOrder } from '../hooks/useOrderTracking';
@@ -189,7 +189,7 @@ export function OrderStatusCard({ order }: OrderStatusCardProps) {
       {/* Cancelled note */}
       {order.status === 'cancelled' && (
         <div className="flex items-center gap-2 text-sm text-red-500 bg-red-50 rounded-xl px-3 py-2">
-          <X className="w-4 h-4 flex-shrink-0" />
+          <XCircle className="w-4 h-4 flex-shrink-0" />
           <span>{t('customerOrder.orders.cancelledNote')}</span>
         </div>
       )}

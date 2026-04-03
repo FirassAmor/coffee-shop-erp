@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { X, FolderPlus } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useMenuStore } from '@/store/menuStore';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import type { MenuCategory, CreateCategoryInput, UpdateCategoryInput } from '@/types/menu';
@@ -23,6 +24,7 @@ interface FormErrors {
 
 export function CategoryFormModal({ isOpen, onClose, category }: CategoryFormModalProps) {
   const { createCategory, updateCategory, error: storeError, clearError } = useMenuStore();
+  const { t } = useTranslation();
   const isEditing = !!category;
 
   const [formData, setFormData] = useState<FormData>({
@@ -59,9 +61,9 @@ export function CategoryFormModal({ isOpen, onClose, category }: CategoryFormMod
     const newErrors: FormErrors = {};
 
     if (!formData.name.trim()) {
-      newErrors.name = 'Category name is required';
+      newErrors.name = t('menu.categoryForm.categoryNameRequired');
     } else if (formData.name.length > 100) {
-      newErrors.name = 'Name must be 100 characters or less';
+      newErrors.name = t('menu.categoryForm.categoryNameTooLong');
     }
 
     setErrors(newErrors);
@@ -114,7 +116,7 @@ export function CategoryFormModal({ isOpen, onClose, category }: CategoryFormMod
               <FolderPlus className="h-5 w-5 text-primary-600" />
             </div>
             <h2 className="text-lg font-semibold text-gray-900">
-              {isEditing ? 'Edit Category' : 'Add Category'}
+              {isEditing ? t('menu.editCategory') : t('menu.addCategory')}
             </h2>
           </div>
           <button
@@ -138,14 +140,14 @@ export function CategoryFormModal({ isOpen, onClose, category }: CategoryFormMod
           {/* Name */}
           <div>
             <label htmlFor="name" className="mb-1 block text-sm font-medium text-gray-700">
-              Category Name <span className="text-red-500">*</span>
+              {t('menu.categoryForm.categoryName')} <span className="text-red-500">*</span>
             </label>
             <input
               id="name"
               type="text"
               value={formData.name}
               onChange={(e) => { setFormData({ ...formData, name: e.target.value }); }}
-              placeholder="e.g., Hot Drinks"
+              placeholder={t('menu.categoryForm.categoryNamePlaceholder')}
               className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                 errors.name
                   ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
@@ -158,13 +160,13 @@ export function CategoryFormModal({ isOpen, onClose, category }: CategoryFormMod
           {/* Description */}
           <div>
             <label htmlFor="description" className="mb-1 block text-sm font-medium text-gray-700">
-              Description
+              {t('menu.categoryForm.description')}
             </label>
             <textarea
               id="description"
               value={formData.description}
               onChange={(e) => { setFormData({ ...formData, description: e.target.value }); }}
-              placeholder="Optional description for this category"
+              placeholder={t('menu.categoryForm.descriptionPlaceholder')}
               rows={3}
               className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
             />
@@ -173,14 +175,14 @@ export function CategoryFormModal({ isOpen, onClose, category }: CategoryFormMod
           {/* Image URL */}
           <div>
             <label htmlFor="image" className="mb-1 block text-sm font-medium text-gray-700">
-              Image URL
+              {t('menu.categoryForm.imageUrl')}
             </label>
             <input
               id="image"
               type="url"
               value={formData.image}
               onChange={(e) => { setFormData({ ...formData, image: e.target.value }); }}
-              placeholder="https://example.com/image.jpg"
+              placeholder={t('menu.categoryForm.imageUrlPlaceholder')}
               className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
             />
           </div>
@@ -188,8 +190,8 @@ export function CategoryFormModal({ isOpen, onClose, category }: CategoryFormMod
           {/* Active Toggle */}
           <div className="flex items-center justify-between rounded-lg border border-gray-200 p-3">
             <div>
-              <p className="text-sm font-medium text-gray-700">Active</p>
-              <p className="text-xs text-gray-500">Show this category on the menu</p>
+              <p className="text-sm font-medium text-gray-700">{t('menu.categoryForm.active')}</p>
+              <p className="text-xs text-gray-500">{t('menu.categoryForm.activeDesc')}</p>
             </div>
             <button
               type="button"
@@ -213,7 +215,7 @@ export function CategoryFormModal({ isOpen, onClose, category }: CategoryFormMod
               onClick={onClose}
               className="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
             >
-              Cancel
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
@@ -223,12 +225,12 @@ export function CategoryFormModal({ isOpen, onClose, category }: CategoryFormMod
               {isSubmitting ? (
                 <>
                   <LoadingSpinner size="sm" />
-                  Saving...
+                  {t('menu.categoryForm.saving')}
                 </>
               ) : isEditing ? (
-                'Save Changes'
+                t('menu.categoryForm.saveChanges')
               ) : (
-                'Create Category'
+                t('menu.categoryForm.createCategory')
               )}
             </button>
           </div>

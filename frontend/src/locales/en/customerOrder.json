@@ -74,6 +74,8 @@
       "browseMenu": "Browse the Menu",
       "liveTracking": "Tracking {{count}} active order(s)",
       "cancelledNote": "This order was cancelled",
+      "cancelOrder": "Cancel Order",
+      "cancelling": "Cancelling...",
       "comingUp": "Coming right up!"
     },
     "success": {
@@ -99,7 +101,10 @@
       "noActiveOrder": "No active order found",
       "billRequested": "Bill requested. Staff will bring it shortly.",
       "failedToRequestBill": "Failed to request bill",
-      "staffOnTheWay": "Staff is on the way with your bill!"
+      "staffOnTheWay": "Staff is on the way with your bill!",
+      "orderCancelled": "Order cancelled successfully.",
+      "cancelFailed": "Failed to cancel order. Please ask a staff member for help.",
+      "cannotCancel": "This order is already being prepared and cannot be cancelled."
     }
   }
 }

@@ -25,7 +25,7 @@ export function LoginPage() {
   const { login, isLoading, error, isAuthenticated, setError } = useAuthStore();
 
   // Get the redirect URL from location state or default to dashboard
-  const from = (location.state as { from?: Location }).from?.pathname ?? '/dashboard';
+  const from = (location.state as { from?: Location } | null)?.from?.pathname ?? '/dashboard';
 
   const {
     register,

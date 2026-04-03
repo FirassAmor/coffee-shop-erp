@@ -65,6 +65,7 @@ export interface CustomerOrderState {
   placeOrder: (customerName?: string, notes?: string) => Promise<string>;
   fetchOrderStatus: (orderId: string) => Promise<void>;
   requestBillForOrder: (orderId: string) => Promise<void>;
+  cancelOrder: (orderId: string) => Promise<void>;
 
   // Computed
   getCartCount: () => number;
@@ -306,6 +307,34 @@ export const useCustomerOrderStore = create<CustomerOrderState>()(
             ),
           }));
           throw new Error('Failed to request bill');
+        }
+      },
+
+      cancelOrder: async (orderId: string) => {
+        // Save previous status so rollback restores the correct state
+        const previousStatus = get().placedOrders.find((o) => o.id === orderId)?.status ?? 'pending';
+
+        // Customers can only cancel pending orders
+        if (previousStatus !== 'pending') {
+          throw new Error('Order cannot be cancelled in its current status');
+        }
+
+        // Optimistic update
+        set((state) => ({
+          placedOrders: state.placedOrders.map((o) =>
+            o.id === orderId ? { ...o, status: 'cancelled' as OrderStatus } : o
+          ),
+        }));
+        try {
+          await (publicService.cancelOrder as (id: string) => Promise<{ message: string }>)(orderId);
+        } catch {
+          // Rollback to the actual previous status (not always 'pending')
+          set((state) => ({
+            placedOrders: state.placedOrders.map((o) =>
+              o.id === orderId ? { ...o, status: previousStatus } : o
+            ),
+          }));
+          throw new Error('Failed to cancel order');
         }
       },
 

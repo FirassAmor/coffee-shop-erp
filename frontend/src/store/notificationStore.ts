@@ -23,6 +23,7 @@ interface NotificationState {
   // Actions — persistent notifications
   fetchNotifications: (restaurantId: string) => Promise<void>;
   fetchUnreadCount: (restaurantId: string) => Promise<void>;
+  refreshNotifications: () => Promise<void>;
   addNotification: (notification: Notification) => void;
   markRead: (id: string) => Promise<void>;
   markAllRead: (restaurantId: string) => Promise<void>;
@@ -85,6 +86,13 @@ export const useNotificationStore = create<NotificationState>()(
           set({ unreadCount: count });
         } catch (error) {
           console.error('Failed to fetch unread count:', error);
+        }
+      },
+
+      refreshNotifications: async () => {
+        if (pollingRestaurantId) {
+          await get().fetchNotifications(pollingRestaurantId);
+          await get().fetchUnreadCount(pollingRestaurantId);
         }
       },
 

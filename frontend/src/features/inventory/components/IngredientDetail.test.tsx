@@ -175,7 +175,7 @@ describe('IngredientDetail', () => {
       const alertValueElements = screen.getAllByText('200');
       expect(alertValueElements.length).toBeGreaterThanOrEqual(1);
       expect(screen.getByText('Cost per Unit')).toBeInTheDocument();
-      expect(screen.getByText('$25.99')).toBeInTheDocument();
+      expect(screen.getByText('25.990 DT')).toBeInTheDocument();
     });
   });
 
@@ -267,8 +267,8 @@ describe('IngredientDetail', () => {
       renderWithRouter(<IngredientDetail />);
 
       expect(screen.getByText('Recent Stock Movements')).toBeInTheDocument();
-      expect(screen.getByText('PURCHASE')).toBeInTheDocument();
-      expect(screen.getByText('WASTE')).toBeInTheDocument();
+      expect(screen.getByText('Purchase')).toBeInTheDocument();
+      expect(screen.getByText('Waste')).toBeInTheDocument();
     });
 
     it('shows empty state when no movements', () => {
@@ -362,13 +362,14 @@ describe('IngredientDetail', () => {
         }) as ReturnType<typeof useInventoryStore>
       );
 
-      // Mock confirm
-      vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
-
       const user = userEvent.setup();
       renderWithRouter(<IngredientDetail />);
 
+      // Click delete to open ConfirmDialog
       await user.click(screen.getByRole('button', { name: /delete/i }));
+      // Click the confirm Delete button in the dialog (last matching button)
+      const deleteButtons = screen.getAllByRole('button', { name: /delete/i });
+      await user.click(deleteButtons[deleteButtons.length - 1]!);
 
       expect(mockDeleteIngredient).toHaveBeenCalledWith(ingredient.id);
     });
@@ -381,12 +382,13 @@ describe('IngredientDetail', () => {
         }) as ReturnType<typeof useInventoryStore>
       );
 
-      vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
-
       const user = userEvent.setup();
       renderWithRouter(<IngredientDetail />);
 
+      // Open dialog then confirm delete
       await user.click(screen.getByRole('button', { name: /delete/i }));
+      const deleteButtons = screen.getAllByRole('button', { name: /delete/i });
+      await user.click(deleteButtons[deleteButtons.length - 1]!);
 
       await waitFor(() => {
         expect(mockNavigate).toHaveBeenCalledWith('/inventory/ingredients');

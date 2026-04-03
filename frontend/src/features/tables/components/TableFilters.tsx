@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import type { Table, TableStatus } from '@/types';
 import type { TableFilters as TableFiltersType } from '@/store/tableStore';
@@ -9,15 +10,16 @@ interface TableFiltersProps {
   tables: Table[];
 }
 
-const statusOptions: { value: TableStatus; label: string }[] = [
-  { value: 'available', label: 'Available' },
-  { value: 'occupied', label: 'Occupied' },
-  { value: 'reserved', label: 'Reserved' },
-  { value: 'cleaning', label: 'Cleaning' },
-  { value: 'out_of_service', label: 'Out of Service' },
+const statusOptions: { value: TableStatus; tKey: string }[] = [
+  { value: 'available', tKey: 'tables.available' },
+  { value: 'occupied', tKey: 'tables.occupied' },
+  { value: 'reserved', tKey: 'tables.reserved' },
+  { value: 'cleaning', tKey: 'tables.cleaning' },
+  { value: 'out_of_service', tKey: 'tables.outOfService' },
 ];
 
 export function TableFilters({ filters, onChange, tables }: TableFiltersProps) {
+  const { t } = useTranslation();
   const locations = useMemo(() => {
     const locs = new Set<string>();
     for (const t of tables) {
@@ -41,10 +43,10 @@ export function TableFilters({ filters, onChange, tables }: TableFiltersProps) {
         onChange={(e) => { onChange({ ...filters, status: (e.target.value || undefined) as TableStatus | undefined }); }}
         className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
       >
-        <option value="">All Statuses</option>
+        <option value="">{t('tables.allStatuses')}</option>
         {statusOptions.map((opt) => (
           <option key={opt.value} value={opt.value}>
-            {opt.label}
+            {t(opt.tKey)}
           </option>
         ))}
       </select>
@@ -55,7 +57,7 @@ export function TableFilters({ filters, onChange, tables }: TableFiltersProps) {
           onChange={(e) => { onChange({ ...filters, location: e.target.value || undefined }); }}
           className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
         >
-          <option value="">All Locations</option>
+          <option value="">{t('tables.allLocations')}</option>
           {locations.map((loc) => (
             <option key={loc} value={loc}>
               {loc}
@@ -66,12 +68,12 @@ export function TableFilters({ filters, onChange, tables }: TableFiltersProps) {
 
       {hasActiveFilters && (
         <Button variant="ghost" size="sm" onClick={() => { onChange({}); }}>
-          Clear filters
+          {t('common.clearFilters')}
         </Button>
       )}
 
       <span className="ml-auto text-sm text-gray-500">
-        {filteredCount} {filteredCount === 1 ? 'table' : 'tables'}
+        {t('tables.tableCount', { count: filteredCount })}
       </span>
     </div>
   );

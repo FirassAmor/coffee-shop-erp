@@ -2,7 +2,11 @@
   "notifications": {
     "title": "Notifications",
     "noNotifications": "Aucune notification",
-    "markAllAsRead": "Tout marquer comme lu"
+    "markAllAsRead": "Tout marquer comme lu",
+    "markAllRead": "Tout marquer comme lu",
+    "markRead": "Marquer comme lu",
+    "empty": "Vous êtes à jour !",
+    "emptySubtitle": "Aucune nouvelle notification pour l'instant"
   },
   "waiterRequest": {
     "title": "Serveur demandé",

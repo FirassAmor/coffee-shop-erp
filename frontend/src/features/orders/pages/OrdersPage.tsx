@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { AlertCircle, Loader2, RefreshCw, ShoppingCart, Eye, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
+import { AlertCircle, Loader2, RefreshCw, ShoppingCart, Eye, Plus, ChevronLeft, ChevronRight, XCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import toast from 'react-hot-toast';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { useOrderStore } from '@/store/orderStore';
 import { useTableStore } from '@/store/tableStore';
+import { useAuthStore } from '@/store/authStore';
 import type {
   OrderFilterStatus,
   OrderDateRangeFilter,
@@ -14,12 +16,20 @@ import type {
 import { CreateOrderModal } from '../components/CreateOrderModal';
 import { OrderDetailModal } from '../components/OrderDetailModal';
 import { OrderStatusBadge } from '../components/OrderStatusBadge';
-import type { OrderStatus } from '@/types';
+import type { OrderStatus, UserRole } from '@/types';
 
 import { formatPrice } from '@/utils/format';
 
 function formatCurrency(amount: number): string {
   return formatPrice(amount);
+}
+
+const STAFF_ROLES: UserRole[] = ['OWNER', 'MANAGER', 'STAFF', 'KITCHEN', 'SUPER_ADMIN'];
+
+function canCancelOrder(status: string, isStaff: boolean): boolean {
+  const terminal = ['COMPLETED', 'CANCELLED'];
+  if (terminal.includes(status)) { return false; }
+  return isStaff || status === 'PENDING';
 }
 
 const STATUS_FILTER_OPTIONS: { value: OrderFilterStatus; tKey: string }[] = [
@@ -49,6 +59,12 @@ const ORDER_TYPE_OPTIONS: { value: OrderTypeFilter; tKey: string }[] = [
 export default function OrdersPage() {
   const { t } = useTranslation();
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
+  const [cancelReason, setCancelReason] = useState('');
+  const [cancelling, setCancelling] = useState(false);
+
+  const { user } = useAuthStore();
+  const isStaff = user ? STAFF_ROLES.includes(user.role) : false;
 
   const { currentRestaurant } = useRestaurantStore();
   const { tables, fetchTables } = useTableStore();
@@ -59,6 +75,7 @@ export default function OrdersPage() {
     error,
     filters,
     totalOrders,
+    statusCounts,
     lastFetchedAt,
     updatingOrders,
     startPolling,
@@ -68,6 +85,7 @@ export default function OrdersPage() {
     setPage,
     setSelectedOrder,
     updateOrderStatus,
+    cancelOrder,
     clearError,
   } = useOrderStore();
 
@@ -101,9 +119,27 @@ export default function OrdersPage() {
     try {
       await updateOrderStatus(orderId, newStatus);
     } catch (err) {
-      // Error is already tracked in the store via optimistic rollback
-      // but we can surface it here if needed
       console.error('Failed to update order status:', err);
+    }
+  };
+
+  const handleCancelConfirm = async () => {
+    if (!confirmCancelId) { return; }
+    setCancelling(true);
+    try {
+      await cancelOrder(confirmCancelId, cancelReason);
+      toast.success(t('orders.toast.cancelled'));
+      setConfirmCancelId(null);
+      setCancelReason('');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg.includes('ORDER_CANNOT_CANCEL')) {
+        toast.error(t('orders.toast.cannotCancel'));
+      } else {
+        toast.error(t('orders.toast.cancelFailed'));
+      }
+    } finally {
+      setCancelling(false);
     }
   };
 
@@ -120,9 +156,9 @@ export default function OrdersPage() {
   };
 
   // Client-side active count for the filter button
-  const activeCount = orders.filter(
-    (o) => !['COMPLETED', 'CANCELLED'].includes(o.status)
-  ).length;
+  const getTabCount = (status: OrderFilterStatus): number | undefined => {
+    return statusCounts[status];
+  };
 
   if (!currentRestaurant) {
     return (
@@ -208,25 +244,27 @@ export default function OrdersPage() {
           </select>
         </div>
         <div className="flex gap-2 flex-wrap">
-          {STATUS_FILTER_OPTIONS.map((opt) => (
-            <button
-              key={opt.value}
-              onClick={() => { setFilters({ status: opt.value }); }}
-              className={`
-                px-4 py-1.5 rounded-full text-sm font-medium
-                border transition-colors
-                ${
-                  filters.status === opt.value
-                    ? 'bg-amber-600 text-white border-amber-600'
-                    : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300'
-                }
-              `}
-            >
-              {t(opt.tKey)}
-              {opt.value === 'ALL' && ` (${orders.length})`}
-              {opt.value === 'PENDING' && ` (${activeCount})`}
-            </button>
-          ))}
+          {STATUS_FILTER_OPTIONS.map((opt) => {
+            const count = getTabCount(opt.value);
+            return (
+              <button
+                key={opt.value}
+                onClick={() => { setFilters({ status: opt.value }); }}
+                className={`
+                  px-4 py-1.5 rounded-full text-sm font-medium
+                  border transition-colors
+                  ${
+                    filters.status === opt.value
+                      ? 'bg-amber-600 text-white border-amber-600'
+                      : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300'
+                  }
+                `}
+              >
+                {t(opt.tKey)}
+                {count !== undefined && ` (${count})`}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -345,6 +383,18 @@ export default function OrdersPage() {
                       {isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : t('orders.completed')}
                     </Button>
                   )}
+                  {canCancelOrder(order.status, isStaff) && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="border-red-200 text-red-600 hover:bg-red-50"
+                      onClick={() => { setConfirmCancelId(order.id); }}
+                      disabled={isUpdating}
+                      title={t('orders.cancel')}
+                    >
+                      <XCircle className="h-4 w-4" />
+                    </Button>
+                  )}
                 </div>
               </Card>
             );
@@ -400,6 +450,45 @@ export default function OrdersPage() {
 
       {/* Order Detail Modal -- reads from store, refreshes on open */}
       <OrderDetailModal />
+
+      {/* Cancel Order Confirm Dialog */}
+      {confirmCancelId !== null && (() => {
+        const order = orders.find((o) => o.id === confirmCancelId);
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
+            <div className="bg-white rounded-xl shadow-xl w-full max-w-sm p-6 space-y-4">
+              <h3 className="text-lg font-semibold text-gray-900">{t('orders.cancelConfirmTitle')}</h3>
+              <p className="text-sm text-gray-600">
+                {t('orders.cancelConfirmDesc', { number: order?.orderNumber ?? '' })}
+              </p>
+              <textarea
+                value={cancelReason}
+                onChange={(e) => { setCancelReason(e.target.value); }}
+                placeholder={t('orders.cancelReasonPlaceholder')}
+                rows={2}
+                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-red-400 resize-none"
+              />
+              <div className="flex gap-3">
+                <Button
+                  variant="outline"
+                  className="flex-1"
+                  onClick={() => { setConfirmCancelId(null); setCancelReason(''); }}
+                  disabled={cancelling}
+                >
+                  {t('common.back')}
+                </Button>
+                <Button
+                  className="flex-1 bg-red-600 hover:bg-red-700 text-white"
+                  onClick={handleCancelConfirm}
+                  disabled={cancelling}
+                >
+                  {cancelling ? <Loader2 className="h-4 w-4 animate-spin" /> : t('orders.cancel')}
+                </Button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

@@ -28,7 +28,7 @@ export function AdminDashboardPage() {
           <AdminStatsCards stats={stats} />
 
           {/* Subscription breakdown */}
-          {stats.subscriptionBreakdown && Object.keys(stats.subscriptionBreakdown).length > 0 && (
+          {Object.keys(stats.subscriptionBreakdown).length > 0 && (
             <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
               <h2 className="text-lg font-semibold text-gray-900 mb-4">Subscription Breakdown</h2>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">

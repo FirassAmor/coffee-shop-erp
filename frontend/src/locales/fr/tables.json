@@ -36,6 +36,13 @@
     "printingInstructions": "Instructions d'impression :",
     "printingInstructionsText": "Utilisez du papier A4 en orientation paysage. Chaque tente sera imprimée en 10x14 cm. Découpez et pliez au milieu.",
     "noTablesSelected": "Aucune table sélectionnée. Sélectionnez au moins une pour prévisualiser.",
+    "statsTotal": "Total",
+    "statsOccupancy": "Occupation",
+    "statsAvgSession": "Durée moy.",
+    "allStatuses": "Tous les statuts",
+    "allLocations": "Tous les emplacements",
+    "tableCount_one": "{{count}} table",
+    "tableCount_other": "{{count}} tables",
     "toast": {
       "created": "Table créée",
       "deleted": "Table supprimée",

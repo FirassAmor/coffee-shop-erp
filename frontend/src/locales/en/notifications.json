@@ -2,7 +2,11 @@
   "notifications": {
     "title": "Notifications",
     "noNotifications": "No notifications",
-    "markAllAsRead": "Mark all as read"
+    "markAllAsRead": "Mark all as read",
+    "markAllRead": "Mark all read",
+    "markRead": "Mark as read",
+    "empty": "You're all caught up!",
+    "emptySubtitle": "No new notifications right now"
   },
   "waiterRequest": {
     "title": "Waiter Requested",

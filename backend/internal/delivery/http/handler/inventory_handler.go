@@ -1084,9 +1084,10 @@ func (h *StockMovementHandler) GetByItem(c *gin.Context) {
 // InventoryDashboardHandler handles inventory dashboard endpoints.
 type InventoryDashboardHandler struct {
 	baseHandler
-	ingredientUC *usecase.IngredientUseCase
-	supplyUC     *usecase.SupplyUseCase
-	alertUC      *usecase.InventoryAlertUseCase
+	ingredientUC    *usecase.IngredientUseCase
+	supplyUC        *usecase.SupplyUseCase
+	alertUC         *usecase.InventoryAlertUseCase
+	stockMovementUC *usecase.StockMovementUseCase
 }
 
 // NewInventoryDashboardHandler creates a new InventoryDashboardHandler.
@@ -1094,13 +1095,15 @@ func NewInventoryDashboardHandler(
 	ingredientUC *usecase.IngredientUseCase,
 	supplyUC *usecase.SupplyUseCase,
 	alertUC *usecase.InventoryAlertUseCase,
+	stockMovementUC *usecase.StockMovementUseCase,
 	log *zap.Logger,
 ) *InventoryDashboardHandler {
 	return &InventoryDashboardHandler{
-		baseHandler:  newBaseHandler(log),
-		ingredientUC: ingredientUC,
-		supplyUC:     supplyUC,
-		alertUC:      alertUC,
+		baseHandler:     newBaseHandler(log),
+		ingredientUC:    ingredientUC,
+		supplyUC:        supplyUC,
+		alertUC:         alertUC,
+		stockMovementUC: stockMovementUC,
 	}
 }
 
@@ -1178,6 +1181,18 @@ func (h *InventoryDashboardHandler) Get(c *gin.Context) {
 	}
 	response.RecentSupplies = recentSupplies
 
+	// Fetch recent stock movements (item names provided by JOIN in repository)
+	recentMovements, _, err := h.stockMovementUC.List(ctx, &domain.MovementFilters{
+		RestaurantID: restaurantID,
+		Page:         1,
+		Limit:        10,
+	})
+	if err != nil {
+		h.log.Warn("Failed to get recent stock movements", zap.Error(err))
+	} else {
+		response.RecentMovements = dto.ToStockMovementResponses(recentMovements)
+	}
+
 	c.JSON(http.StatusOK, gin.H{"data": response})
 }
 
@@ -1196,7 +1211,6 @@ func getRestaurantIDFromContext(c *gin.Context) (uuid.UUID, error) {
 
 	return uuid.Nil, fmt.Errorf("restaurant_id is required")
 }
-
 
 // respondError sends an error response.
 func respondError(c *gin.Context, status int, code, message string) {

@@ -227,7 +227,7 @@ func main() {
 		Ingredient:         handler.NewIngredientHandler(ingredientUseCase, inventoryAlertUseCase, log),
 		Supply:             handler.NewSupplyHandler(supplyUseCase, log),
 		StockMovement:      handler.NewStockMovementHandler(stockMovementUseCase, log),
-		InventoryDashboard: handler.NewInventoryDashboardHandler(ingredientUseCase, supplyUseCase, inventoryAlertUseCase, log),
+		InventoryDashboard: handler.NewInventoryDashboardHandler(ingredientUseCase, supplyUseCase, inventoryAlertUseCase, stockMovementUseCase, log),
 
 		// Recipe/Menu-Inventory integration handler
 		Recipe: handler.NewRecipeHandler(recipeUseCase, log),

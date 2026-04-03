@@ -89,6 +89,7 @@ interface AlertCardProps {
 }
 
 function AlertCard({ type, items, onViewAll }: AlertCardProps) {
+  const { t } = useTranslation();
   const isCritical = type === 'critical';
   const bgColor = isCritical ? 'bg-red-50' : 'bg-yellow-50';
   const borderColor = isCritical ? 'border-red-200' : 'border-yellow-200';
@@ -109,15 +110,15 @@ function AlertCard({ type, items, onViewAll }: AlertCardProps) {
             <AlertTriangle className={`h-5 w-5 ${iconColor}`} />
           )}
           <h3 className={`font-semibold ${textColor}`}>
-            {isCritical ? 'Out of Stock' : 'Low Stock'} ({items.length})
-          </h3>
+              {isCritical ? t('inventory.outOfStock') : t('inventory.lowStock')} ({items.length})
+            </h3>
         </div>
         {onViewAll && (
           <button
             onClick={onViewAll}
             className={`text-sm font-medium ${textColor} hover:underline flex items-center gap-1`}
           >
-            View All <ArrowRight className="h-4 w-4" />
+            {t('inventory.viewAll')} <ArrowRight className="h-4 w-4" />
           </button>
         )}
       </div>
@@ -148,6 +149,7 @@ interface MovementItemProps {
 }
 
 function MovementItem({ movement }: MovementItemProps) {
+  const { t } = useTranslation();
   const isAdd = movement.movementType === 'ADD' || movement.movementType === 'RESTORE';
   const bgColor = isAdd ? 'bg-green-50' : 'bg-red-50';
   const textColor = isAdd ? 'text-green-700' : 'text-red-700';
@@ -163,7 +165,7 @@ function MovementItem({ movement }: MovementItemProps) {
           {icon}
         </div>
         <div>
-          <p className="font-medium text-gray-900">{movement.itemName ?? 'Unknown Item'}</p>
+          <p className="font-medium text-gray-900">{movement.itemName ?? t('inventory.unknownItem')}</p>
           <p className="text-sm text-gray-500">
             {(movement.reason as string).replaceAll('_', ' ')} • {new Date(movement.createdAt).toLocaleDateString()}
           </p>

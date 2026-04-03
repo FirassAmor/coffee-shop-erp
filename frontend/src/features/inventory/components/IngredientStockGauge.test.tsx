@@ -57,7 +57,7 @@ describe('IngredientStockGauge', () => {
         />
       );
 
-      expect(screen.getByText(/Alert \(200\)/)).toBeInTheDocument();
+      expect(screen.getByText(/Alert at 200/)).toBeInTheDocument();
     });
   });
 

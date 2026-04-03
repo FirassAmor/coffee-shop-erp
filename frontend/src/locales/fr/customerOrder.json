@@ -74,6 +74,8 @@
       "browseMenu": "Parcourir le menu",
       "liveTracking": "Suivi de {{count}} commande(s) active(s)",
       "cancelledNote": "Cette commande a été annulée",
+      "cancelOrder": "Annuler la commande",
+      "cancelling": "Annulation...",
       "comingUp": "Ça arrive !"
     },
     "success": {
@@ -99,7 +101,10 @@
       "noActiveOrder": "Aucune commande active trouvée",
       "billRequested": "Addition demandée. Le personnel vous l'apportera bientôt.",
       "failedToRequestBill": "Impossible de demander l'addition",
-      "staffOnTheWay": "Le personnel est en route avec votre addition !"
+      "staffOnTheWay": "Le personnel est en route avec votre addition !",
+      "orderCancelled": "Commande annulée avec succès.",
+      "cancelFailed": "Impossible d'annuler la commande. Veuillez demander l'aide d'un membre du personnel.",
+      "cannotCancel": "Cette commande est déjà en cours de préparation et ne peut pas être annulée."
     }
   }
 }

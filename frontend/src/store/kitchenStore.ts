@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import { kitchenService } from '@/services/kitchenService';
+import { orderService } from '@/services/orderService';
 import type { KitchenStation } from '@/services/kitchenService';
 import type { Order, OrderItemStatus } from '@/types';
 
@@ -36,6 +37,7 @@ interface KitchenState {
   markItemReady: (orderId: string, itemId: string) => Promise<void>;
   markItemServed: (orderId: string, itemId: string) => Promise<void>;
   completeOrder: (orderId: string) => Promise<void>;
+  cancelOrder: (orderId: string) => Promise<void>;
   startPolling: (restaurantId: string, intervalMs?: number) => void;
   stopPolling: () => void;
   toggleSound: () => void;
@@ -102,9 +104,8 @@ export const useKitchenStore = create<KitchenState>()(
           }
 
           set({ orders, isLoading: false, lastOrderCount: orders.length });
-        } catch (err) {
-          const message = err instanceof Error ? err.message : 'Failed to fetch kitchen orders';
-          set({ error: message, isLoading: false });
+        } catch {
+          set({ error: 'Failed to fetch kitchen orders', isLoading: false });
         }
       },
 
@@ -141,9 +142,8 @@ export const useKitchenStore = create<KitchenState>()(
               };
             }),
           }));
-        } catch (err) {
-          const message = err instanceof Error ? err.message : 'Failed to start preparing';
-          set({ error: message });
+        } catch {
+          set({ error: 'Failed to start preparing' });
         } finally {
           set((state) => {
             const next = new Set(state.updatingItems);
@@ -171,9 +171,8 @@ export const useKitchenStore = create<KitchenState>()(
               };
             }),
           }));
-        } catch (err) {
-          const message = err instanceof Error ? err.message : 'Failed to mark item ready';
-          set({ error: message });
+        } catch {
+          set({ error: 'Failed to mark item ready' });
         } finally {
           set((state) => {
             const next = new Set(state.updatingItems);
@@ -201,9 +200,8 @@ export const useKitchenStore = create<KitchenState>()(
               };
             }),
           }));
-        } catch (err) {
-          const message = err instanceof Error ? err.message : 'Failed to mark item served';
-          set({ error: message });
+        } catch {
+          set({ error: 'Failed to mark item served' });
         } finally {
           set((state) => {
             const next = new Set(state.updatingItems);
@@ -223,9 +221,27 @@ export const useKitchenStore = create<KitchenState>()(
           set((state) => ({
             orders: state.orders.filter((o) => o.id !== orderId),
           }));
-        } catch (err) {
-          const message = err instanceof Error ? err.message : 'Failed to complete order';
-          set({ error: message });
+        } catch {
+          set({ error: 'Failed to complete order' });
+        } finally {
+          set((state) => {
+            const next = new Set(state.updatingOrders);
+            next.delete(orderId);
+            return { updatingOrders: next };
+          });
+        }
+      },
+
+      cancelOrder: async (orderId: string) => {
+        set((state) => ({ updatingOrders: new Set(state.updatingOrders).add(orderId) }));
+
+        try {
+          await orderService.cancelWithReason(orderId);
+
+          // Remove order from list
+          set((state) => ({
+            orders: state.orders.filter((o) => o.id !== orderId),
+          }));
         } finally {
           set((state) => {
             const next = new Set(state.updatingOrders);

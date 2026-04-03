@@ -66,7 +66,7 @@ describe('PaymentModal', () => {
 
       expect(screen.getByText('Process Payment')).toBeInTheDocument();
       expect(screen.getByText(/20240101-0001/)).toBeInTheDocument();
-      expect(screen.getByText('$27.00')).toBeInTheDocument();
+      expect(screen.getByText('2.700 DT')).toBeInTheDocument();
     });
 
     it('renders all payment method buttons', () => {

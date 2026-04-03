@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/unbound-method */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BrowserRouter } from 'react-router-dom';
 import { MovementHistoryPage } from './MovementHistoryPage';
@@ -191,7 +191,7 @@ describe('MovementHistoryPage', () => {
 
       renderWithRouter(<MovementHistoryPage />);
 
-      const addBadge = screen.getByText('ADD');
+      const addBadge = screen.getByText('Add');
       expect(addBadge.closest('span')).toHaveClass('bg-green-50');
     });
 
@@ -206,7 +206,7 @@ describe('MovementHistoryPage', () => {
 
       renderWithRouter(<MovementHistoryPage />);
 
-      const reduceBadge = screen.getByText('REDUCE');
+      const reduceBadge = screen.getByText('Reduce');
       expect(reduceBadge.closest('span')).toHaveClass('bg-red-50');
     });
 
@@ -237,7 +237,7 @@ describe('MovementHistoryPage', () => {
 
       renderWithRouter(<MovementHistoryPage />);
 
-      expect(screen.getByText('$25.50')).toBeInTheDocument();
+      expect(screen.getByText('25.500 DT')).toBeInTheDocument();
     });
 
     it('displays reason badge', () => {
@@ -409,7 +409,7 @@ describe('MovementHistoryPage', () => {
       await user.click(screen.getByRole('button', { name: /filters/i }));
 
       const startDateInput = screen.getByLabelText(/start date/i);
-      await user.type(startDateInput, '2024-01-01');
+      fireEvent.change(startDateInput, { target: { value: '2024-01-01' } });
 
       await waitFor(() => {
         const store = useInventoryStore();
@@ -430,7 +430,7 @@ describe('MovementHistoryPage', () => {
       await user.click(screen.getByRole('button', { name: /filters/i }));
 
       const endDateInput = screen.getByLabelText(/end date/i);
-      await user.type(endDateInput, '2024-12-31');
+      fireEvent.change(endDateInput, { target: { value: '2024-12-31' } });
 
       await waitFor(() => {
         const store = useInventoryStore();

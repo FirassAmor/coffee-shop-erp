@@ -598,17 +598,25 @@ func (uc *OrderUseCase) UpdatePaymentStatus(_ context.Context, id uuid.UUID, sta
 
 // Cancel cancels an order.
 func (uc *OrderUseCase) Cancel(ctx context.Context, id uuid.UUID) error {
-	return uc.CancelWithReason(ctx, id, "", nil)
+	return uc.CancelWithReason(ctx, id, "", nil, true)
 }
 
 // CancelWithReason cancels an order with an optional reason, restores stock, and releases the table.
-func (uc *OrderUseCase) CancelWithReason(ctx context.Context, id uuid.UUID, reason string, performedBy *uuid.UUID) error {
+// staffOverride=true allows cancellation of any non-terminal order (for staff/owner/manager).
+// staffOverride=false restricts cancellation to pending orders only (for customers).
+func (uc *OrderUseCase) CancelWithReason(ctx context.Context, id uuid.UUID, reason string, performedBy *uuid.UUID, staffOverride bool) error {
 	order, err := uc.orderRepo.GetByID(id)
 	if err != nil {
 		return err
 	}
 
-	if !order.CanBeCancelled() {
+	var cancellable bool
+	if staffOverride {
+		cancellable = order.CanBeCancelledByStaff()
+	} else {
+		cancellable = order.CanBeCancelled()
+	}
+	if !cancellable {
 		return errors.New("ORDER_CANNOT_CANCEL", "order cannot be canceled in current status")
 	}
 

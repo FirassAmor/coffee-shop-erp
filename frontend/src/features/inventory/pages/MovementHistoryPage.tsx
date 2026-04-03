@@ -249,6 +249,8 @@ export function MovementHistoryPage() {
         itemId: itemIdParam ?? undefined,
         movementType: movementTypeFilter ?? undefined,
         reason: reasonFilter ?? undefined,
+        startDate: startDate || undefined,
+        endDate: endDate || undefined,
         page: currentPage,
         limit: pageSize,
       });

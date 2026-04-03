@@ -294,6 +294,7 @@ func ToStockMovementResponse(m *domain.StockMovement) *StockMovementResponse {
 		RestaurantID:     m.RestaurantID.String(),
 		ItemType:         string(m.ItemType),
 		ItemID:           m.ItemID.String(),
+		ItemName:         m.ItemName,
 		MovementType:     string(m.MovementType),
 		QuantityUnits:    m.QuantityUnits,
 		QuantityPortions: m.QuantityPortions,

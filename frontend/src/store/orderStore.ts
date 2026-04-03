@@ -58,6 +58,7 @@ interface OrderState {
   loading: boolean;
   error: string | null;
   totalOrders: number;
+  statusCounts: Partial<Record<string, number>>;
   filters: OrderFilters;
   pollingActive: boolean;
   lastFetchedAt: Date | null;
@@ -67,6 +68,7 @@ interface OrderState {
   fetchOrders: (restaurantId: string) => Promise<void>;
   fetchOrderById: (id: string) => Promise<void>;
   updateOrderStatus: (id: string, status: OrderStatus) => Promise<void>;
+  cancelOrder: (id: string, reason?: string) => Promise<void>;
   setSelectedOrder: (order: Order | null) => void;
   setFilters: (filters: Partial<OrderFilters>) => void;
   setPage: (page: number) => void;
@@ -100,6 +102,7 @@ export const useOrderStore = create<OrderState>()(
       loading: false,
       error: null,
       totalOrders: 0,
+      statusCounts: {},
       filters: { status: 'ALL', dateRange: 'today', orderType: 'all', page: 1, pageSize: 18 },
       pollingActive: false,
       lastFetchedAt: null,
@@ -135,9 +138,24 @@ export const useOrderStore = create<OrderState>()(
           });
 
           // Always replace entire list -- never merge with old data
+          const currentStatus = filters.status;
+          const prevCounts = get().statusCounts;
+          let updatedCounts: Partial<Record<string, number>>;
+          if (currentStatus === 'ALL') {
+            // Derive per-status counts from this page; use totalOrders for ALL
+            const derived: Partial<Record<string, number>> = { ALL: result.total };
+            for (const order of result.orders) {
+              derived[order.status] = (derived[order.status] ?? 0) + 1;
+            }
+            updatedCounts = derived;
+          } else {
+            // Keep previous counts; update only the fetched status total
+            updatedCounts = { ...prevCounts, [currentStatus]: result.total };
+          }
           set({
             orders: result.orders,
             totalOrders: result.total,
+            statusCounts: updatedCounts,
             loading: false,
             lastFetchedAt: new Date(),
           });
@@ -202,6 +220,44 @@ export const useOrderStore = create<OrderState>()(
 
         try {
           await orderService.updateStatus(id, status);
+        } catch (error) {
+          // Rollback on failure
+          set({ orders: previous, selectedOrder: previousSelected });
+          throw error;
+        } finally {
+          set((state) => {
+            const next = new Set(state.updatingOrders);
+            next.delete(id);
+            return { updatingOrders: next };
+          });
+        }
+      },
+
+      // ====================================================================
+      // Cancel Order (optimistic)
+      // ====================================================================
+
+      cancelOrder: async (id: string, reason?: string) => {
+        const previous = get().orders;
+        const previousSelected = get().selectedOrder;
+
+        set((state) => ({
+          updatingOrders: new Set(state.updatingOrders).add(id),
+        }));
+
+        // Optimistic update
+        set((state) => ({
+          orders: state.orders.map((o) =>
+            o.id === id ? { ...o, status: 'CANCELLED' as OrderStatus } : o
+          ),
+          selectedOrder:
+            state.selectedOrder?.id === id
+              ? { ...state.selectedOrder, status: 'CANCELLED' as OrderStatus }
+              : state.selectedOrder,
+        }));
+
+        try {
+          await orderService.cancelWithReason(id, reason);
         } catch (error) {
           // Rollback on failure
           set({ orders: previous, selectedOrder: previousSelected });
