@@ -27,9 +27,7 @@ export default function QRCodePage() {
 
   const table = tables.find((t) => t.id === id);
   const slug = currentRestaurant?.slug ?? 'restaurant';
-  const orderUrl = table
-    ? `${window.location.origin}/order/${slug}/${table.qrCode}`
-    : '';
+  const orderUrl = table ? `${window.location.origin}/order/${slug}/${table.qrCode}` : '';
 
   const handlePrint = () => {
     window.print();
@@ -55,7 +53,9 @@ export default function QRCodePage() {
         <Button
           variant="ghost"
           className="mt-4"
-          onClick={() => { navigate('/tables'); }}
+          onClick={() => {
+            navigate('/tables');
+          }}
         >
           {t('tables.backToTables')}
         </Button>
@@ -87,11 +87,7 @@ export default function QRCodePage() {
           </div>
         </div>
 
-        <Button
-          variant="outline"
-          onClick={handlePrint}
-          leftIcon={<Printer className="w-4 h-4" />}
-        >
+        <Button variant="outline" onClick={handlePrint} leftIcon={<Printer className="w-4 h-4" />}>
           {t('tables.print')}
         </Button>
       </div>
@@ -111,7 +107,9 @@ export default function QRCodePage() {
           {t('tables.qrPreview')}
         </button>
         <button
-          onClick={() => { setActiveTab('tent'); }}
+          onClick={() => {
+            setActiveTab('tent');
+          }}
           className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
             activeTab === 'tent'
               ? 'bg-primary-600 text-white'
@@ -127,12 +125,7 @@ export default function QRCodePage() {
         {activeTab === 'preview' && (
           <div>
             <div className="flex justify-center py-6">
-              <QRCodeCard
-                table={table}
-                orderUrl={orderUrl}
-                size={280}
-                showActions={true}
-              />
+              <QRCodeCard table={table} orderUrl={orderUrl} size={280} showActions={true} />
             </div>
 
             <div className="mt-8 bg-blue-50 rounded-2xl p-5 text-sm text-blue-800 space-y-2">

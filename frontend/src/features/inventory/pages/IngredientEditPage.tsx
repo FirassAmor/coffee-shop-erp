@@ -12,7 +12,8 @@ export function IngredientEditPage() {
   const { id } = useParams<{ id: string }>();
   const { t } = useTranslation();
   const { currentRestaurant } = useRestaurantStore();
-  const { ingredients, ingredientsLoading, setRestaurantId, fetchIngredients } = useInventoryStore();
+  const { ingredients, ingredientsLoading, setRestaurantId, fetchIngredients } =
+    useInventoryStore();
 
   const [ingredient, setIngredient] = useState<Ingredient | null>(null);
 
@@ -46,7 +47,9 @@ export function IngredientEditPage() {
     return (
       <div className="py-16 text-center">
         <Package className="mx-auto h-12 w-12 text-gray-400" />
-        <h2 className="mt-4 text-lg font-medium text-gray-900">{t('inventory.ingredientNotFound')}</h2>
+        <h2 className="mt-4 text-lg font-medium text-gray-900">
+          {t('inventory.ingredientNotFound')}
+        </h2>
         <p className="mt-2 text-gray-500">{t('inventory.ingredientNotFoundDesc')}</p>
         <Link
           to="/inventory/ingredients"

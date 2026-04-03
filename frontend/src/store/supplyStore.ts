@@ -91,13 +91,11 @@ export const useSupplyStore = create<SupplyState>((set, get) => ({
   // Update a supply
   updateSupply: async (id: string, input: UpdateSupplyInput) => {
     set({ isSubmitting: true, error: null });
-    
+
     // Optimistic update
     const previousSupplies = get().supplies;
     set((state) => ({
-      supplies: state.supplies.map((sup) =>
-        sup.id === id ? { ...sup, ...input } : sup
-      ),
+      supplies: state.supplies.map((sup) => (sup.id === id ? { ...sup, ...input } : sup)),
     }));
 
     try {
@@ -120,7 +118,7 @@ export const useSupplyStore = create<SupplyState>((set, get) => ({
   // Delete a supply
   deleteSupply: async (id: string) => {
     set({ isSubmitting: true, error: null });
-    
+
     // Optimistic delete
     const previousSupplies = get().supplies;
     set((state) => ({
@@ -182,10 +180,14 @@ export const useSupplyStore = create<SupplyState>((set, get) => ({
   },
 
   // Clear error
-  clearError: () => { set({ error: null }); },
+  clearError: () => {
+    set({ error: null });
+  },
 
   // Reset store
-  reset: () => { set(initialState); },
+  reset: () => {
+    set(initialState);
+  },
 }));
 
 // Selector hooks for convenience
@@ -197,19 +199,13 @@ export const useSupplyError = () => useSupplyStore((state) => state.error);
 
 // Computed selectors
 export const useLowStockSupplies = () =>
-  useSupplyStore((state) =>
-    state.supplies.filter((sup) => sup.stockStatus === 'LOW_STOCK')
-  );
+  useSupplyStore((state) => state.supplies.filter((sup) => sup.stockStatus === 'LOW_STOCK'));
 
 export const useOutOfStockSupplies = () =>
-  useSupplyStore((state) =>
-    state.supplies.filter((sup) => sup.stockStatus === 'OUT_OF_STOCK')
-  );
+  useSupplyStore((state) => state.supplies.filter((sup) => sup.stockStatus === 'OUT_OF_STOCK'));
 
 export const useActiveSupplies = () =>
   useSupplyStore((state) => state.supplies.filter((sup) => sup.isActive));
 
 export const useSuppliesByCategory = (category: string) =>
-  useSupplyStore((state) =>
-    state.supplies.filter((sup) => sup.category === category)
-  );
+  useSupplyStore((state) => state.supplies.filter((sup) => sup.category === category));

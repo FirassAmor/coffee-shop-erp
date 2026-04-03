@@ -6,11 +6,7 @@ interface MenuCategoryTabsProps {
   onChange: (id: string) => void;
 }
 
-export function MenuCategoryTabs({
-  categories,
-  activeId,
-  onChange,
-}: MenuCategoryTabsProps) {
+export function MenuCategoryTabs({ categories, activeId, onChange }: MenuCategoryTabsProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const activeRef = useRef<HTMLButtonElement>(null);
 
@@ -39,7 +35,9 @@ export function MenuCategoryTabs({
           <button
             key={cat.id}
             ref={cat.id === activeId ? activeRef : undefined}
-            onClick={() => { onChange(cat.id); }}
+            onClick={() => {
+              onChange(cat.id);
+            }}
             className={`px-4 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap transition-all ${
               cat.id === activeId
                 ? 'bg-amber-500 text-white shadow-sm shadow-amber-500/30 scale-[1.04]'

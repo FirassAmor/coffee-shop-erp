@@ -150,7 +150,7 @@ describe('SupplyList', () => {
       // StockStatusBadge renders these - check all 3 rows exist
       const rows = screen.getAllByRole('row');
       expect(rows.length).toBe(4); // header + 3 data rows
-      
+
       // Each row should have a StockStatusBadge
       const badges = document.querySelectorAll('[class*="rounded-full"][class*="border"]');
       expect(badges.length).toBeGreaterThanOrEqual(3);
@@ -318,7 +318,7 @@ describe('SupplyList', () => {
       renderWithRouter(<SupplyList />);
 
       const stockHeader = screen.getByText('Current Stock');
-      
+
       // First click - ascending
       await user.click(stockHeader);
       // Second click - descending

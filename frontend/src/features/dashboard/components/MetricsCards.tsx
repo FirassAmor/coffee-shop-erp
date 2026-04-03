@@ -114,9 +114,7 @@ export function MetricsCards({ analytics }: MetricsCardsProps) {
             {metric.change !== undefined && (
               <span
                 className={`text-xs font-semibold flex items-center gap-0.5 mb-0.5 px-1.5 py-0.5 rounded-full ${
-                  metric.change >= 0
-                    ? 'bg-green-100 text-green-700'
-                    : 'bg-red-100 text-red-600'
+                  metric.change >= 0 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'
                 }`}
               >
                 {metric.change >= 0 ? (
@@ -128,9 +126,7 @@ export function MetricsCards({ analytics }: MetricsCardsProps) {
               </span>
             )}
           </div>
-          {metric.subValue && (
-            <p className="text-xs text-gray-400 mt-2">{metric.subValue}</p>
-          )}
+          {metric.subValue && <p className="text-xs text-gray-400 mt-2">{metric.subValue}</p>}
         </div>
       ))}
     </div>

@@ -52,7 +52,9 @@ function StatCard({ title, value, icon, color, trend, link }: StatCardProps) {
   };
 
   const content = (
-    <div className={`rounded-xl border p-6 ${colorClasses[color]} transition-transform hover:scale-[1.02]`}>
+    <div
+      className={`rounded-xl border p-6 ${colorClasses[color]} transition-transform hover:scale-[1.02]`}
+    >
       <div className="flex items-center justify-between">
         <div>
           <p className="text-sm font-medium opacity-75">{title}</p>
@@ -68,9 +70,7 @@ function StatCard({ title, value, icon, color, trend, link }: StatCardProps) {
             </div>
           )}
         </div>
-        <div className={`rounded-full p-3 ${iconBgClasses[color]}`}>
-          {icon}
-        </div>
+        <div className={`rounded-full p-3 ${iconBgClasses[color]}`}>{icon}</div>
       </div>
     </div>
   );
@@ -110,8 +110,8 @@ function AlertCard({ type, items, onViewAll }: AlertCardProps) {
             <AlertTriangle className={`h-5 w-5 ${iconColor}`} />
           )}
           <h3 className={`font-semibold ${textColor}`}>
-              {isCritical ? t('inventory.outOfStock') : t('inventory.lowStock')} ({items.length})
-            </h3>
+            {isCritical ? t('inventory.outOfStock') : t('inventory.lowStock')} ({items.length})
+          </h3>
         </div>
         {onViewAll && (
           <button
@@ -155,24 +155,27 @@ function MovementItem({ movement }: MovementItemProps) {
   const textColor = isAdd ? 'text-green-700' : 'text-red-700';
   const icon = isAdd ? <TrendingUp className="h-4 w-4" /> : <TrendingDown className="h-4 w-4" />;
 
-  const quantity = movement.quantityPortions ?? movement.quantityBoxes ?? movement.quantityUnits ?? 0;
+  const quantity =
+    movement.quantityPortions ?? movement.quantityBoxes ?? movement.quantityUnits ?? 0;
   const unit = movement.itemType === 'INGREDIENT' ? 'portions' : 'boxes';
 
   return (
     <div className="flex items-center justify-between rounded-lg border border-gray-100 bg-white p-3 shadow-sm">
       <div className="flex items-center gap-3">
-        <div className={`rounded-full p-2 ${bgColor} ${textColor}`}>
-          {icon}
-        </div>
+        <div className={`rounded-full p-2 ${bgColor} ${textColor}`}>{icon}</div>
         <div>
-          <p className="font-medium text-gray-900">{movement.itemName ?? t('inventory.unknownItem')}</p>
+          <p className="font-medium text-gray-900">
+            {movement.itemName ?? t('inventory.unknownItem')}
+          </p>
           <p className="text-sm text-gray-500">
-            {(movement.reason as string).replaceAll('_', ' ')} • {new Date(movement.createdAt).toLocaleDateString()}
+            {(movement.reason as string).replaceAll('_', ' ')} •{' '}
+            {new Date(movement.createdAt).toLocaleDateString()}
           </p>
         </div>
       </div>
       <div className={`font-semibold ${textColor}`}>
-        {isAdd ? '+' : '-'}{quantity} {unit}
+        {isAdd ? '+' : '-'}
+        {quantity} {unit}
       </div>
     </div>
   );
@@ -195,9 +198,7 @@ function QuickAction({ icon, label, onClick, href }: QuickActionProps) {
   if (href) {
     return (
       <Link to={href} className={className}>
-        <div className="rounded-full bg-primary-50 p-3 text-primary-600">
-          {icon}
-        </div>
+        <div className="rounded-full bg-primary-50 p-3 text-primary-600">{icon}</div>
         <span className="text-sm font-medium text-gray-700">{label}</span>
       </Link>
     );
@@ -205,9 +206,7 @@ function QuickAction({ icon, label, onClick, href }: QuickActionProps) {
 
   return (
     <button onClick={onClick} className={className}>
-      <div className="rounded-full bg-primary-50 p-3 text-primary-600">
-        {icon}
-      </div>
+      <div className="rounded-full bg-primary-50 p-3 text-primary-600">{icon}</div>
       <span className="text-sm font-medium text-gray-700">{label}</span>
     </button>
   );
@@ -255,7 +254,15 @@ export function InventoryDashboardPage() {
       void fetchAlerts();
       void fetchMovements({ limit: 10 });
     }
-  }, [currentRestaurant?.id, setRestaurantId, fetchDashboard, fetchIngredients, fetchSupplies, fetchAlerts, fetchMovements]);
+  }, [
+    currentRestaurant?.id,
+    setRestaurantId,
+    fetchDashboard,
+    fetchIngredients,
+    fetchSupplies,
+    fetchAlerts,
+    fetchMovements,
+  ]);
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -280,29 +287,33 @@ export function InventoryDashboardPage() {
   // Calculate stats
   const totalIngredients = dashboard?.summary.totalIngredients ?? ingredients.length;
   const totalSupplies = dashboard?.summary.totalSupplies ?? supplies.length;
-  const lowStockCount = dashboard?.summary.lowStockCount ??
+  const lowStockCount =
+    dashboard?.summary.lowStockCount ??
     ingredients.filter((i) => i.stockStatus === 'LOW_STOCK').length +
-    supplies.filter((s) => s.stockStatus === 'LOW_STOCK').length;
-  const outOfStockCount = dashboard?.summary.outOfStockCount ??
+      supplies.filter((s) => s.stockStatus === 'LOW_STOCK').length;
+  const outOfStockCount =
+    dashboard?.summary.outOfStockCount ??
     ingredients.filter((i) => i.stockStatus === 'OUT_OF_STOCK').length +
-    supplies.filter((s) => s.stockStatus === 'OUT_OF_STOCK').length;
+      supplies.filter((s) => s.stockStatus === 'OUT_OF_STOCK').length;
 
   // Prepare alert items
-  const criticalItems = alerts?.critical.map((item) => ({
-    id: item.id,
-    name: item.name,
-    current: item.currentPortions,
-    minimum: item.minimumPortions,
-    unit: 'portions',
-  })) ?? [];
+  const criticalItems =
+    alerts?.critical.map((item) => ({
+      id: item.id,
+      name: item.name,
+      current: item.currentPortions,
+      minimum: item.minimumPortions,
+      unit: 'portions',
+    })) ?? [];
 
-  const lowStockItems = alerts?.low.map((item) => ({
-    id: item.id,
-    name: item.name,
-    current: item.currentPortions,
-    minimum: item.minimumPortions,
-    unit: 'portions',
-  })) ?? [];
+  const lowStockItems =
+    alerts?.low.map((item) => ({
+      id: item.id,
+      name: item.name,
+      current: item.currentPortions,
+      minimum: item.minimumPortions,
+      unit: 'portions',
+    })) ?? [];
 
   return (
     <div className="space-y-6">
@@ -310,9 +321,7 @@ export function InventoryDashboardPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">{t('inventory.title')}</h1>
-          <p className="mt-1 text-gray-500">
-            {t('inventory.subtitle')}
-          </p>
+          <p className="mt-1 text-gray-500">{t('inventory.subtitle')}</p>
         </div>
         <button
           onClick={handleRefresh}
@@ -371,14 +380,18 @@ export function InventoryDashboardPage() {
             <AlertCard
               type="critical"
               items={criticalItems}
-              onViewAll={() => { navigate('/inventory/ingredients'); }}
+              onViewAll={() => {
+                navigate('/inventory/ingredients');
+              }}
             />
           )}
           {lowStockItems.length > 0 && (
             <AlertCard
               type="low"
               items={lowStockItems}
-              onViewAll={() => { navigate('/inventory/ingredients'); }}
+              onViewAll={() => {
+                navigate('/inventory/ingredients');
+              }}
             />
           )}
         </div>
@@ -391,9 +404,7 @@ export function InventoryDashboardPage() {
             <Package className="h-6 w-6 text-green-600" />
           </div>
           <h3 className="font-semibold text-green-700">{t('inventory.allStockOk')}</h3>
-          <p className="mt-1 text-sm text-green-600">
-            {t('inventory.allStockOkDesc')}
-          </p>
+          <p className="mt-1 text-sm text-green-600">{t('inventory.allStockOkDesc')}</p>
         </div>
       )}
 
@@ -414,7 +425,9 @@ export function InventoryDashboardPage() {
           <QuickAction
             icon={<TrendingUp className="h-5 w-5" />}
             label={t('inventory.receiveStock')}
-            onClick={() => { setShowReceiveStock(true); }}
+            onClick={() => {
+              setShowReceiveStock(true);
+            }}
           />
           <QuickAction
             icon={<Clock className="h-5 w-5" />}
@@ -435,7 +448,7 @@ export function InventoryDashboardPage() {
             {t('inventory.viewAll')} <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
-        
+
         {movementsLoading ? (
           <div className="flex justify-center py-8">
             <LoadingSpinner />
@@ -450,21 +463,21 @@ export function InventoryDashboardPage() {
           <div className="rounded-xl border border-gray-200 bg-gray-50 p-8 text-center">
             <Clock className="mx-auto mb-3 h-10 w-10 text-gray-400" />
             <p className="text-gray-600">{t('inventory.noRecentMovements')}</p>
-            <p className="mt-1 text-sm text-gray-500">
-              {t('inventory.noRecentMovementsDesc')}
-            </p>
+            <p className="mt-1 text-sm text-gray-500">{t('inventory.noRecentMovementsDesc')}</p>
           </div>
         )}
       </div>
 
       {/* Ingredient Overview by Category */}
       <div>
-        <h2 className="mb-4 text-lg font-semibold text-gray-900">{t('inventory.ingredientsByCategory')}</h2>
+        <h2 className="mb-4 text-lg font-semibold text-gray-900">
+          {t('inventory.ingredientsByCategory')}
+        </h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {['COFFEE', 'MILK', 'SYRUP', 'PASTRY'].map((category) => {
             const categoryIngredients = ingredients.filter((i) => i.category === category);
             const lowCount = categoryIngredients.filter((i) => i.stockStatus !== 'IN_STOCK').length;
-            
+
             return (
               <div
                 key={category}
@@ -479,7 +492,9 @@ export function InventoryDashboardPage() {
                 {lowCount > 0 && (
                   <div className="flex items-center gap-1 text-sm text-yellow-600">
                     <AlertTriangle className="h-4 w-4" />
-                    <span>{lowCount} {t('inventory.needAttention')}</span>
+                    <span>
+                      {lowCount} {t('inventory.needAttention')}
+                    </span>
                   </div>
                 )}
                 {lowCount === 0 && categoryIngredients.length > 0 && (

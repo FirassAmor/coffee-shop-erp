@@ -13,7 +13,9 @@ export function SubscriptionManager({ restaurant }: SubscriptionManagerProps) {
   const isTrialing = restaurant.subscriptionStatus === 'TRIAL';
 
   const formatDate = (dateString?: string) => {
-    if (!dateString) {return 'N/A';}
+    if (!dateString) {
+      return 'N/A';
+    }
     return new Date(dateString).toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'long',
@@ -36,9 +38,7 @@ export function SubscriptionManager({ restaurant }: SubscriptionManagerProps) {
           <div className="flex items-start justify-between">
             <div>
               <div className="flex items-center gap-3">
-                <span className="text-2xl font-bold text-gray-900">
-                  {currentTier}
-                </span>
+                <span className="text-2xl font-bold text-gray-900">{currentTier}</span>
                 {isTrialing && (
                   <span className="inline-flex items-center rounded-full bg-yellow-100 px-3 py-1 text-sm font-medium text-yellow-800">
                     Trial
@@ -69,9 +69,7 @@ export function SubscriptionManager({ restaurant }: SubscriptionManagerProps) {
                 ${currentLimits.priceMonthly}
                 <span className="text-base font-normal text-gray-500">/mo</span>
               </p>
-              <p className="text-sm text-gray-500">
-                or ${currentLimits.priceYearly}/year
-              </p>
+              <p className="text-sm text-gray-500">or ${currentLimits.priceYearly}/year</p>
             </div>
           </div>
         </CardContent>
@@ -189,7 +187,12 @@ export function SubscriptionManager({ restaurant }: SubscriptionManagerProps) {
                       </ul>
                       <Button
                         className="mt-4 w-full"
-                        onClick={() => toast('Subscription upgrades coming soon. Contact support for assistance.', { icon: 'i' })}
+                        onClick={() =>
+                          toast(
+                            'Subscription upgrades coming soon. Contact support for assistance.',
+                            { icon: 'i' }
+                          )
+                        }
                       >
                         Upgrade to {tier}
                       </Button>

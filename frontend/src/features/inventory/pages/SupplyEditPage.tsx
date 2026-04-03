@@ -12,13 +12,8 @@ export function SupplyEditPage() {
   const { id } = useParams<{ id: string }>();
   const { t } = useTranslation();
   const { currentRestaurant } = useRestaurantStore();
-  const {
-    supplies,
-    suppliesLoading,
-    setRestaurantId,
-    fetchSupplies,
-    clearError,
-  } = useInventoryStore();
+  const { supplies, suppliesLoading, setRestaurantId, fetchSupplies, clearError } =
+    useInventoryStore();
 
   const [supply, setSupply] = useState<Supply | null>(null);
 

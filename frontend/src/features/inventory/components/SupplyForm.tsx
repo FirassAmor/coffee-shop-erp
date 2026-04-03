@@ -1,13 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import {
-  ArrowLeft,
-  Save,
-  Plus,
-  AlertTriangle,
-  Box,
-} from 'lucide-react';
+import { ArrowLeft, Save, Plus, AlertTriangle, Box } from 'lucide-react';
 import { useInventoryStore } from '@/store/inventoryStore';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import type {
@@ -82,12 +76,8 @@ function FormField({ label, htmlFor, error, required, hint, children }: FormFiel
         {required && <span className="text-red-500 ml-1">*</span>}
       </label>
       {children}
-      {hint && !error && (
-        <p className="text-xs text-gray-500">{hint}</p>
-      )}
-      {error && (
-        <p className="text-xs text-red-600">{error}</p>
-      )}
+      {hint && !error && <p className="text-xs text-gray-500">{hint}</p>}
+      {error && <p className="text-xs text-red-600">{error}</p>}
     </div>
   );
 }
@@ -188,7 +178,9 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!validate()) {return;}
+    if (!validate()) {
+      return;
+    }
 
     setIsSubmitting(true);
 
@@ -220,7 +212,7 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
         } else {
           navigate('/inventory/supplies');
         }
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
       } else if (mode === 'edit' && supply) {
         const input: UpdateSupplyInput = {
           name: formData.name.trim(),
@@ -246,7 +238,9 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
       {/* Header */}
       <div className="mb-6 flex items-center gap-4">
         <button
-          onClick={() => { navigate(-1); }}
+          onClick={() => {
+            navigate(-1);
+          }}
           className="rounded-lg p-2 text-gray-600 hover:bg-gray-100"
         >
           <ArrowLeft className="h-5 w-5" />
@@ -293,7 +287,9 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
                 id="name"
                 type="text"
                 value={formData.name}
-                onChange={(e) => { handleChange('name', e.target.value); }}
+                onChange={(e) => {
+                  handleChange('name', e.target.value);
+                }}
                 placeholder="e.g., 12oz Paper Cups"
                 className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                   errors.name
@@ -313,7 +309,9 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
               <select
                 id="category"
                 value={formData.category}
-                onChange={(e) => { handleChange('category', e.target.value); }}
+                onChange={(e) => {
+                  handleChange('category', e.target.value);
+                }}
                 className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                   errors.category
                     ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
@@ -345,7 +343,9 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
               <select
                 id="unit"
                 value={formData.unit}
-                onChange={(e) => { handleChange('unit', e.target.value); }}
+                onChange={(e) => {
+                  handleChange('unit', e.target.value);
+                }}
                 className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                   errors.unit
                     ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
@@ -373,7 +373,12 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
                 min="1"
                 // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
                 value={formData.itemsPerUnit || ''}
-                onChange={(e) => { handleChange('itemsPerUnit', e.target.value ? Number.parseInt(e.target.value, 10) : null); }}
+                onChange={(e) => {
+                  handleChange(
+                    'itemsPerUnit',
+                    e.target.value ? Number.parseInt(e.target.value, 10) : null
+                  );
+                }}
                 placeholder="Leave empty if not applicable"
                 className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
               />
@@ -383,7 +388,9 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
 
         {/* Stock Settings */}
         <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-          <h2 className="mb-4 text-lg font-semibold text-gray-900">{t('inventory.stockSettings')}</h2>
+          <h2 className="mb-4 text-lg font-semibold text-gray-900">
+            {t('inventory.stockSettings')}
+          </h2>
 
           <div className="space-y-4">
             {/* Initial Stock (only for create mode) */}
@@ -399,7 +406,9 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
                   type="number"
                   min="0"
                   value={formData.currentBoxes}
-                  onChange={(e) => { handleChange('currentBoxes', Number.parseInt(e.target.value, 10) || 0); }}
+                  onChange={(e) => {
+                    handleChange('currentBoxes', Number.parseInt(e.target.value, 10) || 0);
+                  }}
                   className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                     errors.currentBoxes
                       ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
@@ -421,7 +430,9 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
                 type="number"
                 min="0"
                 value={formData.minimumAlertBoxes}
-                onChange={(e) => { handleChange('minimumAlertBoxes', Number.parseInt(e.target.value, 10) || 0); }}
+                onChange={(e) => {
+                  handleChange('minimumAlertBoxes', Number.parseInt(e.target.value, 10) || 0);
+                }}
                 className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                   errors.minimumAlertBoxes
                     ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
@@ -445,7 +456,9 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
                   min="0"
                   step="0.01"
                   value={formData.costPerUnit}
-                  onChange={(e) => { handleChange('costPerUnit', Number.parseFloat(e.target.value) || 0); }}
+                  onChange={(e) => {
+                    handleChange('costPerUnit', Number.parseFloat(e.target.value) || 0);
+                  }}
                   className={`w-full rounded-lg border py-2 pl-8 pr-4 focus:outline-none focus:ring-1 ${
                     errors.costPerUnit
                       ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
@@ -461,7 +474,9 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
         <div className="flex items-center justify-between">
           <button
             type="button"
-            onClick={() => { navigate(-1); }}
+            onClick={() => {
+              navigate(-1);
+            }}
             className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
           >
             {t('common.cancel')}
@@ -471,7 +486,9 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
             {mode === 'create' && (
               <button
                 type="submit"
-                onClick={() => { setSaveAndAddAnother(true); }}
+                onClick={() => {
+                  setSaveAndAddAnother(true);
+                }}
                 disabled={isSubmitting}
                 className="flex items-center gap-2 rounded-lg border border-primary-300 bg-primary-50 px-4 py-2 text-sm font-medium text-primary-700 hover:bg-primary-100 disabled:opacity-50"
               >

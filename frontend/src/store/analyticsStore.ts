@@ -45,23 +45,18 @@ export const useAnalyticsStore = create<AnalyticsState>()(
 
       fetchAnalytics: async () => {
         const { restaurantId, startDate, endDate } = get();
-        if (!restaurantId) {return;}
+        if (!restaurantId) {
+          return;
+        }
 
         set({ loading: true, error: null });
 
         try {
-          const analytics = await getDashboardAnalytics(
-            restaurantId,
-            startDate,
-            endDate
-          );
+          const analytics = await getDashboardAnalytics(restaurantId, startDate, endDate);
           set({ analytics, loading: false });
         } catch (error) {
           set({
-            error:
-              error instanceof Error
-                ? error.message
-                : 'Failed to fetch analytics',
+            error: error instanceof Error ? error.message : 'Failed to fetch analytics',
             loading: false,
           });
         }

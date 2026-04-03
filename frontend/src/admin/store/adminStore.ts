@@ -1,6 +1,20 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { adminService, type DashboardStats, type Restaurant, type SubscriptionPlan, type StaffMember, type AuditLog, type AdminUserListItem, type UserDetail, type CreateRestaurantData, type UpdateRestaurantData, type CreateUserData, type UpdateUserData, type AssignRestaurantsData } from '../services/adminService';
+import {
+  adminService,
+  type DashboardStats,
+  type Restaurant,
+  type SubscriptionPlan,
+  type StaffMember,
+  type AuditLog,
+  type AdminUserListItem,
+  type UserDetail,
+  type CreateRestaurantData,
+  type UpdateRestaurantData,
+  type CreateUserData,
+  type UpdateUserData,
+  type AssignRestaurantsData,
+} from '../services/adminService';
 
 interface AdminState {
   // Auth
@@ -30,7 +44,12 @@ interface AdminState {
   setError: (error: string | null) => void;
 
   fetchStats: () => Promise<void>;
-  fetchRestaurants: (params?: { page?: number; pageSize?: number; status?: string; search?: string }) => Promise<void>;
+  fetchRestaurants: (params?: {
+    page?: number;
+    pageSize?: number;
+    status?: string;
+    search?: string;
+  }) => Promise<void>;
   fetchRestaurant: (id: string) => Promise<void>;
   createRestaurant: (data: CreateRestaurantData) => Promise<void>;
   updateRestaurant: (id: string, data: UpdateRestaurantData) => Promise<void>;
@@ -42,18 +61,31 @@ interface AdminState {
   updateSubscription: (restaurantId: string, planId: string) => Promise<void>;
 
   fetchStaff: (restaurantId: string) => Promise<void>;
-  addStaff: (restaurantId: string, data: { email: string; firstName: string; lastName: string; role: string; password: string }) => Promise<void>;
+  addStaff: (
+    restaurantId: string,
+    data: { email: string; firstName: string; lastName: string; role: string; password: string }
+  ) => Promise<void>;
   removeStaff: (restaurantId: string, userId: string) => Promise<void>;
   changeStaffRole: (restaurantId: string, userId: string, role: string) => Promise<void>;
 
-  fetchUsers: (params?: { page?: number; pageSize?: number; search?: string; role?: string }) => Promise<void>;
+  fetchUsers: (params?: {
+    page?: number;
+    pageSize?: number;
+    search?: string;
+    role?: string;
+  }) => Promise<void>;
   fetchUser: (id: string) => Promise<void>;
   createUser: (data: CreateUserData) => Promise<void>;
   updateUser: (id: string, data: UpdateUserData) => Promise<void>;
   deleteUser: (id: string) => Promise<void>;
   assignUserRestaurants: (userId: string, data: AssignRestaurantsData) => Promise<void>;
 
-  fetchAuditLogs: (params?: { page?: number; pageSize?: number; action?: string; targetType?: string }) => Promise<void>;
+  fetchAuditLogs: (params?: {
+    page?: number;
+    pageSize?: number;
+    action?: string;
+    targetType?: string;
+  }) => Promise<void>;
 
   createImpersonationToken: (restaurantId: string) => Promise<string>;
 }
@@ -80,7 +112,9 @@ export const useAdminStore = create<AdminState>()(
       auditLogs: [],
       auditTotal: 0,
 
-      setError: (error) => { set({ error }); },
+      setError: (error) => {
+        set({ error });
+      },
 
       login: async (email, password) => {
         set({ isLoading: true, error: null });
@@ -222,7 +256,8 @@ export const useAdminStore = create<AdminState>()(
           set((state) => ({
             restaurants: state.restaurants.filter((r) => r.id !== id),
             restaurantTotal: state.restaurantTotal - 1,
-            selectedRestaurant: state.selectedRestaurant?.id === id ? null : state.selectedRestaurant,
+            selectedRestaurant:
+              state.selectedRestaurant?.id === id ? null : state.selectedRestaurant,
           }));
         } catch (err: unknown) {
           const message = err instanceof Error ? err.message : 'Failed to delete restaurant';

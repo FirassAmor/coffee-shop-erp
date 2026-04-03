@@ -6,8 +6,6 @@
  * These wrappers confine the cast to one place so component files stay clean.
  */
 
- 
-
 import { useCustomerOrderStore } from '../store/customerOrderStore';
 import type { PlacedOrder } from '../types';
 
@@ -26,5 +24,3 @@ export function useRequestBillForOrder(): (orderId: string) => Promise<void> {
 export function useCancelOrder(): (orderId: string) => Promise<void> {
   return useCustomerOrderStore((s) => s.cancelOrder) as (orderId: string) => Promise<void>;
 }
-
- 

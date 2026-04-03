@@ -63,19 +63,22 @@ interface SortableHeaderProps {
 
 function SortableHeader({ label, field, currentSort, sortOrder, onSort }: SortableHeaderProps) {
   const isActive = currentSort === field;
-  
+
   return (
     <th
       className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 cursor-pointer hover:bg-gray-100 select-none"
-      onClick={() => { onSort(field); }}
+      onClick={() => {
+        onSort(field);
+      }}
     >
       <div className="flex items-center gap-1">
         {label}
-        {isActive && (
-          sortOrder === 'asc' 
-            ? <ChevronUp className="h-4 w-4" />
-            : <ChevronDown className="h-4 w-4" />
-        )}
+        {isActive &&
+          (sortOrder === 'asc' ? (
+            <ChevronUp className="h-4 w-4" />
+          ) : (
+            <ChevronDown className="h-4 w-4" />
+          ))}
       </div>
     </th>
   );
@@ -113,11 +116,18 @@ function IngredientRow({
       className={`hover:bg-gray-50 cursor-pointer ${isSelected ? 'bg-primary-50' : ''}`}
       onClick={handleRowClick}
     >
-      <td className="px-4 py-3" onClick={(e) => { e.stopPropagation(); }}>
+      <td
+        className="px-4 py-3"
+        onClick={(e) => {
+          e.stopPropagation();
+        }}
+      >
         <input
           type="checkbox"
           checked={isSelected}
-          onChange={(e) => { onSelect(ingredient.id, e.target.checked); }}
+          onChange={(e) => {
+            onSelect(ingredient.id, e.target.checked);
+          }}
           className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
         />
       </td>
@@ -147,29 +157,34 @@ function IngredientRow({
         <div>
           <span className="font-medium text-gray-900">{ingredient.currentPortions}</span>
           {ingredient.remainingPortions > 0 && (
-            <span className="text-gray-400 text-xs ml-1">
-              (+{ingredient.remainingPortions})
-            </span>
+            <span className="text-gray-400 text-xs ml-1">(+{ingredient.remainingPortions})</span>
           )}
         </div>
       </td>
       <td className="px-4 py-3">
         <StockStatusBadge status={ingredient.stockStatus} size="sm" />
       </td>
-      <td className="px-4 py-3 text-gray-500 text-sm">
-        &lt;{ingredient.minimumAlertPortions}
-      </td>
-      <td className="px-4 py-3" onClick={(e) => { e.stopPropagation(); }}>
+      <td className="px-4 py-3 text-gray-500 text-sm">&lt;{ingredient.minimumAlertPortions}</td>
+      <td
+        className="px-4 py-3"
+        onClick={(e) => {
+          e.stopPropagation();
+        }}
+      >
         <div className="flex items-center gap-1">
           <button
-            onClick={() => { onAddStock(ingredient); }}
+            onClick={() => {
+              onAddStock(ingredient);
+            }}
             className="rounded p-1.5 text-green-600 hover:bg-green-50"
             title={t('inventory.addStockTooltip')}
           >
             <TrendingUp className="h-4 w-4" />
           </button>
           <button
-            onClick={() => { onReduceStock(ingredient); }}
+            onClick={() => {
+              onReduceStock(ingredient);
+            }}
             className="rounded p-1.5 text-red-600 hover:bg-red-50"
             title={t('inventory.reduceStockTooltip')}
             disabled={ingredient.currentPortions === 0}
@@ -178,14 +193,21 @@ function IngredientRow({
           </button>
           <div className="relative">
             <button
-              onClick={() => { setShowMenu(!showMenu); }}
+              onClick={() => {
+                setShowMenu(!showMenu);
+              }}
               className="rounded p-1.5 text-gray-600 hover:bg-gray-100"
             >
               <MoreVertical className="h-4 w-4" />
             </button>
             {showMenu && (
               <>
-                <div className="fixed inset-0 z-10" onClick={() => { setShowMenu(false); }} />
+                <div
+                  className="fixed inset-0 z-10"
+                  onClick={() => {
+                    setShowMenu(false);
+                  }}
+                />
                 <div className="absolute right-0 z-20 mt-1 w-32 rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
                   <button
                     onClick={() => {
@@ -246,7 +268,9 @@ function Pagination({
         </span>
         <select
           value={pageSize}
-          onChange={(e) => { onPageSizeChange(Number(e.target.value)); }}
+          onChange={(e) => {
+            onPageSizeChange(Number(e.target.value));
+          }}
           className="rounded border border-gray-300 px-2 py-1 text-sm"
         >
           {PAGE_SIZE_OPTIONS.map((size) => (
@@ -258,7 +282,9 @@ function Pagination({
       </div>
       <div className="flex items-center gap-2">
         <button
-          onClick={() => { onPageChange(currentPage - 1); }}
+          onClick={() => {
+            onPageChange(currentPage - 1);
+          }}
           disabled={currentPage === 1}
           className="rounded border border-gray-300 p-1.5 text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
         >
@@ -278,7 +304,9 @@ function Pagination({
           return (
             <button
               key={pageNum}
-              onClick={() => { onPageChange(pageNum); }}
+              onClick={() => {
+                onPageChange(pageNum);
+              }}
               className={`rounded px-3 py-1 text-sm font-medium ${
                 currentPage === pageNum
                   ? 'bg-primary-600 text-white'
@@ -290,7 +318,9 @@ function Pagination({
           );
         })}
         <button
-          onClick={() => { onPageChange(currentPage + 1); }}
+          onClick={() => {
+            onPageChange(currentPage + 1);
+          }}
           disabled={currentPage === totalPages}
           className="rounded border border-gray-300 p-1.5 text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
         >
@@ -337,7 +367,9 @@ function EmptyState() {
   return (
     <div className="rounded-xl border border-gray-200 bg-white py-16 text-center">
       <Package className="mx-auto h-12 w-12 text-gray-400" />
-      <h3 className="mt-4 text-lg font-medium text-gray-900">{t('inventory.noIngredientsFound')}</h3>
+      <h3 className="mt-4 text-lg font-medium text-gray-900">
+        {t('inventory.noIngredientsFound')}
+      </h3>
       <p className="mt-2 text-gray-500">{t('inventory.addFirstIngredient')}</p>
       <Link
         to="/inventory/ingredients/new"
@@ -384,9 +416,10 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
     // Search
     if (search) {
       const searchLower = search.toLowerCase();
-      result = result.filter((ing) =>
-        ing.name.toLowerCase().includes(searchLower) ||
-        ing.category.toLowerCase().includes(searchLower)
+      result = result.filter(
+        (ing) =>
+          ing.name.toLowerCase().includes(searchLower) ||
+          ing.category.toLowerCase().includes(searchLower)
       );
     }
 
@@ -433,14 +466,17 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
   }, [filteredIngredients, currentPage, pageSize]);
 
   // Handlers
-  const handleSort = useCallback((field: SortField) => {
-    if (sortField === field) {
-      setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'));
-    } else {
-      setSortField(field);
-      setSortOrder('asc');
-    }
-  }, [sortField]);
+  const handleSort = useCallback(
+    (field: SortField) => {
+      if (sortField === field) {
+        setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'));
+      } else {
+        setSortField(field);
+        setSortOrder('asc');
+      }
+    },
+    [sortField]
+  );
 
   const handleSelect = useCallback((id: string, selected: boolean) => {
     setSelectedIds((prev) => {
@@ -454,32 +490,46 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
     });
   }, []);
 
-  const handleSelectAll = useCallback((selected: boolean) => {
-    if (selected) {
-      setSelectedIds(new Set(paginatedIngredients.map((i) => i.id)));
-    } else {
-      setSelectedIds(new Set());
-    }
-  }, [paginatedIngredients]);
+  const handleSelectAll = useCallback(
+    (selected: boolean) => {
+      if (selected) {
+        setSelectedIds(new Set(paginatedIngredients.map((i) => i.id)));
+      } else {
+        setSelectedIds(new Set());
+      }
+    },
+    [paginatedIngredients]
+  );
 
-  const handleAddStock = useCallback((ingredient: Ingredient) => {
-    if (onAddStock) {
-      onAddStock(ingredient);
-    }
-  }, [onAddStock]);
+  const handleAddStock = useCallback(
+    (ingredient: Ingredient) => {
+      if (onAddStock) {
+        onAddStock(ingredient);
+      }
+    },
+    [onAddStock]
+  );
 
-  const handleReduceStock = useCallback((ingredient: Ingredient) => {
-    if (onReduceStock) {
-      onReduceStock(ingredient);
-    }
-  }, [onReduceStock]);
+  const handleReduceStock = useCallback(
+    (ingredient: Ingredient) => {
+      if (onReduceStock) {
+        onReduceStock(ingredient);
+      }
+    },
+    [onReduceStock]
+  );
 
-  const handleEdit = useCallback((ingredient: Ingredient) => {
-    navigate(`/inventory/ingredients/${ingredient.id}/edit`);
-  }, [navigate]);
+  const handleEdit = useCallback(
+    (ingredient: Ingredient) => {
+      navigate(`/inventory/ingredients/${ingredient.id}/edit`);
+    },
+    [navigate]
+  );
 
   const confirmDelete = useCallback(async () => {
-    if (!deleteTarget) {return;}
+    if (!deleteTarget) {
+      return;
+    }
     await deleteIngredient(deleteTarget.id);
     setDeleteTarget(null);
   }, [deleteTarget, deleteIngredient]);
@@ -508,8 +558,8 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
 
   // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
   const hasActiveFilters = search || categoryFilter || statusFilter;
-  const allSelected = paginatedIngredients.length > 0 && 
-    paginatedIngredients.every((i) => selectedIds.has(i.id));
+  const allSelected =
+    paginatedIngredients.length > 0 && paginatedIngredients.every((i) => selectedIds.has(i.id));
 
   return (
     <div className="space-y-4">
@@ -537,7 +587,9 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
             {t('inventory.selectedCount', { count: selectedIds.size })}
           </span>
           <button
-            onClick={() => { setSelectedIds(new Set()); }}
+            onClick={() => {
+              setSelectedIds(new Set());
+            }}
             className="text-sm text-primary-600 hover:text-primary-700"
           >
             {t('common.clear')}
@@ -602,7 +654,12 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
           </button>
           {showCategoryFilter && (
             <>
-              <div className="fixed inset-0 z-10" onClick={() => { setShowCategoryFilter(false); }} />
+              <div
+                className="fixed inset-0 z-10"
+                onClick={() => {
+                  setShowCategoryFilter(false);
+                }}
+              />
               <div className="absolute left-0 z-20 mt-1 w-48 rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
                 <button
                   onClick={() => {
@@ -625,7 +682,9 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
                       setCurrentPage(1);
                     }}
                     className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-100 ${
-                      categoryFilter === cat.value ? 'bg-primary-50 font-medium text-primary-700' : ''
+                      categoryFilter === cat.value
+                        ? 'bg-primary-50 font-medium text-primary-700'
+                        : ''
                     }`}
                   >
                     {t(cat.tKey)}
@@ -658,7 +717,12 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
           </button>
           {showStatusFilter && (
             <>
-              <div className="fixed inset-0 z-10" onClick={() => { setShowStatusFilter(false); }} />
+              <div
+                className="fixed inset-0 z-10"
+                onClick={() => {
+                  setShowStatusFilter(false);
+                }}
+              />
               <div className="absolute left-0 z-20 mt-1 w-48 rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
                 <button
                   onClick={() => {
@@ -681,7 +745,9 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
                       setCurrentPage(1);
                     }}
                     className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-100 ${
-                      statusFilter === status.value ? 'bg-primary-50 font-medium text-primary-700' : ''
+                      statusFilter === status.value
+                        ? 'bg-primary-50 font-medium text-primary-700'
+                        : ''
                     }`}
                   >
                     {t(status.tKey)}
@@ -717,7 +783,9 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
                     <input
                       type="checkbox"
                       checked={allSelected}
-                      onChange={(e) => { handleSelectAll(e.target.checked); }}
+                      onChange={(e) => {
+                        handleSelectAll(e.target.checked);
+                      }}
                       className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
                     />
                   </th>
@@ -805,7 +873,9 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
         confirmLabel={t('common.delete')}
         variant="danger"
         onConfirm={confirmDelete}
-        onCancel={() => { setDeleteTarget(null); }}
+        onCancel={() => {
+          setDeleteTarget(null);
+        }}
       />
     </div>
   );

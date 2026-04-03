@@ -30,8 +30,7 @@ export const OrderReceipt = React.forwardRef<HTMLDivElement, OrderReceiptProps>(
                 <p>{restaurant.address.line1}</p>
                 {restaurant.address.line2 && <p>{restaurant.address.line2}</p>}
                 <p>
-                  {restaurant.address.city}, {restaurant.address.state}{' '}
-                  {restaurant.address.zipCode}
+                  {restaurant.address.city}, {restaurant.address.state} {restaurant.address.zipCode}
                 </p>
               </div>
             )}

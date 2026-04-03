@@ -55,31 +55,46 @@ const CATEGORY_OPTIONS: { value: ClaimCategory | ''; tKey: string }[] = [
 
 function statusColor(status: ClaimStatus): string {
   switch (status) {
-    case 'PENDING': return 'bg-yellow-100 text-yellow-800';
-    case 'UNDER_REVIEW': return 'bg-blue-100 text-blue-800';
-    case 'RESOLVED': return 'bg-green-100 text-green-800';
-    case 'CLOSED': return 'bg-gray-100 text-gray-800';
-    default: return 'bg-gray-100 text-gray-800';
+    case 'PENDING':
+      return 'bg-yellow-100 text-yellow-800';
+    case 'UNDER_REVIEW':
+      return 'bg-blue-100 text-blue-800';
+    case 'RESOLVED':
+      return 'bg-green-100 text-green-800';
+    case 'CLOSED':
+      return 'bg-gray-100 text-gray-800';
+    default:
+      return 'bg-gray-100 text-gray-800';
   }
 }
 
 function priorityColor(priority: ClaimPriority): string {
   switch (priority) {
-    case 'URGENT': return 'bg-red-100 text-red-800';
-    case 'HIGH': return 'bg-orange-100 text-orange-800';
-    case 'MEDIUM': return 'bg-yellow-100 text-yellow-800';
-    case 'LOW': return 'bg-gray-100 text-gray-600';
-    default: return 'bg-gray-100 text-gray-600';
+    case 'URGENT':
+      return 'bg-red-100 text-red-800';
+    case 'HIGH':
+      return 'bg-orange-100 text-orange-800';
+    case 'MEDIUM':
+      return 'bg-yellow-100 text-yellow-800';
+    case 'LOW':
+      return 'bg-gray-100 text-gray-600';
+    default:
+      return 'bg-gray-100 text-gray-600';
   }
 }
 
 function priorityIcon(priority: ClaimPriority) {
   switch (priority) {
-    case 'URGENT': return <AlertCircle className="h-3.5 w-3.5" />;
-    case 'HIGH': return <AlertTriangle className="h-3.5 w-3.5" />;
-    case 'MEDIUM': return <Clock className="h-3.5 w-3.5" />;
-    case 'LOW': return <CheckCircle className="h-3.5 w-3.5" />;
-    default: return null;
+    case 'URGENT':
+      return <AlertCircle className="h-3.5 w-3.5" />;
+    case 'HIGH':
+      return <AlertTriangle className="h-3.5 w-3.5" />;
+    case 'MEDIUM':
+      return <Clock className="h-3.5 w-3.5" />;
+    case 'LOW':
+      return <CheckCircle className="h-3.5 w-3.5" />;
+    default:
+      return null;
   }
 }
 
@@ -89,19 +104,30 @@ function relativeTime(dateStr: string): string {
   const diffMs = now - then;
   const diffMin = Math.floor(diffMs / 60000);
 
-  if (diffMin < 1) {return 'just now';}
-  if (diffMin < 60) {return `${diffMin}m ago`;}
+  if (diffMin < 1) {
+    return 'just now';
+  }
+  if (diffMin < 60) {
+    return `${diffMin}m ago`;
+  }
   const diffHrs = Math.floor(diffMin / 60);
-  if (diffHrs < 24) {return `${diffHrs}h ago`;}
+  if (diffHrs < 24) {
+    return `${diffHrs}h ago`;
+  }
   const diffDays = Math.floor(diffHrs / 24);
-  if (diffDays < 7) {return `${diffDays}d ago`;}
+  if (diffDays < 7) {
+    return `${diffDays}d ago`;
+  }
   return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
 function formatDate(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString('en-US', {
-    month: 'short', day: 'numeric', year: 'numeric',
-    hour: '2-digit', minute: '2-digit',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
   });
 }
 
@@ -127,7 +153,9 @@ function ClaimDetailModal({
   const { t } = useTranslation();
 
   const handleAddResponse = async () => {
-    if (!responseMessage.trim()) {return;}
+    if (!responseMessage.trim()) {
+      return;
+    }
     setSubmitting(true);
     try {
       await onAddResponse(claim.id, responseMessage.trim(), isInternal);
@@ -198,10 +226,20 @@ function ClaimDetailModal({
           <div className="lg:col-span-3 p-4 space-y-4">
             {/* Badges */}
             <div className="flex items-center gap-2 flex-wrap">
-              <span className={clsx('px-2 py-1 rounded-full text-xs font-medium', statusColor(claim.status))}>
+              <span
+                className={clsx(
+                  'px-2 py-1 rounded-full text-xs font-medium',
+                  statusColor(claim.status)
+                )}
+              >
                 {claim.status.replace('_', ' ')}
               </span>
-              <span className={clsx('px-2 py-1 rounded-full text-xs font-medium flex items-center gap-1', priorityColor(claim.priority))}>
+              <span
+                className={clsx(
+                  'px-2 py-1 rounded-full text-xs font-medium flex items-center gap-1',
+                  priorityColor(claim.priority)
+                )}
+              >
                 {priorityIcon(claim.priority)}
                 {claim.priority}
               </span>
@@ -216,7 +254,9 @@ function ClaimDetailModal({
             {/* Description */}
             <div>
               <h3 className="text-sm font-medium text-gray-500 mb-1">{t('claims.description')}</h3>
-              <p className="text-sm whitespace-pre-wrap bg-gray-50 rounded-lg p-3">{claim.description}</p>
+              <p className="text-sm whitespace-pre-wrap bg-gray-50 rounded-lg p-3">
+                {claim.description}
+              </p>
             </div>
 
             {/* Details Grid */}
@@ -258,7 +298,9 @@ function ClaimDetailModal({
             {/* Resolution notes */}
             {claim.resolutionNotes && (
               <div>
-                <h3 className="text-sm font-medium text-gray-500 mb-1">{t('claims.resolutionNotes')}</h3>
+                <h3 className="text-sm font-medium text-gray-500 mb-1">
+                  {t('claims.resolutionNotes')}
+                </h3>
                 <p className="text-sm whitespace-pre-wrap bg-green-50 rounded-lg p-3 border border-green-200">
                   {claim.resolutionNotes}
                 </p>
@@ -269,28 +311,49 @@ function ClaimDetailModal({
             {claim.status !== 'CLOSED' && claim.status !== 'RESOLVED' && (
               <div className="border-t pt-4 flex gap-2 flex-wrap">
                 {claim.status === 'PENDING' && (
-                  <Button size="sm" variant="secondary" onClick={() => handleStatusChange('UNDER_REVIEW')}>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => handleStatusChange('UNDER_REVIEW')}
+                  >
                     {t('claims.startReview')}
                   </Button>
                 )}
                 {!showResolve ? (
-                  <Button size="sm" onClick={() => { setShowResolve(true); }}>
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      setShowResolve(true);
+                    }}
+                  >
                     {t('claims.resolve')}
                   </Button>
                 ) : (
                   <div className="w-full space-y-2">
                     <textarea
                       value={resolveNotes}
-                      onChange={(e) => { setResolveNotes(e.target.value); }}
+                      onChange={(e) => {
+                        setResolveNotes(e.target.value);
+                      }}
                       placeholder="Resolution notes..."
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm resize-none"
                       rows={2}
                     />
                     <div className="flex gap-2">
                       <Button size="sm" onClick={handleResolve} disabled={submitting}>
-                        {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : t('claims.confirmResolve')}
+                        {submitting ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          t('claims.confirmResolve')
+                        )}
                       </Button>
-                      <Button size="sm" variant="ghost" onClick={() => { setShowResolve(false); }}>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => {
+                          setShowResolve(false);
+                        }}
+                      >
                         {t('common.cancel')}
                       </Button>
                     </div>
@@ -306,12 +369,15 @@ function ClaimDetailModal({
           {/* Right: Response Thread */}
           <div className="lg:col-span-2 p-4 flex flex-col">
             <h3 className="text-sm font-medium text-gray-700 mb-3">
-              {t('claims.responses')} {claim.responses && claim.responses.length > 0 ? `(${claim.responses.length})` : ''}
+              {t('claims.responses')}{' '}
+              {claim.responses && claim.responses.length > 0 ? `(${claim.responses.length})` : ''}
             </h3>
 
             <div className="flex-1 space-y-2 overflow-y-auto max-h-[300px] mb-4">
               {(!claim.responses || claim.responses.length === 0) && (
-                <p className="text-xs text-gray-400 text-center py-4">{t('claims.noResponsesYet')}</p>
+                <p className="text-xs text-gray-400 text-center py-4">
+                  {t('claims.noResponsesYet')}
+                </p>
               )}
               {claim.responses?.map((resp) => (
                 <div
@@ -326,7 +392,9 @@ function ClaimDetailModal({
                     <span className="text-xs text-gray-400">{relativeTime(resp.createdAt)}</span>
                   </div>
                   {resp.isInternal && (
-                    <span className="text-xs text-yellow-600 font-medium">{t('claims.internalNote')}</span>
+                    <span className="text-xs text-yellow-600 font-medium">
+                      {t('claims.internalNote')}
+                    </span>
                   )}
                   <p className="mt-1 text-xs">{resp.message}</p>
                 </div>
@@ -338,7 +406,9 @@ function ClaimDetailModal({
               <div className="border-t pt-3">
                 <textarea
                   value={responseMessage}
-                  onChange={(e) => { setResponseMessage(e.target.value); }}
+                  onChange={(e) => {
+                    setResponseMessage(e.target.value);
+                  }}
                   placeholder={t('claims.typeYourResponse')}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm resize-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
                   rows={2}
@@ -348,7 +418,9 @@ function ClaimDetailModal({
                     <input
                       type="checkbox"
                       checked={isInternal}
-                      onChange={(e) => { setIsInternal(e.target.checked); }}
+                      onChange={(e) => {
+                        setIsInternal(e.target.checked);
+                      }}
                       className="rounded border-gray-300"
                     />
                     {t('claims.internalNote')}
@@ -414,7 +486,15 @@ export default function ClaimsPage() {
     if (currentRestaurant?.id) {
       void fetchClaims(currentRestaurant.id);
     }
-  }, [currentRestaurant?.id, statusFilter, priorityFilter, categoryFilter, search, page, fetchClaims]);
+  }, [
+    currentRestaurant?.id,
+    statusFilter,
+    priorityFilter,
+    categoryFilter,
+    search,
+    page,
+    fetchClaims,
+  ]);
 
   // Fetch stats on mount and refresh
   useEffect(() => {
@@ -425,12 +505,16 @@ export default function ClaimsPage() {
 
   // Polling every 30 seconds
   useEffect(() => {
-    if (!currentRestaurant?.id) {return;}
+    if (!currentRestaurant?.id) {
+      return;
+    }
     const interval = setInterval(() => {
       void fetchClaims(currentRestaurant.id);
       void fetchStats(currentRestaurant.id);
     }, 30000);
-    return () => { clearInterval(interval); };
+    return () => {
+      clearInterval(interval);
+    };
   }, [currentRestaurant?.id, fetchClaims, fetchStats]);
 
   // Load selected claim detail
@@ -441,13 +525,18 @@ export default function ClaimsPage() {
   }, [selectedClaimId, fetchClaimById]);
 
   // Debounced search
-  const handleSearchChange = useCallback((value: string) => {
-    setSearchInput(value);
-    if (searchTimerRef.current) {clearTimeout(searchTimerRef.current);}
-    searchTimerRef.current = setTimeout(() => {
-      setSearch(value);
-    }, 300);
-  }, [setSearch]);
+  const handleSearchChange = useCallback(
+    (value: string) => {
+      setSearchInput(value);
+      if (searchTimerRef.current) {
+        clearTimeout(searchTimerRef.current);
+      }
+      searchTimerRef.current = setTimeout(() => {
+        setSearch(value);
+      }, 300);
+    },
+    [setSearch]
+  );
 
   const handleRefresh = () => {
     if (currentRestaurant?.id) {
@@ -481,9 +570,7 @@ export default function ClaimsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">{t('claims.title')}</h1>
-          <p className="text-sm text-gray-500 mt-1">
-            {t('claims.subtitle')}
-          </p>
+          <p className="text-sm text-gray-500 mt-1">{t('claims.subtitle')}</p>
         </div>
         <Button variant="secondary" onClick={handleRefresh} disabled={loading}>
           <RefreshCw className={clsx('h-4 w-4', loading && 'animate-spin')} />
@@ -520,7 +607,9 @@ export default function ClaimsPage() {
       {/* Top Reported Products */}
       {stats?.byMenuItem && Object.keys(stats.byMenuItem).length > 0 && (
         <Card className="p-4">
-          <h3 className="text-sm font-semibold text-gray-700 mb-3">{t('claims.topReportedProducts')}</h3>
+          <h3 className="text-sm font-semibold text-gray-700 mb-3">
+            {t('claims.topReportedProducts')}
+          </h3>
           <div className="space-y-2">
             {Object.entries(stats.byMenuItem)
               .sort(([, a], [, b]) => b - a)
@@ -545,7 +634,9 @@ export default function ClaimsPage() {
           <input
             type="text"
             value={searchInput}
-            onChange={(e) => { handleSearchChange(e.target.value); }}
+            onChange={(e) => {
+              handleSearchChange(e.target.value);
+            }}
             placeholder={t('claims.searchPlaceholder')}
             className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
           />
@@ -553,31 +644,43 @@ export default function ClaimsPage() {
 
         <select
           value={statusFilter}
-          onChange={(e) => { setStatusFilter(e.target.value as ClaimStatus | ''); }}
+          onChange={(e) => {
+            setStatusFilter(e.target.value as ClaimStatus | '');
+          }}
           className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500"
         >
           {STATUS_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>{t(opt.tKey)}</option>
+            <option key={opt.value} value={opt.value}>
+              {t(opt.tKey)}
+            </option>
           ))}
         </select>
 
         <select
           value={priorityFilter}
-          onChange={(e) => { setPriorityFilter(e.target.value as ClaimPriority | ''); }}
+          onChange={(e) => {
+            setPriorityFilter(e.target.value as ClaimPriority | '');
+          }}
           className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500"
         >
           {PRIORITY_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>{t(opt.tKey)}</option>
+            <option key={opt.value} value={opt.value}>
+              {t(opt.tKey)}
+            </option>
           ))}
         </select>
 
         <select
           value={categoryFilter}
-          onChange={(e) => { setCategoryFilter(e.target.value as ClaimCategory | ''); }}
+          onChange={(e) => {
+            setCategoryFilter(e.target.value as ClaimCategory | '');
+          }}
           className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500"
         >
           {CATEGORY_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>{t(opt.tKey)}</option>
+            <option key={opt.value} value={opt.value}>
+              {t(opt.tKey)}
+            </option>
           ))}
         </select>
       </div>
@@ -615,7 +718,9 @@ export default function ClaimsPage() {
                 'p-4 hover:shadow-md transition-shadow cursor-pointer',
                 claim.priority === 'URGENT' && 'border-l-4 border-l-red-500'
               )}
-              onClick={() => { setSelectedClaimId(claim.id); }}
+              onClick={() => {
+                setSelectedClaimId(claim.id);
+              }}
             >
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1 min-w-0">
@@ -624,10 +729,20 @@ export default function ClaimsPage() {
                       #{claim.id.slice(-6).toUpperCase()}
                     </span>
                     <h3 className="font-medium text-gray-900 truncate">{claim.title}</h3>
-                    <span className={clsx('px-2 py-0.5 rounded-full text-xs font-medium', statusColor(claim.status))}>
+                    <span
+                      className={clsx(
+                        'px-2 py-0.5 rounded-full text-xs font-medium',
+                        statusColor(claim.status)
+                      )}
+                    >
                       {claim.status.replace(/_/g, ' ')}
                     </span>
-                    <span className={clsx('px-2 py-0.5 rounded-full text-xs font-medium flex items-center gap-1', priorityColor(claim.priority))}>
+                    <span
+                      className={clsx(
+                        'px-2 py-0.5 rounded-full text-xs font-medium flex items-center gap-1',
+                        priorityColor(claim.priority)
+                      )}
+                    >
                       {priorityIcon(claim.priority)}
                       {claim.priority}
                     </span>
@@ -638,7 +753,9 @@ export default function ClaimsPage() {
                     <span className="px-1.5 py-0.5 bg-gray-100 rounded text-xs">
                       {claim.category.replace(/_/g, ' ')}
                     </span>
-                    {claim.menuItemName && <span className="text-amber-600">Product: {claim.menuItemName}</span>}
+                    {claim.menuItemName && (
+                      <span className="text-amber-600">Product: {claim.menuItemName}</span>
+                    )}
                     {claim.orderNumber && <span>Order #{claim.orderNumber}</span>}
                     <span>{relativeTime(claim.createdAt)}</span>
                     {claim.assignedToName && (
@@ -646,16 +763,25 @@ export default function ClaimsPage() {
                     )}
                   </div>
                 </div>
-                <div className="flex items-center gap-1 shrink-0" onClick={(e) => { e.stopPropagation(); }}>
+                <div
+                  className="flex items-center gap-1 shrink-0"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                  }}
+                >
                   <button
-                    onClick={() => { setSelectedClaimId(claim.id); }}
+                    onClick={() => {
+                      setSelectedClaimId(claim.id);
+                    }}
                     className="p-2 text-gray-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors"
                     title="View details"
                   >
                     <Eye className="h-4 w-4" />
                   </button>
                   <button
-                    onClick={() => { setDeleteTargetId(claim.id); }}
+                    onClick={() => {
+                      setDeleteTargetId(claim.id);
+                    }}
                     className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                     title="Delete"
                   >
@@ -677,7 +803,9 @@ export default function ClaimsPage() {
                   size="sm"
                   variant="ghost"
                   disabled={page === 0}
-                  onClick={() => { setPage(page - 1); }}
+                  onClick={() => {
+                    setPage(page - 1);
+                  }}
                 >
                   <ChevronLeft className="h-4 w-4" />
                   Previous
@@ -689,7 +817,9 @@ export default function ClaimsPage() {
                   size="sm"
                   variant="ghost"
                   disabled={page >= totalPages - 1}
-                  onClick={() => { setPage(page + 1); }}
+                  onClick={() => {
+                    setPage(page + 1);
+                  }}
                 >
                   Next
                   <ChevronRight className="h-4 w-4" />
@@ -721,7 +851,9 @@ export default function ClaimsPage() {
         confirmLabel="Delete"
         variant="danger"
         onConfirm={() => deleteTargetId && handleDelete(deleteTargetId)}
-        onCancel={() => { setDeleteTargetId(null); }}
+        onCancel={() => {
+          setDeleteTargetId(null);
+        }}
       />
     </div>
   );

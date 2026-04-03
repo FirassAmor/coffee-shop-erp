@@ -22,9 +22,7 @@ export function MyOrdersTab({ onAddMoreItems }: MyOrdersTabProps) {
         <div className="h-20 w-20 rounded-full bg-gradient-to-br from-amber-100 to-orange-100 flex items-center justify-center mb-5 shadow-inner">
           <ShoppingBag className="h-9 w-9 text-amber-400" />
         </div>
-        <p className="font-bold text-gray-900 text-lg">
-          {t('customerOrder.orders.empty')}
-        </p>
+        <p className="font-bold text-gray-900 text-lg">{t('customerOrder.orders.empty')}</p>
         <p className="text-sm text-gray-400 mt-1 max-w-[220px] leading-relaxed">
           {t('customerOrder.orders.emptySubtitle')}
         </p>
@@ -37,7 +35,7 @@ export function MyOrdersTab({ onAddMoreItems }: MyOrdersTabProps) {
         </button>
       </div>
     );
- }
+  }
 
   return (
     <div className="space-y-3">

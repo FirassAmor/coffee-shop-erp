@@ -16,18 +16,12 @@ interface ModifierSelectorProps {
 
 import { formatPrice } from '@/utils/format';
 
-export function ModifierSelector({
-  item,
-  onConfirm,
-  onClose,
-}: ModifierSelectorProps) {
+export function ModifierSelector({ item, onConfirm, onClose }: ModifierSelectorProps) {
   const { t } = useTranslation();
-  const [selectedVariant, setSelectedVariant] = useState<
-    MenuItemVariant | undefined
-  >(item.variants?.find((v) => v.isDefault) ?? item.variants?.[0]);
-  const [selectedOptions, setSelectedOptions] = useState<Set<string>>(
-    new Set()
+  const [selectedVariant, setSelectedVariant] = useState<MenuItemVariant | undefined>(
+    item.variants?.find((v) => v.isDefault) ?? item.variants?.[0]
   );
+  const [selectedOptions, setSelectedOptions] = useState<Set<string>>(new Set());
   const [notes, setNotes] = useState('');
 
   const options = item.options?.filter((o) => o.isAvailable) ?? [];
@@ -89,7 +83,9 @@ export function ModifierSelector({
         <div className="flex items-start justify-between px-5 pb-3 border-b border-gray-100">
           <div className="flex-1 min-w-0 pr-4">
             <h3 className="text-base font-bold text-gray-900 leading-snug">{item.name}</h3>
-            <p className="text-xs text-gray-400 mt-0.5">{t('customerOrder.modifier.customizeOrder')}</p>
+            <p className="text-xs text-gray-400 mt-0.5">
+              {t('customerOrder.modifier.customizeOrder')}
+            </p>
           </div>
           <button
             onClick={onClose}
@@ -111,7 +107,9 @@ export function ModifierSelector({
                 {variants.map((v) => (
                   <button
                     key={v.id}
-                    onClick={() => { setSelectedVariant(v); }}
+                    onClick={() => {
+                      setSelectedVariant(v);
+                    }}
                     className={`px-4 py-2.5 rounded-2xl text-sm font-semibold border-2 transition-all ${
                       selectedVariant?.id === v.id
                         ? 'border-amber-500 bg-amber-500 text-white shadow-sm shadow-amber-500/25'
@@ -120,10 +118,13 @@ export function ModifierSelector({
                   >
                     {v.name}
                     {v.priceModifier !== 0 && (
-                      <span className={`ml-1.5 text-xs ${
-                        selectedVariant?.id === v.id ? 'opacity-80' : 'text-gray-400'
-                      }`}>
-                        {v.priceModifier > 0 ? '+' : ''}{formatPrice(v.priceModifier)}
+                      <span
+                        className={`ml-1.5 text-xs ${
+                          selectedVariant?.id === v.id ? 'opacity-80' : 'text-gray-400'
+                        }`}
+                      >
+                        {v.priceModifier > 0 ? '+' : ''}
+                        {formatPrice(v.priceModifier)}
                       </span>
                     )}
                   </button>
@@ -144,23 +145,23 @@ export function ModifierSelector({
                   return (
                     <button
                       key={opt.id}
-                      onClick={() => { toggleOption(opt.id); }}
+                      onClick={() => {
+                        toggleOption(opt.id);
+                      }}
                       className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl border-2 transition-all text-left ${
                         isSelected
                           ? 'border-amber-400 bg-amber-50'
                           : 'border-gray-100 bg-gray-50 hover:border-amber-200 hover:bg-amber-50/50'
                       }`}
                     >
-                      <div className={`h-5 w-5 rounded-full flex items-center justify-center flex-shrink-0 transition-all ${
-                        isSelected
-                          ? 'bg-amber-500 text-white'
-                          : 'border-2 border-gray-300'
-                      }`}>
+                      <div
+                        className={`h-5 w-5 rounded-full flex items-center justify-center flex-shrink-0 transition-all ${
+                          isSelected ? 'bg-amber-500 text-white' : 'border-2 border-gray-300'
+                        }`}
+                      >
                         {isSelected && <Check className="h-3 w-3" />}
                       </div>
-                      <span className="flex-1 text-sm text-gray-800 font-medium">
-                        {opt.name}
-                      </span>
+                      <span className="flex-1 text-sm text-gray-800 font-medium">{opt.name}</span>
                       {opt.priceModifier !== 0 && (
                         <span className="text-xs font-semibold text-gray-400 bg-white px-2 py-0.5 rounded-full border border-gray-200">
                           +{formatPrice(opt.priceModifier)}
@@ -180,7 +181,9 @@ export function ModifierSelector({
             </p>
             <textarea
               value={notes}
-              onChange={(e) => { setNotes(e.target.value); }}
+              onChange={(e) => {
+                setNotes(e.target.value);
+              }}
               placeholder={t('customerOrder.modifier.instructionsPlaceholder')}
               rows={2}
               className="w-full px-4 py-3 border border-gray-200 rounded-2xl text-sm focus:ring-2 focus:ring-amber-400 focus:border-transparent resize-none bg-gray-50 placeholder:text-gray-400 transition-all"

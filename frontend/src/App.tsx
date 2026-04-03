@@ -19,7 +19,9 @@ const KitchenPage = lazy(() => import('@/features/kitchen/pages/KitchenPage'));
 const NotFoundPage = lazy(() => import('@/components/pages/NotFoundPage'));
 
 // Inventory pages
-const InventoryDashboardPage = lazy(() => import('@/features/inventory/pages/InventoryDashboardPage'));
+const InventoryDashboardPage = lazy(
+  () => import('@/features/inventory/pages/InventoryDashboardPage')
+);
 const IngredientListPage = lazy(() => import('@/features/inventory/pages/IngredientListPage'));
 const IngredientCreatePage = lazy(() => import('@/features/inventory/pages/IngredientCreatePage'));
 const IngredientEditPage = lazy(() => import('@/features/inventory/pages/IngredientEditPage'));
@@ -133,7 +135,7 @@ function App() {
           <Route path="/tables/qr-print" element={<QRCodePrintPage />} />
           <Route path="/kitchen" element={<KitchenPage />} />
           <Route path="/claims" element={<ClaimsPage />} />
-          
+
           {/* Inventory routes */}
           <Route path="/inventory" element={<InventoryDashboardPage />} />
           <Route path="/inventory/ingredients" element={<IngredientListPage />} />

@@ -47,14 +47,28 @@ interface IngredientRowProps {
   onReduceStock: (ingredient: Ingredient) => void;
 }
 
-function IngredientRow({ ingredient, onEdit, onDelete, onAddStock, onReduceStock }: IngredientRowProps) {
+function IngredientRow({
+  ingredient,
+  onEdit,
+  onDelete,
+  onAddStock,
+  onReduceStock,
+}: IngredientRowProps) {
   const [showMenu, setShowMenu] = useState(false);
   const { t } = useTranslation();
 
   const statusConfig = {
     IN_STOCK: { bg: 'bg-green-100', text: 'text-green-700', label: t('inventory.statusInStock') },
-    LOW_STOCK: { bg: 'bg-yellow-100', text: 'text-yellow-700', label: t('inventory.statusLowStock') },
-    OUT_OF_STOCK: { bg: 'bg-red-100', text: 'text-red-700', label: t('inventory.statusOutOfStock') },
+    LOW_STOCK: {
+      bg: 'bg-yellow-100',
+      text: 'text-yellow-700',
+      label: t('inventory.statusLowStock'),
+    },
+    OUT_OF_STOCK: {
+      bg: 'bg-red-100',
+      text: 'text-red-700',
+      label: t('inventory.statusOutOfStock'),
+    },
   };
 
   const status = statusConfig[ingredient.stockStatus];
@@ -84,33 +98,39 @@ function IngredientRow({ ingredient, onEdit, onDelete, onAddStock, onReduceStock
         </div>
       </td>
       <td className="whitespace-nowrap px-6 py-4">
-        <p className="text-gray-900">{ingredient.currentPortions} {t('inventory.portions')}</p>
+        <p className="text-gray-900">
+          {ingredient.currentPortions} {t('inventory.portions')}
+        </p>
       </td>
       <td className="whitespace-nowrap px-6 py-4">
-        <p className="text-gray-900">{ingredient.minimumAlertPortions} {t('inventory.portions')}</p>
+        <p className="text-gray-900">
+          {ingredient.minimumAlertPortions} {t('inventory.portions')}
+        </p>
       </td>
       <td className="whitespace-nowrap px-6 py-4">
-        <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${status.bg} ${status.text}`}>
-          {ingredient.stockStatus === 'OUT_OF_STOCK' && (
-            <AlertCircle className="mr-1 h-3 w-3" />
-          )}
-          {ingredient.stockStatus === 'LOW_STOCK' && (
-            <AlertTriangle className="mr-1 h-3 w-3" />
-          )}
+        <span
+          className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${status.bg} ${status.text}`}
+        >
+          {ingredient.stockStatus === 'OUT_OF_STOCK' && <AlertCircle className="mr-1 h-3 w-3" />}
+          {ingredient.stockStatus === 'LOW_STOCK' && <AlertTriangle className="mr-1 h-3 w-3" />}
           {status.label}
         </span>
       </td>
       <td className="whitespace-nowrap px-6 py-4">
         <div className="flex items-center gap-2">
           <button
-            onClick={() => { onAddStock(ingredient); }}
+            onClick={() => {
+              onAddStock(ingredient);
+            }}
             className="rounded-lg border border-green-300 bg-green-50 p-2 text-green-600 hover:bg-green-100"
             title={t('inventory.addStockTooltip')}
           >
             <TrendingUp className="h-4 w-4" />
           </button>
           <button
-            onClick={() => { onReduceStock(ingredient); }}
+            onClick={() => {
+              onReduceStock(ingredient);
+            }}
             className="rounded-lg border border-red-300 bg-red-50 p-2 text-red-600 hover:bg-red-100"
             title={t('inventory.reduceStockTooltip')}
             disabled={ingredient.currentPortions === 0}
@@ -119,7 +139,9 @@ function IngredientRow({ ingredient, onEdit, onDelete, onAddStock, onReduceStock
           </button>
           <div className="relative">
             <button
-              onClick={() => { setShowMenu(!showMenu); }}
+              onClick={() => {
+                setShowMenu(!showMenu);
+              }}
               className="rounded-lg border border-gray-300 bg-white p-2 text-gray-600 hover:bg-gray-50"
             >
               <MoreVertical className="h-4 w-4" />
@@ -128,7 +150,9 @@ function IngredientRow({ ingredient, onEdit, onDelete, onAddStock, onReduceStock
               <>
                 <div
                   className="fixed inset-0 z-10"
-                  onClick={() => { setShowMenu(false); }}
+                  onClick={() => {
+                    setShowMenu(false);
+                  }}
                 />
                 <div className="absolute right-0 z-20 mt-1 w-36 rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
                   <button
@@ -194,8 +218,8 @@ export function IngredientsPage() {
 
   // Filter ingredients
   const filteredIngredients = ingredients.filter((ingredient) => {
-    const matchesSearch = searchQuery === '' ||
-      ingredient.name.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesSearch =
+      searchQuery === '' || ingredient.name.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesCategory = categoryFilter === '' || ingredient.category === categoryFilter;
     const matchesStatus = statusFilter === '' || ingredient.stockStatus === statusFilter;
     return matchesSearch && matchesCategory && matchesStatus;
@@ -209,7 +233,9 @@ export function IngredientsPage() {
   };
 
   const handleDelete = async () => {
-    if (!deleteTarget) {return;}
+    if (!deleteTarget) {
+      return;
+    }
     await deleteIngredient(deleteTarget.id);
     setDeleteTarget(null);
   };
@@ -232,9 +258,7 @@ export function IngredientsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">{t('inventory.ingredientsTitle')}</h1>
-          <p className="mt-1 text-gray-500">
-            {t('inventory.ingredientsSubtitle')}
-          </p>
+          <p className="mt-1 text-gray-500">{t('inventory.ingredientsSubtitle')}</p>
         </div>
         <Link
           to="/inventory/ingredients/new"
@@ -268,20 +292,28 @@ export function IngredientsPage() {
             type="text"
             placeholder={t('inventory.searchIngredients')}
             value={searchQuery}
-            onChange={(e) => { setSearchQuery(e.target.value); }}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+            }}
             className="w-full rounded-lg border border-gray-300 py-2 pl-10 pr-4 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
           />
         </div>
         <div className="flex gap-2">
           <button
-            onClick={() => { setShowFilters(!showFilters); }}
+            onClick={() => {
+              setShowFilters(!showFilters);
+            }}
             className={`flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium ${
-              showFilters ? 'border-primary-300 bg-primary-50 text-primary-700' : 'border-gray-300 bg-white text-gray-700'
+              showFilters
+                ? 'border-primary-300 bg-primary-50 text-primary-700'
+                : 'border-gray-300 bg-white text-gray-700'
             }`}
           >
             <Filter className="h-4 w-4" />
             {t('common.filters')}
-            <ChevronDown className={`h-4 w-4 transition-transform ${showFilters ? 'rotate-180' : ''}`} />
+            <ChevronDown
+              className={`h-4 w-4 transition-transform ${showFilters ? 'rotate-180' : ''}`}
+            />
           </button>
         </div>
       </div>
@@ -291,25 +323,41 @@ export function IngredientsPage() {
         <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="category-filter" className="mb-1 block text-sm font-medium text-gray-700">{t('common.category')}</label>
+              <label
+                htmlFor="category-filter"
+                className="mb-1 block text-sm font-medium text-gray-700"
+              >
+                {t('common.category')}
+              </label>
               <select
                 id="category-filter"
                 value={categoryFilter}
-                onChange={(e) => { setCategoryFilter(e.target.value); }}
+                onChange={(e) => {
+                  setCategoryFilter(e.target.value);
+                }}
                 className="w-full rounded-lg border border-gray-300 py-2 px-3 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
               >
                 <option value="">{t('common.allCategories')}</option>
                 {CATEGORIES.map((cat) => (
-                  <option key={cat.value} value={cat.value}>{t(cat.tKey)}</option>
+                  <option key={cat.value} value={cat.value}>
+                    {t(cat.tKey)}
+                  </option>
                 ))}
               </select>
             </div>
             <div>
-              <label htmlFor="status-filter" className="mb-1 block text-sm font-medium text-gray-700">{t('common.stockStatus')}</label>
+              <label
+                htmlFor="status-filter"
+                className="mb-1 block text-sm font-medium text-gray-700"
+              >
+                {t('common.stockStatus')}
+              </label>
               <select
                 id="status-filter"
                 value={statusFilter}
-                onChange={(e) => { setStatusFilter(e.target.value); }}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                }}
                 className="w-full rounded-lg border border-gray-300 py-2 px-3 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
               >
                 <option value="">{t('common.allStatuses')}</option>
@@ -358,7 +406,9 @@ export function IngredientsPage() {
                   key={ingredient.id}
                   ingredient={ingredient}
                   onEdit={handleEdit}
-                  onDelete={(ingredient: Ingredient) => { setDeleteTarget(ingredient); }}
+                  onDelete={(ingredient: Ingredient) => {
+                    setDeleteTarget(ingredient);
+                  }}
                   onAddStock={handleAddStock}
                   onReduceStock={handleReduceStock}
                 />
@@ -369,7 +419,9 @@ export function IngredientsPage() {
       ) : (
         <div className="rounded-xl border border-gray-200 bg-white p-12 text-center">
           <Package className="mx-auto h-12 w-12 text-gray-400" />
-          <h3 className="mt-4 text-lg font-medium text-gray-900">{t('inventory.noIngredientsFound')}</h3>
+          <h3 className="mt-4 text-lg font-medium text-gray-900">
+            {t('inventory.noIngredientsFound')}
+          </h3>
           <p className="mt-2 text-gray-500">
             {searchQuery || categoryFilter || statusFilter
               ? t('common.tryAdjustingFilters')
@@ -391,20 +443,27 @@ export function IngredientsPage() {
       {filteredIngredients.length > 0 && (
         <div className="flex items-center justify-between rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-600">
           <span>
-            {t('inventory.showingCount', { shown: filteredIngredients.length, total: ingredients.length, type: t('inventory.ingredientsTitle').toLowerCase() })}
+            {t('inventory.showingCount', {
+              shown: filteredIngredients.length,
+              total: ingredients.length,
+              type: t('inventory.ingredientsTitle').toLowerCase(),
+            })}
           </span>
           <div className="flex gap-4">
             <span className="flex items-center gap-1">
               <span className="h-2 w-2 rounded-full bg-green-500" />
-              {ingredients.filter((i) => i.stockStatus === 'IN_STOCK').length} {t('inventory.statusInStock')}
+              {ingredients.filter((i) => i.stockStatus === 'IN_STOCK').length}{' '}
+              {t('inventory.statusInStock')}
             </span>
             <span className="flex items-center gap-1">
               <span className="h-2 w-2 rounded-full bg-yellow-500" />
-              {ingredients.filter((i) => i.stockStatus === 'LOW_STOCK').length} {t('inventory.statusLowStock')}
+              {ingredients.filter((i) => i.stockStatus === 'LOW_STOCK').length}{' '}
+              {t('inventory.statusLowStock')}
             </span>
             <span className="flex items-center gap-1">
               <span className="h-2 w-2 rounded-full bg-red-500" />
-              {ingredients.filter((i) => i.stockStatus === 'OUT_OF_STOCK').length} {t('inventory.statusOutOfStock')}
+              {ingredients.filter((i) => i.stockStatus === 'OUT_OF_STOCK').length}{' '}
+              {t('inventory.statusOutOfStock')}
             </span>
           </div>
         </div>
@@ -417,7 +476,9 @@ export function IngredientsPage() {
         confirmLabel={t('common.delete')}
         variant="danger"
         onConfirm={handleDelete}
-        onCancel={() => { setDeleteTarget(null); }}
+        onCancel={() => {
+          setDeleteTarget(null);
+        }}
       />
     </div>
   );

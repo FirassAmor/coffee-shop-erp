@@ -1,9 +1,6 @@
 import { create } from 'zustand';
 import { ingredientService, inventoryDashboardService } from '@/services/inventoryService';
-import type {
-  StockAlerts,
-  InventoryDashboard,
-} from '@/types/inventory';
+import type { StockAlerts, InventoryDashboard } from '@/types/inventory';
 
 export type AlertSeverity = 'critical' | 'low';
 
@@ -94,7 +91,7 @@ export const useInventoryAlertStore = create<InventoryAlertState>((set, get) => 
     try {
       const alerts = await ingredientService.getAlerts(restaurantId);
       const notifications = generateNotifications(alerts);
-      
+
       // Merge with existing notifications to preserve read state
       const existingNotifications = get().notifications;
       const mergedNotifications = notifications.map((newNotif) => {
@@ -167,10 +164,14 @@ export const useInventoryAlertStore = create<InventoryAlertState>((set, get) => 
   },
 
   // Clear error
-  clearError: () => { set({ error: null }); },
+  clearError: () => {
+    set({ error: null });
+  },
 
   // Reset store
-  reset: () => { set(initialState); },
+  reset: () => {
+    set(initialState);
+  },
 }));
 
 // Selector hooks
@@ -185,22 +186,18 @@ export const useAlertError = () => useInventoryAlertStore((state) => state.error
 export const useCriticalAlerts = () =>
   useInventoryAlertStore((state) => state.alerts?.critical ?? []);
 
-export const useLowStockAlerts = () =>
-  useInventoryAlertStore((state) => state.alerts?.low ?? []);
+export const useLowStockAlerts = () => useInventoryAlertStore((state) => state.alerts?.low ?? []);
 
 export const useUnreadNotifications = () =>
-  useInventoryAlertStore((state) =>
-    state.notifications.filter((n) => !n.isRead)
-  );
+  useInventoryAlertStore((state) => state.notifications.filter((n) => !n.isRead));
 
 export const useCriticalNotifications = () =>
-  useInventoryAlertStore((state) =>
-    state.notifications.filter((n) => n.type === 'critical')
-  );
+  useInventoryAlertStore((state) => state.notifications.filter((n) => n.type === 'critical'));
 
 export const useHasAlerts = () =>
-  useInventoryAlertStore((state) =>
-    (state.alerts?.summary.totalCritical ?? 0) + (state.alerts?.summary.totalLow ?? 0) > 0
+  useInventoryAlertStore(
+    (state) =>
+      (state.alerts?.summary.totalCritical ?? 0) + (state.alerts?.summary.totalLow ?? 0) > 0
   );
 
 export const useDashboardSummary = () =>

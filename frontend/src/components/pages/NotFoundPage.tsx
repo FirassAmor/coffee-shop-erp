@@ -12,7 +12,12 @@ export default function NotFoundPage() {
           Sorry, we couldn&apos;t find the page you&apos;re looking for.
         </p>
         <div className="mt-8 flex items-center justify-center gap-4">
-          <Button variant="outline" onClick={() => { window.history.back(); }}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              window.history.back();
+            }}
+          >
             <ArrowLeft className="h-4 w-4" />
             Go back
           </Button>

@@ -17,7 +17,9 @@ const STAFF_ROLES: UserRole[] = ['OWNER', 'MANAGER', 'STAFF', 'KITCHEN', 'SUPER_
 
 function canCancelOrder(status: string, isStaff: boolean): boolean {
   const terminal = ['COMPLETED', 'CANCELLED'];
-  if (terminal.includes(status)) { return false; }
+  if (terminal.includes(status)) {
+    return false;
+  }
   return isStaff || status === 'PENDING';
 }
 
@@ -46,7 +48,9 @@ export function OrderDetailModal() {
     }
   }, [selectedOrder?.id, fetchOrderById]);
 
-  if (!selectedOrder) {return null;}
+  if (!selectedOrder) {
+    return null;
+  }
 
   const canProcessPayment =
     (selectedOrder.status === 'READY' || selectedOrder.status === 'SERVED') &&
@@ -87,15 +91,15 @@ export function OrderDetailModal() {
         {/* Modal Header */}
         <div className="flex items-center justify-between p-4 border-b">
           <div>
-            <h2 className="text-xl font-bold text-gray-900">
-              Order #{selectedOrder.orderNumber}
-            </h2>
+            <h2 className="text-xl font-bold text-gray-900">Order #{selectedOrder.orderNumber}</h2>
             <p className="text-sm text-gray-500">{selectedOrder.type}</p>
           </div>
           <div className="flex items-center gap-3">
             <OrderStatusBadge status={selectedOrder.status} />
             <button
-              onClick={() => { setSelectedOrder(null); }}
+              onClick={() => {
+                setSelectedOrder(null);
+              }}
               className="p-2 hover:bg-gray-100 rounded-full"
               aria-label="Close order details"
             >
@@ -138,13 +142,9 @@ export function OrderDetailModal() {
                       {item.variantName && (
                         <p className="text-sm text-gray-500">{item.variantName}</p>
                       )}
-                      {item.notes && (
-                        <p className="text-sm text-gray-500">Note: {item.notes}</p>
-                      )}
+                      {item.notes && <p className="text-sm text-gray-500">Note: {item.notes}</p>}
                     </div>
-                    <p className="font-medium text-gray-900">
-                      {formatCurrency(item.totalPrice)}
-                    </p>
+                    <p className="font-medium text-gray-900">{formatCurrency(item.totalPrice)}</p>
                   </div>
                 ))
               ) : (
@@ -208,7 +208,9 @@ export function OrderDetailModal() {
             <Button
               variant="outline"
               className="w-full border-red-300 text-red-600 hover:bg-red-50"
-              onClick={() => { setShowCancelConfirm(true); }}
+              onClick={() => {
+                setShowCancelConfirm(true);
+              }}
             >
               <XCircle className="h-4 w-4 mr-2" />
               {t('orders.cancel')}
@@ -218,24 +220,24 @@ export function OrderDetailModal() {
             <Button
               variant="primary"
               className="w-full"
-              onClick={() => { setShowPaymentModal(true); }}
+              onClick={() => {
+                setShowPaymentModal(true);
+              }}
             >
               <CreditCard className="h-4 w-4 mr-2" />
               Process Payment
             </Button>
           )}
-          <Button
-            variant="outline"
-            className="w-full"
-            onClick={handlePrint}
-          >
+          <Button variant="outline" className="w-full" onClick={handlePrint}>
             <Printer className="h-4 w-4 mr-2" />
             Print Bill
           </Button>
           <Button
             variant="outline"
             className="w-full"
-            onClick={() => { setSelectedOrder(null); }}
+            onClick={() => {
+              setSelectedOrder(null);
+            }}
           >
             {t('common.close')}
           </Button>
@@ -246,13 +248,17 @@ export function OrderDetailModal() {
       {showCancelConfirm && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60">
           <div className="bg-white rounded-xl shadow-xl w-full max-w-sm p-6 space-y-4">
-            <h3 className="text-lg font-semibold text-gray-900">{t('orders.cancelConfirmTitle')}</h3>
+            <h3 className="text-lg font-semibold text-gray-900">
+              {t('orders.cancelConfirmTitle')}
+            </h3>
             <p className="text-sm text-gray-600">
               {t('orders.cancelConfirmDesc', { number: selectedOrder.orderNumber })}
             </p>
             <textarea
               value={cancelReason}
-              onChange={(e) => { setCancelReason(e.target.value); }}
+              onChange={(e) => {
+                setCancelReason(e.target.value);
+              }}
               placeholder={t('orders.cancelReasonPlaceholder')}
               rows={2}
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-red-400 resize-none"
@@ -261,7 +267,10 @@ export function OrderDetailModal() {
               <Button
                 variant="outline"
                 className="flex-1"
-                onClick={() => { setShowCancelConfirm(false); setCancelReason(''); }}
+                onClick={() => {
+                  setShowCancelConfirm(false);
+                  setCancelReason('');
+                }}
                 disabled={cancelling}
               >
                 {t('common.back')}
@@ -290,7 +299,9 @@ export function OrderDetailModal() {
       {showPaymentModal && (
         <PaymentModal
           order={selectedOrder}
-          onClose={() => { setShowPaymentModal(false); }}
+          onClose={() => {
+            setShowPaymentModal(false);
+          }}
           onSuccess={() => {
             setShowPaymentModal(false);
             void fetchOrderById(selectedOrder.id);

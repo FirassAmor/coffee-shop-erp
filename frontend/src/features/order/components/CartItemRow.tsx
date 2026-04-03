@@ -10,12 +10,7 @@ interface CartItemRowProps {
 
 import { formatPrice } from '@/utils/format';
 
-export function CartItemRow({
-  item,
-  index,
-  onUpdateQuantity,
-  onRemove,
-}: CartItemRowProps) {
+export function CartItemRow({ item, index, onUpdateQuantity, onRemove }: CartItemRowProps) {
   let unitPrice = item.menuItem.price;
   if (item.variant) {
     unitPrice += item.variant.priceModifier;
@@ -38,19 +33,17 @@ export function CartItemRow({
             + {item.selectedOptions.map((so) => so.option.name).join(', ')}
           </p>
         )}
-        {item.notes && (
-          <p className="text-xs text-gray-400 italic mt-0.5">{item.notes}</p>
-        )}
-        <p className="text-sm font-black text-amber-500 mt-1.5">
-          {formatPrice(lineTotal)}
-        </p>
+        {item.notes && <p className="text-xs text-gray-400 italic mt-0.5">{item.notes}</p>}
+        <p className="text-sm font-black text-amber-500 mt-1.5">{formatPrice(lineTotal)}</p>
       </div>
 
       {/* Quantity controls */}
       <div className="flex items-center gap-1.5 self-center">
         {item.quantity === 1 ? (
           <button
-            onClick={() => { onRemove(index); }}
+            onClick={() => {
+              onRemove(index);
+            }}
             className="h-7 w-7 rounded-full bg-red-50 text-red-400 hover:bg-red-100 hover:text-red-500 flex items-center justify-center transition-colors"
             aria-label="Remove item"
           >
@@ -58,18 +51,20 @@ export function CartItemRow({
           </button>
         ) : (
           <button
-            onClick={() => { onUpdateQuantity(index, item.quantity - 1); }}
+            onClick={() => {
+              onUpdateQuantity(index, item.quantity - 1);
+            }}
             className="h-7 w-7 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors"
             aria-label="Decrease quantity"
           >
             <Minus className="h-3.5 w-3.5 text-gray-600" />
           </button>
         )}
-        <span className="w-5 text-center text-sm font-bold text-gray-800">
-          {item.quantity}
-        </span>
+        <span className="w-5 text-center text-sm font-bold text-gray-800">{item.quantity}</span>
         <button
-          onClick={() => { onUpdateQuantity(index, item.quantity + 1); }}
+          onClick={() => {
+            onUpdateQuantity(index, item.quantity + 1);
+          }}
           className="h-7 w-7 rounded-full bg-amber-500 hover:bg-amber-600 text-white flex items-center justify-center transition-colors shadow-sm shadow-amber-500/30"
           aria-label="Increase quantity"
         >

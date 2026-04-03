@@ -52,7 +52,15 @@ export function DashboardLayout() {
   const [restaurantSelectorOpen, setRestaurantSelectorOpen] = useState(false);
   const { user, logout } = useAuthStore();
   const { currentRestaurant, restaurants, setCurrentRestaurant } = useRestaurantStore();
-  const { startPolling, stopPolling, addNotification, fetchUnreadCount, refreshBillRequests, refreshWaiterRequests, refreshCleaningRequests } = useNotificationStore();
+  const {
+    startPolling,
+    stopPolling,
+    addNotification,
+    fetchUnreadCount,
+    refreshBillRequests,
+    refreshWaiterRequests,
+    refreshCleaningRequests,
+  } = useNotificationStore();
   const navigate = useNavigate();
 
   // Connect WebSocket
@@ -75,11 +83,15 @@ export function DashboardLayout() {
 
       // Don't toast for types that already have dedicated floating alert panels —
       // those panels are the visual feedback. Toast only for stock alerts and other types.
-      const handledByPanel = notification.type === 'bill.requested'
-        || notification.type === 'waiter.requested'
-        || notification.type === 'table.cleaning';
+      const handledByPanel =
+        notification.type === 'bill.requested' ||
+        notification.type === 'waiter.requested' ||
+        notification.type === 'table.cleaning';
 
-      if (!handledByPanel && (notification.severity === 'critical' || notification.severity === 'warning')) {
+      if (
+        !handledByPanel &&
+        (notification.severity === 'critical' || notification.severity === 'warning')
+      ) {
         toast(notification.title + ': ' + notification.message, {
           icon: notification.severity === 'critical' ? '🚨' : '⚠️',
           duration: 6000,
@@ -119,14 +131,23 @@ export function DashboardLayout() {
       unsubWaiterAck();
       unsubConnection();
     };
-  }, [addNotification, fetchUnreadCount, refreshBillRequests, refreshWaiterRequests, refreshCleaningRequests, currentRestaurant?.id]);
+  }, [
+    addNotification,
+    fetchUnreadCount,
+    refreshBillRequests,
+    refreshWaiterRequests,
+    refreshCleaningRequests,
+    currentRestaurant?.id,
+  ]);
 
   // Fallback polling (longer interval since WebSocket handles real-time)
   useEffect(() => {
     if (currentRestaurant?.id) {
       startPolling(currentRestaurant.id, 30000);
     }
-    return () => { stopPolling(); };
+    return () => {
+      stopPolling();
+    };
   }, [currentRestaurant?.id, startPolling, stopPolling]);
 
   const handleLogout = () => {
@@ -147,7 +168,9 @@ export function DashboardLayout() {
       {sidebarOpen && (
         <div
           className="fixed inset-0 z-40 bg-gray-600 bg-opacity-75 lg:hidden"
-          onClick={() => { setSidebarOpen(false); }}
+          onClick={() => {
+            setSidebarOpen(false);
+          }}
         />
       )}
 
@@ -163,7 +186,12 @@ export function DashboardLayout() {
             <Coffee className="h-8 w-8 text-primary-600" />
             <span className="font-bold text-gray-900">{t('layout.appNameShort')}</span>
           </div>
-          <button onClick={() => { setSidebarOpen(false); }} className="p-2 text-gray-500">
+          <button
+            onClick={() => {
+              setSidebarOpen(false);
+            }}
+            className="p-2 text-gray-500"
+          >
             <X className="h-6 w-6" />
           </button>
         </div>
@@ -172,7 +200,9 @@ export function DashboardLayout() {
             <NavLink
               key={item.key}
               to={item.href}
-              onClick={() => { setSidebarOpen(false); }}
+              onClick={() => {
+                setSidebarOpen(false);
+              }}
               className={({ isActive }) =>
                 clsx(
                   'flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors',
@@ -242,25 +272,34 @@ export function DashboardLayout() {
         {/* Top bar */}
         <div className="sticky top-0 z-30 flex items-center h-16 bg-white border-b border-gray-200 px-4 lg:px-8">
           <button
-            onClick={() => { setSidebarOpen(true); }}
+            onClick={() => {
+              setSidebarOpen(true);
+            }}
             className="p-2 text-gray-500 lg:hidden"
           >
             <Menu className="h-6 w-6" />
           </button>
-          
+
           {/* Restaurant Selector */}
           <div className="relative ml-4">
             <button
-              onClick={() => { setRestaurantSelectorOpen(!restaurantSelectorOpen); }}
+              onClick={() => {
+                setRestaurantSelectorOpen(!restaurantSelectorOpen);
+              }}
               className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
             >
               <Store className="h-4 w-4" />
               <span className="max-w-[200px] truncate">
                 {currentRestaurant?.name ?? t('common.selectRestaurant')}
               </span>
-              <ChevronDown className={clsx('h-4 w-4 transition-transform', restaurantSelectorOpen && 'rotate-180')} />
+              <ChevronDown
+                className={clsx(
+                  'h-4 w-4 transition-transform',
+                  restaurantSelectorOpen && 'rotate-180'
+                )}
+              />
             </button>
-            
+
             {restaurantSelectorOpen && (
               <div className="absolute top-full left-0 mt-1 w-64 max-w-[calc(100vw-2rem)] bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
                 {restaurants.length === 0 ? (
@@ -271,7 +310,9 @@ export function DashboardLayout() {
                   restaurants.map((restaurant) => (
                     <button
                       key={restaurant.id}
-                      onClick={() => { handleSelectRestaurant(restaurant); }}
+                      onClick={() => {
+                        handleSelectRestaurant(restaurant);
+                      }}
                       className={clsx(
                         'w-full px-4 py-2 text-left text-sm hover:bg-gray-100 transition-colors',
                         currentRestaurant?.id === restaurant.id && 'bg-primary-50 text-primary-700'
@@ -284,7 +325,7 @@ export function DashboardLayout() {
               </div>
             )}
           </div>
-          
+
           <div className="flex-1" />
           <div className="flex items-center gap-4">
             <LanguageSwitcher />

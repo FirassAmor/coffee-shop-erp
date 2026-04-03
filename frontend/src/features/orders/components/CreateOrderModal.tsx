@@ -78,9 +78,7 @@ export function CreateOrderModal({ open, onClose, onCreated }: CreateOrderModalP
       const existing = prev.find((i) => i.menuItemId === item.menuItemId);
       if (existing) {
         return prev.map((i) =>
-          i.menuItemId === item.menuItemId
-            ? { ...i, quantity: i.quantity + 1 }
-            : i
+          i.menuItemId === item.menuItemId ? { ...i, quantity: i.quantity + 1 } : i
         );
       }
       return [...prev, item];
@@ -96,17 +94,10 @@ export function CreateOrderModal({ open, onClose, onCreated }: CreateOrderModalP
       removeFromCart(menuItemId);
       return;
     }
-    setCartItems((prev) =>
-      prev.map((i) =>
-        i.menuItemId === menuItemId ? { ...i, quantity } : i
-      )
-    );
+    setCartItems((prev) => prev.map((i) => (i.menuItemId === menuItemId ? { ...i, quantity } : i)));
   };
 
-  const cartTotal = cartItems.reduce(
-    (sum, item) => sum + item.price * item.quantity,
-    0
-  );
+  const cartTotal = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
   const handleSubmit = async () => {
     if (!currentRestaurant?.id) {
@@ -158,17 +149,21 @@ export function CreateOrderModal({ open, onClose, onCreated }: CreateOrderModalP
       handleClose();
     } catch (error: unknown) {
       if (error instanceof ApiError && error.code === 'INSUFFICIENT_STOCK') {
-        const details = error.details as { insufficientIngredients?: { ingredientName?: string }[] } | undefined;
+        const details = error.details as
+          | { insufficientIngredients?: { ingredientName?: string }[] }
+          | undefined;
         const ingredients = details?.insufficientIngredients;
         if (ingredients && ingredients.length > 0) {
-          const names = ingredients.map((i) => i.ingredientName).filter(Boolean).join(', ');
+          const names = ingredients
+            .map((i) => i.ingredientName)
+            .filter(Boolean)
+            .join(', ');
           toast.error(`Cannot create order: ${names || 'some ingredients'} out of stock`);
         } else {
           toast.error(t('orders.toast.insufficientStock'));
         }
       } else {
-        const message =
-          error instanceof Error ? error.message : 'Failed to create order';
+        const message = error instanceof Error ? error.message : 'Failed to create order';
         toast.error(message);
       }
     } finally {
@@ -207,15 +202,11 @@ export function CreateOrderModal({ open, onClose, onCreated }: CreateOrderModalP
                       step === s.number
                         ? 'bg-amber-600 text-white'
                         : step > s.number
-                        ? 'bg-green-600 text-white'
-                        : 'bg-gray-200 text-gray-500'
+                          ? 'bg-green-600 text-white'
+                          : 'bg-gray-200 text-gray-500'
                     }`}
                   >
-                    {step > s.number ? (
-                      <Check className="w-4 h-4" />
-                    ) : (
-                      s.number
-                    )}
+                    {step > s.number ? <Check className="w-4 h-4" /> : s.number}
                   </div>
                   <span
                     className={`text-sm font-medium hidden sm:block ${
@@ -227,9 +218,7 @@ export function CreateOrderModal({ open, onClose, onCreated }: CreateOrderModalP
                 </div>
                 {index < STEPS.length - 1 && (
                   <div
-                    className={`h-px w-8 mx-1 ${
-                      step > s.number ? 'bg-green-400' : 'bg-gray-200'
-                    }`}
+                    className={`h-px w-8 mx-1 ${step > s.number ? 'bg-green-400' : 'bg-gray-200'}`}
                   />
                 )}
               </div>
@@ -279,9 +268,7 @@ export function CreateOrderModal({ open, onClose, onCreated }: CreateOrderModalP
             <div className="text-sm text-gray-600">
               {cartItems.length} item{cartItems.length !== 1 ? 's' : ''}
               {' -- '}
-              <span className="font-semibold text-gray-900">
-                {formatPrice(cartTotal)}
-              </span>
+              <span className="font-semibold text-gray-900">{formatPrice(cartTotal)}</span>
             </div>
           ) : (
             <div />
@@ -291,7 +278,9 @@ export function CreateOrderModal({ open, onClose, onCreated }: CreateOrderModalP
             {step > 1 && (
               <Button
                 variant="outline"
-                onClick={() => { setStep((s) => s - 1); }}
+                onClick={() => {
+                  setStep((s) => s - 1);
+                }}
                 disabled={submitting}
               >
                 Back

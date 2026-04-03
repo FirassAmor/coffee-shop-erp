@@ -94,7 +94,7 @@ export const useKitchenStore = create<KitchenState>()(
           set({ error: null });
           const response = await kitchenService.getKitchenOrders(
             restaurantId,
-            activeStationId ?? undefined,
+            activeStationId ?? undefined
           );
           const orders: Order[] = response.orders;
 
@@ -133,7 +133,9 @@ export const useKitchenStore = create<KitchenState>()(
           // Optimistic update
           set((state) => ({
             orders: state.orders.map((order) => {
-              if (order.id !== orderId) { return order; }
+              if (order.id !== orderId) {
+                return order;
+              }
               return {
                 ...order,
                 items: order.items.map((item) =>
@@ -162,7 +164,9 @@ export const useKitchenStore = create<KitchenState>()(
 
           set((state) => ({
             orders: state.orders.map((order) => {
-              if (order.id !== orderId) { return order; }
+              if (order.id !== orderId) {
+                return order;
+              }
               return {
                 ...order,
                 items: order.items.map((item) =>
@@ -191,7 +195,9 @@ export const useKitchenStore = create<KitchenState>()(
 
           set((state) => ({
             orders: state.orders.map((order) => {
-              if (order.id !== orderId) { return order; }
+              if (order.id !== orderId) {
+                return order;
+              }
               return {
                 ...order,
                 items: order.items.map((item) =>
@@ -284,6 +290,6 @@ export const useKitchenStore = create<KitchenState>()(
         set({ error: null });
       },
     }),
-    { name: 'kitchen-store' },
-  ),
+    { name: 'kitchen-store' }
+  )
 );

@@ -228,9 +228,9 @@ describe('useTableStore', () => {
 
       vi.mocked(tableService.delete).mockRejectedValue(new Error('Delete failed'));
 
-      await expect(
-        useTableStore.getState().deleteTable('table-1')
-      ).rejects.toThrow('Delete failed');
+      await expect(useTableStore.getState().deleteTable('table-1')).rejects.toThrow(
+        'Delete failed'
+      );
 
       // Should rollback
       expect(useTableStore.getState().tables).toHaveLength(1);
@@ -272,9 +272,7 @@ describe('useTableStore', () => {
       const table = createMockTable({ status: 'available' });
       useTableStore.setState({ tables: [table] });
 
-      vi.mocked(tableService.updateStatus).mockRejectedValue(
-        new Error('Invalid transition')
-      );
+      vi.mocked(tableService.updateStatus).mockRejectedValue(new Error('Invalid transition'));
 
       await expect(
         useTableStore.getState().updateTableStatus('table-1', 'cleaning')
@@ -308,9 +306,7 @@ describe('useTableStore', () => {
 
       vi.mocked(tableService.markClean).mockRejectedValue(new Error('Failed'));
 
-      await expect(
-        useTableStore.getState().markTableAsClean('table-1')
-      ).rejects.toThrow('Failed');
+      await expect(useTableStore.getState().markTableAsClean('table-1')).rejects.toThrow('Failed');
 
       expect(useTableStore.getState().tables[0]!.status).toBe('cleaning');
     });
@@ -354,9 +350,9 @@ describe('useTableStore', () => {
 
       vi.mocked(tableService.occupyTable).mockRejectedValue(new Error('Table not available'));
 
-      await expect(
-        useTableStore.getState().occupyTable('table-1')
-      ).rejects.toThrow('Table not available');
+      await expect(useTableStore.getState().occupyTable('table-1')).rejects.toThrow(
+        'Table not available'
+      );
 
       expect(useTableStore.getState().tables[0]!.status).toBe('available');
     });
@@ -364,7 +360,11 @@ describe('useTableStore', () => {
 
   describe('releaseTable', () => {
     it('should optimistically release table to cleaning', async () => {
-      const table = createMockTable({ status: 'occupied', occupiedBy: 'John', currentOrderId: 'ord-1' });
+      const table = createMockTable({
+        status: 'occupied',
+        occupiedBy: 'John',
+        currentOrderId: 'ord-1',
+      });
       const releasedTable = createMockTable({ status: 'cleaning' });
       useTableStore.setState({ tables: [table] });
 
@@ -396,9 +396,9 @@ describe('useTableStore', () => {
 
       vi.mocked(tableService.releaseTable).mockRejectedValue(new Error('Not occupied'));
 
-      await expect(
-        useTableStore.getState().releaseTable('table-1')
-      ).rejects.toThrow('Not occupied');
+      await expect(useTableStore.getState().releaseTable('table-1')).rejects.toThrow(
+        'Not occupied'
+      );
 
       expect(useTableStore.getState().tables[0]!.status).toBe('occupied');
     });

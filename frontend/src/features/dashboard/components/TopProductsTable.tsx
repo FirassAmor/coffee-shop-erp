@@ -13,7 +13,9 @@ export function TopProductsTable({ items }: TopProductsTableProps) {
   const { t } = useTranslation();
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-soft p-5">
-      <h3 className="text-lg font-semibold text-gray-900 mb-4">{t('dashboard.charts.topSellingItems')}</h3>
+      <h3 className="text-lg font-semibold text-gray-900 mb-4">
+        {t('dashboard.charts.topSellingItems')}
+      </h3>
       <div className="space-y-3">
         {items.length > 0 ? (
           items.map((item, index) => (
@@ -25,18 +27,16 @@ export function TopProductsTable({ items }: TopProductsTableProps) {
                 {index + 1}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="font-semibold text-gray-900 truncate">
-                  {item.menuItemName}
-                </p>
+                <p className="font-semibold text-gray-900 truncate">{item.menuItemName}</p>
                 <p className="text-xs text-gray-500">
                   {item.category || t('dashboard.charts.uncategorized')}
                 </p>
               </div>
               <div className="text-right flex-shrink-0">
-                <p className="font-semibold text-gray-900">
-                  {formatAmount(item.revenue)}
+                <p className="font-semibold text-gray-900">{formatAmount(item.revenue)}</p>
+                <p className="text-xs text-gray-500">
+                  {t('dashboard.charts.quantitySold', { count: item.quantitySold })}
                 </p>
-                <p className="text-xs text-gray-500">{t('dashboard.charts.quantitySold', { count: item.quantitySold })}</p>
               </div>
             </div>
           ))

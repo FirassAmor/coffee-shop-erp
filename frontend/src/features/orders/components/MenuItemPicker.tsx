@@ -59,20 +59,14 @@ export function MenuItemPicker({ items, cartItems, onAdd }: MenuItemPickerProps)
             }}
           >
             <div className="flex-1">
-              <p className="font-semibold text-sm text-gray-900 leading-tight">
-                {item.name}
-              </p>
+              <p className="font-semibold text-sm text-gray-900 leading-tight">{item.name}</p>
               {item.description && (
-                <p className="text-xs text-gray-400 mt-0.5 line-clamp-2">
-                  {item.description}
-                </p>
+                <p className="text-xs text-gray-400 mt-0.5 line-clamp-2">{item.description}</p>
               )}
             </div>
 
             <div className="flex items-center justify-between">
-              <span className="text-sm font-bold text-amber-700">
-                {formatCurrency(item.price)}
-              </span>
+              <span className="text-sm font-bold text-amber-700">{formatCurrency(item.price)}</span>
               {qty > 0 && (
                 <span className="text-xs font-bold bg-amber-600 text-white w-6 h-6 rounded-full flex items-center justify-center">
                   {qty}

@@ -84,17 +84,22 @@ export const dashboardService = {
     options?: { from?: string; to?: string }
   ): Promise<DashboardStats> {
     const params: Record<string, string> = {};
-    if (options?.from) {params['from'] = options.from;}
-    if (options?.to) {params['to'] = options.to;}
+    if (options?.from) {
+      params['from'] = options.from;
+    }
+    if (options?.to) {
+      params['to'] = options.to;
+    }
 
-    const response = await api.get<RestaurantStatsResponse>(
-      `/restaurants/${restaurantId}/stats`,
-      { params: Object.keys(params).length ? params : undefined }
-    );
+    const response = await api.get<RestaurantStatsResponse>(`/restaurants/${restaurantId}/stats`, {
+      params: Object.keys(params).length ? params : undefined,
+    });
 
     const { stats, previousPeriod } = response.data;
     const fulfilledOrders = stats.completedOrders ?? stats.ordersToday;
-    const avgOrderCents = stats.averageOrder ?? (fulfilledOrders > 0 ? Math.round(stats.revenueToday / fulfilledOrders) : 0);
+    const avgOrderCents =
+      stats.averageOrder ??
+      (fulfilledOrders > 0 ? Math.round(stats.revenueToday / fulfilledOrders) : 0);
 
     let revenueChange = 0;
     let ordersChange = 0;
@@ -150,7 +155,7 @@ export const dashboardService = {
 
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     const tables = response.data.tables || [];
-    const occupied = tables.filter(t => t.status === 'occupied').length;
+    const occupied = tables.filter((t) => t.status === 'occupied').length;
 
     return {
       occupied,
@@ -166,13 +171,20 @@ export const dashboardService = {
     options?: { from?: string; to?: string; limit?: number }
   ): Promise<PopularItem[]> {
     const params: Record<string, string | number> = {};
-    if (options?.from) {params['from'] = options.from;}
-    if (options?.to) {params['to'] = options.to;}
-    if (options?.limit !== undefined) {params['limit'] = options.limit;}
-    const response = await api.get<{ items: { menu_item_id: string; name: string; quantity: number; revenue: number }[] }>(
-      `/restaurants/${restaurantId}/sales/popular-items`,
-      { params: Object.keys(params).length ? params : undefined }
-    );
+    if (options?.from) {
+      params['from'] = options.from;
+    }
+    if (options?.to) {
+      params['to'] = options.to;
+    }
+    if (options?.limit !== undefined) {
+      params['limit'] = options.limit;
+    }
+    const response = await api.get<{
+      items: { menu_item_id: string; name: string; quantity: number; revenue: number }[];
+    }>(`/restaurants/${restaurantId}/sales/popular-items`, {
+      params: Object.keys(params).length ? params : undefined,
+    });
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     const items = response.data.items ?? [];
     return items.map((it) => ({

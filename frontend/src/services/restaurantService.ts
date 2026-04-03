@@ -1,9 +1,9 @@
 import api from './api';
-import type { 
-  Restaurant, 
-  RestaurantSettings, 
-  BusinessHour, 
-  RestaurantStaff 
+import type {
+  Restaurant,
+  RestaurantSettings,
+  BusinessHour,
+  RestaurantStaff,
 } from '@/types/restaurant';
 
 interface RestaurantListResponse {
@@ -161,9 +161,7 @@ export const restaurantService = {
    * Get restaurant settings
    */
   async getSettings(restaurantId: string): Promise<SettingsResponse> {
-    const response = await api.get<SettingsResponse>(
-      `/restaurants/${restaurantId}/settings`
-    );
+    const response = await api.get<SettingsResponse>(`/restaurants/${restaurantId}/settings`);
     return response.data;
   },
 
@@ -194,14 +192,10 @@ export const restaurantService = {
   /**
    * Update business hours
    */
-  async updateBusinessHours(
-    restaurantId: string,
-    hours: BusinessHour[]
-  ): Promise<MessageResponse> {
-    const response = await api.put<MessageResponse>(
-      `/restaurants/${restaurantId}/business-hours`,
-      { businessHours: hours }
-    );
+  async updateBusinessHours(restaurantId: string, hours: BusinessHour[]): Promise<MessageResponse> {
+    const response = await api.put<MessageResponse>(`/restaurants/${restaurantId}/business-hours`, {
+      businessHours: hours,
+    });
     return response.data;
   },
 
@@ -209,9 +203,7 @@ export const restaurantService = {
    * Get restaurant staff
    */
   async getStaff(restaurantId: string): Promise<StaffResponse> {
-    const response = await api.get<StaffResponse>(
-      `/restaurants/${restaurantId}/staff`
-    );
+    const response = await api.get<StaffResponse>(`/restaurants/${restaurantId}/staff`);
     return response.data;
   },
 
@@ -230,10 +222,7 @@ export const restaurantService = {
       notes?: string;
     }
   ): Promise<MessageResponse> {
-    const response = await api.post<MessageResponse>(
-      `/restaurants/${restaurantId}/staff`,
-      data
-    );
+    const response = await api.post<MessageResponse>(`/restaurants/${restaurantId}/staff`, data);
     return response.data;
   },
 
@@ -253,7 +242,7 @@ export const restaurantService = {
   async uploadLogo(restaurantId: string, file: File): Promise<{ url: string }> {
     const formData = new FormData();
     formData.append('logo', file);
-    
+
     const response = await api.post<{ url: string }>(
       `/restaurants/${restaurantId}/logo`,
       formData,
@@ -272,7 +261,7 @@ export const restaurantService = {
   async uploadCoverImage(restaurantId: string, file: File): Promise<{ url: string }> {
     const formData = new FormData();
     formData.append('cover', file);
-    
+
     const response = await api.post<{ url: string }>(
       `/restaurants/${restaurantId}/cover`,
       formData,
@@ -289,9 +278,7 @@ export const restaurantService = {
    * Check if slug is available
    */
   async checkSlugAvailability(slug: string): Promise<{ available: boolean }> {
-    const response = await api.get<{ available: boolean }>(
-      `/restaurants/check-slug/${slug}`
-    );
+    const response = await api.get<{ available: boolean }>(`/restaurants/check-slug/${slug}`);
     return response.data;
   },
 };

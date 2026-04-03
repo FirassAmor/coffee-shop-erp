@@ -11,9 +11,17 @@ import type { Ingredient, MovementReason } from '@/types/inventory';
 
 const REDUCE_REASONS: { value: MovementReason; tKey: string; descKey: string }[] = [
   { value: 'WASTE', tKey: 'inventory.reasonWaste', descKey: 'inventory.reduceReasonWasteDesc' },
-  { value: 'DAMAGED', tKey: 'inventory.reasonDamaged', descKey: 'inventory.reduceReasonDamagedDesc' },
+  {
+    value: 'DAMAGED',
+    tKey: 'inventory.reasonDamaged',
+    descKey: 'inventory.reduceReasonDamagedDesc',
+  },
   { value: 'THEFT', tKey: 'inventory.reasonTheft', descKey: 'inventory.reduceReasonTheftDesc' },
-  { value: 'CORRECTION', tKey: 'inventory.reasonCorrection', descKey: 'inventory.reduceReasonCorrectionDesc' },
+  {
+    value: 'CORRECTION',
+    tKey: 'inventory.reasonCorrection',
+    descKey: 'inventory.reduceReasonCorrectionDesc',
+  },
 ];
 
 interface ReduceStockModalProps {
@@ -93,7 +101,9 @@ export function ReduceStockModal({ ingredient, onClose, onSuccess }: ReduceStock
               <TrendingDown className="h-5 w-5 text-red-600" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-gray-900">{t('inventory.reduceStockTitle')}</h2>
+              <h2 className="text-lg font-semibold text-gray-900">
+                {t('inventory.reduceStockTitle')}
+              </h2>
               <p className="text-sm text-gray-500">{ingredient.name}</p>
             </div>
           </div>
@@ -138,7 +148,9 @@ export function ReduceStockModal({ ingredient, onClose, onSuccess }: ReduceStock
                 <button
                   key={opt.value}
                   type="button"
-                  onClick={() => { setPortions(opt.value); }}
+                  onClick={() => {
+                    setPortions(opt.value);
+                  }}
                   className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${
                     portions === opt.value
                       ? 'border-red-300 bg-red-50 text-red-700'
@@ -159,7 +171,9 @@ export function ReduceStockModal({ ingredient, onClose, onSuccess }: ReduceStock
             <div className="mt-1 flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => { setPortions(Math.max(1, portions - 1)); }}
+                onClick={() => {
+                  setPortions(Math.max(1, portions - 1));
+                }}
                 className="rounded-lg border border-gray-300 px-3 py-2 text-gray-600 hover:bg-gray-50"
               >
                 -
@@ -178,7 +192,9 @@ export function ReduceStockModal({ ingredient, onClose, onSuccess }: ReduceStock
               />
               <button
                 type="button"
-                onClick={() => { setPortions(Math.min(ingredient.currentPortions, portions + 1)); }}
+                onClick={() => {
+                  setPortions(Math.min(ingredient.currentPortions, portions + 1));
+                }}
                 className="rounded-lg border border-gray-300 px-3 py-2 text-gray-600 hover:bg-gray-50"
               >
                 +
@@ -187,17 +203,21 @@ export function ReduceStockModal({ ingredient, onClose, onSuccess }: ReduceStock
           </div>
 
           {/* Preview */}
-          <div className={`rounded-lg border p-4 ${
-            willBeOutOfStock 
-              ? 'border-red-200 bg-red-50' 
-              : willBeLowStock 
-                ? 'border-yellow-200 bg-yellow-50'
-                : 'border-gray-200 bg-gray-50'
-          }`}>
+          <div
+            className={`rounded-lg border p-4 ${
+              willBeOutOfStock
+                ? 'border-red-200 bg-red-50'
+                : willBeLowStock
+                  ? 'border-yellow-200 bg-yellow-50'
+                  : 'border-gray-200 bg-gray-50'
+            }`}
+          >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Package className="h-4 w-4 text-gray-600" />
-                <span className="text-sm font-medium text-gray-700">{t('inventory.stockChangePreview')}</span>
+                <span className="text-sm font-medium text-gray-700">
+                  {t('inventory.stockChangePreview')}
+                </span>
               </div>
             </div>
             <div className="mt-2 grid grid-cols-3 gap-4 text-center">
@@ -211,7 +231,9 @@ export function ReduceStockModal({ ingredient, onClose, onSuccess }: ReduceStock
               </div>
               <div>
                 <p className="text-xs text-gray-500">{t('inventory.colNewTotal')}</p>
-                <p className={`text-lg font-bold ${willBeOutOfStock ? 'text-red-600' : willBeLowStock ? 'text-yellow-600' : 'text-gray-900'}`}>
+                <p
+                  className={`text-lg font-bold ${willBeOutOfStock ? 'text-red-600' : willBeLowStock ? 'text-yellow-600' : 'text-gray-900'}`}
+                >
                   {newTotal}
                 </p>
               </div>
@@ -240,7 +262,9 @@ export function ReduceStockModal({ ingredient, onClose, onSuccess }: ReduceStock
             <select
               id="reduce-reason"
               value={reason}
-              onChange={(e) => { setReason(e.target.value as MovementReason); }}
+              onChange={(e) => {
+                setReason(e.target.value as MovementReason);
+              }}
               className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
             >
               {REDUCE_REASONS.map((r) => (
@@ -260,7 +284,9 @@ export function ReduceStockModal({ ingredient, onClose, onSuccess }: ReduceStock
               id="reduce-notes"
               rows={2}
               value={notes}
-              onChange={(e) => { setNotes(e.target.value); }}
+              onChange={(e) => {
+                setNotes(e.target.value);
+              }}
               placeholder="e.g., Expired product from last shipment"
               className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
             />

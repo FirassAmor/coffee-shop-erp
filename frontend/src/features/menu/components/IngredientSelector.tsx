@@ -22,17 +22,13 @@ export function IngredientSelector({
   const { t } = useTranslation();
 
   const filtered = useMemo(() => {
-    const available = ingredients.filter(
-      (ing) => ing.isActive && !excludeIds.includes(ing.id)
-    );
+    const available = ingredients.filter((ing) => ing.isActive && !excludeIds.includes(ing.id));
     if (!search) {
       return available;
     }
     const query = search.toLowerCase();
     return available.filter(
-      (ing) =>
-        ing.name.toLowerCase().includes(query) ||
-        ing.category.toLowerCase().includes(query)
+      (ing) => ing.name.toLowerCase().includes(query) || ing.category.toLowerCase().includes(query)
     );
   }, [ingredients, excludeIds, search]);
 
@@ -51,9 +47,13 @@ export function IngredientSelector({
       <div className="w-full max-w-md rounded-xl bg-white shadow-lg">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-gray-200 p-4">
-          <h3 className="text-sm font-semibold text-gray-900">{t('inventory.selectIngredientTitle')}</h3>
+          <h3 className="text-sm font-semibold text-gray-900">
+            {t('inventory.selectIngredientTitle')}
+          </h3>
           <button
-            onClick={() => { onClose(); }}
+            onClick={() => {
+              onClose();
+            }}
             className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
           >
             <X className="h-4 w-4" />
@@ -68,7 +68,9 @@ export function IngredientSelector({
               type="text"
               placeholder={t('inventory.searchIngredientsInput')}
               value={search}
-              onChange={(e) => { setSearch(e.target.value); }}
+              onChange={(e) => {
+                setSearch(e.target.value);
+              }}
               autoFocus
               className="w-full rounded-lg border border-gray-300 py-2 pl-9 pr-4 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
             />
@@ -88,13 +90,13 @@ export function IngredientSelector({
             filtered.map((ingredient) => (
               <button
                 key={ingredient.id}
-                onClick={() => { handleSelect(ingredient); }}
+                onClick={() => {
+                  handleSelect(ingredient);
+                }}
                 className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-gray-50"
               >
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-gray-900 truncate">
-                    {ingredient.name}
-                  </p>
+                  <p className="text-sm font-medium text-gray-900 truncate">{ingredient.name}</p>
                   <p className="text-xs text-gray-500">
                     {t('inventory.portionsAvailable', { count: ingredient.currentPortions })}
                   </p>

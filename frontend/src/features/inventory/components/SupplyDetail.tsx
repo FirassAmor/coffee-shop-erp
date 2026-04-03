@@ -63,7 +63,9 @@ function StockGauge({ current, minimum, unit }: StockGaugeProps) {
           <div className="h-2 w-2 rounded-full bg-gray-600" />
           {t('inventory.alertAt', { count: minimum })}
         </span>
-        <span>{maxDisplay}+ {unit}s</span>
+        <span>
+          {maxDisplay}+ {unit}s
+        </span>
       </div>
     </div>
   );
@@ -88,9 +90,7 @@ function StatsCard({ title, value, subtitle, icon, color }: StatsCardProps) {
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-4">
       <div className="flex items-center gap-3">
-        <div className={`rounded-lg p-2 ${colorClasses[color]}`}>
-          {icon}
-        </div>
+        <div className={`rounded-lg p-2 ${colorClasses[color]}`}>{icon}</div>
         <div>
           <p className="text-sm text-gray-500">{title}</p>
           <p className="text-xl font-bold text-gray-900">{value}</p>
@@ -166,8 +166,8 @@ function MovementHistory({ movements, loading, unit }: MovementHistoryProps) {
               </div>
             </div>
             <div className={`font-semibold ${isAdd ? 'text-green-600' : 'text-red-600'}`}>
-              {isAdd ? '+' : '-'}{quantity} {unit}s
-
+              {isAdd ? '+' : '-'}
+              {quantity} {unit}s
             </div>
           </div>
         );
@@ -227,7 +227,9 @@ export function SupplyDetail() {
 
   // Handlers
   const handleDelete = async () => {
-    if (!supply) {return;}
+    if (!supply) {
+      return;
+    }
     await deleteSupply(supply.id);
     setShowDeleteConfirm(false);
     navigate('/inventory/supplies');
@@ -282,7 +284,9 @@ export function SupplyDetail() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <button
-            onClick={() => { navigate('/inventory/supplies'); }}
+            onClick={() => {
+              navigate('/inventory/supplies');
+            }}
             className="rounded-lg p-2 text-gray-600 hover:bg-gray-100"
           >
             <ArrowLeft className="h-5 w-5" />
@@ -307,7 +311,9 @@ export function SupplyDetail() {
             {t('common.edit')}
           </Link>
           <button
-            onClick={() => { setShowDeleteConfirm(true); }}
+            onClick={() => {
+              setShowDeleteConfirm(true);
+            }}
             className="flex items-center gap-2 rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
           >
             <Trash2 className="h-4 w-4" />
@@ -338,7 +344,11 @@ export function SupplyDetail() {
         <StatsCard
           title={t('inventory.itemsPerUnitStat')}
           value={supply.itemsPerUnit ?? t('common.na')}
-          subtitle={supply.itemsPerUnit ? t('inventory.itemsPerUnitLabel', { unit: supply.unit }) : t('inventory.notTracked')}
+          subtitle={
+            supply.itemsPerUnit
+              ? t('inventory.itemsPerUnitLabel', { unit: supply.unit })
+              : t('inventory.notTracked')
+          }
           icon={<Package className="h-5 w-5" />}
           color="blue"
         />
@@ -364,14 +374,18 @@ export function SupplyDetail() {
           <h2 className="text-lg font-semibold text-gray-900">{t('inventory.stockLevel')}</h2>
           <div className="flex items-center gap-2">
             <button
-              onClick={() => { setShowAddBoxesModal(true); }}
+              onClick={() => {
+                setShowAddBoxesModal(true);
+              }}
               className="flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700"
             >
               <TrendingUp className="h-4 w-4" />
               {t('inventory.addUnitsTitle', { unit: supply.unit })}
             </button>
             <button
-              onClick={() => { setShowUseBoxModal(true); }}
+              onClick={() => {
+                setShowUseBoxModal(true);
+              }}
               disabled={supply.currentBoxes === 0}
               className="flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
             >
@@ -401,7 +415,9 @@ export function SupplyDetail() {
                 <p className="text-sm text-gray-500">{t('inventory.estimatedItemsStat')}</p>
                 <p className="text-2xl font-bold text-gray-900">
                   ~{totalItems}
-                  <span className="ml-1 text-sm font-normal text-gray-500">{t('inventory.itemsSuffix')}</span>
+                  <span className="ml-1 text-sm font-normal text-gray-500">
+                    {t('inventory.itemsSuffix')}
+                  </span>
                 </p>
               </div>
             )}
@@ -412,7 +428,9 @@ export function SupplyDetail() {
       {/* Recent Movements */}
       <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-gray-900">{t('inventory.recentMovementsTitle')}</h2>
+          <h2 className="text-lg font-semibold text-gray-900">
+            {t('inventory.recentMovementsTitle')}
+          </h2>
           <Link
             to={`/inventory/movements?itemType=SUPPLY&itemId=${supply.id}`}
             className="text-sm font-medium text-primary-600 hover:text-primary-700"
@@ -432,7 +450,9 @@ export function SupplyDetail() {
       {showAddBoxesModal && (
         <AddBoxesModal
           supply={supply}
-          onClose={() => { setShowAddBoxesModal(false); }}
+          onClose={() => {
+            setShowAddBoxesModal(false);
+          }}
           onSuccess={() => {
             setShowAddBoxesModal(false);
             handleStockUpdated();
@@ -443,7 +463,9 @@ export function SupplyDetail() {
       {showUseBoxModal && (
         <UseBoxModal
           supply={supply}
-          onClose={() => { setShowUseBoxModal(false); }}
+          onClose={() => {
+            setShowUseBoxModal(false);
+          }}
           onSuccess={() => {
             setShowUseBoxModal(false);
             handleStockUpdated();
@@ -458,7 +480,9 @@ export function SupplyDetail() {
         confirmLabel={t('common.delete')}
         variant="danger"
         onConfirm={handleDelete}
-        onCancel={() => { setShowDeleteConfirm(false); }}
+        onCancel={() => {
+          setShowDeleteConfirm(false);
+        }}
       />
     </div>
   );

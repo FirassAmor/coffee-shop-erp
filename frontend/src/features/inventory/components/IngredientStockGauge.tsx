@@ -79,18 +79,13 @@ export function IngredientStockGauge({
           <span className={clsx('text-gray-600 font-medium', sizes.text)}>
             {t('inventory.stockLevel')}
           </span>
-          <span className={clsx('font-semibold', sizes.text)}>
-            {Math.round(percentage)}%
-          </span>
+          <span className={clsx('font-semibold', sizes.text)}>{Math.round(percentage)}%</span>
         </div>
       )}
 
       {/* Progress bar */}
       <div
-        className={clsx(
-          'relative w-full overflow-hidden rounded-full bg-gray-200',
-          sizes.bar
-        )}
+        className={clsx('relative w-full overflow-hidden rounded-full bg-gray-200', sizes.bar)}
         role="progressbar"
         aria-valuenow={currentPortions}
         aria-valuemin={0}
@@ -99,10 +94,7 @@ export function IngredientStockGauge({
       >
         {/* Fill */}
         <div
-          className={clsx(
-            'h-full transition-all duration-300 ease-out',
-            barColor
-          )}
+          className={clsx('h-full transition-all duration-300 ease-out', barColor)}
           style={{ width: `${percentage}%` }}
           data-testid="stock-gauge-fill"
         />
@@ -110,10 +102,7 @@ export function IngredientStockGauge({
         {/* Threshold marker */}
         {minimumAlertPortions > 0 && (
           <div
-            className={clsx(
-              'absolute top-0 h-full bg-gray-600',
-              sizes.marker
-            )}
+            className={clsx('absolute top-0 h-full bg-gray-600', sizes.marker)}
             style={{ left: `${thresholdPercent}%` }}
             data-testid="stock-gauge-threshold"
             aria-hidden="true"
@@ -125,10 +114,7 @@ export function IngredientStockGauge({
       <div className={clsx('flex items-center justify-between text-gray-500', sizes.text)}>
         <span>0</span>
         <span className="flex items-center gap-1">
-          <span
-            className="inline-block h-2 w-2 rounded-full bg-gray-600"
-            aria-hidden="true"
-          />
+          <span className="inline-block h-2 w-2 rounded-full bg-gray-600" aria-hidden="true" />
           {t('inventory.alertAt', { count: minimumAlertPortions })}
         </span>
         <span>{maxDisplay}+</span>

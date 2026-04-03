@@ -7,11 +7,7 @@ interface QRCodeTentProps {
   restaurantName?: string;
 }
 
-export function QRCodeTent({
-  table,
-  orderUrl,
-  restaurantName = 'Coffee House',
-}: QRCodeTentProps) {
+export function QRCodeTent({ table, orderUrl, restaurantName = 'Coffee House' }: QRCodeTentProps) {
   const { dataUrl } = useQRCode(orderUrl, {
     size: 200,
     color: '#1a1a1a',
@@ -28,9 +24,7 @@ export function QRCodeTent({
         <p className="text-xs text-gray-400 font-medium tracking-widest uppercase">
           {restaurantName}
         </p>
-        <p className="text-2xl font-bold text-gray-900 mt-1">
-          Table {table.tableNumber}
-        </p>
+        <p className="text-2xl font-bold text-gray-900 mt-1">Table {table.tableNumber}</p>
       </div>
 
       {/* Front panel (bottom half, visible face) */}
@@ -39,9 +33,7 @@ export function QRCodeTent({
           <p className="text-xs text-gray-400 tracking-widest uppercase font-medium">
             {restaurantName}
           </p>
-          <p className="font-bold text-gray-900 text-base mt-0.5">
-            Table {table.tableNumber}
-          </p>
+          <p className="font-bold text-gray-900 text-base mt-0.5">Table {table.tableNumber}</p>
         </div>
 
         <div className="flex flex-col items-center gap-2">
@@ -60,9 +52,7 @@ export function QRCodeTent({
 
         <div className="text-center">
           <p className="text-sm font-bold text-gray-800">Scan to Order</p>
-          <p className="text-xs text-gray-400 mt-0.5">
-            Point your camera at the QR code
-          </p>
+          <p className="text-xs text-gray-400 mt-0.5">Point your camera at the QR code</p>
         </div>
       </div>
     </div>

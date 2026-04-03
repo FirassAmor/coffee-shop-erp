@@ -111,7 +111,9 @@ export function UseBoxModal({ supply, onClose, onSuccess }: UseBoxModalProps) {
               <Package className="h-5 w-5 text-red-600" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-gray-900">{t('inventory.useUnitsTitle', { unit: supply.unit })}</h2>
+              <h2 className="text-lg font-semibold text-gray-900">
+                {t('inventory.useUnitsTitle', { unit: supply.unit })}
+              </h2>
               <p className="text-sm text-gray-500">{supply.name}</p>
             </div>
           </div>
@@ -142,7 +144,8 @@ export function UseBoxModal({ supply, onClose, onSuccess }: UseBoxModalProps) {
           {/* Quantity */}
           <div>
             <label htmlFor="boxes" className="mb-1 block text-sm font-medium text-gray-700">
-              {t('inventory.quantityToUseLabel', { unit: supply.unit })} <span className="text-red-500">*</span>
+              {t('inventory.quantityToUseLabel', { unit: supply.unit })}{' '}
+              <span className="text-red-500">*</span>
             </label>
             <input
               id="boxes"
@@ -150,7 +153,9 @@ export function UseBoxModal({ supply, onClose, onSuccess }: UseBoxModalProps) {
               min="1"
               max={supply.currentBoxes}
               value={formData.boxes}
-              onChange={(e) => { handleChange('boxes', Number.parseInt(e.target.value, 10) || 0); }}
+              onChange={(e) => {
+                handleChange('boxes', Number.parseInt(e.target.value, 10) || 0);
+              }}
               className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                 isInvalidQuantity
                   ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
@@ -159,7 +164,10 @@ export function UseBoxModal({ supply, onClose, onSuccess }: UseBoxModalProps) {
             />
             {isInvalidQuantity && (
               <p className="mt-1 text-xs text-red-600">
-                {t('inventory.cannotExceedStock', { count: supply.currentBoxes, unit: supply.unit })}
+                {t('inventory.cannotExceedStock', {
+                  count: supply.currentBoxes,
+                  unit: supply.unit,
+                })}
               </p>
             )}
           </div>
@@ -174,7 +182,9 @@ export function UseBoxModal({ supply, onClose, onSuccess }: UseBoxModalProps) {
                 <button
                   key={num}
                   type="button"
-                  onClick={() => { handleQuickSelect(num); }}
+                  onClick={() => {
+                    handleQuickSelect(num);
+                  }}
                   disabled={num > supply.currentBoxes}
                   className={`rounded-lg px-3 py-1 text-sm font-medium ${
                     formData.boxes === num
@@ -187,7 +197,9 @@ export function UseBoxModal({ supply, onClose, onSuccess }: UseBoxModalProps) {
               ))}
               <button
                 type="button"
-                onClick={() => { handleQuickSelect(supply.currentBoxes); }}
+                onClick={() => {
+                  handleQuickSelect(supply.currentBoxes);
+                }}
                 className={`rounded-lg px-3 py-1 text-sm font-medium ${
                   formData.boxes === supply.currentBoxes
                     ? 'bg-red-600 text-white'
@@ -246,11 +258,15 @@ export function UseBoxModal({ supply, onClose, onSuccess }: UseBoxModalProps) {
                 >
                   <div className="flex justify-between">
                     <span>{t('inventory.currentStockColonLabel')}</span>
-                    <span>{supply.currentBoxes} {supply.unit}s</span>
+                    <span>
+                      {supply.currentBoxes} {supply.unit}s
+                    </span>
                   </div>
                   <div className="flex justify-between">
                     <span>{t('inventory.usingLabel')}</span>
-                    <span className="text-red-600">-{formData.boxes} {supply.unit}s</span>
+                    <span className="text-red-600">
+                      -{formData.boxes} {supply.unit}s
+                    </span>
                   </div>
                   <div
                     className={`flex justify-between border-t pt-1 font-medium ${
@@ -262,12 +278,16 @@ export function UseBoxModal({ supply, onClose, onSuccess }: UseBoxModalProps) {
                     }`}
                   >
                     <span>{t('inventory.newStockLabel')}</span>
-                    <span>{Math.max(0, newBoxes)} {supply.unit}s</span>
+                    <span>
+                      {Math.max(0, newBoxes)} {supply.unit}s
+                    </span>
                   </div>
                   {newItems !== null && (
                     <div className="flex justify-between opacity-75">
                       <span>{t('inventory.estimatedItemsLabel')}</span>
-                      <span>~{Math.max(0, newItems)} {t('inventory.itemsSuffix')}</span>
+                      <span>
+                        ~{Math.max(0, newItems)} {t('inventory.itemsSuffix')}
+                      </span>
                     </div>
                   )}
                 </div>
@@ -283,7 +303,9 @@ export function UseBoxModal({ supply, onClose, onSuccess }: UseBoxModalProps) {
             <select
               id="reason"
               value={formData.reason}
-              onChange={(e) => { handleChange('reason', e.target.value as MovementReason); }}
+              onChange={(e) => {
+                handleChange('reason', e.target.value as MovementReason);
+              }}
               className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
             >
               {REASON_OPTIONS.map((option) => (
@@ -302,7 +324,9 @@ export function UseBoxModal({ supply, onClose, onSuccess }: UseBoxModalProps) {
             <textarea
               id="notes"
               value={formData.notes}
-              onChange={(e) => { handleChange('notes', e.target.value); }}
+              onChange={(e) => {
+                handleChange('notes', e.target.value);
+              }}
               placeholder="e.g., Found damaged during inventory check"
               rows={2}
               className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"

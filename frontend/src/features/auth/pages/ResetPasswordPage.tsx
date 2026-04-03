@@ -52,7 +52,9 @@ export function ResetPasswordPage() {
   }, [token]);
 
   const onSubmit = async (data: ResetPasswordFormData) => {
-    if (!token) {return;}
+    if (!token) {
+      return;
+    }
 
     try {
       await resetPassword(token, data.password);
@@ -108,12 +110,7 @@ export function ResetPasswordPage() {
             stroke="currentColor"
             viewBox="0 0 24 24"
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M5 13l4 4L19 7"
-            />
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
           </svg>
         </div>
         <h2 className="text-2xl font-bold text-gray-900">Password reset successful</h2>
@@ -121,10 +118,7 @@ export function ResetPasswordPage() {
           Your password has been reset successfully. You will be redirected to the login page.
         </p>
         <div className="mt-6">
-          <Link
-            to="/login"
-            className="text-primary-600 hover:text-primary-700 font-medium"
-          >
+          <Link to="/login" className="text-primary-600 hover:text-primary-700 font-medium">
             Continue to sign in
           </Link>
         </div>
@@ -135,16 +129,10 @@ export function ResetPasswordPage() {
   return (
     <div>
       <h2 className="text-2xl font-bold text-gray-900">Reset your password</h2>
-      <p className="mt-2 text-gray-600">
-        Please enter your new password below.
-      </p>
+      <p className="mt-2 text-gray-600">Please enter your new password below.</p>
 
       <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-6">
-        {error && (
-          <div className="rounded-lg bg-red-50 p-4 text-sm text-red-600">
-            {error}
-          </div>
-        )}
+        {error && <div className="rounded-lg bg-red-50 p-4 text-sm text-red-600">{error}</div>}
 
         <div className="space-y-4">
           <PasswordInput
@@ -166,19 +154,12 @@ export function ResetPasswordPage() {
           />
         </div>
 
-        <Button
-          type="submit"
-          className="w-full"
-          isLoading={isLoading}
-        >
+        <Button type="submit" className="w-full" isLoading={isLoading}>
           Reset password
         </Button>
 
         <div className="text-center">
-          <Link
-            to="/login"
-            className="text-sm text-gray-600 hover:text-gray-900"
-          >
+          <Link to="/login" className="text-sm text-gray-600 hover:text-gray-900">
             <span className="mr-1">←</span>
             Back to sign in
           </Link>

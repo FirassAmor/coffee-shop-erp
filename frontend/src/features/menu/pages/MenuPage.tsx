@@ -63,7 +63,13 @@ export default function MenuPage() {
       setInventoryRestaurantId(currentRestaurant.id);
       void fetchIngredients();
     }
-  }, [currentRestaurant?.id, fetchCategories, fetchItems, setInventoryRestaurantId, fetchIngredients]);
+  }, [
+    currentRestaurant?.id,
+    fetchCategories,
+    fetchItems,
+    setInventoryRestaurantId,
+    fetchIngredients,
+  ]);
 
   // Filter items based on category and search
   const filteredItems = useMemo(() => {
@@ -90,7 +96,9 @@ export default function MenuPage() {
 
   // Handlers
   const handleRefresh = async () => {
-    if (!currentRestaurant?.id) {return;}
+    if (!currentRestaurant?.id) {
+      return;
+    }
     setIsRefreshing(true);
     clearError();
     await Promise.all([
@@ -163,9 +171,7 @@ export default function MenuPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">{t('menu.title')}</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            {t('menu.subtitle')}
-          </p>
+          <p className="mt-1 text-sm text-gray-500">{t('menu.subtitle')}</p>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -210,7 +216,9 @@ export default function MenuPage() {
             type="text"
             placeholder={t('menu.searchPlaceholder')}
             value={searchQuery}
-            onChange={(e) => { setSearchQuery(e.target.value); }}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+            }}
             className="w-full rounded-lg border border-gray-300 py-2 pl-10 pr-4 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
           />
         </div>
@@ -242,7 +250,10 @@ export default function MenuPage() {
                 {getCategoryName(selectedCategoryId)}
               </h2>
               <span className="text-sm text-gray-500">
-                {filteredItems.length} {filteredItems.length !== 1 ? t('menu.addItem').replace('Add ', '').toLowerCase() + 's' : t('menu.addItem').replace('Add ', '').toLowerCase()}
+                {filteredItems.length}{' '}
+                {filteredItems.length !== 1
+                  ? t('menu.addItem').replace('Add ', '').toLowerCase() + 's'
+                  : t('menu.addItem').replace('Add ', '').toLowerCase()}
               </span>
             </div>
           )}
@@ -271,9 +282,7 @@ export default function MenuPage() {
                 {searchQuery ? t('menu.noItems') : t('menu.noItemsInCategory')}
               </h3>
               <p className="mt-2 text-gray-500">
-                {searchQuery
-                  ? t('common.search')
-                  : t('menu.addItem')}
+                {searchQuery ? t('common.search') : t('menu.addItem')}
               </p>
               {!searchQuery && (
                 <button

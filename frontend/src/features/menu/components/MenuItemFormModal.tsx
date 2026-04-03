@@ -50,7 +50,11 @@ export function MenuItemFormModal({
 }: MenuItemFormModalProps) {
   const { createItem, updateItem, error: storeError, clearError } = useMenuStore();
   const { currentRestaurant } = useRestaurantStore();
-  const { ingredients: availableIngredients, fetchIngredients, setRestaurantId } = useInventoryStore();
+  const {
+    ingredients: availableIngredients,
+    fetchIngredients,
+    setRestaurantId,
+  } = useInventoryStore();
   const isEditing = !!item;
   const { t } = useTranslation();
 
@@ -126,7 +130,7 @@ export function MenuItemFormModal({
       setFormData({
         name: '',
         description: '',
-        categoryId: defaultCategoryId ?? (categories[0]?.id ?? ''),
+        categoryId: defaultCategoryId ?? categories[0]?.id ?? '',
         price: '',
         image: '',
         isAvailable: true,
@@ -289,7 +293,9 @@ export function MenuItemFormModal({
                   id="name"
                   type="text"
                   value={formData.name}
-                  onChange={(e) => { setFormData({ ...formData, name: e.target.value }); }}
+                  onChange={(e) => {
+                    setFormData({ ...formData, name: e.target.value });
+                  }}
                   placeholder={t('menu.form.namePlaceholder')}
                   className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                     errors.name
@@ -302,13 +308,18 @@ export function MenuItemFormModal({
 
               {/* Category */}
               <div>
-                <label htmlFor="categoryId" className="mb-1 block text-sm font-medium text-gray-700">
+                <label
+                  htmlFor="categoryId"
+                  className="mb-1 block text-sm font-medium text-gray-700"
+                >
                   {t('menu.category')} <span className="text-red-500">*</span>
                 </label>
                 <select
                   id="categoryId"
                   value={formData.categoryId}
-                  onChange={(e) => { setFormData({ ...formData, categoryId: e.target.value }); }}
+                  onChange={(e) => {
+                    setFormData({ ...formData, categoryId: e.target.value });
+                  }}
                   className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                     errors.categoryId
                       ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
@@ -322,7 +333,9 @@ export function MenuItemFormModal({
                     </option>
                   ))}
                 </select>
-                {errors.categoryId && <p className="mt-1 text-xs text-red-600">{errors.categoryId}</p>}
+                {errors.categoryId && (
+                  <p className="mt-1 text-xs text-red-600">{errors.categoryId}</p>
+                )}
               </div>
 
               {/* Price */}
@@ -331,14 +344,18 @@ export function MenuItemFormModal({
                   {t('menu.price')} <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium text-gray-400">DT</span>
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium text-gray-400">
+                    DT
+                  </span>
                   <input
                     id="price"
                     type="number"
                     step="0.01"
                     min="0"
                     value={formData.price}
-                    onChange={(e) => { setFormData({ ...formData, price: e.target.value }); }}
+                    onChange={(e) => {
+                      setFormData({ ...formData, price: e.target.value });
+                    }}
                     placeholder="0.00"
                     className={`w-full rounded-lg border py-2 pl-10 pr-4 focus:outline-none focus:ring-1 ${
                       errors.price
@@ -359,7 +376,9 @@ export function MenuItemFormModal({
               <textarea
                 id="description"
                 value={formData.description}
-                onChange={(e) => { setFormData({ ...formData, description: e.target.value }); }}
+                onChange={(e) => {
+                  setFormData({ ...formData, description: e.target.value });
+                }}
                 placeholder={t('menu.form.descriptionPlaceholder')}
                 rows={3}
                 className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
@@ -369,7 +388,9 @@ export function MenuItemFormModal({
             {/* Image Upload */}
             <ImageUpload
               value={formData.image}
-              onChange={(url) => { setFormData({ ...formData, image: url }); }}
+              onChange={(url) => {
+                setFormData({ ...formData, image: url });
+              }}
             />
           </div>
 
@@ -390,7 +411,9 @@ export function MenuItemFormModal({
                     type="number"
                     min="0"
                     value={formData.prepTime}
-                    onChange={(e) => { setFormData({ ...formData, prepTime: e.target.value }); }}
+                    onChange={(e) => {
+                      setFormData({ ...formData, prepTime: e.target.value });
+                    }}
                     placeholder="5"
                     className="w-full rounded-lg border border-gray-300 py-2 pl-10 pr-4 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                   />
@@ -409,7 +432,9 @@ export function MenuItemFormModal({
                     type="number"
                     min="0"
                     value={formData.calories}
-                    onChange={(e) => { setFormData({ ...formData, calories: e.target.value }); }}
+                    onChange={(e) => {
+                      setFormData({ ...formData, calories: e.target.value });
+                    }}
                     placeholder="100"
                     className="w-full rounded-lg border border-gray-300 py-2 pl-10 pr-4 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                   />
@@ -425,7 +450,9 @@ export function MenuItemFormModal({
                   id="tags"
                   type="text"
                   value={formData.tags}
-                  onChange={(e) => { setFormData({ ...formData, tags: e.target.value }); }}
+                  onChange={(e) => {
+                    setFormData({ ...formData, tags: e.target.value });
+                  }}
                   placeholder={t('menu.form.tagsPlaceholder')}
                   className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                 />
@@ -441,7 +468,9 @@ export function MenuItemFormModal({
                   id="allergens"
                   type="text"
                   value={formData.allergens}
-                  onChange={(e) => { setFormData({ ...formData, allergens: e.target.value }); }}
+                  onChange={(e) => {
+                    setFormData({ ...formData, allergens: e.target.value });
+                  }}
                   placeholder={t('menu.form.allergensPlaceholder')}
                   className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                 />
@@ -493,7 +522,9 @@ export function MenuItemFormModal({
               </div>
               <button
                 type="button"
-                onClick={() => { setFormData({ ...formData, isAvailable: !formData.isAvailable }); }}
+                onClick={() => {
+                  setFormData({ ...formData, isAvailable: !formData.isAvailable });
+                }}
                 className={`relative h-6 w-11 rounded-full transition-colors ${
                   formData.isAvailable ? 'bg-green-600' : 'bg-gray-300'
                 }`}
@@ -513,13 +544,17 @@ export function MenuItemFormModal({
                   <Star className="h-4 w-4 text-yellow-600" />
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-gray-700">{t('menu.form.featuredLabel')}</p>
+                  <p className="text-sm font-medium text-gray-700">
+                    {t('menu.form.featuredLabel')}
+                  </p>
                   <p className="text-xs text-gray-500">{t('menu.form.featuredDesc')}</p>
                 </div>
               </div>
               <button
                 type="button"
-                onClick={() => { setFormData({ ...formData, isFeatured: !formData.isFeatured }); }}
+                onClick={() => {
+                  setFormData({ ...formData, isFeatured: !formData.isFeatured });
+                }}
                 className={`relative h-6 w-11 rounded-full transition-colors ${
                   formData.isFeatured ? 'bg-yellow-500' : 'bg-gray-300'
                 }`}

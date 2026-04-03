@@ -73,12 +73,14 @@ export function CategoryFormModal({ isOpen, onClose, category }: CategoryFormMod
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!validate()) {return;}
+    if (!validate()) {
+      return;
+    }
 
     setIsSubmitting(true);
 
     try {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
       if (isEditing && category) {
         const data: UpdateCategoryInput = {
           name: formData.name.trim(),
@@ -104,7 +106,9 @@ export function CategoryFormModal({ isOpen, onClose, category }: CategoryFormMod
     }
   };
 
-  if (!isOpen) {return null;}
+  if (!isOpen) {
+    return null;
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
@@ -146,7 +150,9 @@ export function CategoryFormModal({ isOpen, onClose, category }: CategoryFormMod
               id="name"
               type="text"
               value={formData.name}
-              onChange={(e) => { setFormData({ ...formData, name: e.target.value }); }}
+              onChange={(e) => {
+                setFormData({ ...formData, name: e.target.value });
+              }}
               placeholder={t('menu.categoryForm.categoryNamePlaceholder')}
               className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                 errors.name
@@ -165,7 +171,9 @@ export function CategoryFormModal({ isOpen, onClose, category }: CategoryFormMod
             <textarea
               id="description"
               value={formData.description}
-              onChange={(e) => { setFormData({ ...formData, description: e.target.value }); }}
+              onChange={(e) => {
+                setFormData({ ...formData, description: e.target.value });
+              }}
               placeholder={t('menu.categoryForm.descriptionPlaceholder')}
               rows={3}
               className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
@@ -181,7 +189,9 @@ export function CategoryFormModal({ isOpen, onClose, category }: CategoryFormMod
               id="image"
               type="url"
               value={formData.image}
-              onChange={(e) => { setFormData({ ...formData, image: e.target.value }); }}
+              onChange={(e) => {
+                setFormData({ ...formData, image: e.target.value });
+              }}
               placeholder={t('menu.categoryForm.imageUrlPlaceholder')}
               className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
             />
@@ -195,7 +205,9 @@ export function CategoryFormModal({ isOpen, onClose, category }: CategoryFormMod
             </div>
             <button
               type="button"
-              onClick={() => { setFormData({ ...formData, isActive: !formData.isActive }); }}
+              onClick={() => {
+                setFormData({ ...formData, isActive: !formData.isActive });
+              }}
               className={`relative h-6 w-11 rounded-full transition-colors ${
                 formData.isActive ? 'bg-primary-600' : 'bg-gray-300'
               }`}

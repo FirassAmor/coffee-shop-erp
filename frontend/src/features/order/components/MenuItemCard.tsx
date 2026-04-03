@@ -18,21 +18,23 @@ export function MenuItemCard({ item, onAdd }: MenuItemCardProps) {
   const handleAdd = () => {
     onAdd();
     setJustAdded(true);
-    setTimeout(() => { setJustAdded(false); }, 800);
+    setTimeout(() => {
+      setJustAdded(false);
+    }, 800);
   };
 
   const hasModifiers =
     // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
-    (item.options && item.options.length > 0) ||
-    (item.variants && item.variants.length > 1);
+    (item.options && item.options.length > 0) || (item.variants && item.variants.length > 1);
 
   // Show price range if variants exist
-  const priceRange = item.variants && item.variants.length > 1
-    ? {
-        min: item.price + Math.min(...item.variants.map(v => v.priceModifier)),
-        max: item.price + Math.max(...item.variants.map(v => v.priceModifier)),
-      }
-    : null;
+  const priceRange =
+    item.variants && item.variants.length > 1
+      ? {
+          min: item.price + Math.min(...item.variants.map((v) => v.priceModifier)),
+          max: item.price + Math.max(...item.variants.map((v) => v.priceModifier)),
+        }
+      : null;
 
   return (
     <div className="bg-white rounded-2xl overflow-hidden shadow-[0_2px_12px_rgba(0,0,0,0.06)] hover:shadow-[0_4px_20px_rgba(0,0,0,0.10)] transition-all duration-200 active:scale-[0.98]">
@@ -54,9 +56,7 @@ export function MenuItemCard({ item, onAdd }: MenuItemCardProps) {
         {/* Content */}
         <div className="flex-1 min-w-0 px-3.5 py-3 flex flex-col justify-between gap-2">
           <div>
-            <h3 className="font-bold text-gray-900 text-[15px] leading-snug">
-              {item.name}
-            </h3>
+            <h3 className="font-bold text-gray-900 text-[15px] leading-snug">{item.name}</h3>
             {item.description && (
               <p className="text-[13px] text-gray-400 mt-0.5 line-clamp-2 leading-relaxed">
                 {item.description}
@@ -92,11 +92,7 @@ export function MenuItemCard({ item, onAdd }: MenuItemCardProps) {
                   : 'bg-amber-500 text-white hover:bg-amber-600 active:scale-95 shadow-amber-500/30'
               }`}
             >
-              {justAdded ? (
-                <Check className="h-4 w-4" />
-              ) : (
-                <Plus className="h-5 w-5" />
-              )}
+              {justAdded ? <Check className="h-4 w-4" /> : <Plus className="h-5 w-5" />}
             </button>
           </div>
         </div>

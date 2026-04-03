@@ -9,7 +9,7 @@ export function VerifyEmailPage() {
   const navigate = useNavigate();
   const token = searchParams.get('token');
   const { verifyEmail, isAuthenticated } = useAuthStore();
-  
+
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
   const [errorMessage, setErrorMessage] = useState<string>('');
 
@@ -30,7 +30,11 @@ export function VerifyEmailPage() {
         }, 3000);
       } catch (err) {
         setStatus('error');
-        setErrorMessage(err instanceof Error ? err.message : 'Verification failed. The link may be expired or invalid.');
+        setErrorMessage(
+          err instanceof Error
+            ? err.message
+            : 'Verification failed. The link may be expired or invalid.'
+        );
       }
     };
 
@@ -56,18 +60,11 @@ export function VerifyEmailPage() {
             stroke="currentColor"
             viewBox="0 0 24 24"
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M5 13l4 4L19 7"
-            />
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
           </svg>
         </div>
         <h2 className="text-2xl font-bold text-gray-900">Email Verified!</h2>
-        <p className="mt-2 text-gray-600">
-          Your email has been verified successfully.
-        </p>
+        <p className="mt-2 text-gray-600">Your email has been verified successfully.</p>
         <p className="mt-1 text-sm text-gray-500">
           Redirecting you {isAuthenticated ? 'to dashboard' : 'to login'}...
         </p>
@@ -86,12 +83,7 @@ export function VerifyEmailPage() {
   return (
     <div className="text-center">
       <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-100">
-        <svg
-          className="h-8 w-8 text-red-600"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
+        <svg className="h-8 w-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -102,7 +94,7 @@ export function VerifyEmailPage() {
       </div>
       <h2 className="text-2xl font-bold text-gray-900">Verification Failed</h2>
       <p className="mt-2 text-gray-600">{errorMessage}</p>
-      
+
       <div className="mt-6 space-y-3">
         {isAuthenticated ? (
           <Button
@@ -116,17 +108,11 @@ export function VerifyEmailPage() {
         ) : (
           <>
             <div>
-              <Link
-                to="/login"
-                className="text-primary-600 hover:text-primary-700 font-medium"
-              >
+              <Link to="/login" className="text-primary-600 hover:text-primary-700 font-medium">
                 Sign in
               </Link>
               <span className="mx-2 text-gray-400">or</span>
-              <Link
-                to="/register"
-                className="text-primary-600 hover:text-primary-700 font-medium"
-              >
+              <Link to="/register" className="text-primary-600 hover:text-primary-700 font-medium">
                 Create account
               </Link>
             </div>

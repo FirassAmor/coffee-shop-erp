@@ -1,14 +1,43 @@
 import { useState, useEffect, useMemo } from 'react';
-import { X, Loader2, CheckCircle, AlertTriangle, MessageSquare, ThumbsUp, Search, Coffee } from 'lucide-react';
+import {
+  X,
+  Loader2,
+  CheckCircle,
+  AlertTriangle,
+  MessageSquare,
+  ThumbsUp,
+  Search,
+  Coffee,
+} from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useClaimStore } from '@/store/claimStore';
 import { publicService } from '@/services/publicService';
 import type { ClaimType, ClaimCategory, MenuItem } from '@/types';
 
-const CLAIM_TYPES: { value: ClaimType; label: string; icon: typeof AlertTriangle; description: string }[] = [
-  { value: 'PRODUCT_QUALITY', label: 'Product Issue', icon: AlertTriangle, description: 'Wrong item, quality, or missing' },
-  { value: 'SERVICE', label: 'Service Issue', icon: MessageSquare, description: 'Speed, staff, or cleanliness' },
-  { value: 'GENERAL_FEEDBACK', label: 'Feedback', icon: ThumbsUp, description: 'Compliments or suggestions' },
+const CLAIM_TYPES: {
+  value: ClaimType;
+  label: string;
+  icon: typeof AlertTriangle;
+  description: string;
+}[] = [
+  {
+    value: 'PRODUCT_QUALITY',
+    label: 'Product Issue',
+    icon: AlertTriangle,
+    description: 'Wrong item, quality, or missing',
+  },
+  {
+    value: 'SERVICE',
+    label: 'Service Issue',
+    icon: MessageSquare,
+    description: 'Speed, staff, or cleanliness',
+  },
+  {
+    value: 'GENERAL_FEEDBACK',
+    label: 'Feedback',
+    icon: ThumbsUp,
+    description: 'Compliments or suggestions',
+  },
 ];
 
 const CATEGORIES_BY_TYPE: Record<ClaimType, { value: ClaimCategory; label: string }[]> = {
@@ -36,7 +65,12 @@ interface CustomerClaimFormProps {
   onClose: () => void;
 }
 
-export function CustomerClaimForm({ restaurantId, orderId, restaurantSlug, onClose }: CustomerClaimFormProps) {
+export function CustomerClaimForm({
+  restaurantId,
+  orderId,
+  restaurantSlug,
+  onClose,
+}: CustomerClaimFormProps) {
   const submitClaim = useClaimStore((s) => s.submitClaim);
 
   const [claimType, setClaimType] = useState<ClaimType>('PRODUCT_QUALITY');
@@ -58,27 +92,43 @@ export function CustomerClaimForm({ restaurantId, orderId, restaurantSlug, onClo
 
   // Load menu items for product picker
   useEffect(() => {
-    if (claimType !== 'PRODUCT_QUALITY' || !restaurantSlug) {return;}
+    if (claimType !== 'PRODUCT_QUALITY' || !restaurantSlug) {
+      return;
+    }
     let cancelled = false;
     setMenuItemsLoading(true);
-    publicService.getPublicMenu(restaurantSlug).then((res) => {
-      if (cancelled) {return;}
-      const items: MenuItem[] = [];
-      for (const cat of res.categories) {
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-        if (cat.items) {items.push(...cat.items);}
-      }
-      setMenuItems(items);
-    }).catch(() => {
-      // non-critical
-    }).finally(() => {
-      if (!cancelled) {setMenuItemsLoading(false);}
-    });
-    return () => { cancelled = true; };
+    publicService
+      .getPublicMenu(restaurantSlug)
+      .then((res) => {
+        if (cancelled) {
+          return;
+        }
+        const items: MenuItem[] = [];
+        for (const cat of res.categories) {
+          // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+          if (cat.items) {
+            items.push(...cat.items);
+          }
+        }
+        setMenuItems(items);
+      })
+      .catch(() => {
+        // non-critical
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setMenuItemsLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [claimType, restaurantSlug]);
 
   const filteredMenuItems = useMemo(() => {
-    if (!menuItemSearch.trim()) {return menuItems;}
+    if (!menuItemSearch.trim()) {
+      return menuItems;
+    }
     const q = menuItemSearch.toLowerCase();
     return menuItems.filter((item) => item.name.toLowerCase().includes(q));
   }, [menuItems, menuItemSearch]);
@@ -156,7 +206,10 @@ export function CustomerClaimForm({ restaurantId, orderId, restaurantSlug, onClo
             <h2 className="text-lg font-bold text-gray-900">Give Feedback</h2>
             <p className="text-sm text-gray-500">We value your input</p>
           </div>
-          <button onClick={onClose} className="p-2 text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-100">
+          <button
+            onClick={onClose}
+            className="p-2 text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-100"
+          >
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -175,20 +228,26 @@ export function CustomerClaimForm({ restaurantId, orderId, restaurantSlug, onClo
                   <button
                     key={t.value}
                     type="button"
-                    onClick={() => { handleTypeChange(t.value); }}
+                    onClick={() => {
+                      handleTypeChange(t.value);
+                    }}
                     className={`w-full flex items-center gap-3 p-3.5 rounded-xl border-2 text-left transition-all ${
                       isActive
                         ? 'border-amber-500 bg-amber-50'
                         : 'border-gray-200 hover:border-gray-300'
                     }`}
                   >
-                    <div className={`h-9 w-9 rounded-lg flex items-center justify-center flex-shrink-0 ${
-                      isActive ? 'bg-amber-500 text-white' : 'bg-gray-100 text-gray-500'
-                    }`}>
+                    <div
+                      className={`h-9 w-9 rounded-lg flex items-center justify-center flex-shrink-0 ${
+                        isActive ? 'bg-amber-500 text-white' : 'bg-gray-100 text-gray-500'
+                      }`}
+                    >
                       <Icon className="h-4.5 w-4.5" />
                     </div>
                     <div>
-                      <span className={`text-sm font-medium ${isActive ? 'text-amber-800' : 'text-gray-700'}`}>
+                      <span
+                        className={`text-sm font-medium ${isActive ? 'text-amber-800' : 'text-gray-700'}`}
+                      >
                         {t.label}
                       </span>
                       <p className="text-xs text-gray-500">{t.description}</p>
@@ -204,7 +263,9 @@ export function CustomerClaimForm({ restaurantId, orderId, restaurantSlug, onClo
             <label className="block text-sm font-semibold text-gray-800 mb-1.5">Category</label>
             <select
               value={category}
-              onChange={(e) => { setCategory(e.target.value as ClaimCategory); }}
+              onChange={(e) => {
+                setCategory(e.target.value as ClaimCategory);
+              }}
               className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-white"
             >
               {CATEGORIES_BY_TYPE[claimType].map((cat) => (
@@ -237,7 +298,9 @@ export function CustomerClaimForm({ restaurantId, orderId, restaurantSlug, onClo
                       type="text"
                       placeholder="Search menu items..."
                       value={menuItemSearch}
-                      onChange={(e) => { setMenuItemSearch(e.target.value); }}
+                      onChange={(e) => {
+                        setMenuItemSearch(e.target.value);
+                      }}
                       className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
                     />
                   </div>
@@ -262,7 +325,13 @@ export function CustomerClaimForm({ restaurantId, orderId, restaurantSlug, onClo
                         }`}
                       >
                         <Coffee className="h-4 w-4 text-gray-400 flex-shrink-0" />
-                        <span className={selectedMenuItemId === item.id ? 'font-medium text-amber-800' : 'text-gray-700'}>
+                        <span
+                          className={
+                            selectedMenuItemId === item.id
+                              ? 'font-medium text-amber-800'
+                              : 'text-gray-700'
+                          }
+                        >
                           {item.name}
                         </span>
                       </button>
@@ -289,7 +358,9 @@ export function CustomerClaimForm({ restaurantId, orderId, restaurantSlug, onClo
             <input
               type="text"
               value={title}
-              onChange={(e) => { setTitle(e.target.value); }}
+              onChange={(e) => {
+                setTitle(e.target.value);
+              }}
               placeholder="Brief summary of your feedback"
               maxLength={255}
               className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
@@ -303,12 +374,16 @@ export function CustomerClaimForm({ restaurantId, orderId, restaurantSlug, onClo
             </label>
             <textarea
               value={description}
-              onChange={(e) => { setDescription(e.target.value); }}
+              onChange={(e) => {
+                setDescription(e.target.value);
+              }}
               placeholder="Please describe in detail what happened..."
               rows={4}
               className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm resize-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
             />
-            <p className={`text-xs mt-1 ${description.length >= 20 ? 'text-green-600' : 'text-gray-400'}`}>
+            <p
+              className={`text-xs mt-1 ${description.length >= 20 ? 'text-green-600' : 'text-gray-400'}`}
+            >
               {description.length}/20 characters minimum
             </p>
           </div>
@@ -322,21 +397,27 @@ export function CustomerClaimForm({ restaurantId, orderId, restaurantSlug, onClo
               <input
                 type="text"
                 value={customerName}
-                onChange={(e) => { setCustomerName(e.target.value); }}
+                onChange={(e) => {
+                  setCustomerName(e.target.value);
+                }}
                 placeholder="Your name"
                 className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-white"
               />
               <input
                 type="email"
                 value={customerEmail}
-                onChange={(e) => { setCustomerEmail(e.target.value); }}
+                onChange={(e) => {
+                  setCustomerEmail(e.target.value);
+                }}
                 placeholder="Email address"
                 className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-white"
               />
               <input
                 type="tel"
                 value={customerPhone}
-                onChange={(e) => { setCustomerPhone(e.target.value); }}
+                onChange={(e) => {
+                  setCustomerPhone(e.target.value);
+                }}
                 placeholder="Phone number"
                 className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-white"
               />
@@ -344,9 +425,7 @@ export function CustomerClaimForm({ restaurantId, orderId, restaurantSlug, onClo
           </div>
 
           {/* Error */}
-          {error && (
-            <p className="text-sm text-red-600 bg-red-50 rounded-xl px-4 py-3">{error}</p>
-          )}
+          {error && <p className="text-sm text-red-600 bg-red-50 rounded-xl px-4 py-3">{error}</p>}
 
           {/* Actions */}
           <div className="flex gap-2 pt-1 pb-2">

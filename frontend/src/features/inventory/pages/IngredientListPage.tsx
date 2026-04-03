@@ -29,15 +29,14 @@ export function IngredientListPage() {
 
   return (
     <>
-      <IngredientList
-        onAddStock={setAddStockIngredient}
-        onReduceStock={setReduceStockIngredient}
-      />
+      <IngredientList onAddStock={setAddStockIngredient} onReduceStock={setReduceStockIngredient} />
 
       {addStockIngredient && (
         <AddStockModal
           ingredient={addStockIngredient}
-          onClose={() => { setAddStockIngredient(null); }}
+          onClose={() => {
+            setAddStockIngredient(null);
+          }}
           onSuccess={() => {
             setAddStockIngredient(null);
             handleStockUpdated();
@@ -48,7 +47,9 @@ export function IngredientListPage() {
       {reduceStockIngredient && (
         <ReduceStockModal
           ingredient={reduceStockIngredient}
-          onClose={() => { setReduceStockIngredient(null); }}
+          onClose={() => {
+            setReduceStockIngredient(null);
+          }}
           onSuccess={() => {
             setReduceStockIngredient(null);
             handleStockUpdated();

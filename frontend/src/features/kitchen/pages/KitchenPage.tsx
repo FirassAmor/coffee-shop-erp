@@ -26,15 +26,19 @@ function ElapsedTimer({ createdAt }: { createdAt: string }) {
   const [now, setNow] = useState(Date.now());
 
   useEffect(() => {
-    const interval = setInterval(() => { setNow(Date.now()); }, 1000);
-    return () => { clearInterval(interval); };
+    const interval = setInterval(() => {
+      setNow(Date.now());
+    }, 1000);
+    return () => {
+      clearInterval(interval);
+    };
   }, []);
 
   const diff = now - new Date(createdAt).getTime();
   const mins = Math.floor(diff / 60000);
-  const elapsed = mins < 1 ? '< 1m' : mins < 60 ? `${mins}m` : `${Math.floor(mins / 60)}h ${mins % 60}m`;
-  const urgencyColor =
-    mins >= 15 ? 'text-red-400' : mins >= 8 ? 'text-amber-400' : 'text-gray-400';
+  const elapsed =
+    mins < 1 ? '< 1m' : mins < 60 ? `${mins}m` : `${Math.floor(mins / 60)}h ${mins % 60}m`;
+  const urgencyColor = mins >= 15 ? 'text-red-400' : mins >= 8 ? 'text-amber-400' : 'text-gray-400';
 
   return (
     <span className={`flex items-center gap-1 text-xs font-mono ${urgencyColor}`}>
@@ -58,7 +62,9 @@ function StationTabs() {
   return (
     <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
       <button
-        onClick={() => { setActiveStation(null); }}
+        onClick={() => {
+          setActiveStation(null);
+        }}
         className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
           activeStationId === null
             ? 'bg-white text-gray-900'
@@ -72,7 +78,9 @@ function StationTabs() {
         .map((station) => (
           <button
             key={station.id}
-            onClick={() => { setActiveStation(station.id); }}
+            onClick={() => {
+              setActiveStation(station.id);
+            }}
             className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
               activeStationId === station.id
                 ? 'bg-white text-gray-900'
@@ -94,13 +102,7 @@ function StationTabs() {
 // Order Item Row
 // ============================================================================
 
-function KitchenItemRow({
-  item,
-  orderId,
-}: {
-  item: OrderItem;
-  orderId: string;
-}) {
+function KitchenItemRow({ item, orderId }: { item: OrderItem; orderId: string }) {
   const { t } = useTranslation();
   const { startPreparing, markItemReady, markItemServed, updatingItems } = useKitchenStore();
   const key = `${orderId}-${item.id}`;
@@ -108,14 +110,18 @@ function KitchenItemRow({
   const upperStatus = item.status.toUpperCase();
 
   const statusConfig: Record<string, { label: string; bg: string; text: string }> = {
-    PENDING:   { label: t('kitchen.statusPending'),   bg: 'bg-amber-500/20', text: 'text-amber-300' },
-    PREPARING: { label: t('kitchen.statusCooking'),   bg: 'bg-blue-500/20',  text: 'text-blue-300' },
-    READY:     { label: t('kitchen.statusReady'),     bg: 'bg-green-500/20', text: 'text-green-300' },
-    SERVED:    { label: t('kitchen.statusServed'),    bg: 'bg-gray-500/20',  text: 'text-gray-400' },
-    CANCELLED: { label: t('kitchen.statusCancelled'), bg: 'bg-red-500/20',   text: 'text-red-400' },
+    PENDING: { label: t('kitchen.statusPending'), bg: 'bg-amber-500/20', text: 'text-amber-300' },
+    PREPARING: { label: t('kitchen.statusCooking'), bg: 'bg-blue-500/20', text: 'text-blue-300' },
+    READY: { label: t('kitchen.statusReady'), bg: 'bg-green-500/20', text: 'text-green-300' },
+    SERVED: { label: t('kitchen.statusServed'), bg: 'bg-gray-500/20', text: 'text-gray-400' },
+    CANCELLED: { label: t('kitchen.statusCancelled'), bg: 'bg-red-500/20', text: 'text-red-400' },
   };
 
-  const config = statusConfig[upperStatus] ?? { label: item.status, bg: 'bg-gray-500/20', text: 'text-gray-400' };
+  const config = statusConfig[upperStatus] ?? {
+    label: item.status,
+    bg: 'bg-gray-500/20',
+    text: 'text-gray-400',
+  };
   const canAct = upperStatus !== 'SERVED' && upperStatus !== 'CANCELLED';
 
   const handleAction = useCallback(() => {
@@ -147,7 +153,9 @@ function KitchenItemRow({
             </p>
           ) : null}
           {item.notes ? (
-            <p className="text-amber-400/70 text-xs truncate">{t('kitchen.itemNote', { note: item.notes })}</p>
+            <p className="text-amber-400/70 text-xs truncate">
+              {t('kitchen.itemNote', { note: item.notes })}
+            </p>
           ) : null}
         </div>
       </div>
@@ -162,8 +170,11 @@ function KitchenItemRow({
             disabled={isUpdating}
             className="p-1.5 rounded-lg bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white transition-colors disabled:opacity-50"
             aria-label={
-              upperStatus === 'PENDING' ? t('kitchen.startPreparing') :
-              upperStatus === 'PREPARING' ? t('kitchen.markAsReady') : t('kitchen.markAsServed')
+              upperStatus === 'PENDING'
+                ? t('kitchen.startPreparing')
+                : upperStatus === 'PREPARING'
+                  ? t('kitchen.markAsReady')
+                  : t('kitchen.markAsServed')
             }
           >
             {isUpdating ? (
@@ -210,11 +221,17 @@ function KitchenOrderCard({ order }: { order: Order }) {
   const pendingCount = order.items.filter((i) => i.status.toUpperCase() === 'PENDING').length;
   const preparingCount = order.items.filter((i) => i.status.toUpperCase() === 'PREPARING').length;
   let borderColor = 'border-l-amber-500';
-  if (preparingCount > 0) { borderColor = 'border-l-blue-500'; }
-  if (allReady) { borderColor = 'border-l-green-500'; }
+  if (preparingCount > 0) {
+    borderColor = 'border-l-blue-500';
+  }
+  if (allReady) {
+    borderColor = 'border-l-green-500';
+  }
 
   return (
-    <div className={`bg-gray-900 rounded-xl border border-gray-800 border-l-4 ${borderColor} overflow-hidden`}>
+    <div
+      className={`bg-gray-900 rounded-xl border border-gray-800 border-l-4 ${borderColor} overflow-hidden`}
+    >
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-gray-800">
         <div className="flex items-center gap-3">
@@ -227,7 +244,11 @@ function KitchenOrderCard({ order }: { order: Order }) {
             </span>
           ) : (
             <span className="px-2 py-0.5 rounded bg-gray-800 text-gray-400 text-xs">
-              {order.type === 'TAKEOUT' ? t('kitchen.takeout') : order.type === 'DELIVERY' ? t('kitchen.delivery') : t('kitchen.dineIn')}
+              {order.type === 'TAKEOUT'
+                ? t('kitchen.takeout')
+                : order.type === 'DELIVERY'
+                  ? t('kitchen.delivery')
+                  : t('kitchen.dineIn')}
             </span>
           )}
         </div>
@@ -258,7 +279,9 @@ function KitchenOrderCard({ order }: { order: Order }) {
       {/* Actions */}
       <div className="px-3 pb-3 flex gap-2">
         <button
-          onClick={() => { handleCancel(); }}
+          onClick={() => {
+            handleCancel();
+          }}
           disabled={isUpdating}
           className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg text-sm font-medium bg-red-900/30 text-red-400 hover:bg-red-900/50 transition-colors disabled:opacity-50"
           title={t('kitchen.cancelOrderTitle')}
@@ -358,16 +381,22 @@ export default function KitchenPage() {
   const restaurantId = currentRestaurant?.id;
 
   useEffect(() => {
-    if (!restaurantId) { return; }
+    if (!restaurantId) {
+      return;
+    }
     void fetchStations(restaurantId);
     startPolling(restaurantId, 10000);
-    return () => { stopPolling(); };
+    return () => {
+      stopPolling();
+    };
   }, [restaurantId, fetchStations, startPolling, stopPolling]);
 
   // Re-fetch when station changes
   const activeStationId = useKitchenStore((s) => s.activeStationId);
   useEffect(() => {
-    if (!restaurantId) { return; }
+    if (!restaurantId) {
+      return;
+    }
     void fetchOrders(restaurantId);
   }, [activeStationId, restaurantId, fetchOrders]);
 
@@ -385,9 +414,7 @@ export default function KitchenPage() {
 
     for (const order of orders) {
       const statuses = order.items.map((i) => i.status.toUpperCase());
-      const allReady = statuses.every(
-        (s) => s === 'READY' || s === 'SERVED' || s === 'CANCELLED',
-      );
+      const allReady = statuses.every((s) => s === 'READY' || s === 'SERVED' || s === 'CANCELLED');
       const anyPreparing = statuses.some((s) => s === 'PREPARING');
 
       if (allReady) {
@@ -437,7 +464,9 @@ export default function KitchenPage() {
             onClick={toggleSound}
             className="p-2 rounded-lg bg-gray-800 text-gray-400 hover:text-white transition-colors"
             title={soundEnabled ? t('kitchen.muteNotifications') : t('kitchen.enableNotifications')}
-            aria-label={soundEnabled ? t('kitchen.muteNotifications') : t('kitchen.enableNotifications')}
+            aria-label={
+              soundEnabled ? t('kitchen.muteNotifications') : t('kitchen.enableNotifications')
+            }
           >
             {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
           </button>
@@ -457,9 +486,7 @@ export default function KitchenPage() {
       {error ? (
         <div className="mb-4 px-4 py-3 rounded-lg bg-red-500/10 border border-red-500/20 flex items-center gap-2">
           <AlertCircle className="h-4 w-4 text-red-400 shrink-0" />
-          <p className="text-red-300 text-sm flex-1">
-            {t('kitchen.errorOccurred')}
-          </p>
+          <p className="text-red-300 text-sm flex-1">{t('kitchen.errorOccurred')}</p>
           <button onClick={clearError} className="text-red-400 hover:text-red-300 text-xs">
             {t('kitchen.dismiss')}
           </button>

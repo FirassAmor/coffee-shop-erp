@@ -13,41 +13,63 @@ function formatRelativeTime(dateStr: string): string {
   const diffMs = now - date;
   const diffMin = Math.floor(diffMs / 60000);
 
-  if (diffMin < 1) { return 'just now'; }
-  if (diffMin < 60) { return `${diffMin}m ago`; }
+  if (diffMin < 1) {
+    return 'just now';
+  }
+  if (diffMin < 60) {
+    return `${diffMin}m ago`;
+  }
   const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) { return `${diffHr}h ago`; }
+  if (diffHr < 24) {
+    return `${diffHr}h ago`;
+  }
   const diffDays = Math.floor(diffHr / 24);
   return `${diffDays}d ago`;
 }
 
 function severityColor(severity: string): string {
   switch (severity) {
-    case 'critical': return 'border-l-red-500';
-    case 'warning': return 'border-l-amber-500';
-    default: return 'border-l-blue-500';
+    case 'critical':
+      return 'border-l-red-500';
+    case 'warning':
+      return 'border-l-amber-500';
+    default:
+      return 'border-l-blue-500';
   }
 }
 
 function typeIcon(type: string): string {
   switch (type) {
-    case 'order.new': return '🛒';
-    case 'order.status': return '📋';
-    case 'bill.requested': return '💳';
-    case 'table.cleaning': return '🧹';
-    case 'stock.low': return '⚠️';
-    case 'stock.critical': return '🚨';
-    default: return '🔔';
+    case 'order.new':
+      return '🛒';
+    case 'order.status':
+      return '📋';
+    case 'bill.requested':
+      return '💳';
+    case 'table.cleaning':
+      return '🧹';
+    case 'stock.low':
+      return '⚠️';
+    case 'stock.critical':
+      return '🚨';
+    default:
+      return '🔔';
   }
 }
 
 function referenceRoute(notification: Notification): string | null {
-  if (!notification.referenceType || !notification.referenceId) { return null; }
+  if (!notification.referenceType || !notification.referenceId) {
+    return null;
+  }
   switch (notification.referenceType) {
-    case 'order': return '/orders';
-    case 'table': return '/tables';
-    case 'ingredient': return '/inventory';
-    default: return null;
+    case 'order':
+      return '/orders';
+    case 'table':
+      return '/tables';
+    case 'ingredient':
+      return '/inventory';
+    default:
+      return null;
   }
 }
 
@@ -86,7 +108,9 @@ export function NotificationDropdown() {
     if (open) {
       document.addEventListener('mousedown', handleClickOutside);
     }
-    return () => { document.removeEventListener('mousedown', handleClickOutside); };
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
   }, [open]);
 
   const handleNotificationClick = (notification: Notification) => {
@@ -110,7 +134,9 @@ export function NotificationDropdown() {
     <div className="relative" ref={dropdownRef}>
       {/* Bell button */}
       <button
-        onClick={() => { setOpen(!open); }}
+        onClick={() => {
+          setOpen(!open);
+        }}
         className="relative p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
         aria-label={t('notifications.title')}
       >
@@ -147,7 +173,9 @@ export function NotificationDropdown() {
                 </button>
               )}
               <button
-                onClick={() => { setOpen(false); }}
+                onClick={() => {
+                  setOpen(false);
+                }}
                 className="p-1 text-gray-400 hover:text-gray-600 rounded"
               >
                 <X className="w-4 h-4" />
@@ -186,30 +214,48 @@ export function NotificationDropdown() {
                     severityColor(notification.severity),
                     !notification.isRead && 'bg-blue-50/40'
                   )}
-                  onClick={() => { handleNotificationClick(notification); }}
+                  onClick={() => {
+                    handleNotificationClick(notification);
+                  }}
                 >
                   {/* Type icon */}
-                  <span className="text-lg mt-0.5 shrink-0 leading-none">{typeIcon(notification.type)}</span>
+                  <span className="text-lg mt-0.5 shrink-0 leading-none">
+                    {typeIcon(notification.type)}
+                  </span>
 
                   {/* Content */}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className={clsx('text-sm leading-snug', !notification.isRead ? 'font-semibold text-gray-900' : 'font-medium text-gray-700')}>
+                      <span
+                        className={clsx(
+                          'text-sm leading-snug',
+                          !notification.isRead
+                            ? 'font-semibold text-gray-900'
+                            : 'font-medium text-gray-700'
+                        )}
+                      >
                         {notification.title}
                       </span>
                       {!notification.isRead && (
                         <span className="w-1.5 h-1.5 bg-blue-500 rounded-full shrink-0" />
                       )}
                     </div>
-                    <p className="text-xs text-gray-500 mt-0.5 line-clamp-2 leading-relaxed">{notification.message}</p>
-                    <span className="text-[11px] text-gray-400 mt-1 block">{formatRelativeTime(notification.createdAt)}</span>
+                    <p className="text-xs text-gray-500 mt-0.5 line-clamp-2 leading-relaxed">
+                      {notification.message}
+                    </p>
+                    <span className="text-[11px] text-gray-400 mt-1 block">
+                      {formatRelativeTime(notification.createdAt)}
+                    </span>
                   </div>
 
                   {/* Actions */}
                   <div className="flex items-center gap-0.5 shrink-0 mt-0.5">
                     {!notification.isRead && (
                       <button
-                        onClick={(e) => { e.stopPropagation(); void markRead(notification.id); }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void markRead(notification.id);
+                        }}
                         className="p-1.5 text-gray-300 hover:text-blue-500 rounded transition-colors"
                         title={t('notifications.markRead')}
                       >
@@ -217,7 +263,10 @@ export function NotificationDropdown() {
                       </button>
                     )}
                     <button
-                      onClick={(e) => { e.stopPropagation(); void deleteNotification(notification.id); }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void deleteNotification(notification.id);
+                      }}
                       className="p-1.5 text-gray-300 hover:text-red-500 rounded transition-colors"
                       title={t('common.delete')}
                     >
@@ -233,4 +282,3 @@ export function NotificationDropdown() {
     </div>
   );
 }
-

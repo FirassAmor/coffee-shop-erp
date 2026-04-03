@@ -28,7 +28,9 @@ export function CategorySidebar({
   const [deleteTarget, setDeleteTarget] = useState<MenuCategory | null>(null);
 
   const handleDelete = async () => {
-    if (!deleteTarget) {return;}
+    if (!deleteTarget) {
+      return;
+    }
     await deleteCategory(deleteTarget.id);
     if (selectedCategoryId === deleteTarget.id) {
       onSelectCategory(null);
@@ -55,7 +57,9 @@ export function CategorySidebar({
     <div className="space-y-1">
       {/* All Items */}
       <button
-        onClick={() => { onSelectCategory(null); }}
+        onClick={() => {
+          onSelectCategory(null);
+        }}
         className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left transition-colors ${
           selectedCategoryId === null
             ? 'bg-primary-50 text-primary-700 font-medium'
@@ -77,8 +81,14 @@ export function CategorySidebar({
           <div
             role="button"
             tabIndex={0}
-            onClick={() => { onSelectCategory(category.id); }}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { onSelectCategory(category.id); } }}
+            onClick={() => {
+              onSelectCategory(category.id);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                onSelectCategory(category.id);
+              }
+            }}
             className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left transition-colors cursor-pointer ${
               selectedCategoryId === category.id
                 ? 'bg-primary-50 text-primary-700 font-medium'
@@ -109,7 +119,12 @@ export function CategorySidebar({
           {/* Dropdown Menu */}
           {menuOpen === category.id && (
             <>
-              <div className="fixed inset-0 z-10" onClick={() => { setMenuOpen(null); }} />
+              <div
+                className="fixed inset-0 z-10"
+                onClick={() => {
+                  setMenuOpen(null);
+                }}
+              />
               <div className="absolute right-0 top-full z-20 mt-1 w-36 rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
                 <button
                   onClick={() => {
@@ -155,7 +170,9 @@ export function CategorySidebar({
         confirmLabel={t('menu.delete')}
         variant="danger"
         onConfirm={handleDelete}
-        onCancel={() => { setDeleteTarget(null); }}
+        onCancel={() => {
+          setDeleteTarget(null);
+        }}
       />
     </div>
   );

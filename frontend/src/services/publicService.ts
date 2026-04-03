@@ -92,7 +92,10 @@ export const publicService = {
 
   // Claim a table (start a session)
   async claimTable(tableId: string, data?: ClaimTableRequest): Promise<ClaimTableResponse> {
-    const response = await api.post<ClaimTableResponse>(`/public/tables/${tableId}/claim`, data ?? {});
+    const response = await api.post<ClaimTableResponse>(
+      `/public/tables/${tableId}/claim`,
+      data ?? {}
+    );
     return response.data;
   },
 
@@ -103,15 +106,25 @@ export const publicService = {
   },
 
   // Request a waiter
-  async requestWaiter(tableId: string, data?: RequestWaiterRequest): Promise<WaiterRequestResponse> {
-    const response = await api.post<WaiterRequestResponse>(`/public/tables/${tableId}/request-waiter`, data ?? {});
+  async requestWaiter(
+    tableId: string,
+    data?: RequestWaiterRequest
+  ): Promise<WaiterRequestResponse> {
+    const response = await api.post<WaiterRequestResponse>(
+      `/public/tables/${tableId}/request-waiter`,
+      data ?? {}
+    );
     return response.data;
   },
 
   // Get waiter request status
   async getWaiterRequestStatus(tableId: string): Promise<WaiterRequestResponse | null> {
-    const response = await api.get<{ request: WaiterRequestResponse['request'] | null }>(`/public/tables/${tableId}/waiter-request`);
-    if (!response.data.request) {return null;}
+    const response = await api.get<{ request: WaiterRequestResponse['request'] | null }>(
+      `/public/tables/${tableId}/waiter-request`
+    );
+    if (!response.data.request) {
+      return null;
+    }
     return { request: response.data.request };
   },
 
@@ -148,7 +161,9 @@ export const publicService = {
 
   // Cancel an order (public, no auth — only works for pending orders)
   async cancelOrder(orderId: string, reason?: string): Promise<{ message: string }> {
-    const response = await api.post<{ message: string }>(`/orders/${orderId}/cancel`, { reason: reason ?? '' });
+    const response = await api.post<{ message: string }>(`/orders/${orderId}/cancel`, {
+      reason: reason ?? '',
+    });
     return response.data;
   },
 };

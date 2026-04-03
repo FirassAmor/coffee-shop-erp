@@ -1,6 +1,16 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams } from 'react-router-dom';
-import { Loader2, AlertCircle, Coffee, X, Bell, ShoppingCart, ClipboardList, MessageSquare, Globe } from 'lucide-react';
+import {
+  Loader2,
+  AlertCircle,
+  Coffee,
+  X,
+  Bell,
+  ShoppingCart,
+  ClipboardList,
+  MessageSquare,
+  Globe,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { publicService } from '@/services/publicService';
@@ -62,15 +72,22 @@ export default function CustomerOrderPage() {
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const cartTotal = cart.reduce((sum, item) => {
     let itemPrice = item.menuItem.price;
-    if (item.variant) {itemPrice += item.variant.priceModifier;}
+    if (item.variant) {
+      itemPrice += item.variant.priceModifier;
+    }
     const optionsPrice = item.selectedOptions.reduce(
-      (optSum, so) => optSum + so.option.priceModifier * so.quantity, 0
+      (optSum, so) => optSum + so.option.priceModifier * so.quantity,
+      0
     );
     return sum + (itemPrice + optionsPrice) * item.quantity;
   }, 0);
 
   const activeOrderCount = placedOrders.filter(
-    (o) => o.status === 'pending' || o.status === 'confirmed' || o.status === 'preparing' || o.status === 'ready'
+    (o) =>
+      o.status === 'pending' ||
+      o.status === 'confirmed' ||
+      o.status === 'preparing' ||
+      o.status === 'ready'
   ).length;
 
   // Stable string of active order IDs — only re-triggers polling when the SET of active orders changes
@@ -80,7 +97,9 @@ export default function CustomerOrderPage() {
     .join(',');
 
   useEffect(() => {
-    if (!tableId || !slug) {return;}
+    if (!tableId || !slug) {
+      return;
+    }
     void loadTable(tableId);
     void loadMenu(slug);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -89,19 +108,35 @@ export default function CustomerOrderPage() {
   // Poll active orders every 5s regardless of which tab is visible
   useEffect(() => {
     if (!activeOrderIds) {
-      if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
+      if (pollRef.current) {
+        clearInterval(pollRef.current);
+        pollRef.current = null;
+      }
       return;
     }
     const ids = activeOrderIds.split(',');
-    const poll = async () => { for (const id of ids) { await fetchOrderStatus(id); } };
+    const poll = async () => {
+      for (const id of ids) {
+        await fetchOrderStatus(id);
+      }
+    };
     void poll();
-    pollRef.current = setInterval(() => { void poll(); }, 5000);
-    return () => { if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; } };
+    pollRef.current = setInterval(() => {
+      void poll();
+    }, 5000);
+    return () => {
+      if (pollRef.current) {
+        clearInterval(pollRef.current);
+        pollRef.current = null;
+      }
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeOrderIds]);
 
   const handleRequestWaiter = async () => {
-    if (!tableInfo) {return;}
+    if (!tableInfo) {
+      return;
+    }
     setIsRequestingWaiter(true);
     try {
       const result = await publicService.requestWaiter(tableInfo.id, { type: 'assistance' });
@@ -115,7 +150,9 @@ export default function CustomerOrderPage() {
   };
 
   const handleCancelWaiterRequest = async () => {
-    if (!tableInfo) {return;}
+    if (!tableInfo) {
+      return;
+    }
     try {
       await publicService.cancelWaiterRequest(tableInfo.id);
       setWaiterRequest(null);
@@ -125,9 +162,7 @@ export default function CustomerOrderPage() {
   };
 
   const handleAddItem = (item: MenuItem) => {
-    const hasModifiers =
-      (item.options?.length ?? 0) > 0 ||
-      (item.variants?.length ?? 0) > 1;
+    const hasModifiers = (item.options?.length ?? 0) > 0 || (item.variants?.length ?? 0) > 1;
     if (hasModifiers) {
       setSelectedItem(item);
     } else {
@@ -169,7 +204,12 @@ export default function CustomerOrderPage() {
             {t('customerOrder.unableToLoadMenu')}
           </h2>
           <p className="mt-2 text-gray-600">{tableError}</p>
-          <Button className="mt-4" onClick={() => { window.location.reload(); }}>
+          <Button
+            className="mt-4"
+            onClick={() => {
+              window.location.reload();
+            }}
+          >
             {t('customerOrder.tryAgain')}
           </Button>
         </div>
@@ -204,7 +244,9 @@ export default function CustomerOrderPage() {
 
               {/* Lang toggle */}
               <button
-                onClick={() => { void i18n.changeLanguage(i18n.language === 'fr' ? 'en' : 'fr'); }}
+                onClick={() => {
+                  void i18n.changeLanguage(i18n.language === 'fr' ? 'en' : 'fr');
+                }}
                 className="flex-shrink-0 flex items-center gap-1 bg-white/20 hover:bg-white/30 text-white px-2.5 py-1.5 rounded-full text-xs font-bold transition-all active:scale-95"
               >
                 <Globe className="h-3 w-3" />
@@ -213,7 +255,9 @@ export default function CustomerOrderPage() {
 
               {/* Call waiter chip */}
               <button
-                onClick={() => { void handleRequestWaiter(); }}
+                onClick={() => {
+                  void handleRequestWaiter();
+                }}
                 disabled={isRequestingWaiter || waiterAcknowledged}
                 className={`flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all active:scale-95 shadow-sm ${
                   waiterAcknowledged
@@ -223,10 +267,11 @@ export default function CustomerOrderPage() {
                       : 'bg-white text-amber-700 hover:bg-amber-50'
                 } disabled:opacity-60`}
               >
-                {isRequestingWaiter
-                  ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  : <Bell className="h-3.5 w-3.5" />
-                }
+                {isRequestingWaiter ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Bell className="h-3.5 w-3.5" />
+                )}
                 <span>
                   {waiterAcknowledged
                     ? t('customerOrder.actions.onTheWay')
@@ -236,7 +281,10 @@ export default function CustomerOrderPage() {
                 </span>
                 {waiterPending && (
                   <button
-                    onClick={(e) => { e.stopPropagation(); void handleCancelWaiterRequest(); }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void handleCancelWaiterRequest();
+                    }}
                     className="ml-0.5 opacity-70 hover:opacity-100"
                   >
                     <X className="h-3 w-3" />
@@ -252,7 +300,9 @@ export default function CustomerOrderPage() {
           <div className="max-w-lg mx-auto px-4">
             <div className="flex gap-1 py-1.5">
               <button
-                onClick={() => { setActiveTab('menu'); }}
+                onClick={() => {
+                  setActiveTab('menu');
+                }}
                 className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-sm font-semibold transition-all ${
                   activeTab === 'menu'
                     ? 'bg-amber-500 text-white shadow-sm shadow-amber-500/30'
@@ -262,16 +312,20 @@ export default function CustomerOrderPage() {
                 <ShoppingCart className="h-4 w-4" />
                 <span>{t('customerOrder.tabs.menu')}</span>
                 {cartCount > 0 && (
-                  <span className={`text-[10px] rounded-full min-w-[17px] h-[17px] flex items-center justify-center px-1 font-bold ${
-                    activeTab === 'menu' ? 'bg-white/30' : 'bg-amber-500 text-white'
-                  }`}>
+                  <span
+                    className={`text-[10px] rounded-full min-w-[17px] h-[17px] flex items-center justify-center px-1 font-bold ${
+                      activeTab === 'menu' ? 'bg-white/30' : 'bg-amber-500 text-white'
+                    }`}
+                  >
                     {cartCount}
                   </span>
                 )}
               </button>
 
               <button
-                onClick={() => { setActiveTab('orders'); }}
+                onClick={() => {
+                  setActiveTab('orders');
+                }}
                 className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-sm font-semibold transition-all ${
                   activeTab === 'orders'
                     ? 'bg-amber-500 text-white shadow-sm shadow-amber-500/30'
@@ -281,13 +335,15 @@ export default function CustomerOrderPage() {
                 <ClipboardList className="h-4 w-4" />
                 <span>{t('customerOrder.tabs.myOrders')}</span>
                 {placedOrders.length > 0 && (
-                  <span className={`text-[10px] rounded-full min-w-[17px] h-[17px] flex items-center justify-center px-1 font-bold ${
-                    activeTab === 'orders'
-                      ? 'bg-white/30'
-                      : activeOrderCount > 0
-                        ? 'bg-amber-500 text-white'
-                        : 'bg-gray-200 text-gray-600'
-                  }`}>
+                  <span
+                    className={`text-[10px] rounded-full min-w-[17px] h-[17px] flex items-center justify-center px-1 font-bold ${
+                      activeTab === 'orders'
+                        ? 'bg-white/30'
+                        : activeOrderCount > 0
+                          ? 'bg-amber-500 text-white'
+                          : 'bg-gray-200 text-gray-600'
+                    }`}
+                  >
                     {placedOrders.length}
                   </span>
                 )}
@@ -323,12 +379,18 @@ export default function CustomerOrderPage() {
               <MenuItemCard
                 key={item.id}
                 item={item}
-                onAdd={() => { handleAddItem(item); }}
+                onAdd={() => {
+                  handleAddItem(item);
+                }}
               />
             ))
           )
         ) : (
-          <MyOrdersTab onAddMoreItems={() => { setActiveTab('menu'); }} />
+          <MyOrdersTab
+            onAddMoreItems={() => {
+              setActiveTab('menu');
+            }}
+          />
         )}
       </div>
 
@@ -338,7 +400,9 @@ export default function CustomerOrderPage() {
           <div className="bg-white/80 backdrop-blur-md border-t border-amber-100 shadow-[0_-4px_24px_rgba(245,158,11,0.15)]">
             <div className="max-w-lg mx-auto px-4 py-3">
               <button
-                onClick={() => { setCartOpen(true); }}
+                onClick={() => {
+                  setCartOpen(true);
+                }}
                 className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold py-3.5 px-5 rounded-2xl flex items-center justify-between transition-all active:scale-[0.97] shadow-lg shadow-amber-500/30"
               >
                 <span className="flex items-center gap-2">
@@ -357,7 +421,11 @@ export default function CustomerOrderPage() {
 
       {/* Feedback floating button */}
       <button
-        onClick={() => { if (tableInfo) { setShowClaimForm(true); } }}
+        onClick={() => {
+          if (tableInfo) {
+            setShowClaimForm(true);
+          }
+        }}
         title={t('customerOrder.actions.feedback')}
         className={`fixed z-40 flex items-center gap-2 bg-white border border-gray-200 shadow-lg rounded-full px-4 py-2.5 text-gray-500 hover:text-amber-600 hover:border-amber-300 hover:shadow-amber-100 transition-all active:scale-95 ${
           activeTab === 'menu' && cartCount > 0 ? 'bottom-24 right-4' : 'bottom-4 right-4'
@@ -376,14 +444,18 @@ export default function CustomerOrderPage() {
             setSelectedItem(null);
             toast.success(t('customerOrder.itemAdded'), { duration: 1200 });
           }}
-          onClose={() => { setSelectedItem(null); }}
+          onClose={() => {
+            setSelectedItem(null);
+          }}
         />
       )}
 
       {/* Cart Drawer */}
       <CartDrawer
         open={cartOpen}
-        onClose={() => { setCartOpen(false); }}
+        onClose={() => {
+          setCartOpen(false);
+        }}
         onOrderPlaced={handleOrderPlaced}
       />
 
@@ -392,7 +464,9 @@ export default function CustomerOrderPage() {
         <CustomerClaimForm
           restaurantId={tableInfo.restaurantId}
           restaurantSlug={slug}
-          onClose={() => { setShowClaimForm(false); }}
+          onClose={() => {
+            setShowClaimForm(false);
+          }}
         />
       )}
     </div>

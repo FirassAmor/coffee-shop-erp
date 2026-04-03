@@ -37,7 +37,12 @@ export function UnauthorizedPage() {
 
         {/* Actions */}
         <div className="mt-8 flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
-          <Button onClick={() => { navigate(-1); }} variant="outline">
+          <Button
+            onClick={() => {
+              navigate(-1);
+            }}
+            variant="outline"
+          >
             Go Back
           </Button>
           <Link to="/dashboard">
@@ -48,10 +53,7 @@ export function UnauthorizedPage() {
         {/* Help link */}
         <p className="mt-8 text-sm text-gray-500">
           Need help?{' '}
-          <Link
-            to="/support"
-            className="font-medium text-primary-600 hover:text-primary-500"
-          >
+          <Link to="/support" className="font-medium text-primary-600 hover:text-primary-500">
             Contact Support
           </Link>
         </p>

@@ -15,7 +15,10 @@ import toast from 'react-hot-toast';
 const restaurantSchema = z.object({
   ownerId: z.string().uuid('Invalid owner ID'),
   name: z.string().min(2, 'Name must be at least 2 characters').max(200),
-  slug: z.string().regex(/^[a-z0-9-]*$/, 'Only lowercase letters, numbers, and hyphens').optional(),
+  slug: z
+    .string()
+    .regex(/^[a-z0-9-]*$/, 'Only lowercase letters, numbers, and hyphens')
+    .optional(),
   description: z.string().max(2000).optional(),
   email: z.string().email('Invalid email address'),
   phone: z.string().min(1, 'Phone is required').max(20),
@@ -54,7 +57,8 @@ export function RestaurantFormPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [generatedSlug, setGeneratedSlug] = useState('');
 
-  const { createRestaurant, updateRestaurant, fetchRestaurant, currentRestaurant, isLoading } = useRestaurantStore();
+  const { createRestaurant, updateRestaurant, fetchRestaurant, currentRestaurant, isLoading } =
+    useRestaurantStore();
 
   const {
     register,
@@ -133,7 +137,10 @@ export function RestaurantFormPage() {
     // Validate current step before proceeding
     const fieldsToValidate = getStepFields(currentStep);
     const isValid = await trigger(fieldsToValidate);
-    if (isValid || STEPS.findIndex((s) => s.id === step) < STEPS.findIndex((s) => s.id === currentStep)) {
+    if (
+      isValid ||
+      STEPS.findIndex((s) => s.id === step) < STEPS.findIndex((s) => s.id === currentStep)
+    ) {
       setCurrentStep(step);
     }
   };
@@ -188,9 +195,7 @@ export function RestaurantFormPage() {
             {isEditing ? 'Edit Restaurant' : 'Create Restaurant'}
           </h1>
           <p className="mt-1 text-gray-600">
-            {isEditing
-              ? 'Update restaurant details'
-              : 'Set up a new restaurant in the system'}
+            {isEditing ? 'Update restaurant details' : 'Set up a new restaurant in the system'}
           </p>
         </div>
 
@@ -242,7 +247,7 @@ export function RestaurantFormPage() {
                   error={errors.ownerId?.message}
                   placeholder="UUID of the owner user"
                 />
-                
+
                 <Input
                   label="Restaurant Name"
                   {...register('name')}
@@ -279,9 +284,7 @@ export function RestaurantFormPage() {
                 />
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700">
-                    Description
-                  </label>
+                  <label className="block text-sm font-medium text-gray-700">Description</label>
                   <textarea
                     {...register('description')}
                     rows={3}
@@ -337,9 +340,7 @@ export function RestaurantFormPage() {
                     placeholder="10001"
                   />
                   <div>
-                    <label className="block text-sm font-medium text-gray-700">
-                      Country
-                    </label>
+                    <label className="block text-sm font-medium text-gray-700">Country</label>
                     <select
                       {...register('country')}
                       className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
@@ -365,9 +366,7 @@ export function RestaurantFormPage() {
               <CardContent className="space-y-4">
                 <div className="grid gap-4 md:grid-cols-2">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700">
-                      Timezone
-                    </label>
+                    <label className="block text-sm font-medium text-gray-700">Timezone</label>
                     <select
                       {...register('timezone')}
                       className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
@@ -380,9 +379,7 @@ export function RestaurantFormPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700">
-                      Currency
-                    </label>
+                    <label className="block text-sm font-medium text-gray-700">Currency</label>
                     <select
                       {...register('currency')}
                       className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
@@ -462,7 +459,10 @@ export function RestaurantFormPage() {
                     <ReviewItem label="Timezone" value={watch('timezone')} />
                     <ReviewItem label="Currency" value={watch('currency')} />
                     <ReviewItem label="Tax Rate" value={`${watch('taxRate')}%`} />
-                    <ReviewItem label="Service Charge" value={`${watch('serviceChargeRate') ?? 0}%`} />
+                    <ReviewItem
+                      label="Service Charge"
+                      value={`${watch('serviceChargeRate') ?? 0}%`}
+                    />
                     {!isEditing && (
                       <ReviewItem label="Subscription" value={watch('subscriptionTier')} />
                     )}

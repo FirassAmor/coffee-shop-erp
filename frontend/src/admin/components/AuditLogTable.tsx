@@ -17,17 +17,29 @@ export function AuditLogTable({ logs, total, page, pageSize, onPageChange }: Pro
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Time</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Action</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Target</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">IP Address</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Details</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                Time
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                Action
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                Target
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                IP Address
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                Details
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-200">
             {logs.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-6 py-12 text-center text-gray-500">No audit logs found</td>
+                <td colSpan={5} className="px-6 py-12 text-center text-gray-500">
+                  No audit logs found
+                </td>
               </tr>
             ) : (
               logs.map((log) => (
@@ -43,7 +55,9 @@ export function AuditLogTable({ logs, total, page, pageSize, onPageChange }: Pro
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                     <span className="font-medium">{log.targetType}</span>
                     {log.targetId && (
-                      <span className="text-gray-400 ml-1 text-xs">({log.targetId.slice(0, 8)}...)</span>
+                      <span className="text-gray-400 ml-1 text-xs">
+                        ({log.targetId.slice(0, 8)}...)
+                      </span>
                     )}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 font-mono">
@@ -66,14 +80,18 @@ export function AuditLogTable({ logs, total, page, pageSize, onPageChange }: Pro
           </p>
           <div className="flex gap-2">
             <button
-              onClick={() => { onPageChange(page - 1); }}
+              onClick={() => {
+                onPageChange(page - 1);
+              }}
               disabled={page <= 1}
               className="px-3 py-1.5 text-sm rounded-md border border-gray-300 bg-white text-gray-700 disabled:opacity-50 hover:bg-gray-50"
             >
               Previous
             </button>
             <button
-              onClick={() => { onPageChange(page + 1); }}
+              onClick={() => {
+                onPageChange(page + 1);
+              }}
               disabled={page >= totalPages}
               className="px-3 py-1.5 text-sm rounded-md border border-gray-300 bg-white text-gray-700 disabled:opacity-50 hover:bg-gray-50"
             >

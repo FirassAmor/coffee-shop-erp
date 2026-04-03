@@ -80,7 +80,15 @@ export const useClaimStore = create<ClaimState>()(
       fetchClaims: async (restaurantId: string) => {
         try {
           set({ loading: true, error: null });
-          const { statusFilter, priorityFilter, typeFilter, categoryFilter, search, page, pageSize } = get();
+          const {
+            statusFilter,
+            priorityFilter,
+            typeFilter,
+            categoryFilter,
+            search,
+            page,
+            pageSize,
+          } = get();
           const data = await claimService.list({
             restaurantId,
             status: statusFilter || undefined,
@@ -151,7 +159,11 @@ export const useClaimStore = create<ClaimState>()(
           ),
           selectedClaim:
             state.selectedClaim?.id === id
-              ? { ...state.selectedClaim, status: 'RESOLVED' as ClaimStatus, resolutionNotes: notes }
+              ? {
+                  ...state.selectedClaim,
+                  status: 'RESOLVED' as ClaimStatus,
+                  resolutionNotes: notes,
+                }
               : state.selectedClaim,
         }));
       },
@@ -180,13 +192,27 @@ export const useClaimStore = create<ClaimState>()(
         }
       },
 
-      setStatusFilter: (status) => { set({ statusFilter: status, page: 0 }); },
-      setPriorityFilter: (priority) => { set({ priorityFilter: priority, page: 0 }); },
-      setTypeFilter: (type) => { set({ typeFilter: type, page: 0 }); },
-      setCategoryFilter: (category) => { set({ categoryFilter: category, page: 0 }); },
-      setSearch: (search) => { set({ search, page: 0 }); },
-      setPage: (page) => { set({ page }); },
-      clearSelectedClaim: () => { set({ selectedClaim: null }); },
+      setStatusFilter: (status) => {
+        set({ statusFilter: status, page: 0 });
+      },
+      setPriorityFilter: (priority) => {
+        set({ priorityFilter: priority, page: 0 });
+      },
+      setTypeFilter: (type) => {
+        set({ typeFilter: type, page: 0 });
+      },
+      setCategoryFilter: (category) => {
+        set({ categoryFilter: category, page: 0 });
+      },
+      setSearch: (search) => {
+        set({ search, page: 0 });
+      },
+      setPage: (page) => {
+        set({ page });
+      },
+      clearSelectedClaim: () => {
+        set({ selectedClaim: null });
+      },
     }),
     { name: 'claim-store' }
   )

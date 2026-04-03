@@ -59,16 +59,13 @@ export async function getDashboardAnalytics(
   startDate: Date,
   endDate: Date
 ): Promise<DashboardAnalytics> {
-  const response = await api.get<{ analytics: DashboardAnalytics }>(
-    '/analytics/dashboard',
-    {
-      params: {
-        restaurant_id: restaurantId,
-        startDate: format(startDate, 'yyyy-MM-dd'),
-        endDate: format(endDate, 'yyyy-MM-dd'),
-      },
-    }
-  );
+  const response = await api.get<{ analytics: DashboardAnalytics }>('/analytics/dashboard', {
+    params: {
+      restaurant_id: restaurantId,
+      startDate: format(startDate, 'yyyy-MM-dd'),
+      endDate: format(endDate, 'yyyy-MM-dd'),
+    },
+  });
   return response.data.analytics;
 }
 

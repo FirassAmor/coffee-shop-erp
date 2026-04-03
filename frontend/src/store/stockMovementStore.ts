@@ -1,10 +1,6 @@
 import { create } from 'zustand';
 import { stockMovementService } from '@/services/inventoryService';
-import type {
-  StockMovement,
-  MovementFilters,
-  ItemType,
-} from '@/types/inventory';
+import type { StockMovement, MovementFilters, ItemType } from '@/types/inventory';
 
 interface Pagination {
   page: number;
@@ -90,10 +86,14 @@ export const useStockMovementStore = create<StockMovementState>((set, get) => ({
   },
 
   // Clear error
-  clearError: () => { set({ error: null }); },
+  clearError: () => {
+    set({ error: null });
+  },
 
   // Reset store
-  reset: () => { set(initialState); },
+  reset: () => {
+    set(initialState);
+  },
 }));
 
 // Selector hooks
@@ -108,11 +108,7 @@ export const useRecentMovements = (limit = 10) =>
   useStockMovementStore((state) => state.movements.slice(0, limit));
 
 export const useMovementsByType = (type: string) =>
-  useStockMovementStore((state) =>
-    state.movements.filter((m) => m.movementType === type)
-  );
+  useStockMovementStore((state) => state.movements.filter((m) => m.movementType === type));
 
 export const useMovementsByReason = (reason: string) =>
-  useStockMovementStore((state) =>
-    state.movements.filter((m) => m.reason === reason)
-  );
+  useStockMovementStore((state) => state.movements.filter((m) => m.reason === reason));

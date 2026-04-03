@@ -313,9 +313,9 @@ describe('SupplyForm', () => {
 
     it('shows loading state during submission', async () => {
       const user = userEvent.setup();
-      const mockCreateSupply = vi.fn().mockImplementation(
-        () => new Promise((resolve) => setTimeout(resolve, 100))
-      );
+      const mockCreateSupply = vi
+        .fn()
+        .mockImplementation(() => new Promise((resolve) => setTimeout(resolve, 100)));
 
       vi.mocked(useInventoryStore).mockReturnValue(
         createMockStore({ createSupply: mockCreateSupply }) as ReturnType<typeof useInventoryStore>
@@ -338,7 +338,7 @@ describe('SupplyForm', () => {
     it('calls createSupply when save and add another clicked', async () => {
       const user = userEvent.setup();
       const mockCreateSupply = vi.fn().mockResolvedValue(undefined);
-      
+
       vi.mocked(useInventoryStore).mockReturnValue(
         createMockStore({ createSupply: mockCreateSupply }) as ReturnType<typeof useInventoryStore>
       );
@@ -426,7 +426,7 @@ describe('SupplyForm', () => {
       renderWithRouter(<SupplyForm mode="create" />);
 
       const categorySelect = screen.getByLabelText(/category/i);
-      
+
       expect(categorySelect).toContainHTML('Cups');
       expect(categorySelect).toContainHTML('Lids');
       expect(categorySelect).toContainHTML('Napkins');
@@ -460,7 +460,7 @@ describe('SupplyForm', () => {
       renderWithRouter(<SupplyForm mode="create" />);
 
       const unitSelect = screen.getByLabelText(/unit type/i);
-      
+
       expect(unitSelect).toContainHTML('Box');
       expect(unitSelect).toContainHTML('Roll');
       expect(unitSelect).toContainHTML('Case');

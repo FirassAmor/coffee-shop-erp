@@ -68,13 +68,15 @@ function toLowerStatus(status: string): string {
   return status.toLowerCase();
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function pick(obj: any, key: string, ...fallbacks: string[]): unknown {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-  if (obj[key] !== undefined) {return obj[key];}
+function pick(obj: unknown, key: string, ...fallbacks: string[]): unknown {
+  const o = obj as Record<string, unknown>;
+  if (o[key] !== undefined) {
+    return o[key];
+  }
   for (const fb of fallbacks) {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-    if (obj[fb] !== undefined) {return obj[fb];}
+    if (o[fb] !== undefined) {
+      return o[fb];
+    }
   }
   return undefined;
 }
@@ -101,9 +103,7 @@ export function mapOrder(raw: any): Order {
     serviceCharge: (pick(raw, 'serviceCharge', 'service_charge') ?? 0) as number,
     tip: (raw.tip ?? 0) as number,
     total: (raw.total ?? 0) as number,
-    paymentStatus: normalizeStatus(
-      (pick(raw, 'paymentStatus', 'payment_status') ?? '') as string
-    ),
+    paymentStatus: normalizeStatus((pick(raw, 'paymentStatus', 'payment_status') ?? '') as string),
     paymentMethod: pick(raw, 'paymentMethod', 'payment_method')
       ? normalizeStatus<Order['paymentMethod'] & string>(
           (pick(raw, 'paymentMethod', 'payment_method') ?? '') as string
@@ -120,7 +120,9 @@ export function mapOrder(raw: any): Order {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapOrderItems(items: any): OrderItem[] {
   /* eslint-disable @typescript-eslint/no-unsafe-member-access */
-  if (!items || !Array.isArray(items)) {return [];}
+  if (!items || !Array.isArray(items)) {
+    return [];
+  }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return items.map((item: any) => ({
     id: item.id as string,
@@ -222,7 +224,9 @@ export const orderService = {
    * Staff can cancel any active order; customers only pending ones.
    */
   async cancelWithReason(orderId: string, reason?: string): Promise<MessageResponse> {
-    const response = await api.post<MessageResponse>(`/orders/${orderId}/cancel`, { reason: reason ?? '' });
+    const response = await api.post<MessageResponse>(`/orders/${orderId}/cancel`, {
+      reason: reason ?? '',
+    });
     return response.data;
   },
 
@@ -242,10 +246,9 @@ export const orderService = {
     itemId: string,
     status: string
   ): Promise<MessageResponse> {
-    const response = await api.patch<MessageResponse>(
-      `/orders/${orderId}/items/${itemId}/status`,
-      { status: toLowerStatus(status) }
-    );
+    const response = await api.patch<MessageResponse>(`/orders/${orderId}/items/${itemId}/status`, {
+      status: toLowerStatus(status),
+    });
     return response.data;
   },
 
@@ -253,9 +256,12 @@ export const orderService = {
    * Get pending bill requests for a restaurant
    */
   async getPendingBillRequests(restaurantId: string): Promise<BillRequestResponse[]> {
-    const response = await api.get<{ data: BillRequestResponse[] }>('/orders/pending-bill-requests', {
-      params: { restaurant_id: restaurantId },
-    });
+    const response = await api.get<{ data: BillRequestResponse[] }>(
+      '/orders/pending-bill-requests',
+      {
+        params: { restaurant_id: restaurantId },
+      }
+    );
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     return response.data.data ?? [];
   },
@@ -275,10 +281,7 @@ export const orderService = {
     orderId: string,
     data: { paymentMethod: string; paymentAmount: number }
   ): Promise<MessageResponse> {
-    const response = await api.post<MessageResponse>(
-      `/orders/${orderId}/process-payment`,
-      data
-    );
+    const response = await api.post<MessageResponse>(`/orders/${orderId}/process-payment`, data);
     return response.data;
   },
 

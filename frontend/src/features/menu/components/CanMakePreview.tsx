@@ -35,7 +35,9 @@ export function CanMakePreview({ menuItemId, refreshKey }: CanMakePreviewProps) 
     }
 
     void fetch();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [menuItemId, refreshKey]);
 
   if (loading) {
@@ -80,7 +82,8 @@ export function CanMakePreview({ menuItemId, refreshKey }: CanMakePreviewProps) 
           </p>
           {data.limitingFactor && !data.isUnlimited && (
             <p className="text-xs text-gray-500">
-              Limited by {data.limitingFactor.ingredientName} ({data.limitingFactor.available} available)
+              Limited by {data.limitingFactor.ingredientName} ({data.limitingFactor.available}{' '}
+              available)
             </p>
           )}
         </div>

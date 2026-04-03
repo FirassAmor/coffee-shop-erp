@@ -1,7 +1,12 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { restaurantService } from '@/services/restaurantService';
-import type { Restaurant, RestaurantSettings, BusinessHour, RestaurantStaff } from '@/types/restaurant';
+import type {
+  Restaurant,
+  RestaurantSettings,
+  BusinessHour,
+  RestaurantStaff,
+} from '@/types/restaurant';
 
 interface RestaurantState {
   // State
@@ -19,20 +24,20 @@ interface RestaurantState {
   createRestaurant: (data: CreateRestaurantData) => Promise<Restaurant>;
   updateRestaurant: (id: string, data: UpdateRestaurantData) => Promise<Restaurant>;
   deleteRestaurant: (id: string) => Promise<void>;
-  
+
   // Settings
   fetchSettings: (restaurantId: string) => Promise<RestaurantSettings>;
   updateSettings: (restaurantId: string, data: Partial<RestaurantSettings>) => Promise<void>;
-  
+
   // Business Hours
   fetchBusinessHours: (restaurantId: string) => Promise<BusinessHour[]>;
   updateBusinessHours: (restaurantId: string, hours: BusinessHour[]) => Promise<void>;
-  
+
   // Staff
   fetchStaff: (restaurantId: string) => Promise<RestaurantStaff[]>;
   assignStaff: (restaurantId: string, data: AssignStaffData) => Promise<void>;
   removeStaff: (restaurantId: string, userId: string) => Promise<void>;
-  
+
   // Helpers
   setError: (error: string | null) => void;
   clearCurrentRestaurant: () => void;
@@ -134,7 +139,9 @@ export const useRestaurantStore = create<RestaurantState>()(
 
       // Fetch my restaurants
       fetchMyRestaurants: async () => {
-        if (get().isLoading || get().hasFetched) {return;}
+        if (get().isLoading || get().hasFetched) {
+          return;
+        }
         set({ isLoading: true, error: null });
         try {
           const response = await restaurantService.getMyRestaurants();
@@ -192,13 +199,9 @@ export const useRestaurantStore = create<RestaurantState>()(
         try {
           const response = await restaurantService.update(id, data);
           set((state) => ({
-            restaurants: state.restaurants.map((r) =>
-              r.id === id ? response.restaurant : r
-            ),
+            restaurants: state.restaurants.map((r) => (r.id === id ? response.restaurant : r)),
             currentRestaurant:
-              state.currentRestaurant?.id === id
-                ? response.restaurant
-                : state.currentRestaurant,
+              state.currentRestaurant?.id === id ? response.restaurant : state.currentRestaurant,
           }));
           return response.restaurant;
         } catch (error) {
@@ -217,8 +220,7 @@ export const useRestaurantStore = create<RestaurantState>()(
           await restaurantService.delete(id);
           set((state) => ({
             restaurants: state.restaurants.filter((r) => r.id !== id),
-            currentRestaurant:
-              state.currentRestaurant?.id === id ? null : state.currentRestaurant,
+            currentRestaurant: state.currentRestaurant?.id === id ? null : state.currentRestaurant,
           }));
         } catch (error) {
           const message = error instanceof Error ? error.message : 'Failed to delete restaurant';
@@ -232,7 +234,7 @@ export const useRestaurantStore = create<RestaurantState>()(
       // Fetch settings
       fetchSettings: async (restaurantId) => {
         const response = await restaurantService.getSettings(restaurantId);
-        
+
         // Update current restaurant settings
         const { currentRestaurant } = get();
         if (currentRestaurant?.id === restaurantId) {
@@ -243,7 +245,7 @@ export const useRestaurantStore = create<RestaurantState>()(
             },
           });
         }
-        
+
         return response.settings;
       },
 
@@ -252,7 +254,7 @@ export const useRestaurantStore = create<RestaurantState>()(
         set({ isLoading: true, error: null });
         try {
           const response = await restaurantService.updateSettings(restaurantId, data);
-          
+
           // Update current restaurant settings
           const { currentRestaurant } = get();
           if (currentRestaurant?.id === restaurantId) {
@@ -275,7 +277,7 @@ export const useRestaurantStore = create<RestaurantState>()(
       // Fetch business hours
       fetchBusinessHours: async (restaurantId) => {
         const response = await restaurantService.getBusinessHours(restaurantId);
-        
+
         // Update current restaurant hours
         const { currentRestaurant } = get();
         if (currentRestaurant?.id === restaurantId) {
@@ -286,7 +288,7 @@ export const useRestaurantStore = create<RestaurantState>()(
             },
           });
         }
-        
+
         return response.businessHours;
       },
 
@@ -295,7 +297,7 @@ export const useRestaurantStore = create<RestaurantState>()(
         set({ isLoading: true, error: null });
         try {
           await restaurantService.updateBusinessHours(restaurantId, hours);
-          
+
           // Update current restaurant hours
           const { currentRestaurant } = get();
           if (currentRestaurant?.id === restaurantId) {
@@ -307,7 +309,8 @@ export const useRestaurantStore = create<RestaurantState>()(
             });
           }
         } catch (error) {
-          const message = error instanceof Error ? error.message : 'Failed to update business hours';
+          const message =
+            error instanceof Error ? error.message : 'Failed to update business hours';
           set({ error: message });
           throw error;
         } finally {
@@ -360,22 +363,20 @@ export const useRestaurantStore = create<RestaurantState>()(
 );
 
 // Selector hooks
-export const useCurrentRestaurant = () =>
-  useRestaurantStore((state) => state.currentRestaurant);
+export const useCurrentRestaurant = () => useRestaurantStore((state) => state.currentRestaurant);
 
-export const useRestaurants = () =>
-  useRestaurantStore((state) => state.restaurants);
+export const useRestaurants = () => useRestaurantStore((state) => state.restaurants);
 
-export const useRestaurantLoading = () =>
-  useRestaurantStore((state) => state.isLoading);
+export const useRestaurantLoading = () => useRestaurantStore((state) => state.isLoading);
 
-export const useRestaurantError = () =>
-  useRestaurantStore((state) => state.error);
+export const useRestaurantError = () => useRestaurantStore((state) => state.error);
 
 // Check if restaurant has feature
 export const useHasFeature = (feature: string) => {
   const restaurant = useRestaurantStore((state) => state.currentRestaurant);
-  if (!restaurant) {return false;}
+  if (!restaurant) {
+    return false;
+  }
   return restaurant.featuresEnabled?.[feature] ?? false;
 };
 

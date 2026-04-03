@@ -1,14 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import {
-  ArrowLeft,
-  Save,
-  Plus,
-  AlertTriangle,
-  Package,
-  Info,
-} from 'lucide-react';
+import { ArrowLeft, Save, Plus, AlertTriangle, Package, Info } from 'lucide-react';
 import { useInventoryStore } from '@/store/inventoryStore';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import type {
@@ -85,12 +78,8 @@ function FormField({ label, htmlFor, error, required, hint, children }: FormFiel
         {required && <span className="text-red-500 ml-1">*</span>}
       </label>
       {children}
-      {hint && !error && (
-        <p className="text-xs text-gray-500">{hint}</p>
-      )}
-      {error && (
-        <p className="text-xs text-red-600">{error}</p>
-      )}
+      {hint && !error && <p className="text-xs text-gray-500">{hint}</p>}
+      {error && <p className="text-xs text-red-600">{error}</p>}
     </div>
   );
 }
@@ -103,7 +92,9 @@ interface UnitPreviewProps {
 
 function UnitPreview({ purchaseUnit, portionsPerUnit, category }: UnitPreviewProps) {
   const { t } = useTranslation();
-  if (!purchaseUnit || portionsPerUnit <= 0) {return null;}
+  if (!purchaseUnit || portionsPerUnit <= 0) {
+    return null;
+  }
 
   const getExampleText = () => {
     switch (category) {
@@ -219,7 +210,7 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
   // Handle input changes
   const handleChange = (field: keyof FormData, value: string | number) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
-    
+
     // Clear field error when user types
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: undefined }));
@@ -235,7 +226,9 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!validate()) {return;}
+    if (!validate()) {
+      return;
+    }
 
     setIsSubmitting(true);
 
@@ -267,7 +260,7 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
         } else {
           navigate('/inventory/ingredients');
         }
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
       } else if (mode === 'edit' && ingredient) {
         const input: UpdateIngredientInput = {
           name: formData.name.trim(),
@@ -291,7 +284,9 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
       {/* Header */}
       <div className="mb-6 flex items-center gap-4">
         <button
-          onClick={() => { navigate(-1); }}
+          onClick={() => {
+            navigate(-1);
+          }}
           className="rounded-lg p-2 text-gray-600 hover:bg-gray-100"
           aria-label={t('common.back')}
         >
@@ -299,7 +294,9 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
         </button>
         <div>
           <h1 className="text-2xl font-bold text-gray-900">
-            {mode === 'create' ? t('inventory.addIngredientTitle') : t('inventory.editIngredientTitle')}
+            {mode === 'create'
+              ? t('inventory.addIngredientTitle')
+              : t('inventory.editIngredientTitle')}
           </h1>
           <p className="text-sm text-gray-500">
             {mode === 'create'
@@ -339,7 +336,9 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
                 id="name"
                 type="text"
                 value={formData.name}
-                onChange={(e) => { handleChange('name', e.target.value); }}
+                onChange={(e) => {
+                  handleChange('name', e.target.value);
+                }}
                 placeholder="e.g., Espresso Beans"
                 className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                   errors.name
@@ -359,7 +358,9 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
               <select
                 id="category"
                 value={formData.category}
-                onChange={(e) => { handleChange('category', e.target.value); }}
+                onChange={(e) => {
+                  handleChange('category', e.target.value);
+                }}
                 className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                   errors.category
                     ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
@@ -391,7 +392,9 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
               <select
                 id="purchaseUnit"
                 value={formData.purchaseUnit}
-                onChange={(e) => { handleChange('purchaseUnit', e.target.value); }}
+                onChange={(e) => {
+                  handleChange('purchaseUnit', e.target.value);
+                }}
                 disabled={mode === 'edit'}
                 className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                   errors.purchaseUnit
@@ -417,7 +420,9 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
 
         {/* Stock Settings */}
         <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-          <h2 className="mb-4 text-lg font-semibold text-gray-900">{t('inventory.stockSettings')}</h2>
+          <h2 className="mb-4 text-lg font-semibold text-gray-900">
+            {t('inventory.stockSettings')}
+          </h2>
 
           <div className="space-y-4">
             {/* Portions per Unit */}
@@ -433,7 +438,9 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
                 type="number"
                 min="1"
                 value={formData.portionsPerUnit}
-                onChange={(e) => { handleChange('portionsPerUnit', Number.parseInt(e.target.value, 10) || 0); }}
+                onChange={(e) => {
+                  handleChange('portionsPerUnit', Number.parseInt(e.target.value, 10) || 0);
+                }}
                 className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                   errors.portionsPerUnit
                     ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
@@ -449,9 +456,7 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
                   <AlertTriangle className="h-4 w-4" />
                   <span className="text-sm font-medium">{t('inventory.portionsWarningTitle')}</span>
                 </div>
-                <p className="mt-1 text-sm text-yellow-600">
-                  {t('inventory.portionsWarningText')}
-                </p>
+                <p className="mt-1 text-sm text-yellow-600">{t('inventory.portionsWarningText')}</p>
               </div>
             )}
 
@@ -475,7 +480,9 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
                   type="number"
                   min="0"
                   value={formData.currentPortions}
-                  onChange={(e) => { handleChange('currentPortions', Number.parseInt(e.target.value, 10) || 0); }}
+                  onChange={(e) => {
+                    handleChange('currentPortions', Number.parseInt(e.target.value, 10) || 0);
+                  }}
                   className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                     errors.currentPortions
                       ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
@@ -497,7 +504,9 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
                 type="number"
                 min="0"
                 value={formData.minimumAlertPortions}
-                onChange={(e) => { handleChange('minimumAlertPortions', Number.parseInt(e.target.value, 10) || 0); }}
+                onChange={(e) => {
+                  handleChange('minimumAlertPortions', Number.parseInt(e.target.value, 10) || 0);
+                }}
                 className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                   errors.minimumAlertPortions
                     ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
@@ -521,7 +530,9 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
                   min="0"
                   step="0.01"
                   value={formData.costPerUnit}
-                  onChange={(e) => { handleChange('costPerUnit', Number.parseFloat(e.target.value) || 0); }}
+                  onChange={(e) => {
+                    handleChange('costPerUnit', Number.parseFloat(e.target.value) || 0);
+                  }}
                   className={`w-full rounded-lg border py-2 pl-8 pr-4 focus:outline-none focus:ring-1 ${
                     errors.costPerUnit
                       ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
@@ -537,7 +548,9 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
         <div className="flex items-center justify-between">
           <button
             type="button"
-            onClick={() => { navigate(-1); }}
+            onClick={() => {
+              navigate(-1);
+            }}
             className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
           >
             {t('common.cancel')}
@@ -547,7 +560,9 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
             {mode === 'create' && (
               <button
                 type="submit"
-                onClick={() => { setSaveAndAddAnother(true); }}
+                onClick={() => {
+                  setSaveAndAddAnother(true);
+                }}
                 disabled={isSubmitting}
                 className="flex items-center gap-2 rounded-lg border border-primary-300 bg-primary-50 px-4 py-2 text-sm font-medium text-primary-700 hover:bg-primary-100 disabled:opacity-50"
               >

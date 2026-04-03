@@ -37,23 +37,21 @@ export function CreateOrderStep1({
     }
   }, [currentRestaurant?.id, fetchTables]);
 
-  const availableTables = tables.filter(
-    (t) => t.status === 'available' && t.isActive
-  );
+  const availableTables = tables.filter((t) => t.status === 'available' && t.isActive);
 
   return (
     <div className="p-6 space-y-6 overflow-y-auto h-full">
       {/* Order source */}
       <div className="space-y-3">
-        <label className="text-base font-semibold text-gray-900 block">
-          Order Source *
-        </label>
+        <label className="text-base font-semibold text-gray-900 block">Order Source *</label>
         <div className="grid grid-cols-3 gap-3">
           {ORDER_SOURCES.map((source) => (
             <button
               key={source.value}
               type="button"
-              onClick={() => { onSourceChange(source.value); }}
+              onClick={() => {
+                onSourceChange(source.value);
+              }}
               className={`p-4 rounded-xl border-2 text-left transition-all ${
                 orderSource === source.value
                   ? 'border-amber-500 bg-amber-50'
@@ -76,15 +74,15 @@ export function CreateOrderStep1({
       {/* Table selection (optional) */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <label className="text-base font-semibold text-gray-900">
-            Assign to Table
-          </label>
+          <label className="text-base font-semibold text-gray-900">Assign to Table</label>
           <span className="text-xs text-gray-400">Optional</span>
         </div>
 
         <select
           value={tableId}
-          onChange={(e) => { onTableChange(e.target.value); }}
+          onChange={(e) => {
+            onTableChange(e.target.value);
+          }}
           className="block w-full h-11 px-3 border border-gray-300 rounded-lg shadow-sm text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white"
         >
           <option value="">No table -- counter / takeaway</option>
@@ -107,15 +105,15 @@ export function CreateOrderStep1({
       {/* Customer name (optional) */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <label className="text-base font-semibold text-gray-900">
-            Customer Name
-          </label>
+          <label className="text-base font-semibold text-gray-900">Customer Name</label>
           <span className="text-xs text-gray-400">Optional</span>
         </div>
         <Input
           placeholder="e.g. Ahmed, Table for 2..."
           value={customerName}
-          onChange={(e) => { onCustomerNameChange(e.target.value); }}
+          onChange={(e) => {
+            onCustomerNameChange(e.target.value);
+          }}
           className="h-11"
         />
       </div>

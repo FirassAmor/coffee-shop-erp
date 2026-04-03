@@ -18,11 +18,7 @@ interface RecipeBuilderProps {
   readonly availableIngredients: Ingredient[];
 }
 
-export function RecipeBuilder({
-  ingredients,
-  onChange,
-  availableIngredients,
-}: RecipeBuilderProps) {
+export function RecipeBuilder({ ingredients, onChange, availableIngredients }: RecipeBuilderProps) {
   const [showSelector, setShowSelector] = useState(false);
   const { t } = useTranslation();
 
@@ -44,9 +40,7 @@ export function RecipeBuilder({
   const handlePortionsChange = (ingredientId: string, value: number) => {
     onChange(
       ingredients.map((i) =>
-        i.ingredientId === ingredientId
-          ? { ...i, portionsRequired: Math.max(1, value) }
-          : i
+        i.ingredientId === ingredientId ? { ...i, portionsRequired: Math.max(1, value) } : i
       )
     );
   };
@@ -78,9 +72,7 @@ export function RecipeBuilder({
             >
               {/* Name */}
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-gray-900 truncate">
-                  {row.ingredientName}
-                </p>
+                <p className="text-sm font-medium text-gray-900 truncate">{row.ingredientName}</p>
                 <p className="text-xs text-gray-500">
                   {t('inventory.portionsInStock', { count: row.currentStock })}
                 </p>
@@ -108,7 +100,9 @@ export function RecipeBuilder({
                 <input
                   type="checkbox"
                   checked={row.isOptional}
-                  onChange={() => { handleOptionalToggle(row.ingredientId); }}
+                  onChange={() => {
+                    handleOptionalToggle(row.ingredientId);
+                  }}
                   className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
                 />
                 {t('inventory.optionalLabel')}
@@ -117,7 +111,9 @@ export function RecipeBuilder({
               {/* Remove */}
               <button
                 type="button"
-                onClick={() => { handleRemove(row.ingredientId); }}
+                onClick={() => {
+                  handleRemove(row.ingredientId);
+                }}
                 className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-500"
               >
                 <Trash2 className="h-4 w-4" />
@@ -130,7 +126,9 @@ export function RecipeBuilder({
       {/* Add button */}
       <button
         type="button"
-        onClick={() => { setShowSelector(true); }}
+        onClick={() => {
+          setShowSelector(true);
+        }}
         className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-gray-300 py-2 text-sm text-gray-600 hover:border-primary-400 hover:text-primary-600"
       >
         <Plus className="h-4 w-4" />
@@ -140,7 +138,9 @@ export function RecipeBuilder({
       {/* Selector modal */}
       <IngredientSelector
         isOpen={showSelector}
-        onClose={() => { setShowSelector(false); }}
+        onClose={() => {
+          setShowSelector(false);
+        }}
         onSelect={handleAddIngredient}
         ingredients={availableIngredients}
         excludeIds={excludeIds}

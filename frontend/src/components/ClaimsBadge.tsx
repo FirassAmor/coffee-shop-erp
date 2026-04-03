@@ -11,19 +11,25 @@ export function ClaimsBadge() {
   const fetchStats = useClaimStore((s) => s.fetchStats);
 
   useEffect(() => {
-    if (!currentRestaurant?.id) {return;}
+    if (!currentRestaurant?.id) {
+      return;
+    }
     void fetchStats(currentRestaurant.id);
     const interval = setInterval(() => {
       void fetchStats(currentRestaurant.id);
     }, 30000);
-    return () => { clearInterval(interval); };
+    return () => {
+      clearInterval(interval);
+    };
   }, [currentRestaurant?.id, fetchStats]);
 
   const pendingCount = stats?.pendingClaims ?? 0;
 
   return (
     <button
-      onClick={() => { navigate('/claims'); }}
+      onClick={() => {
+        navigate('/claims');
+      }}
       className="relative p-2 text-gray-500 hover:text-gray-700 transition-colors"
       title="Claims"
     >

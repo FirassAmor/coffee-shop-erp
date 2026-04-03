@@ -5,57 +5,33 @@ import { IngredientStockGauge, CompactStockGauge } from './IngredientStockGauge'
 describe('IngredientStockGauge', () => {
   describe('rendering', () => {
     it('renders the gauge container', () => {
-      render(
-        <IngredientStockGauge
-          currentPortions={500}
-          minimumAlertPortions={200}
-        />
-      );
+      render(<IngredientStockGauge currentPortions={500} minimumAlertPortions={200} />);
 
       expect(screen.getByTestId('stock-gauge')).toBeInTheDocument();
     });
 
     it('shows stock level label by default', () => {
-      render(
-        <IngredientStockGauge
-          currentPortions={500}
-          minimumAlertPortions={200}
-        />
-      );
+      render(<IngredientStockGauge currentPortions={500} minimumAlertPortions={200} />);
 
       expect(screen.getByText('Stock Level')).toBeInTheDocument();
     });
 
     it('hides label when showLabel is false', () => {
       render(
-        <IngredientStockGauge
-          currentPortions={500}
-          minimumAlertPortions={200}
-          showLabel={false}
-        />
+        <IngredientStockGauge currentPortions={500} minimumAlertPortions={200} showLabel={false} />
       );
 
       expect(screen.queryByText('Stock Level')).not.toBeInTheDocument();
     });
 
     it('shows threshold marker', () => {
-      render(
-        <IngredientStockGauge
-          currentPortions={500}
-          minimumAlertPortions={200}
-        />
-      );
+      render(<IngredientStockGauge currentPortions={500} minimumAlertPortions={200} />);
 
       expect(screen.getByTestId('stock-gauge-threshold')).toBeInTheDocument();
     });
 
     it('shows alert threshold in legend', () => {
-      render(
-        <IngredientStockGauge
-          currentPortions={500}
-          minimumAlertPortions={200}
-        />
-      );
+      render(<IngredientStockGauge currentPortions={500} minimumAlertPortions={200} />);
 
       expect(screen.getByText(/Alert at 200/)).toBeInTheDocument();
     });
@@ -64,11 +40,7 @@ describe('IngredientStockGauge', () => {
   describe('percentage calculation', () => {
     it('calculates percentage correctly', () => {
       render(
-        <IngredientStockGauge
-          currentPortions={500}
-          minimumAlertPortions={200}
-          maxCapacity={1000}
-        />
+        <IngredientStockGauge currentPortions={500} minimumAlertPortions={200} maxCapacity={1000} />
       );
 
       expect(screen.getByText('50%')).toBeInTheDocument();
@@ -87,12 +59,7 @@ describe('IngredientStockGauge', () => {
     });
 
     it('shows 0% when empty', () => {
-      render(
-        <IngredientStockGauge
-          currentPortions={0}
-          minimumAlertPortions={200}
-        />
-      );
+      render(<IngredientStockGauge currentPortions={0} minimumAlertPortions={200} />);
 
       expect(screen.getByText('0%')).toBeInTheDocument();
     });
@@ -100,36 +67,21 @@ describe('IngredientStockGauge', () => {
 
   describe('color coding', () => {
     it('shows green fill when stock is healthy', () => {
-      render(
-        <IngredientStockGauge
-          currentPortions={500}
-          minimumAlertPortions={200}
-        />
-      );
+      render(<IngredientStockGauge currentPortions={500} minimumAlertPortions={200} />);
 
       const fill = screen.getByTestId('stock-gauge-fill');
       expect(fill).toHaveClass('bg-green-500');
     });
 
     it('shows yellow fill when stock is low', () => {
-      render(
-        <IngredientStockGauge
-          currentPortions={150}
-          minimumAlertPortions={200}
-        />
-      );
+      render(<IngredientStockGauge currentPortions={150} minimumAlertPortions={200} />);
 
       const fill = screen.getByTestId('stock-gauge-fill');
       expect(fill).toHaveClass('bg-yellow-500');
     });
 
     it('shows red fill when stock is empty', () => {
-      render(
-        <IngredientStockGauge
-          currentPortions={0}
-          minimumAlertPortions={200}
-        />
-      );
+      render(<IngredientStockGauge currentPortions={0} minimumAlertPortions={200} />);
 
       const fill = screen.getByTestId('stock-gauge-fill');
       expect(fill).toHaveClass('bg-red-500');
@@ -138,38 +90,21 @@ describe('IngredientStockGauge', () => {
 
   describe('size variants', () => {
     it('applies small size classes', () => {
-      render(
-        <IngredientStockGauge
-          currentPortions={500}
-          minimumAlertPortions={200}
-          size="sm"
-        />
-      );
+      render(<IngredientStockGauge currentPortions={500} minimumAlertPortions={200} size="sm" />);
 
       const progressBar = screen.getByRole('progressbar');
       expect(progressBar).toHaveClass('h-2');
     });
 
     it('applies medium size classes by default', () => {
-      render(
-        <IngredientStockGauge
-          currentPortions={500}
-          minimumAlertPortions={200}
-        />
-      );
+      render(<IngredientStockGauge currentPortions={500} minimumAlertPortions={200} />);
 
       const progressBar = screen.getByRole('progressbar');
       expect(progressBar).toHaveClass('h-4');
     });
 
     it('applies large size classes', () => {
-      render(
-        <IngredientStockGauge
-          currentPortions={500}
-          minimumAlertPortions={200}
-          size="lg"
-        />
-      );
+      render(<IngredientStockGauge currentPortions={500} minimumAlertPortions={200} size="lg" />);
 
       const progressBar = screen.getByRole('progressbar');
       expect(progressBar).toHaveClass('h-6');
@@ -179,11 +114,7 @@ describe('IngredientStockGauge', () => {
   describe('accessibility', () => {
     it('has proper ARIA attributes', () => {
       render(
-        <IngredientStockGauge
-          currentPortions={500}
-          minimumAlertPortions={200}
-          maxCapacity={1000}
-        />
+        <IngredientStockGauge currentPortions={500} minimumAlertPortions={200} maxCapacity={1000} />
       );
 
       const progressBar = screen.getByRole('progressbar');
@@ -194,29 +125,18 @@ describe('IngredientStockGauge', () => {
 
     it('has descriptive aria-label', () => {
       render(
-        <IngredientStockGauge
-          currentPortions={500}
-          minimumAlertPortions={200}
-          maxCapacity={1000}
-        />
+        <IngredientStockGauge currentPortions={500} minimumAlertPortions={200} maxCapacity={1000} />
       );
 
       const progressBar = screen.getByRole('progressbar');
-      expect(progressBar).toHaveAttribute(
-        'aria-label',
-        'Stock level: 500 portions (50%)'
-      );
+      expect(progressBar).toHaveAttribute('aria-label', 'Stock level: 500 portions (50%)');
     });
   });
 
   describe('maxCapacity calculation', () => {
     it('uses custom maxCapacity when provided', () => {
       render(
-        <IngredientStockGauge
-          currentPortions={500}
-          minimumAlertPortions={200}
-          maxCapacity={500}
-        />
+        <IngredientStockGauge currentPortions={500} minimumAlertPortions={200} maxCapacity={500} />
       );
 
       // 500/500 = 100%
@@ -224,12 +144,7 @@ describe('IngredientStockGauge', () => {
     });
 
     it('calculates maxCapacity based on minimum when not provided', () => {
-      render(
-        <IngredientStockGauge
-          currentPortions={400}
-          minimumAlertPortions={200}
-        />
-      );
+      render(<IngredientStockGauge currentPortions={400} minimumAlertPortions={200} />);
 
       // Default max = 200 * 5 = 1000, so 400/1000 = 40%
       // But it could also be max(200*2, 100*5) = max(400, 500) = 500
@@ -258,10 +173,7 @@ describe('IngredientStockGauge', () => {
 describe('CompactStockGauge', () => {
   it('renders compact gauge', () => {
     const { container } = render(
-      <CompactStockGauge
-        currentPortions={500}
-        minimumAlertPortions={200}
-      />
+      <CompactStockGauge currentPortions={500} minimumAlertPortions={200} />
     );
 
     const progressBar = container.querySelector('[role="progressbar"]');
@@ -271,10 +183,7 @@ describe('CompactStockGauge', () => {
 
   it('shows green for healthy stock', () => {
     const { container } = render(
-      <CompactStockGauge
-        currentPortions={500}
-        minimumAlertPortions={200}
-      />
+      <CompactStockGauge currentPortions={500} minimumAlertPortions={200} />
     );
 
     const fill = container.querySelector('.bg-green-500');
@@ -283,10 +192,7 @@ describe('CompactStockGauge', () => {
 
   it('shows yellow for low stock', () => {
     const { container } = render(
-      <CompactStockGauge
-        currentPortions={100}
-        minimumAlertPortions={200}
-      />
+      <CompactStockGauge currentPortions={100} minimumAlertPortions={200} />
     );
 
     const fill = container.querySelector('.bg-yellow-500');
@@ -295,10 +201,7 @@ describe('CompactStockGauge', () => {
 
   it('shows red for empty stock', () => {
     const { container } = render(
-      <CompactStockGauge
-        currentPortions={0}
-        minimumAlertPortions={200}
-      />
+      <CompactStockGauge currentPortions={0} minimumAlertPortions={200} />
     );
 
     const fill = container.querySelector('.bg-red-500');
@@ -307,11 +210,7 @@ describe('CompactStockGauge', () => {
 
   it('has proper aria-label', () => {
     const { container } = render(
-      <CompactStockGauge
-        currentPortions={500}
-        minimumAlertPortions={200}
-        maxCapacity={1000}
-      />
+      <CompactStockGauge currentPortions={500} minimumAlertPortions={200} maxCapacity={1000} />
     );
 
     const progressBar = container.querySelector('[role="progressbar"]');

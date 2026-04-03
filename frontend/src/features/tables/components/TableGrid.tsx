@@ -22,7 +22,9 @@ export function TableGrid({ tables, loading, onTableClick }: TableGridProps) {
     return [...tables].sort((a, b) => {
       const pa = statusPriority[a.status];
       const pb = statusPriority[b.status];
-      if (pa !== pb) {return pa - pb;}
+      if (pa !== pb) {
+        return pa - pb;
+      }
       return a.tableNumber - b.tableNumber;
     });
   }, [tables]);
@@ -50,7 +52,13 @@ export function TableGrid({ tables, loading, onTableClick }: TableGridProps) {
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
       {sorted.map((table) => (
-        <TableCard key={table.id} table={table} onClick={() => { onTableClick(table); }} />
+        <TableCard
+          key={table.id}
+          table={table}
+          onClick={() => {
+            onTableClick(table);
+          }}
+        />
       ))}
     </div>
   );

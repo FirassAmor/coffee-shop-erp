@@ -8,13 +8,16 @@ interface StockStatusBadgeProps {
   readonly showIcon?: boolean;
 }
 
-const statusConfig: Record<StockStatus, {
-  bg: string;
-  text: string;
-  border: string;
-  tKey: string;
-  Icon: typeof CheckCircle;
-}> = {
+const statusConfig: Record<
+  StockStatus,
+  {
+    bg: string;
+    text: string;
+    border: string;
+    tKey: string;
+    Icon: typeof CheckCircle;
+  }
+> = {
   IN_STOCK: {
     bg: 'bg-green-50',
     text: 'text-green-700',
@@ -53,11 +56,7 @@ const sizeConfig = {
   },
 };
 
-export function StockStatusBadge({ 
-  status, 
-  size = 'md', 
-  showIcon = true 
-}: StockStatusBadgeProps) {
+export function StockStatusBadge({ status, size = 'md', showIcon = true }: StockStatusBadgeProps) {
   const { t } = useTranslation();
   const config = statusConfig[status];
   const sizeStyles = sizeConfig[size];

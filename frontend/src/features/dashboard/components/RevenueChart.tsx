@@ -30,7 +30,9 @@ export function RevenueChart({ data }: RevenueChartProps) {
   if (chartData.length === 0) {
     return (
       <div className="bg-white rounded-2xl border border-gray-100 shadow-soft p-5">
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">{t('dashboard.charts.revenueTrend')}</h3>
+        <h3 className="text-lg font-semibold text-gray-900 mb-4">
+          {t('dashboard.charts.revenueTrend')}
+        </h3>
         <div className="h-[300px] flex items-center justify-center text-gray-400">
           {t('dashboard.charts.noRevenueData')}
         </div>
@@ -40,7 +42,9 @@ export function RevenueChart({ data }: RevenueChartProps) {
 
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-soft p-5">
-      <h3 className="text-lg font-semibold text-gray-900 mb-4">{t('dashboard.charts.revenueTrend')}</h3>
+      <h3 className="text-lg font-semibold text-gray-900 mb-4">
+        {t('dashboard.charts.revenueTrend')}
+      </h3>
       <ResponsiveContainer width="100%" height={300}>
         <AreaChart data={chartData} margin={{ top: 5, right: 30, left: 0, bottom: 5 }}>
           <defs>

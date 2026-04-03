@@ -57,7 +57,9 @@ export default function OrderSuccessPage() {
 
     // Check immediately, then poll every 5 seconds
     void checkStatus();
-    pollRef.current = setInterval(() => { void checkStatus(); }, 5000);
+    pollRef.current = setInterval(() => {
+      void checkStatus();
+    }, 5000);
 
     return () => {
       if (pollRef.current) {
@@ -76,7 +78,6 @@ export default function OrderSuccessPage() {
   return (
     <div className="min-h-screen bg-[#FFF9F3] flex items-center justify-center p-4">
       <div className="max-w-sm w-full space-y-5">
-
         {/* Success hero */}
         <div className="text-center py-6">
           <div className="relative inline-flex mb-5">
@@ -85,7 +86,9 @@ export default function OrderSuccessPage() {
             </div>
             <span className="absolute -top-1 -right-1 text-2xl">🎉</span>
           </div>
-          <h1 className="text-2xl font-black text-gray-900">{t('customerOrder.success.orderPlaced')}</h1>
+          <h1 className="text-2xl font-black text-gray-900">
+            {t('customerOrder.success.orderPlaced')}
+          </h1>
           <p className="mt-1.5 text-sm text-gray-400 leading-relaxed">
             {t('customerOrder.success.sentToKitchen')}
           </p>
@@ -94,7 +97,9 @@ export default function OrderSuccessPage() {
         {/* Order details card */}
         <div className="bg-white rounded-2xl shadow-[0_2px_12px_rgba(0,0,0,0.06)] border border-gray-100 overflow-hidden">
           <div className="bg-gradient-to-r from-amber-50 to-orange-50 px-4 py-3 border-b border-amber-100">
-            <p className="text-xs font-bold text-amber-700 uppercase tracking-wider">Order Details</p>
+            <p className="text-xs font-bold text-amber-700 uppercase tracking-wider">
+              Order Details
+            </p>
           </div>
           <div className="px-4 py-3 space-y-2.5">
             {orderId && (
@@ -125,22 +130,28 @@ export default function OrderSuccessPage() {
               return (
                 <div key={step.label} className="flex-1 flex flex-col items-center">
                   <div className="flex items-center w-full">
-                    <div className={`h-9 w-9 rounded-full flex items-center justify-center flex-shrink-0 ${
-                      step.done
-                        ? 'bg-green-500 text-white shadow-sm shadow-green-500/25'
-                        : 'bg-gray-100 text-gray-300'
-                    }`}>
+                    <div
+                      className={`h-9 w-9 rounded-full flex items-center justify-center flex-shrink-0 ${
+                        step.done
+                          ? 'bg-green-500 text-white shadow-sm shadow-green-500/25'
+                          : 'bg-gray-100 text-gray-300'
+                      }`}
+                    >
                       <Icon className="h-4 w-4" />
                     </div>
                     {!isLast && (
-                      <div className={`flex-1 h-0.5 mx-0.5 rounded-full ${
-                        step.done ? 'bg-green-300' : 'bg-gray-100'
-                      }`} />
+                      <div
+                        className={`flex-1 h-0.5 mx-0.5 rounded-full ${
+                          step.done ? 'bg-green-300' : 'bg-gray-100'
+                        }`}
+                      />
                     )}
                   </div>
-                  <span className={`text-[10px] mt-1.5 text-center leading-tight font-medium ${
-                    step.done ? 'text-green-600' : 'text-gray-300'
-                  }`}>
+                  <span
+                    className={`text-[10px] mt-1.5 text-center leading-tight font-medium ${
+                      step.done ? 'text-green-600' : 'text-gray-300'
+                    }`}
+                  >
                     {step.label}
                   </span>
                 </div>
@@ -154,7 +165,9 @@ export default function OrderSuccessPage() {
           {/* Request Bill CTA */}
           {orderId && (
             <button
-              onClick={() => { void handleRequestBill(); }}
+              onClick={() => {
+                void handleRequestBill();
+              }}
               disabled={requestingBill || billRequested}
               className={`w-full flex items-center justify-center gap-3 py-4 px-4 rounded-2xl text-base font-bold transition-all active:scale-[0.98] ${
                 billAcknowledged
@@ -183,7 +196,9 @@ export default function OrderSuccessPage() {
 
           {/* Add more items */}
           <button
-            onClick={() => { navigate(`/order/${slug}/${tableId}`); }}
+            onClick={() => {
+              navigate(`/order/${slug}/${tableId}`);
+            }}
             className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl text-sm font-semibold bg-white border-2 border-dashed border-gray-200 text-gray-500 hover:border-amber-300 hover:text-amber-600 hover:bg-amber-50/50 transition-all active:scale-[0.98]"
           >
             <Plus className="w-4 h-4" />
@@ -192,7 +207,9 @@ export default function OrderSuccessPage() {
 
           {/* Feedback */}
           <button
-            onClick={() => { setShowClaimForm(true); }}
+            onClick={() => {
+              setShowClaimForm(true);
+            }}
             className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl text-xs font-medium text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-all"
           >
             <MessageSquareWarning className="w-4 h-4" />
@@ -207,7 +224,9 @@ export default function OrderSuccessPage() {
           restaurantId={tableInfo.restaurantId}
           orderId={orderId ?? undefined}
           restaurantSlug={slug}
-          onClose={() => { setShowClaimForm(false); }}
+          onClose={() => {
+            setShowClaimForm(false);
+          }}
         />
       )}
     </div>

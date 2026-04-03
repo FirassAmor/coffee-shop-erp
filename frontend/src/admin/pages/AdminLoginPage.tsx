@@ -43,11 +43,7 @@ export function AdminLoginPage() {
           <h2 className="text-lg font-semibold text-gray-900">Sign in</h2>
 
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-            {error && (
-              <div className="rounded-lg bg-red-50 p-3 text-sm text-red-600">
-                {error}
-              </div>
-            )}
+            {error && <div className="rounded-lg bg-red-50 p-3 text-sm text-red-600">{error}</div>}
 
             <div>
               <label htmlFor="admin-email" className="block text-sm font-medium text-gray-700 mb-1">
@@ -58,7 +54,9 @@ export function AdminLoginPage() {
                 type="email"
                 required
                 value={email}
-                onChange={(e) => { setEmail(e.target.value); }}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                }}
                 placeholder="admin@yourplatform.com"
                 autoComplete="email"
                 className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
@@ -66,7 +64,10 @@ export function AdminLoginPage() {
             </div>
 
             <div>
-              <label htmlFor="admin-password" className="block text-sm font-medium text-gray-700 mb-1">
+              <label
+                htmlFor="admin-password"
+                className="block text-sm font-medium text-gray-700 mb-1"
+              >
                 Password
               </label>
               <input
@@ -74,7 +75,9 @@ export function AdminLoginPage() {
                 type="password"
                 required
                 value={password}
-                onChange={(e) => { setPassword(e.target.value); }}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                }}
                 placeholder="Enter your password"
                 autoComplete="current-password"
                 className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"

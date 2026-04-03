@@ -1,5 +1,15 @@
 import { useEffect, useState } from 'react';
-import { AlertCircle, Loader2, RefreshCw, ShoppingCart, Eye, Plus, ChevronLeft, ChevronRight, XCircle } from 'lucide-react';
+import {
+  AlertCircle,
+  Loader2,
+  RefreshCw,
+  ShoppingCart,
+  Eye,
+  Plus,
+  ChevronLeft,
+  ChevronRight,
+  XCircle,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { Card } from '@/components/ui/Card';
@@ -8,11 +18,7 @@ import { useRestaurantStore } from '@/store/restaurantStore';
 import { useOrderStore } from '@/store/orderStore';
 import { useTableStore } from '@/store/tableStore';
 import { useAuthStore } from '@/store/authStore';
-import type {
-  OrderFilterStatus,
-  OrderDateRangeFilter,
-  OrderTypeFilter,
-} from '@/store/orderStore';
+import type { OrderFilterStatus, OrderDateRangeFilter, OrderTypeFilter } from '@/store/orderStore';
 import { CreateOrderModal } from '../components/CreateOrderModal';
 import { OrderDetailModal } from '../components/OrderDetailModal';
 import { OrderStatusBadge } from '../components/OrderStatusBadge';
@@ -28,7 +34,9 @@ const STAFF_ROLES: UserRole[] = ['OWNER', 'MANAGER', 'STAFF', 'KITCHEN', 'SUPER_
 
 function canCancelOrder(status: string, isStaff: boolean): boolean {
   const terminal = ['COMPLETED', 'CANCELLED'];
-  if (terminal.includes(status)) { return false; }
+  if (terminal.includes(status)) {
+    return false;
+  }
   return isStaff || status === 'PENDING';
 }
 
@@ -104,7 +112,9 @@ export default function OrdersPage() {
     if (currentRestaurant?.id) {
       startPolling(currentRestaurant.id, 15000);
     }
-    return () => { stopPolling(); };
+    return () => {
+      stopPolling();
+    };
   }, [currentRestaurant?.id, startPolling, stopPolling]);
 
   // Refetch when filters change (date range, order type, status, tableId)
@@ -112,8 +122,15 @@ export default function OrdersPage() {
     if (currentRestaurant?.id) {
       void fetchOrders(currentRestaurant.id);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentRestaurant?.id, filters.dateRange, filters.orderType, filters.status, filters.tableId, filters.page]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    currentRestaurant?.id,
+    filters.dateRange,
+    filters.orderType,
+    filters.status,
+    filters.tableId,
+    filters.page,
+  ]);
 
   const handleUpdateStatus = async (orderId: string, newStatus: OrderStatus) => {
     try {
@@ -124,7 +141,9 @@ export default function OrdersPage() {
   };
 
   const handleCancelConfirm = async () => {
-    if (!confirmCancelId) { return; }
+    if (!confirmCancelId) {
+      return;
+    }
     setCancelling(true);
     try {
       await cancelOrder(confirmCancelId, cancelReason);
@@ -187,7 +206,9 @@ export default function OrdersPage() {
         </div>
         <div className="flex gap-2">
           <Button
-            onClick={() => { setShowCreateModal(true); }}
+            onClick={() => {
+              setShowCreateModal(true);
+            }}
             className="bg-amber-600 hover:bg-amber-700 text-white"
             leftIcon={<Plus className="w-4 h-4" />}
           >
@@ -206,7 +227,9 @@ export default function OrdersPage() {
           <select
             className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
             value={filters.dateRange}
-            onChange={(e) => { setFilters({ dateRange: e.target.value as OrderDateRangeFilter }); }}
+            onChange={(e) => {
+              setFilters({ dateRange: e.target.value as OrderDateRangeFilter });
+            }}
           >
             {DATE_RANGE_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -218,7 +241,9 @@ export default function OrdersPage() {
           <select
             className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
             value={filters.orderType}
-            onChange={(e) => { setFilters({ orderType: e.target.value as OrderTypeFilter }); }}
+            onChange={(e) => {
+              setFilters({ orderType: e.target.value as OrderTypeFilter });
+            }}
           >
             {ORDER_TYPE_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -230,7 +255,9 @@ export default function OrdersPage() {
           <select
             className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
             value={filters.tableId ?? ''}
-            onChange={(e) => { setFilters({ tableId: e.target.value || undefined }); }}
+            onChange={(e) => {
+              setFilters({ tableId: e.target.value || undefined });
+            }}
           >
             <option value="">{t('orders.allTables')}</option>
             {tables
@@ -249,7 +276,9 @@ export default function OrdersPage() {
             return (
               <button
                 key={opt.value}
-                onClick={() => { setFilters({ status: opt.value }); }}
+                onClick={() => {
+                  setFilters({ status: opt.value });
+                }}
                 className={`
                   px-4 py-1.5 rounded-full text-sm font-medium
                   border transition-colors
@@ -273,12 +302,7 @@ export default function OrdersPage() {
         <div className="bg-red-50 border border-red-200 rounded-md p-4 flex items-center gap-2 text-red-700">
           <AlertCircle className="h-5 w-5" />
           {error}
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={clearError}
-            className="ml-auto text-red-700"
-          >
+          <Button variant="ghost" size="sm" onClick={clearError} className="ml-auto text-red-700">
             {t('common.cancel')}
           </Button>
         </div>
@@ -334,7 +358,9 @@ export default function OrdersPage() {
                     size="sm"
                     variant="outline"
                     className="flex-1"
-                    onClick={() => { setSelectedOrder(order); }}
+                    onClick={() => {
+                      setSelectedOrder(order);
+                    }}
                   >
                     <Eye className="h-4 w-4 mr-1" />
                     {t('orders.view')}
@@ -347,7 +373,11 @@ export default function OrdersPage() {
                       onClick={() => handleUpdateStatus(order.id, 'CONFIRMED')}
                       disabled={isUpdating}
                     >
-                      {isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : t('orders.confirmed')}
+                      {isUpdating ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        t('orders.confirmed')
+                      )}
                     </Button>
                   )}
                   {order.status === 'CONFIRMED' && (
@@ -358,7 +388,11 @@ export default function OrdersPage() {
                       onClick={() => handleUpdateStatus(order.id, 'PREPARING')}
                       disabled={isUpdating}
                     >
-                      {isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : t('orders.preparing')}
+                      {isUpdating ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        t('orders.preparing')
+                      )}
                     </Button>
                   )}
                   {order.status === 'READY' && (
@@ -369,7 +403,11 @@ export default function OrdersPage() {
                       onClick={() => handleUpdateStatus(order.id, 'SERVED')}
                       disabled={isUpdating}
                     >
-                      {isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : t('orders.served')}
+                      {isUpdating ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        t('orders.served')
+                      )}
                     </Button>
                   )}
                   {order.status === 'SERVED' && (
@@ -380,7 +418,11 @@ export default function OrdersPage() {
                       onClick={() => handleUpdateStatus(order.id, 'COMPLETED')}
                       disabled={isUpdating}
                     >
-                      {isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : t('orders.completed')}
+                      {isUpdating ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        t('orders.completed')
+                      )}
                     </Button>
                   )}
                   {canCancelOrder(order.status, isStaff) && (
@@ -388,7 +430,9 @@ export default function OrdersPage() {
                       size="sm"
                       variant="outline"
                       className="border-red-200 text-red-600 hover:bg-red-50"
-                      onClick={() => { setConfirmCancelId(order.id); }}
+                      onClick={() => {
+                        setConfirmCancelId(order.id);
+                      }}
                       disabled={isUpdating}
                       title={t('orders.cancel')}
                     >
@@ -403,48 +447,55 @@ export default function OrdersPage() {
       )}
 
       {/* Pagination */}
-      {totalOrders > 0 && (() => {
-        const totalPages = Math.ceil(totalOrders / filters.pageSize);
-        const from = (filters.page - 1) * filters.pageSize + 1;
-        const to = Math.min(filters.page * filters.pageSize, totalOrders);
-        return (
-          <div className="flex items-center justify-between border-t border-gray-200 pt-4">
-            <p className="text-sm text-gray-500">
-              {t('orders.showing', { from, to, total: totalOrders })}
-            </p>
-            {totalPages > 1 && (
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => { setPage(filters.page - 1); }}
-                  disabled={filters.page <= 1}
-                >
-                  <ChevronLeft className="h-4 w-4 mr-1" />
-                  {t('orders.previous')}
-                </Button>
-                <span className="text-sm text-gray-600">
-                  Page {filters.page} of {totalPages}
-                </span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => { setPage(filters.page + 1); }}
-                  disabled={filters.page >= totalPages}
-                >
-                  {t('orders.next')}
-                  <ChevronRight className="h-4 w-4 ml-1" />
-                </Button>
-              </div>
-            )}
-          </div>
-        );
-      })()}
+      {totalOrders > 0 &&
+        (() => {
+          const totalPages = Math.ceil(totalOrders / filters.pageSize);
+          const from = (filters.page - 1) * filters.pageSize + 1;
+          const to = Math.min(filters.page * filters.pageSize, totalOrders);
+          return (
+            <div className="flex items-center justify-between border-t border-gray-200 pt-4">
+              <p className="text-sm text-gray-500">
+                {t('orders.showing', { from, to, total: totalOrders })}
+              </p>
+              {totalPages > 1 && (
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setPage(filters.page - 1);
+                    }}
+                    disabled={filters.page <= 1}
+                  >
+                    <ChevronLeft className="h-4 w-4 mr-1" />
+                    {t('orders.previous')}
+                  </Button>
+                  <span className="text-sm text-gray-600">
+                    Page {filters.page} of {totalPages}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setPage(filters.page + 1);
+                    }}
+                    disabled={filters.page >= totalPages}
+                  >
+                    {t('orders.next')}
+                    <ChevronRight className="h-4 w-4 ml-1" />
+                  </Button>
+                </div>
+              )}
+            </div>
+          );
+        })()}
 
       {/* Create Order Modal */}
       <CreateOrderModal
         open={showCreateModal}
-        onClose={() => { setShowCreateModal(false); }}
+        onClose={() => {
+          setShowCreateModal(false);
+        }}
         onCreated={handleOrderCreated}
       />
 
@@ -452,43 +503,51 @@ export default function OrdersPage() {
       <OrderDetailModal />
 
       {/* Cancel Order Confirm Dialog */}
-      {confirmCancelId !== null && (() => {
-        const order = orders.find((o) => o.id === confirmCancelId);
-        return (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-            <div className="bg-white rounded-xl shadow-xl w-full max-w-sm p-6 space-y-4">
-              <h3 className="text-lg font-semibold text-gray-900">{t('orders.cancelConfirmTitle')}</h3>
-              <p className="text-sm text-gray-600">
-                {t('orders.cancelConfirmDesc', { number: order?.orderNumber ?? '' })}
-              </p>
-              <textarea
-                value={cancelReason}
-                onChange={(e) => { setCancelReason(e.target.value); }}
-                placeholder={t('orders.cancelReasonPlaceholder')}
-                rows={2}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-red-400 resize-none"
-              />
-              <div className="flex gap-3">
-                <Button
-                  variant="outline"
-                  className="flex-1"
-                  onClick={() => { setConfirmCancelId(null); setCancelReason(''); }}
-                  disabled={cancelling}
-                >
-                  {t('common.back')}
-                </Button>
-                <Button
-                  className="flex-1 bg-red-600 hover:bg-red-700 text-white"
-                  onClick={handleCancelConfirm}
-                  disabled={cancelling}
-                >
-                  {cancelling ? <Loader2 className="h-4 w-4 animate-spin" /> : t('orders.cancel')}
-                </Button>
+      {confirmCancelId !== null &&
+        (() => {
+          const order = orders.find((o) => o.id === confirmCancelId);
+          return (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
+              <div className="bg-white rounded-xl shadow-xl w-full max-w-sm p-6 space-y-4">
+                <h3 className="text-lg font-semibold text-gray-900">
+                  {t('orders.cancelConfirmTitle')}
+                </h3>
+                <p className="text-sm text-gray-600">
+                  {t('orders.cancelConfirmDesc', { number: order?.orderNumber ?? '' })}
+                </p>
+                <textarea
+                  value={cancelReason}
+                  onChange={(e) => {
+                    setCancelReason(e.target.value);
+                  }}
+                  placeholder={t('orders.cancelReasonPlaceholder')}
+                  rows={2}
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-red-400 resize-none"
+                />
+                <div className="flex gap-3">
+                  <Button
+                    variant="outline"
+                    className="flex-1"
+                    onClick={() => {
+                      setConfirmCancelId(null);
+                      setCancelReason('');
+                    }}
+                    disabled={cancelling}
+                  >
+                    {t('common.back')}
+                  </Button>
+                  <Button
+                    className="flex-1 bg-red-600 hover:bg-red-700 text-white"
+                    onClick={handleCancelConfirm}
+                    disabled={cancelling}
+                  >
+                    {cancelling ? <Loader2 className="h-4 w-4 animate-spin" /> : t('orders.cancel')}
+                  </Button>
+                </div>
               </div>
             </div>
-          </div>
-        );
-      })()}
+          );
+        })()}
     </div>
   );
 }

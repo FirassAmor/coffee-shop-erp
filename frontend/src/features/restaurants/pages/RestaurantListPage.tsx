@@ -12,14 +12,8 @@ import type { Restaurant, SubscriptionTier, SubscriptionStatus } from '@/types/r
 export function RestaurantListPage() {
   const navigate = useNavigate();
   const { user } = useAuthStore();
-  const {
-    restaurants,
-    fetchRestaurants,
-    fetchMyRestaurants,
-    deleteRestaurant,
-    isLoading,
-    error,
-  } = useRestaurantStore();
+  const { restaurants, fetchRestaurants, fetchMyRestaurants, deleteRestaurant, isLoading, error } =
+    useRestaurantStore();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [tierFilter, setTierFilter] = useState<SubscriptionTier | ''>('');
@@ -75,13 +69,15 @@ export function RestaurantListPage() {
               {isAdmin ? 'All Restaurants' : 'My Restaurants'}
             </h1>
             <p className="mt-1 text-gray-600">
-              {isAdmin
-                ? 'Manage all restaurants in the system'
-                : 'Manage your restaurants'}
+              {isAdmin ? 'Manage all restaurants in the system' : 'Manage your restaurants'}
             </p>
           </div>
           {isAdmin && (
-            <Button onClick={() => { navigate('/admin/restaurants/new'); }}>
+            <Button
+              onClick={() => {
+                navigate('/admin/restaurants/new');
+              }}
+            >
               Create Restaurant
             </Button>
           )}
@@ -95,12 +91,16 @@ export function RestaurantListPage() {
                 <Input
                   placeholder="Search restaurants..."
                   value={searchTerm}
-                  onChange={(e) => { setSearchTerm(e.target.value); }}
+                  onChange={(e) => {
+                    setSearchTerm(e.target.value);
+                  }}
                 />
               </div>
               <select
                 value={tierFilter}
-                onChange={(e) => { setTierFilter(e.target.value as SubscriptionTier | ''); }}
+                onChange={(e) => {
+                  setTierFilter(e.target.value as SubscriptionTier | '');
+                }}
                 className="rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
               >
                 <option value="">All Tiers</option>
@@ -111,7 +111,9 @@ export function RestaurantListPage() {
               </select>
               <select
                 value={statusFilter}
-                onChange={(e) => { setStatusFilter(e.target.value as SubscriptionStatus | ''); }}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value as SubscriptionStatus | '');
+                }}
                 className="rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
               >
                 <option value="">All Statuses</option>
@@ -125,11 +127,7 @@ export function RestaurantListPage() {
         </Card>
 
         {/* Error */}
-        {error && (
-          <div className="mb-6 rounded-lg bg-red-50 p-4 text-red-700">
-            {error}
-          </div>
-        )}
+        {error && <div className="mb-6 rounded-lg bg-red-50 p-4 text-red-700">{error}</div>}
 
         {/* Restaurant List */}
         {filteredRestaurants.length === 0 ? (
@@ -142,7 +140,9 @@ export function RestaurantListPage() {
             {isAdmin && restaurants.length === 0 && (
               <Button
                 className="mt-4"
-                onClick={() => { navigate('/admin/restaurants/new'); }}
+                onClick={() => {
+                  navigate('/admin/restaurants/new');
+                }}
               >
                 Create Your First Restaurant
               </Button>
@@ -155,7 +155,9 @@ export function RestaurantListPage() {
                 key={restaurant.id}
                 restaurant={restaurant}
                 isAdmin={isAdmin}
-                onDelete={() => { setDeleteTarget({ id: restaurant.id, name: restaurant.name }); }}
+                onDelete={() => {
+                  setDeleteTarget({ id: restaurant.id, name: restaurant.name });
+                }}
               />
             ))}
           </div>
@@ -169,7 +171,9 @@ export function RestaurantListPage() {
         confirmLabel="Delete"
         variant="danger"
         onConfirm={() => deleteTarget && handleDelete(deleteTarget.id)}
-        onCancel={() => { setDeleteTarget(null); }}
+        onCancel={() => {
+          setDeleteTarget(null);
+        }}
       />
     </div>
   );
@@ -214,11 +218,7 @@ function RestaurantCard({ restaurant, isAdmin, onDelete }: RestaurantCardProps) 
       {/* Cover Image */}
       <div className="relative h-32 bg-gradient-to-r from-primary-500 to-primary-600">
         {restaurant.coverImageUrl && (
-          <img
-            src={restaurant.coverImageUrl}
-            alt=""
-            className="h-full w-full object-cover"
-          />
+          <img src={restaurant.coverImageUrl} alt="" className="h-full w-full object-cover" />
         )}
         {/* Logo */}
         <div className="absolute -bottom-6 left-4">
@@ -230,16 +230,16 @@ function RestaurantCard({ restaurant, isAdmin, onDelete }: RestaurantCardProps) 
                 className="h-full w-full object-cover"
               />
             ) : (
-              <span className="text-2xl font-bold text-gray-400">
-                {restaurant.name[0]}
-              </span>
+              <span className="text-2xl font-bold text-gray-400">{restaurant.name[0]}</span>
             )}
           </div>
         </div>
 
         {/* Status Badge */}
         <div className="absolute top-2 right-2 flex gap-2">
-          <span className={`rounded-full px-2 py-1 text-xs font-medium ${getStatusColor(restaurant.subscriptionStatus)}`}>
+          <span
+            className={`rounded-full px-2 py-1 text-xs font-medium ${getStatusColor(restaurant.subscriptionStatus)}`}
+          >
             {restaurant.subscriptionStatus}
           </span>
         </div>
@@ -249,7 +249,9 @@ function RestaurantCard({ restaurant, isAdmin, onDelete }: RestaurantCardProps) 
         <div className="mb-4">
           <div className="flex items-center gap-2">
             <h3 className="text-lg font-semibold text-gray-900">{restaurant.name}</h3>
-            <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${getTierColor(restaurant.subscriptionTier)}`}>
+            <span
+              className={`rounded-full px-2 py-0.5 text-xs font-medium ${getTierColor(restaurant.subscriptionTier)}`}
+            >
               {restaurant.subscriptionTier}
             </span>
           </div>
@@ -265,9 +267,7 @@ function RestaurantCard({ restaurant, isAdmin, onDelete }: RestaurantCardProps) 
             <p className="text-gray-500">Tables</p>
           </div>
           <div className="rounded-lg bg-gray-50 p-2">
-            <p className="font-semibold text-gray-900">
-              {restaurant.isActive ? 'Yes' : 'No'}
-            </p>
+            <p className="font-semibold text-gray-900">{restaurant.isActive ? 'Yes' : 'No'}</p>
             <p className="text-gray-500">Active</p>
           </div>
           <div className="rounded-lg bg-gray-50 p-2">

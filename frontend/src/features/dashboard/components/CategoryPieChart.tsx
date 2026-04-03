@@ -1,20 +1,20 @@
 import { useTranslation } from 'react-i18next';
 import type { CategoryRevenue } from '@/services/analyticsService';
-import {
-  PieChart,
-  Pie,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-} from 'recharts';
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 
 interface CategoryPieChartProps {
   data: CategoryRevenue[];
 }
 
 const COLORS = [
-  '#f59e0b', '#3b82f6', '#10b981', '#ef4444',
-  '#8b5cf6', '#ec4899', '#14b8a6', '#f97316',
+  '#f59e0b',
+  '#3b82f6',
+  '#10b981',
+  '#ef4444',
+  '#8b5cf6',
+  '#ec4899',
+  '#14b8a6',
+  '#f97316',
 ];
 
 export function CategoryPieChart({ data }: CategoryPieChartProps) {
@@ -29,7 +29,9 @@ export function CategoryPieChart({ data }: CategoryPieChartProps) {
   if (chartData.length === 0) {
     return (
       <div className="bg-white rounded-2xl border border-gray-100 shadow-soft p-5">
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">{t('dashboard.charts.revenueByCategory')}</h3>
+        <h3 className="text-lg font-semibold text-gray-900 mb-4">
+          {t('dashboard.charts.revenueByCategory')}
+        </h3>
         <div className="h-[300px] flex items-center justify-center text-gray-400">
           {t('dashboard.charts.noCategoryData')}
         </div>
@@ -39,7 +41,9 @@ export function CategoryPieChart({ data }: CategoryPieChartProps) {
 
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-soft p-5">
-      <h3 className="text-lg font-semibold text-gray-900 mb-4">{t('dashboard.charts.revenueByCategory')}</h3>
+      <h3 className="text-lg font-semibold text-gray-900 mb-4">
+        {t('dashboard.charts.revenueByCategory')}
+      </h3>
       <div className="flex items-center gap-4 mt-2">
         {/* HTML legend — no SVG overlap possible */}
         <ul className="flex-1 min-w-0 space-y-2.5">
@@ -70,11 +74,7 @@ export function CategoryPieChart({ data }: CategoryPieChartProps) {
                 dataKey="value"
               >
                 {chartData.map((_entry, index) => (
-                  <Cell
-                    key={`cell-${index}`}
-                    fill={COLORS[index % COLORS.length]}
-                    stroke="none"
-                  />
+                  <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} stroke="none" />
                 ))}
               </Pie>
               <Tooltip

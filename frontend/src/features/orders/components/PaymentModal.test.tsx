@@ -56,13 +56,7 @@ describe('PaymentModal', () => {
 
   describe('rendering', () => {
     it('renders modal with order info', () => {
-      render(
-        <PaymentModal
-          order={mockOrder}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<PaymentModal order={mockOrder} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       expect(screen.getByText('Process Payment')).toBeInTheDocument();
       expect(screen.getByText(/20240101-0001/)).toBeInTheDocument();
@@ -70,13 +64,7 @@ describe('PaymentModal', () => {
     });
 
     it('renders all payment method buttons', () => {
-      render(
-        <PaymentModal
-          order={mockOrder}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<PaymentModal order={mockOrder} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       expect(screen.getByText('Cash')).toBeInTheDocument();
       expect(screen.getByText('Card')).toBeInTheDocument();
@@ -86,26 +74,14 @@ describe('PaymentModal', () => {
     });
 
     it('defaults amount to order total', () => {
-      render(
-        <PaymentModal
-          order={mockOrder}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<PaymentModal order={mockOrder} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       const amountInput = screen.getByLabelText(/amount/i);
       expect(amountInput).toHaveValue(27);
     });
 
     it('defaults to cash payment method', () => {
-      render(
-        <PaymentModal
-          order={mockOrder}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<PaymentModal order={mockOrder} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       // Cash button should have the selected styling
       const cashButton = screen.getByText('Cash').closest('button');
@@ -117,13 +93,7 @@ describe('PaymentModal', () => {
     it('selects a different payment method', async () => {
       const user = userEvent.setup();
 
-      render(
-        <PaymentModal
-          order={mockOrder}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<PaymentModal order={mockOrder} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       await user.click(screen.getByText('Card'));
 
@@ -140,13 +110,7 @@ describe('PaymentModal', () => {
     it('allows editing the amount', async () => {
       const user = userEvent.setup();
 
-      render(
-        <PaymentModal
-          order={mockOrder}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<PaymentModal order={mockOrder} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       const amountInput = screen.getByLabelText(/amount/i);
       await user.clear(amountInput);
@@ -158,13 +122,7 @@ describe('PaymentModal', () => {
     it('shows tip amount when over order total', async () => {
       const user = userEvent.setup();
 
-      render(
-        <PaymentModal
-          order={mockOrder}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<PaymentModal order={mockOrder} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       const amountInput = screen.getByLabelText(/amount/i);
       await user.clear(amountInput);
@@ -178,13 +136,7 @@ describe('PaymentModal', () => {
     it('submits payment with correct data', async () => {
       const user = userEvent.setup();
 
-      render(
-        <PaymentModal
-          order={mockOrder}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<PaymentModal order={mockOrder} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       await user.click(screen.getByRole('button', { name: /confirm payment/i }));
 
@@ -199,13 +151,7 @@ describe('PaymentModal', () => {
     it('calls onSuccess after successful payment', async () => {
       const user = userEvent.setup();
 
-      render(
-        <PaymentModal
-          order={mockOrder}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<PaymentModal order={mockOrder} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       await user.click(screen.getByRole('button', { name: /confirm payment/i }));
 
@@ -219,13 +165,7 @@ describe('PaymentModal', () => {
       vi.mocked(orderService.processPayment).mockRejectedValue(new Error('fail'));
       const user = userEvent.setup();
 
-      render(
-        <PaymentModal
-          order={mockOrder}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<PaymentModal order={mockOrder} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       await user.click(screen.getByRole('button', { name: /confirm payment/i }));
 
@@ -240,13 +180,7 @@ describe('PaymentModal', () => {
     it('sends correct method when card is selected', async () => {
       const user = userEvent.setup();
 
-      render(
-        <PaymentModal
-          order={mockOrder}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<PaymentModal order={mockOrder} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       await user.click(screen.getByText('Card'));
       await user.click(screen.getByRole('button', { name: /confirm payment/i }));
@@ -262,13 +196,7 @@ describe('PaymentModal', () => {
     it('sends adjusted amount when user edits it', async () => {
       const user = userEvent.setup();
 
-      render(
-        <PaymentModal
-          order={mockOrder}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<PaymentModal order={mockOrder} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       const amountInput = screen.getByLabelText(/amount/i);
       await user.clear(amountInput);
@@ -288,13 +216,7 @@ describe('PaymentModal', () => {
     it('calls onClose when cancel button is clicked', async () => {
       const user = userEvent.setup();
 
-      render(
-        <PaymentModal
-          order={mockOrder}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<PaymentModal order={mockOrder} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       await user.click(screen.getByRole('button', { name: /^cancel$/i }));
       expect(mockOnClose).toHaveBeenCalled();
@@ -303,20 +225,12 @@ describe('PaymentModal', () => {
     it('calls onClose when X button is clicked', async () => {
       const user = userEvent.setup();
 
-      render(
-        <PaymentModal
-          order={mockOrder}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<PaymentModal order={mockOrder} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       // Find the X close button (it's the first button in the header)
       const closeButtons = screen.getAllByRole('button');
       // The X button is the one without text
-      const xButton = closeButtons.find(
-        (btn) => btn.querySelector('.lucide-x') !== null
-      );
+      const xButton = closeButtons.find((btn) => btn.querySelector('.lucide-x') !== null);
       if (xButton) {
         await user.click(xButton);
         expect(mockOnClose).toHaveBeenCalled();

@@ -19,7 +19,13 @@ interface AssignmentRow {
   role: string;
 }
 
-export function AssignRestaurantsModal({ isOpen, onClose, userId, currentAssignments, onSaved }: Props) {
+export function AssignRestaurantsModal({
+  isOpen,
+  onClose,
+  userId,
+  currentAssignments,
+  onSaved,
+}: Props) {
   const assignUserRestaurants = useAdminStore((s) => s.assignUserRestaurants);
   const restaurants = useAdminStore((s) => s.restaurants);
   const fetchRestaurants = useAdminStore((s) => s.fetchRestaurants);
@@ -40,7 +46,9 @@ export function AssignRestaurantsModal({ isOpen, onClose, userId, currentAssignm
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
-  if (!isOpen) {return null;}
+  if (!isOpen) {
+    return null;
+  }
 
   const addRow = () => {
     setAssignments((prev) => [...prev, { restaurantId: '', restaurantName: '', role: 'STAFF' }]);
@@ -53,7 +61,9 @@ export function AssignRestaurantsModal({ isOpen, onClose, userId, currentAssignm
   const updateRow = (index: number, field: keyof AssignmentRow, value: string) => {
     setAssignments((prev) =>
       prev.map((row, i) => {
-        if (i !== index) {return row;}
+        if (i !== index) {
+          return row;
+        }
         if (field === 'restaurantId') {
           const restaurant = restaurants.find((r) => r.id === value);
           return { ...row, restaurantId: value, restaurantName: restaurant?.name ?? '' };
@@ -89,37 +99,57 @@ export function AssignRestaurantsModal({ isOpen, onClose, userId, currentAssignm
       <div className="fixed inset-0 bg-black/50" onClick={onClose} />
       <div className="relative z-10 w-full max-w-2xl bg-white rounded-xl shadow-xl p-6 mx-4 max-h-[90vh] overflow-y-auto">
         <h3 className="text-lg font-semibold text-gray-900">Assign Restaurants</h3>
-        <p className="text-sm text-gray-500 mt-1">Manage which restaurants this user has access to and their role in each.</p>
+        <p className="text-sm text-gray-500 mt-1">
+          Manage which restaurants this user has access to and their role in each.
+        </p>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-3">
           {assignments.map((row, index) => (
             <div key={index} className="flex items-center gap-2">
               <select
                 value={row.restaurantId}
-                onChange={(e) => { updateRow(index, 'restaurantId', e.target.value); }}
+                onChange={(e) => {
+                  updateRow(index, 'restaurantId', e.target.value);
+                }}
                 className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               >
                 <option value="">Select restaurant...</option>
                 {restaurants
                   .filter((r) => r.id === row.restaurantId || !assignedIds.has(r.id))
                   .map((r) => (
-                    <option key={r.id} value={r.id}>{r.name}</option>
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
                   ))}
               </select>
               <select
                 value={row.role}
-                onChange={(e) => { updateRow(index, 'role', e.target.value); }}
+                onChange={(e) => {
+                  updateRow(index, 'role', e.target.value);
+                }}
                 className="w-36 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               >
-                {STAFF_ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
+                {STAFF_ROLES.map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
               </select>
               <button
                 type="button"
-                onClick={() => { removeRow(index); }}
+                onClick={() => {
+                  removeRow(index);
+                }}
                 className="p-2 text-red-500 hover:text-red-700"
                 title="Remove"
               >
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <svg
+                  className="w-5 h-5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                >
                   <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
@@ -136,13 +166,16 @@ export function AssignRestaurantsModal({ isOpen, onClose, userId, currentAssignm
 
           <div className="flex justify-end gap-3 pt-4">
             <button
-              type="button" onClick={onClose} disabled={isSubmitting}
+              type="button"
+              onClick={onClose}
+              disabled={isSubmitting}
               className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
             >
               Cancel
             </button>
             <button
-              type="submit" disabled={isSubmitting}
+              type="submit"
+              disabled={isSubmitting}
               className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50"
             >
               {isSubmitting ? 'Saving...' : 'Save Assignments'}

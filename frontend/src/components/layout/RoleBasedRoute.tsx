@@ -47,22 +47,14 @@ export function RoleBasedRoute({
  * AdminRoute restricts access to SUPER_ADMIN users only.
  */
 export function AdminRoute({ children }: { children: React.ReactNode }) {
-  return (
-    <RoleBasedRoute allowedRoles={['SUPER_ADMIN']}>
-      {children}
-    </RoleBasedRoute>
-  );
+  return <RoleBasedRoute allowedRoles={['SUPER_ADMIN']}>{children}</RoleBasedRoute>;
 }
 
 /**
  * OwnerRoute restricts access to OWNER and SUPER_ADMIN users.
  */
 export function OwnerRoute({ children }: { children: React.ReactNode }) {
-  return (
-    <RoleBasedRoute allowedRoles={['SUPER_ADMIN', 'OWNER']}>
-      {children}
-    </RoleBasedRoute>
-  );
+  return <RoleBasedRoute allowedRoles={['SUPER_ADMIN', 'OWNER']}>{children}</RoleBasedRoute>;
 }
 
 /**
@@ -70,9 +62,7 @@ export function OwnerRoute({ children }: { children: React.ReactNode }) {
  */
 export function ManagerRoute({ children }: { children: React.ReactNode }) {
   return (
-    <RoleBasedRoute allowedRoles={['SUPER_ADMIN', 'OWNER', 'MANAGER']}>
-      {children}
-    </RoleBasedRoute>
+    <RoleBasedRoute allowedRoles={['SUPER_ADMIN', 'OWNER', 'MANAGER']}>{children}</RoleBasedRoute>
   );
 }
 

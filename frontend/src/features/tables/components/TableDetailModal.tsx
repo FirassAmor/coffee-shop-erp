@@ -18,10 +18,14 @@ interface TableDetailModalProps {
 }
 
 function getOccupiedDuration(occupiedAt?: string): string | null {
-  if (!occupiedAt) {return null;}
+  if (!occupiedAt) {
+    return null;
+  }
   const diff = Date.now() - new Date(occupiedAt).getTime();
   const mins = Math.floor(diff / 60000);
-  if (mins < 60) {return `${mins}m`;}
+  if (mins < 60) {
+    return `${mins}m`;
+  }
   const hrs = Math.floor(mins / 60);
   return `${hrs}h ${mins % 60}m`;
 }
@@ -33,7 +37,15 @@ export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
 
-  const { updateTableStatus, markTableAsClean, markTableForCleaning, deleteTable, updateTable, downloadQRCode, isDownloading } = useTableStore();
+  const {
+    updateTableStatus,
+    markTableAsClean,
+    markTableForCleaning,
+    deleteTable,
+    updateTable,
+    downloadQRCode,
+    isDownloading,
+  } = useTableStore();
   const { currentRestaurant } = useRestaurantStore();
   const { fetchOrderById } = useOrderStore();
   const slug = currentRestaurant?.slug ?? 'restaurant';
@@ -97,10 +109,15 @@ export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
   const duration = table.status === 'occupied' ? getOccupiedDuration(table.occupiedAt) : null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+      onClick={onClose}
+    >
       <div
         className="bg-white rounded-xl shadow-xl w-full max-w-md mx-4 max-h-[90vh] overflow-y-auto"
-        onClick={(e) => { e.stopPropagation(); }}
+        onClick={(e) => {
+          e.stopPropagation();
+        }}
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b px-6 py-4">
@@ -127,7 +144,9 @@ export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
                 location: table.location,
               }}
               onSubmit={handleEdit}
-              onCancel={() => { setIsEditing(false); }}
+              onCancel={() => {
+                setIsEditing(false);
+              }}
             />
           ) : (
             <>
@@ -147,7 +166,12 @@ export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
                   <div className="flex items-center gap-2 text-red-600">
                     <Clock className="h-4 w-4" />
                     <span className="text-sm font-medium">
-                      Occupied for {duration} (since {new Date(table.occupiedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})
+                      Occupied for {duration} (since{' '}
+                      {new Date(table.occupiedAt).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                      )
                     </span>
                   </div>
                 )}
@@ -161,7 +185,10 @@ export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
                   <Button
                     className="w-full bg-green-600 hover:bg-green-700 text-white"
                     onClick={() =>
-                      handleStatusAction(() => markTableAsClean(table.id), t('tables.toast.markedAvailable'))
+                      handleStatusAction(
+                        () => markTableAsClean(table.id),
+                        t('tables.toast.markedAvailable')
+                      )
                     }
                     disabled={actionLoading}
                     isLoading={actionLoading}
@@ -173,12 +200,16 @@ export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
                 {table.status === 'occupied' && (
                   <>
                     {table.currentOrderId && (
-                      <Button variant="outline" className="w-full" onClick={() => {
-                        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-                        void fetchOrderById(table.currentOrderId!);
-                        onClose();
-                        navigate('/orders');
-                      }}>
+                      <Button
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => {
+                          // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+                          void fetchOrderById(table.currentOrderId!);
+                          onClose();
+                          navigate('/orders');
+                        }}
+                      >
                         View Current Order
                       </Button>
                     )}
@@ -236,12 +267,7 @@ export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
               {/* QR Code */}
               <div className="border-t pt-4 space-y-3">
                 <div className="flex flex-col items-center gap-3 py-4 bg-gray-50 rounded-2xl">
-                  <QRCodeCard
-                    table={table}
-                    orderUrl={orderUrl}
-                    size={140}
-                    showActions={false}
-                  />
+                  <QRCodeCard table={table} orderUrl={orderUrl} size={140} showActions={false} />
                 </div>
                 <div className="flex gap-2">
                   <Button
@@ -267,7 +293,13 @@ export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
 
               {/* Edit & Delete */}
               <div className="border-t pt-4 flex items-center justify-between">
-                <Button variant="ghost" size="sm" onClick={() => { setIsEditing(true); }}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setIsEditing(true);
+                  }}
+                >
                   Edit Table
                 </Button>
 
@@ -276,14 +308,22 @@ export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
                     variant="ghost"
                     size="sm"
                     className="text-red-600 hover:bg-red-50"
-                    onClick={() => { setShowDeleteConfirm(true); }}
+                    onClick={() => {
+                      setShowDeleteConfirm(true);
+                    }}
                     leftIcon={<Trash2 className="h-4 w-4" />}
                   >
                     Delete
                   </Button>
                 ) : (
                   <div className="flex gap-2">
-                    <Button variant="outline" size="sm" onClick={() => { setShowDeleteConfirm(false); }}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setShowDeleteConfirm(false);
+                      }}
+                    >
                       Cancel
                     </Button>
                     <Button

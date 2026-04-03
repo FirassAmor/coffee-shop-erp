@@ -1,10 +1,5 @@
-import type {
-  AxiosRequestConfig,
-  AxiosResponse,
-  InternalAxiosRequestConfig} from 'axios';
-import axios, {
-  AxiosError
-} from 'axios';
+import type { AxiosRequestConfig, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
+import axios, { AxiosError } from 'axios';
 import { useAuthStore } from '@/store/authStore';
 
 // API error response structure
@@ -67,7 +62,9 @@ function subscribeTokenRefresh(callback: (token: string) => void) {
 
 // Notify all subscribers with new token
 function onTokenRefreshed(token: string) {
-  refreshSubscribers.forEach((callback) => { callback(token); });
+  refreshSubscribers.forEach((callback) => {
+    callback(token);
+  });
   refreshSubscribers = [];
 }
 
@@ -75,7 +72,7 @@ function onTokenRefreshed(token: string) {
 api.interceptors.request.use(
   (config: InternalAxiosRequestConfig): InternalAxiosRequestConfig => {
     const { tokens } = useAuthStore.getState();
-    
+
     if (tokens?.accessToken) {
       config.headers.Authorization = `Bearer ${tokens.accessToken}`;
     }
@@ -130,7 +127,7 @@ api.interceptors.response.use(
 
       try {
         const success = await useAuthStore.getState().refreshToken();
-        
+
         if (success) {
           const newToken = useAuthStore.getState().tokens?.accessToken;
           if (newToken) {
@@ -149,7 +146,9 @@ api.interceptors.response.use(
       } catch (refreshError) {
         useAuthStore.getState().clearAuth();
         globalThis.location.href = '/login';
-        throw refreshError instanceof AxiosError ? transformError(refreshError as AxiosError<ApiErrorResponse>) : refreshError;
+        throw refreshError instanceof AxiosError
+          ? transformError(refreshError as AxiosError<ApiErrorResponse>)
+          : refreshError;
       } finally {
         isRefreshing = false;
       }
@@ -186,12 +185,7 @@ function transformError(error: AxiosError<ApiErrorResponse>): ApiError {
   if (error.response) {
     const data = error.response.data;
     const message = data.error?.message ?? 'An error occurred';
-    return new ApiError(
-      message,
-      data.error?.code,
-      data.error?.details,
-      error.response.status
-    );
+    return new ApiError(message, data.error?.code, data.error?.details, error.response.status);
   }
 
   if (error.request) {

@@ -1,16 +1,9 @@
 import api from './api';
-import type {
-  Recipe,
-  AssignRecipeInput,
-  CanMakeResult,
-  CanMakeAllResult,
-} from '@/types/menu';
+import type { Recipe, AssignRecipeInput, CanMakeResult, CanMakeAllResult } from '@/types/menu';
 
 export const recipeService = {
   async getRecipe(menuItemId: string): Promise<Recipe> {
-    const response = await api.get<{ data: Recipe }>(
-      `/menu/items/${menuItemId}/recipe`
-    );
+    const response = await api.get<{ data: Recipe }>(`/menu/items/${menuItemId}/recipe`);
     return response.data.data;
   },
 
@@ -19,9 +12,7 @@ export const recipeService = {
   },
 
   async getCanMake(menuItemId: string): Promise<CanMakeResult> {
-    const response = await api.get<{ data: CanMakeResult }>(
-      `/menu/items/${menuItemId}/can-make`
-    );
+    const response = await api.get<{ data: CanMakeResult }>(`/menu/items/${menuItemId}/can-make`);
     return response.data.data;
   },
 

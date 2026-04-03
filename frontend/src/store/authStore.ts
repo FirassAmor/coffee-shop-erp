@@ -52,8 +52,10 @@ interface AuthState {
 function decodeTokenExpiry(token: string): number | null {
   try {
     const parts = token.split('.');
-    if (parts.length !== 3) {return null;}
-    
+    if (parts.length !== 3) {
+      return null;
+    }
+
     const payload = JSON.parse(atob(parts[1] ?? '')) as { exp?: number };
     return payload.exp ? payload.exp * 1000 : null;
   } catch {
@@ -112,13 +114,15 @@ export const useAuthStore = create<AuthState>()(
       // Schedule token refresh
       scheduleTokenRefresh: () => {
         const { tokens, refreshTimer } = get();
-        
+
         // Clear existing timer
         if (refreshTimer) {
           clearTimeout(refreshTimer);
         }
 
-        if (!tokens) {return;}
+        if (!tokens) {
+          return;
+        }
 
         const now = Date.now();
         const refreshTime = tokens.expiresAt - TOKEN_REFRESH_BUFFER;
@@ -149,8 +153,10 @@ export const useAuthStore = create<AuthState>()(
       // Initialize auth state
       initialize: async () => {
         const { tokens, isInitialized } = get();
-        
-        if (isInitialized) {return;}
+
+        if (isInitialized) {
+          return;
+        }
 
         set({ isLoading: true });
 
@@ -186,9 +192,10 @@ export const useAuthStore = create<AuthState>()(
 
         try {
           const response = await authService.login(credentials);
-          
-          const expiresAt = decodeTokenExpiry(response.tokens.accessToken) ?? 
-            (Date.now() + response.tokens.expiresIn * 1000);
+
+          const expiresAt =
+            decodeTokenExpiry(response.tokens.accessToken) ??
+            Date.now() + response.tokens.expiresIn * 1000;
 
           const tokens: TokenData = {
             accessToken: response.tokens.accessToken,
@@ -223,9 +230,10 @@ export const useAuthStore = create<AuthState>()(
 
         try {
           const response = await authService.register(data);
-          
-          const expiresAt = decodeTokenExpiry(response.tokens.accessToken) ?? 
-            (Date.now() + response.tokens.expiresIn * 1000);
+
+          const expiresAt =
+            decodeTokenExpiry(response.tokens.accessToken) ??
+            Date.now() + response.tokens.expiresIn * 1000;
 
           const tokens: TokenData = {
             accessToken: response.tokens.accessToken,
@@ -278,9 +286,9 @@ export const useAuthStore = create<AuthState>()(
 
         try {
           const response = await authService.refreshToken(tokens.refreshToken);
-          
-          const expiresAt = decodeTokenExpiry(response.accessToken) ?? 
-            (Date.now() + response.expiresIn * 1000);
+
+          const expiresAt =
+            decodeTokenExpiry(response.accessToken) ?? Date.now() + response.expiresIn * 1000;
 
           const newTokens: TokenData = {
             accessToken: response.accessToken,
@@ -291,7 +299,7 @@ export const useAuthStore = create<AuthState>()(
 
           set({ tokens: newTokens });
           get().scheduleTokenRefresh();
-          
+
           return true;
         } catch (error) {
           console.error('Token refresh failed:', error);
@@ -414,8 +422,10 @@ export const useAuthError = () => useAuthStore((state) => state.error);
 // Check if user has specific role
 export const useHasRole = (roles: string | string[]) => {
   const user = useAuthStore((state) => state.user);
-  if (!user) {return false;}
-  
+  if (!user) {
+    return false;
+  }
+
   const roleArray = Array.isArray(roles) ? roles : [roles];
   return roleArray.includes(user.role) || user.role === 'SUPER_ADMIN';
 };
@@ -423,8 +433,12 @@ export const useHasRole = (roles: string | string[]) => {
 // Check if user can access a restaurant
 export const useCanAccessRestaurant = (restaurantId: string) => {
   const user = useAuthStore((state) => state.user);
-  if (!user) {return false;}
-  if (user.role === 'SUPER_ADMIN') {return true;}
+  if (!user) {
+    return false;
+  }
+  if (user.role === 'SUPER_ADMIN') {
+    return true;
+  }
   return user.restaurantId === restaurantId;
 };
 

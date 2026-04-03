@@ -95,20 +95,19 @@ export const useIngredientStore = create<IngredientState>((set, get) => ({
   // Update an ingredient
   updateIngredient: async (id: string, input: UpdateIngredientInput) => {
     set({ isSubmitting: true, error: null });
-    
+
     // Optimistic update
     const previousIngredients = get().ingredients;
     set((state) => ({
-      ingredients: state.ingredients.map((ing) =>
-        ing.id === id ? { ...ing, ...input } : ing
-      ),
+      ingredients: state.ingredients.map((ing) => (ing.id === id ? { ...ing, ...input } : ing)),
     }));
 
     try {
       const ingredient = await ingredientService.update(id, input);
       set((state) => ({
         ingredients: state.ingredients.map((ing) => (ing.id === id ? ingredient : ing)),
-        currentIngredient: state.currentIngredient?.id === id ? ingredient : state.currentIngredient,
+        currentIngredient:
+          state.currentIngredient?.id === id ? ingredient : state.currentIngredient,
         isSubmitting: false,
       }));
       return ingredient;
@@ -124,7 +123,7 @@ export const useIngredientStore = create<IngredientState>((set, get) => ({
   // Delete an ingredient
   deleteIngredient: async (id: string) => {
     set({ isSubmitting: true, error: null });
-    
+
     // Optimistic delete
     const previousIngredients = get().ingredients;
     set((state) => ({
@@ -151,7 +150,8 @@ export const useIngredientStore = create<IngredientState>((set, get) => ({
       const ingredient = await ingredientService.addStock(id, input);
       set((state) => ({
         ingredients: state.ingredients.map((ing) => (ing.id === id ? ingredient : ing)),
-        currentIngredient: state.currentIngredient?.id === id ? ingredient : state.currentIngredient,
+        currentIngredient:
+          state.currentIngredient?.id === id ? ingredient : state.currentIngredient,
         isSubmitting: false,
       }));
       return ingredient;
@@ -169,7 +169,8 @@ export const useIngredientStore = create<IngredientState>((set, get) => ({
       const ingredient = await ingredientService.reduceStock(id, input);
       set((state) => ({
         ingredients: state.ingredients.map((ing) => (ing.id === id ? ingredient : ing)),
-        currentIngredient: state.currentIngredient?.id === id ? ingredient : state.currentIngredient,
+        currentIngredient:
+          state.currentIngredient?.id === id ? ingredient : state.currentIngredient,
         isSubmitting: false,
       }));
       return ingredient;
@@ -197,10 +198,14 @@ export const useIngredientStore = create<IngredientState>((set, get) => ({
   },
 
   // Clear error
-  clearError: () => { set({ error: null }); },
+  clearError: () => {
+    set({ error: null });
+  },
 
   // Reset store
-  reset: () => { set(initialState); },
+  reset: () => {
+    set(initialState);
+  },
 }));
 
 // Selector hooks for convenience
@@ -213,9 +218,7 @@ export const useIngredientError = () => useIngredientStore((state) => state.erro
 
 // Computed selectors
 export const useLowStockIngredients = () =>
-  useIngredientStore((state) =>
-    state.ingredients.filter((ing) => ing.stockStatus === 'LOW_STOCK')
-  );
+  useIngredientStore((state) => state.ingredients.filter((ing) => ing.stockStatus === 'LOW_STOCK'));
 
 export const useOutOfStockIngredients = () =>
   useIngredientStore((state) =>
@@ -226,6 +229,4 @@ export const useActiveIngredients = () =>
   useIngredientStore((state) => state.ingredients.filter((ing) => ing.isActive));
 
 export const useIngredientsByCategory = (category: string) =>
-  useIngredientStore((state) =>
-    state.ingredients.filter((ing) => ing.category === category)
-  );
+  useIngredientStore((state) => state.ingredients.filter((ing) => ing.category === category));

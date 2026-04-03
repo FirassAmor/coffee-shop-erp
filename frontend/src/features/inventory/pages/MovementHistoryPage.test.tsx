@@ -27,7 +27,7 @@ const createMockMovement = (overrides: Partial<StockMovement> = {}): StockMoveme
   quantityPortions: 500,
   reason: 'PURCHASE',
   notes: 'Test notes',
-  cost: 50.00,
+  cost: 50.0,
   performedBy: 'user-1',
   createdAt: '2024-01-15T10:30:00Z',
   ...overrides,
@@ -149,9 +149,7 @@ describe('MovementHistoryPage', () => {
 
   describe('table display', () => {
     it('displays movements in table', () => {
-      const movements = [
-        createMockMovement({ id: 'mov-1', itemId: 'ing-1' }),
-      ];
+      const movements = [createMockMovement({ id: 'mov-1', itemId: 'ing-1' })];
 
       vi.mocked(useInventoryStore).mockReturnValue(
         createMockInventoryStore({ movements }) as ReturnType<typeof useInventoryStore>
@@ -181,9 +179,7 @@ describe('MovementHistoryPage', () => {
     });
 
     it('shows add movement with green styling', () => {
-      const movements = [
-        createMockMovement({ movementType: 'ADD' }),
-      ];
+      const movements = [createMockMovement({ movementType: 'ADD' })];
 
       vi.mocked(useInventoryStore).mockReturnValue(
         createMockInventoryStore({ movements }) as ReturnType<typeof useInventoryStore>
@@ -196,9 +192,7 @@ describe('MovementHistoryPage', () => {
     });
 
     it('shows reduce movement with red styling', () => {
-      const movements = [
-        createMockMovement({ movementType: 'REDUCE' }),
-      ];
+      const movements = [createMockMovement({ movementType: 'REDUCE' })];
 
       vi.mocked(useInventoryStore).mockReturnValue(
         createMockInventoryStore({ movements }) as ReturnType<typeof useInventoryStore>
@@ -227,9 +221,7 @@ describe('MovementHistoryPage', () => {
     });
 
     it('displays cost when available', () => {
-      const movements = [
-        createMockMovement({ cost: 25.50 }),
-      ];
+      const movements = [createMockMovement({ cost: 25.5 })];
 
       vi.mocked(useInventoryStore).mockReturnValue(
         createMockInventoryStore({ movements }) as ReturnType<typeof useInventoryStore>
@@ -241,9 +233,7 @@ describe('MovementHistoryPage', () => {
     });
 
     it('displays reason badge', () => {
-      const movements = [
-        createMockMovement({ reason: 'PURCHASE' }),
-      ];
+      const movements = [createMockMovement({ reason: 'PURCHASE' })];
 
       vi.mocked(useInventoryStore).mockReturnValue(
         createMockInventoryStore({ movements }) as ReturnType<typeof useInventoryStore>
@@ -288,7 +278,9 @@ describe('MovementHistoryPage', () => {
     it('toggles filter panel visibility', async () => {
       const user = userEvent.setup();
       vi.mocked(useInventoryStore).mockReturnValue(
-        createMockInventoryStore({ movements: [createMockMovement()] }) as ReturnType<typeof useInventoryStore>
+        createMockInventoryStore({ movements: [createMockMovement()] }) as ReturnType<
+          typeof useInventoryStore
+        >
       );
 
       renderWithRouter(<MovementHistoryPage />);
@@ -308,7 +300,9 @@ describe('MovementHistoryPage', () => {
     it('shows all filter options', async () => {
       const user = userEvent.setup();
       vi.mocked(useInventoryStore).mockReturnValue(
-        createMockInventoryStore({ movements: [createMockMovement()] }) as ReturnType<typeof useInventoryStore>
+        createMockInventoryStore({ movements: [createMockMovement()] }) as ReturnType<
+          typeof useInventoryStore
+        >
       );
 
       renderWithRouter(<MovementHistoryPage />);
@@ -359,7 +353,9 @@ describe('MovementHistoryPage', () => {
     it('filters by movement type', async () => {
       const user = userEvent.setup();
       vi.mocked(useInventoryStore).mockReturnValue(
-        createMockInventoryStore({ movements: [createMockMovement()] }) as ReturnType<typeof useInventoryStore>
+        createMockInventoryStore({ movements: [createMockMovement()] }) as ReturnType<
+          typeof useInventoryStore
+        >
       );
 
       renderWithRouter(<MovementHistoryPage />);
@@ -380,7 +376,9 @@ describe('MovementHistoryPage', () => {
     it('filters by reason', async () => {
       const user = userEvent.setup();
       vi.mocked(useInventoryStore).mockReturnValue(
-        createMockInventoryStore({ movements: [createMockMovement()] }) as ReturnType<typeof useInventoryStore>
+        createMockInventoryStore({ movements: [createMockMovement()] }) as ReturnType<
+          typeof useInventoryStore
+        >
       );
 
       renderWithRouter(<MovementHistoryPage />);
@@ -401,7 +399,9 @@ describe('MovementHistoryPage', () => {
     it('filters by start date', async () => {
       const user = userEvent.setup();
       vi.mocked(useInventoryStore).mockReturnValue(
-        createMockInventoryStore({ movements: [createMockMovement()] }) as ReturnType<typeof useInventoryStore>
+        createMockInventoryStore({ movements: [createMockMovement()] }) as ReturnType<
+          typeof useInventoryStore
+        >
       );
 
       renderWithRouter(<MovementHistoryPage />);
@@ -422,7 +422,9 @@ describe('MovementHistoryPage', () => {
     it('filters by end date', async () => {
       const user = userEvent.setup();
       vi.mocked(useInventoryStore).mockReturnValue(
-        createMockInventoryStore({ movements: [createMockMovement()] }) as ReturnType<typeof useInventoryStore>
+        createMockInventoryStore({ movements: [createMockMovement()] }) as ReturnType<
+          typeof useInventoryStore
+        >
       );
 
       renderWithRouter(<MovementHistoryPage />);
@@ -445,7 +447,9 @@ describe('MovementHistoryPage', () => {
     it('shows clear button when filters are active', async () => {
       const user = userEvent.setup();
       vi.mocked(useInventoryStore).mockReturnValue(
-        createMockInventoryStore({ movements: [createMockMovement()] }) as ReturnType<typeof useInventoryStore>
+        createMockInventoryStore({ movements: [createMockMovement()] }) as ReturnType<
+          typeof useInventoryStore
+        >
       );
 
       renderWithRouter(<MovementHistoryPage />);
@@ -462,7 +466,9 @@ describe('MovementHistoryPage', () => {
     it('clears all filters when clear clicked', async () => {
       const user = userEvent.setup();
       vi.mocked(useInventoryStore).mockReturnValue(
-        createMockInventoryStore({ movements: [createMockMovement()] }) as ReturnType<typeof useInventoryStore>
+        createMockInventoryStore({ movements: [createMockMovement()] }) as ReturnType<
+          typeof useInventoryStore
+        >
       );
 
       renderWithRouter(<MovementHistoryPage />);
@@ -554,9 +560,9 @@ describe('MovementHistoryPage', () => {
 
     it('shows spinning animation while refreshing', async () => {
       const user = userEvent.setup();
-      const mockFetchMovements = vi.fn().mockImplementation(
-        () => new Promise((resolve) => setTimeout(resolve, 100))
-      );
+      const mockFetchMovements = vi
+        .fn()
+        .mockImplementation(() => new Promise((resolve) => setTimeout(resolve, 100)));
 
       vi.mocked(useInventoryStore).mockReturnValue(
         createMockInventoryStore({
@@ -576,9 +582,7 @@ describe('MovementHistoryPage', () => {
 
   describe('CSV export', () => {
     it('has export CSV button', () => {
-      const movements = [
-        createMockMovement({ id: 'mov-1' }),
-      ];
+      const movements = [createMockMovement({ id: 'mov-1' })];
 
       vi.mocked(useInventoryStore).mockReturnValue(
         createMockInventoryStore({ movements }) as ReturnType<typeof useInventoryStore>
@@ -591,9 +595,7 @@ describe('MovementHistoryPage', () => {
 
     it('calls URL.createObjectURL when export clicked', async () => {
       const user = userEvent.setup();
-      const movements = [
-        createMockMovement({ id: 'mov-1' }),
-      ];
+      const movements = [createMockMovement({ id: 'mov-1' })];
 
       vi.mocked(useInventoryStore).mockReturnValue(
         createMockInventoryStore({ movements }) as ReturnType<typeof useInventoryStore>
@@ -609,9 +611,7 @@ describe('MovementHistoryPage', () => {
 
   describe('item links', () => {
     it('renders links for movement items', () => {
-      const movements = [
-        createMockMovement({ itemType: 'INGREDIENT', itemId: 'ing-1' }),
-      ];
+      const movements = [createMockMovement({ itemType: 'INGREDIENT', itemId: 'ing-1' })];
 
       vi.mocked(useInventoryStore).mockReturnValue(
         createMockInventoryStore({ movements }) as ReturnType<typeof useInventoryStore>
@@ -621,7 +621,7 @@ describe('MovementHistoryPage', () => {
 
       // Should have a link to the ingredient
       const links = screen.getAllByRole('link');
-      const itemLink = links.find(l => l.getAttribute('href')?.includes('/inventory/ingredient'));
+      const itemLink = links.find((l) => l.getAttribute('href')?.includes('/inventory/ingredient'));
       expect(itemLink).toBeTruthy();
     });
   });
@@ -629,13 +629,15 @@ describe('MovementHistoryPage', () => {
   describe('back navigation', () => {
     it('has back link to inventory', () => {
       vi.mocked(useInventoryStore).mockReturnValue(
-        createMockInventoryStore({ movements: [createMockMovement()] }) as ReturnType<typeof useInventoryStore>
+        createMockInventoryStore({ movements: [createMockMovement()] }) as ReturnType<
+          typeof useInventoryStore
+        >
       );
 
       renderWithRouter(<MovementHistoryPage />);
 
       const links = screen.getAllByRole('link');
-      const backLink = links.find(l => l.getAttribute('href') === '/inventory');
+      const backLink = links.find((l) => l.getAttribute('href') === '/inventory');
       expect(backLink).toBeTruthy();
     });
   });
@@ -644,7 +646,9 @@ describe('MovementHistoryPage', () => {
     it('shows filter button with badge when filters are active', async () => {
       const user = userEvent.setup();
       vi.mocked(useInventoryStore).mockReturnValue(
-        createMockInventoryStore({ movements: [createMockMovement()] }) as ReturnType<typeof useInventoryStore>
+        createMockInventoryStore({ movements: [createMockMovement()] }) as ReturnType<
+          typeof useInventoryStore
+        >
       );
 
       renderWithRouter(<MovementHistoryPage />);

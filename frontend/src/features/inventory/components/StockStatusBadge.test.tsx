@@ -37,9 +37,7 @@ describe('StockStatusBadge', () => {
 
   describe('size variations', () => {
     it('renders small size correctly', () => {
-      const { container } = render(
-        <StockStatusBadge status="IN_STOCK" size="sm" />
-      );
+      const { container } = render(<StockStatusBadge status="IN_STOCK" size="sm" />);
 
       const badge = container.querySelector('span');
       expect(badge).toHaveClass('px-2');
@@ -56,9 +54,7 @@ describe('StockStatusBadge', () => {
     });
 
     it('renders large size correctly', () => {
-      const { container } = render(
-        <StockStatusBadge status="IN_STOCK" size="lg" />
-      );
+      const { container } = render(<StockStatusBadge status="IN_STOCK" size="lg" />);
 
       const badge = container.querySelector('span');
       expect(badge).toHaveClass('px-3');
@@ -76,28 +72,20 @@ describe('StockStatusBadge', () => {
     });
 
     it('hides icon when showIcon is false', () => {
-      const { container } = render(
-        <StockStatusBadge status="IN_STOCK" showIcon={false} />
-      );
+      const { container } = render(<StockStatusBadge status="IN_STOCK" showIcon={false} />);
 
       const svg = container.querySelector('svg');
       expect(svg).not.toBeInTheDocument();
     });
 
     it('shows correct icon for each status', () => {
-      const { container: inStockContainer } = render(
-        <StockStatusBadge status="IN_STOCK" />
-      );
+      const { container: inStockContainer } = render(<StockStatusBadge status="IN_STOCK" />);
       expect(inStockContainer.querySelector('svg')).toBeInTheDocument();
 
-      const { container: lowStockContainer } = render(
-        <StockStatusBadge status="LOW_STOCK" />
-      );
+      const { container: lowStockContainer } = render(<StockStatusBadge status="LOW_STOCK" />);
       expect(lowStockContainer.querySelector('svg')).toBeInTheDocument();
 
-      const { container: outOfStockContainer } = render(
-        <StockStatusBadge status="OUT_OF_STOCK" />
-      );
+      const { container: outOfStockContainer } = render(<StockStatusBadge status="OUT_OF_STOCK" />);
       expect(outOfStockContainer.querySelector('svg')).toBeInTheDocument();
     });
   });

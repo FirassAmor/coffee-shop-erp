@@ -24,8 +24,12 @@ export function AccessScheduleEditor({
   onSaved,
 }: Props) {
   const getInitialMode = (): Mode => {
-    if (!currentActiveFrom && !currentActiveUntil) {return 'unlimited';}
-    if (currentActiveUntil) {return 'scheduled';}
+    if (!currentActiveFrom && !currentActiveUntil) {
+      return 'unlimited';
+    }
+    if (currentActiveUntil) {
+      return 'scheduled';
+    }
     return 'immediate';
   };
 
@@ -40,7 +44,9 @@ export function AccessScheduleEditor({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  if (!isOpen) {return null;}
+  if (!isOpen) {
+    return null;
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -104,27 +110,30 @@ export function AccessScheduleEditor({
       <div className="relative z-10 w-full max-w-lg bg-white rounded-xl shadow-xl p-6 mx-4">
         <h3 className="text-lg font-semibold text-gray-900">Set Access Schedule</h3>
         <p className="mt-1 text-sm text-gray-600">
-          Configure when <span className="font-medium">{restaurantName}</span> can access the platform.
+          Configure when <span className="font-medium">{restaurantName}</span> can access the
+          platform.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-          {error && (
-            <div className="rounded-lg bg-red-50 p-3 text-sm text-red-600">{error}</div>
-          )}
+          {error && <div className="rounded-lg bg-red-50 p-3 text-sm text-red-600">{error}</div>}
 
           {/* Mode selector */}
           <div className="space-y-2">
             <label className="block text-sm font-medium text-gray-700">Access Type</label>
             <div className="grid grid-cols-3 gap-2">
-              {([
-                { value: 'immediate', label: 'Immediate' },
-                { value: 'scheduled', label: 'Scheduled' },
-                { value: 'unlimited', label: 'Unlimited' },
-              ] as const).map((opt) => (
+              {(
+                [
+                  { value: 'immediate', label: 'Immediate' },
+                  { value: 'scheduled', label: 'Scheduled' },
+                  { value: 'unlimited', label: 'Unlimited' },
+                ] as const
+              ).map((opt) => (
                 <button
                   key={opt.value}
                   type="button"
-                  onClick={() => { setMode(opt.value); }}
+                  onClick={() => {
+                    setMode(opt.value);
+                  }}
                   className={`px-3 py-2 text-sm font-medium rounded-lg border transition-colors ${
                     mode === opt.value
                       ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
@@ -141,26 +150,36 @@ export function AccessScheduleEditor({
           {mode === 'scheduled' && (
             <div className="space-y-3">
               <div>
-                <label htmlFor="active-from" className="block text-sm font-medium text-gray-700 mb-1">
+                <label
+                  htmlFor="active-from"
+                  className="block text-sm font-medium text-gray-700 mb-1"
+                >
                   Active From
                 </label>
                 <input
                   id="active-from"
                   type="datetime-local"
                   value={activeFrom}
-                  onChange={(e) => { setActiveFrom(e.target.value); }}
+                  onChange={(e) => {
+                    setActiveFrom(e.target.value);
+                  }}
                   className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                 />
               </div>
               <div>
-                <label htmlFor="active-until" className="block text-sm font-medium text-gray-700 mb-1">
+                <label
+                  htmlFor="active-until"
+                  className="block text-sm font-medium text-gray-700 mb-1"
+                >
                   Active Until
                 </label>
                 <input
                   id="active-until"
                   type="datetime-local"
                   value={activeUntil}
-                  onChange={(e) => { setActiveUntil(e.target.value); }}
+                  onChange={(e) => {
+                    setActiveUntil(e.target.value);
+                  }}
                   min={activeFrom || undefined}
                   className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                 />
@@ -170,13 +189,18 @@ export function AccessScheduleEditor({
 
           {/* Notes */}
           <div>
-            <label htmlFor="schedule-notes" className="block text-sm font-medium text-gray-700 mb-1">
+            <label
+              htmlFor="schedule-notes"
+              className="block text-sm font-medium text-gray-700 mb-1"
+            >
               Notes (optional)
             </label>
             <textarea
               id="schedule-notes"
               value={notes}
-              onChange={(e) => { setNotes(e.target.value); }}
+              onChange={(e) => {
+                setNotes(e.target.value);
+              }}
               rows={2}
               placeholder="Reason for schedule change..."
               className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"

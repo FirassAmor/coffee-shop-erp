@@ -31,7 +31,9 @@ export function StaffTable({ restaurantId, staff, onImpersonate }: Props) {
   };
 
   const handleRemove = async () => {
-    if (!removeTarget) {return;}
+    if (!removeTarget) {
+      return;
+    }
     try {
       await removeStaff(restaurantId, removeTarget.userId);
       toast.success('Staff removed');
@@ -47,17 +49,27 @@ export function StaffTable({ restaurantId, staff, onImpersonate }: Props) {
       <table className="min-w-full divide-y divide-gray-200">
         <thead className="bg-gray-50">
           <tr>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Email</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Role</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+              Name
+            </th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+              Email
+            </th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+              Role
+            </th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+              Status
+            </th>
             <th className="px-6 py-3" />
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-200">
           {staff.length === 0 ? (
             <tr>
-              <td colSpan={5} className="px-6 py-8 text-center text-gray-500 text-sm">No staff members</td>
+              <td colSpan={5} className="px-6 py-8 text-center text-gray-500 text-sm">
+                No staff members
+              </td>
             </tr>
           ) : (
             staff.map((s) => (
@@ -74,26 +86,36 @@ export function StaffTable({ restaurantId, staff, onImpersonate }: Props) {
                     className="text-sm border border-gray-300 rounded-md px-2 py-1 focus:outline-none focus:ring-1 focus:ring-indigo-500"
                   >
                     {ROLES.map((r) => (
-                      <option key={r} value={r}>{r}</option>
+                      <option key={r} value={r}>
+                        {r}
+                      </option>
                     ))}
                   </select>
                 </td>
                 <td className="px-6 py-4">
-                  <span className={`inline-flex px-2 py-0.5 text-xs font-medium rounded-full ${
-                    s.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
-                  }`}>
+                  <span
+                    className={`inline-flex px-2 py-0.5 text-xs font-medium rounded-full ${
+                      s.status === 'active'
+                        ? 'bg-green-100 text-green-800'
+                        : 'bg-gray-100 text-gray-600'
+                    }`}
+                  >
                     {s.status || 'active'}
                   </span>
                 </td>
                 <td className="px-6 py-4 text-right space-x-2">
                   <button
-                    onClick={() => { onImpersonate(s.id); }}
+                    onClick={() => {
+                      onImpersonate(s.id);
+                    }}
                     className="text-sm text-indigo-600 hover:text-indigo-800 font-medium"
                   >
                     Impersonate
                   </button>
                   <button
-                    onClick={() => { setRemoveTarget({ userId: s.id, name: `${s.firstName} ${s.lastName}` }); }}
+                    onClick={() => {
+                      setRemoveTarget({ userId: s.id, name: `${s.firstName} ${s.lastName}` });
+                    }}
                     className="text-sm text-red-600 hover:text-red-800 font-medium"
                   >
                     Remove
@@ -111,7 +133,9 @@ export function StaffTable({ restaurantId, staff, onImpersonate }: Props) {
         confirmLabel="Remove"
         variant="danger"
         onConfirm={handleRemove}
-        onCancel={() => { setRemoveTarget(null); }}
+        onCancel={() => {
+          setRemoveTarget(null);
+        }}
       />
     </div>
   );

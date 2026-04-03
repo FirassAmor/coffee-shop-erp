@@ -39,11 +39,15 @@ export default function TablesPage() {
   const { currentRestaurant } = useRestaurantStore();
 
   useEffect(() => {
-    if (!currentRestaurant?.id) {return;}
+    if (!currentRestaurant?.id) {
+      return;
+    }
     void fetchTables(currentRestaurant.id);
     void fetchStats();
     startPolling(currentRestaurant.id, 30000);
-    return () => { stopPolling(); };
+    return () => {
+      stopPolling();
+    };
   }, [currentRestaurant?.id, fetchTables, fetchStats, startPolling, stopPolling]);
 
   useEffect(() => {
@@ -54,7 +58,9 @@ export default function TablesPage() {
   }, [error, clearError]);
 
   const handleRefresh = useCallback(async () => {
-    if (!currentRestaurant?.id) {return;}
+    if (!currentRestaurant?.id) {
+      return;
+    }
     setIsRefreshing(true);
     try {
       await Promise.all([fetchTables(currentRestaurant.id), fetchStats()]);
@@ -87,8 +93,12 @@ export default function TablesPage() {
 
   // Filter tables client-side (store may also filter server-side, but we filter here for instant feedback)
   const filteredTables = tables.filter((t) => {
-    if (filters.status && t.status !== filters.status) {return false;}
-    if (filters.location && t.location !== filters.location) {return false;}
+    if (filters.status && t.status !== filters.status) {
+      return false;
+    }
+    if (filters.location && t.location !== filters.location) {
+      return false;
+    }
     return true;
   });
 
@@ -117,21 +127,27 @@ export default function TablesPage() {
             size="sm"
             onClick={handleRefresh}
             disabled={isRefreshing}
-            leftIcon={
-              <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
-            }
+            leftIcon={<RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />}
           >
             {t('common.refresh')}
           </Button>
           <Button
             variant="outline"
             size="sm"
-            onClick={() => { navigate('/tables/qr-print'); }}
+            onClick={() => {
+              navigate('/tables/qr-print');
+            }}
             leftIcon={<QrCode className="h-4 w-4" />}
           >
             {t('tables.printQrCodes')}
           </Button>
-          <Button size="sm" onClick={() => { setShowCreateForm(true); }} leftIcon={<Plus className="h-4 w-4" />}>
+          <Button
+            size="sm"
+            onClick={() => {
+              setShowCreateForm(true);
+            }}
+            leftIcon={<Plus className="h-4 w-4" />}
+          >
             {t('tables.addTable')}
           </Button>
         </div>
@@ -148,20 +164,38 @@ export default function TablesPage() {
 
       {/* Create Modal */}
       {showCreateForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => { setShowCreateForm(false); }}>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+          onClick={() => {
+            setShowCreateForm(false);
+          }}
+        >
           <div
             className="bg-white rounded-xl shadow-xl w-full max-w-md mx-4 p-6"
-            onClick={(e) => { e.stopPropagation(); }}
+            onClick={(e) => {
+              e.stopPropagation();
+            }}
           >
             <h2 className="text-xl font-bold text-gray-900 mb-4">{t('tables.addNewTable')}</h2>
-            <TableForm mode="create" onSubmit={handleCreate} onCancel={() => { setShowCreateForm(false); }} />
+            <TableForm
+              mode="create"
+              onSubmit={handleCreate}
+              onCancel={() => {
+                setShowCreateForm(false);
+              }}
+            />
           </div>
         </div>
       )}
 
       {/* Detail Modal */}
       {selectedTable && (
-        <TableDetailModal table={selectedTable} onClose={() => { setSelectedTable(null); }} />
+        <TableDetailModal
+          table={selectedTable}
+          onClose={() => {
+            setSelectedTable(null);
+          }}
+        />
       )}
     </div>
   );

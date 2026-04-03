@@ -98,18 +98,10 @@ describe('ingredientService', () => {
         search: 'beans',
       });
 
-      expect(api.get).toHaveBeenCalledWith(
-        expect.stringContaining('/inventory/ingredients')
-      );
-      expect(api.get).toHaveBeenCalledWith(
-        expect.stringContaining('restaurantId=rest-1')
-      );
-      expect(api.get).toHaveBeenCalledWith(
-        expect.stringContaining('category=COFFEE')
-      );
-      expect(api.get).toHaveBeenCalledWith(
-        expect.stringContaining('search=beans')
-      );
+      expect(api.get).toHaveBeenCalledWith(expect.stringContaining('/inventory/ingredients'));
+      expect(api.get).toHaveBeenCalledWith(expect.stringContaining('restaurantId=rest-1'));
+      expect(api.get).toHaveBeenCalledWith(expect.stringContaining('category=COFFEE'));
+      expect(api.get).toHaveBeenCalledWith(expect.stringContaining('search=beans'));
       expect(result.ingredients).toEqual(mockIngredients);
     });
 
@@ -121,9 +113,7 @@ describe('ingredientService', () => {
 
       const result = await ingredientService.list('rest-1');
 
-      expect(api.get).toHaveBeenCalledWith(
-        expect.stringContaining('/inventory/ingredients')
-      );
+      expect(api.get).toHaveBeenCalledWith(expect.stringContaining('/inventory/ingredients'));
       expect(result.ingredients).toEqual(mockIngredients);
     });
 
@@ -134,9 +124,7 @@ describe('ingredientService', () => {
 
       await ingredientService.list('rest-1', { lowStock: true });
 
-      expect(api.get).toHaveBeenCalledWith(
-        expect.stringContaining('lowStock=true')
-      );
+      expect(api.get).toHaveBeenCalledWith(expect.stringContaining('lowStock=true'));
     });
   });
 
@@ -243,14 +231,11 @@ describe('ingredientService', () => {
         notes: 'Expired',
       });
 
-      expect(api.post).toHaveBeenCalledWith(
-        '/inventory/ingredients/ing-1/reduce-stock',
-        {
-          portions: 50,
-          reason: 'WASTE',
-          notes: 'Expired',
-        }
-      );
+      expect(api.post).toHaveBeenCalledWith('/inventory/ingredients/ing-1/reduce-stock', {
+        portions: 50,
+        reason: 'WASTE',
+        notes: 'Expired',
+      });
       expect(result.currentPortions).toBe(200);
     });
   });
@@ -278,9 +263,7 @@ describe('ingredientService', () => {
 
       const result = await ingredientService.getAlerts('rest-1');
 
-      expect(api.get).toHaveBeenCalledWith(
-        '/inventory/ingredients/alerts?restaurantId=rest-1'
-      );
+      expect(api.get).toHaveBeenCalledWith('/inventory/ingredients/alerts?restaurantId=rest-1');
       expect(result).toEqual(mockAlerts);
     });
   });
@@ -303,12 +286,8 @@ describe('supplyService', () => {
         search: 'cups',
       });
 
-      expect(api.get).toHaveBeenCalledWith(
-        expect.stringContaining('/inventory/supplies')
-      );
-      expect(api.get).toHaveBeenCalledWith(
-        expect.stringContaining('category=CUPS')
-      );
+      expect(api.get).toHaveBeenCalledWith(expect.stringContaining('/inventory/supplies'));
+      expect(api.get).toHaveBeenCalledWith(expect.stringContaining('category=CUPS'));
       expect(result.supplies).toEqual(mockSupplies);
     });
   });
@@ -439,9 +418,7 @@ describe('stockMovementService', () => {
         limit: 20,
       });
 
-      expect(api.get).toHaveBeenCalledWith(
-        expect.stringContaining('/inventory/movements')
-      );
+      expect(api.get).toHaveBeenCalledWith(expect.stringContaining('/inventory/movements'));
       expect(result.movements).toEqual(mockMovements);
       expect(result.pagination).toEqual(mockPagination);
     });
@@ -461,12 +438,8 @@ describe('stockMovementService', () => {
         movementType: 'ADD',
       });
 
-      expect(api.get).toHaveBeenCalledWith(
-        expect.stringContaining('itemType=INGREDIENT')
-      );
-      expect(api.get).toHaveBeenCalledWith(
-        expect.stringContaining('movementType=ADD')
-      );
+      expect(api.get).toHaveBeenCalledWith(expect.stringContaining('itemType=INGREDIENT'));
+      expect(api.get).toHaveBeenCalledWith(expect.stringContaining('movementType=ADD'));
     });
   });
 
@@ -477,15 +450,9 @@ describe('stockMovementService', () => {
         data: { data: { movements: mockMovements } },
       });
 
-      const result = await stockMovementService.getByItem(
-        'INGREDIENT',
-        'ing-1',
-        50
-      );
+      const result = await stockMovementService.getByItem('INGREDIENT', 'ing-1', 50);
 
-      expect(api.get).toHaveBeenCalledWith(
-        '/inventory/movements/item/INGREDIENT/ing-1?limit=50'
-      );
+      expect(api.get).toHaveBeenCalledWith('/inventory/movements/item/INGREDIENT/ing-1?limit=50');
       expect(result).toEqual(mockMovements);
     });
 
@@ -496,9 +463,7 @@ describe('stockMovementService', () => {
 
       await stockMovementService.getByItem('SUPPLY', 'sup-1');
 
-      expect(api.get).toHaveBeenCalledWith(
-        '/inventory/movements/item/SUPPLY/sup-1?limit=20'
-      );
+      expect(api.get).toHaveBeenCalledWith('/inventory/movements/item/SUPPLY/sup-1?limit=20');
     });
   });
 });
@@ -527,9 +492,7 @@ describe('inventoryDashboardService', () => {
 
       const result = await inventoryDashboardService.get('rest-1');
 
-      expect(api.get).toHaveBeenCalledWith(
-        '/inventory/dashboard?restaurantId=rest-1'
-      );
+      expect(api.get).toHaveBeenCalledWith('/inventory/dashboard?restaurantId=rest-1');
       expect(result).toEqual(mockDashboard);
     });
   });
@@ -566,8 +529,8 @@ describe('Service Error Handling', () => {
   it('should propagate API errors for supply operations', async () => {
     vi.mocked(api.post).mockRejectedValue(new Error('Insufficient stock'));
 
-    await expect(
-      supplyService.useBox('sup-1', { boxes: 100, reason: 'WASTE' })
-    ).rejects.toThrow('Insufficient stock');
+    await expect(supplyService.useBox('sup-1', { boxes: 100, reason: 'WASTE' })).rejects.toThrow(
+      'Insufficient stock'
+    );
   });
 });

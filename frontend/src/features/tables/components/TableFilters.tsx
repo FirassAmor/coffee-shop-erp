@@ -23,7 +23,9 @@ export function TableFilters({ filters, onChange, tables }: TableFiltersProps) {
   const locations = useMemo(() => {
     const locs = new Set<string>();
     for (const t of tables) {
-      if (t.location) {locs.add(t.location);}
+      if (t.location) {
+        locs.add(t.location);
+      }
     }
     return Array.from(locs).sort();
   }, [tables]);
@@ -31,8 +33,12 @@ export function TableFilters({ filters, onChange, tables }: TableFiltersProps) {
   const hasActiveFilters = filters.status ?? filters.location;
 
   const filteredCount = tables.filter((t) => {
-    if (filters.status && t.status !== filters.status) {return false;}
-    if (filters.location && t.location !== filters.location) {return false;}
+    if (filters.status && t.status !== filters.status) {
+      return false;
+    }
+    if (filters.location && t.location !== filters.location) {
+      return false;
+    }
     return true;
   }).length;
 
@@ -40,7 +46,12 @@ export function TableFilters({ filters, onChange, tables }: TableFiltersProps) {
     <div className="flex flex-wrap items-center gap-3">
       <select
         value={filters.status ?? ''}
-        onChange={(e) => { onChange({ ...filters, status: (e.target.value || undefined) as TableStatus | undefined }); }}
+        onChange={(e) => {
+          onChange({
+            ...filters,
+            status: (e.target.value || undefined) as TableStatus | undefined,
+          });
+        }}
         className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
       >
         <option value="">{t('tables.allStatuses')}</option>
@@ -54,7 +65,9 @@ export function TableFilters({ filters, onChange, tables }: TableFiltersProps) {
       {locations.length > 0 && (
         <select
           value={filters.location ?? ''}
-          onChange={(e) => { onChange({ ...filters, location: e.target.value || undefined }); }}
+          onChange={(e) => {
+            onChange({ ...filters, location: e.target.value || undefined });
+          }}
           className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
         >
           <option value="">{t('tables.allLocations')}</option>
@@ -67,7 +80,13 @@ export function TableFilters({ filters, onChange, tables }: TableFiltersProps) {
       )}
 
       {hasActiveFilters && (
-        <Button variant="ghost" size="sm" onClick={() => { onChange({}); }}>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            onChange({});
+          }}
+        >
           {t('common.clearFilters')}
         </Button>
       )}

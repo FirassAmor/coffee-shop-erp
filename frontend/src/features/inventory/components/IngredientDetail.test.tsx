@@ -112,7 +112,9 @@ describe('IngredientDetail', () => {
       renderWithRouter(<IngredientDetail />);
 
       expect(screen.getByText('Ingredient not found')).toBeInTheDocument();
-      expect(screen.getByText("The ingredient you're looking for doesn't exist.")).toBeInTheDocument();
+      expect(
+        screen.getByText("The ingredient you're looking for doesn't exist.")
+      ).toBeInTheDocument();
       expect(screen.getByRole('link', { name: /back to ingredients/i })).toBeInTheDocument();
     });
   });
@@ -431,7 +433,7 @@ describe('IngredientDetail', () => {
       // Find the back button (ArrowLeft icon button)
       const backButtons = screen.getAllByRole('button');
       const backButton = backButtons.find((btn) => btn.querySelector('svg.lucide-arrow-left'));
-      
+
       if (backButton) {
         await user.click(backButton);
         expect(mockNavigate).toHaveBeenCalledWith('/inventory/ingredients');

@@ -17,7 +17,10 @@ class WebSocketService {
   }
 
   connect(token: string): void {
-    if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
+    if (
+      this.ws &&
+      (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)
+    ) {
       return;
     }
 
@@ -60,7 +63,9 @@ class WebSocketService {
   }
 
   private doConnect(): void {
-    if (!this.token) {return;}
+    if (!this.token) {
+      return;
+    }
 
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const host = import.meta.env.VITE_WS_URL || `${protocol}//${window.location.host}`;
@@ -79,7 +84,9 @@ class WebSocketService {
       const lines = (event.data as string).split('\n');
       for (const line of lines) {
         const trimmed = line.trim();
-        if (!trimmed) {continue;}
+        if (!trimmed) {
+          continue;
+        }
         try {
           const msg = JSON.parse(trimmed) as WebSocketMessage;
           const handlers = this.listeners.get(msg.type);
@@ -121,7 +128,9 @@ class WebSocketService {
 
   private setConnected(connected: boolean): void {
     this._isConnected = connected;
-    this.connectionChangeListeners.forEach((handler) => { handler(connected); });
+    this.connectionChangeListeners.forEach((handler) => {
+      handler(connected);
+    });
   }
 }
 

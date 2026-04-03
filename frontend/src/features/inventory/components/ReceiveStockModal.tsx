@@ -19,7 +19,8 @@ interface ReceiveStockModalProps {
 type ItemType = 'ingredient' | 'supply';
 
 export function ReceiveStockModal({ onClose }: ReceiveStockModalProps) {
-  const { ingredients, supplies, addStock, addBoxes, fetchIngredients, fetchSupplies } = useInventoryStore();
+  const { ingredients, supplies, addStock, addBoxes, fetchIngredients, fetchSupplies } =
+    useInventoryStore();
   const { t } = useTranslation();
 
   const statusKeyMap: Record<string, string> = {
@@ -135,9 +136,13 @@ export function ReceiveStockModal({ onClose }: ReceiveStockModalProps) {
               <TrendingUp className="h-5 w-5 text-green-600" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-gray-900">{t('inventory.receiveStockTitle')}</h2>
+              <h2 className="text-lg font-semibold text-gray-900">
+                {t('inventory.receiveStockTitle')}
+              </h2>
               <p className="text-sm text-gray-500">
-                {step === 1 ? t('inventory.selectItemToRestock') : t('inventory.enterQuantityDetails')}
+                {step === 1
+                  ? t('inventory.selectItemToRestock')
+                  : t('inventory.enterQuantityDetails')}
               </p>
             </div>
           </div>
@@ -165,7 +170,11 @@ export function ReceiveStockModal({ onClose }: ReceiveStockModalProps) {
             <div className="flex rounded-lg border border-gray-200 p-1">
               <button
                 type="button"
-                onClick={() => { setItemType('ingredient'); setSelectedId(''); setSearchQuery(''); }}
+                onClick={() => {
+                  setItemType('ingredient');
+                  setSelectedId('');
+                  setSearchQuery('');
+                }}
                 className={`flex-1 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
                   itemType === 'ingredient'
                     ? 'bg-primary-100 text-primary-700'
@@ -176,7 +185,11 @@ export function ReceiveStockModal({ onClose }: ReceiveStockModalProps) {
               </button>
               <button
                 type="button"
-                onClick={() => { setItemType('supply'); setSelectedId(''); setSearchQuery(''); }}
+                onClick={() => {
+                  setItemType('supply');
+                  setSelectedId('');
+                  setSearchQuery('');
+                }}
                 className={`flex-1 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
                   itemType === 'supply'
                     ? 'bg-primary-100 text-primary-700'
@@ -192,9 +205,15 @@ export function ReceiveStockModal({ onClose }: ReceiveStockModalProps) {
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
               <input
                 type="text"
-                placeholder={itemType === 'ingredient' ? t('inventory.searchIngredients') : t('inventory.searchSupplies')}
+                placeholder={
+                  itemType === 'ingredient'
+                    ? t('inventory.searchIngredients')
+                    : t('inventory.searchSupplies')
+                }
                 value={searchQuery}
-                onChange={(e) => { setSearchQuery(e.target.value); }}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                }}
                 className="w-full rounded-lg border border-gray-300 py-2 pl-10 pr-4 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
               />
             </div>
@@ -207,7 +226,9 @@ export function ReceiveStockModal({ onClose }: ReceiveStockModalProps) {
                     <button
                       key={item.id}
                       type="button"
-                      onClick={() => { setSelectedId(item.id); }}
+                      onClick={() => {
+                        setSelectedId(item.id);
+                      }}
                       className={`w-full flex items-center justify-between rounded-lg px-3 py-2.5 text-left transition-colors ${
                         selectedId === item.id
                           ? 'bg-primary-50 border border-primary-200'
@@ -216,53 +237,65 @@ export function ReceiveStockModal({ onClose }: ReceiveStockModalProps) {
                     >
                       <div>
                         <p className="text-sm font-medium text-gray-900">{item.name}</p>
-                        <p className="text-xs text-gray-500">{item.category} · {item.currentPortions} {t('inventory.portions')}</p>
+                        <p className="text-xs text-gray-500">
+                          {item.category} · {item.currentPortions} {t('inventory.portions')}
+                        </p>
                       </div>
-                      <span className={`text-xs px-2 py-0.5 rounded-full ${
-                        item.stockStatus === 'OUT_OF_STOCK'
-                          ? 'bg-red-100 text-red-700'
-                          : item.stockStatus === 'LOW_STOCK'
-                          ? 'bg-yellow-100 text-yellow-700'
-                          : 'bg-green-100 text-green-700'
-                      }`}>
+                      <span
+                        className={`text-xs px-2 py-0.5 rounded-full ${
+                          item.stockStatus === 'OUT_OF_STOCK'
+                            ? 'bg-red-100 text-red-700'
+                            : item.stockStatus === 'LOW_STOCK'
+                              ? 'bg-yellow-100 text-yellow-700'
+                              : 'bg-green-100 text-green-700'
+                        }`}
+                      >
                         {t(statusKeyMap[item.stockStatus] ?? 'inventory.statusInStock')}
                       </span>
                     </button>
                   ))
                 ) : (
-                  <p className="py-4 text-center text-sm text-gray-500">{t('inventory.noIngredientsFoundSearch')}</p>
+                  <p className="py-4 text-center text-sm text-gray-500">
+                    {t('inventory.noIngredientsFoundSearch')}
+                  </p>
                 )
+              ) : filteredSupplies.length > 0 ? (
+                filteredSupplies.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedId(item.id);
+                    }}
+                    className={`w-full flex items-center justify-between rounded-lg px-3 py-2.5 text-left transition-colors ${
+                      selectedId === item.id
+                        ? 'bg-primary-50 border border-primary-200'
+                        : 'hover:bg-gray-50'
+                    }`}
+                  >
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">{item.name}</p>
+                      <p className="text-xs text-gray-500">
+                        {item.category} · {item.currentBoxes} {item.unit}
+                      </p>
+                    </div>
+                    <span
+                      className={`text-xs px-2 py-0.5 rounded-full ${
+                        item.stockStatus === 'OUT_OF_STOCK'
+                          ? 'bg-red-100 text-red-700'
+                          : item.stockStatus === 'LOW_STOCK'
+                            ? 'bg-yellow-100 text-yellow-700'
+                            : 'bg-green-100 text-green-700'
+                      }`}
+                    >
+                      {t(statusKeyMap[item.stockStatus] ?? 'inventory.statusInStock')}
+                    </span>
+                  </button>
+                ))
               ) : (
-                filteredSupplies.length > 0 ? (
-                  filteredSupplies.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => { setSelectedId(item.id); }}
-                      className={`w-full flex items-center justify-between rounded-lg px-3 py-2.5 text-left transition-colors ${
-                        selectedId === item.id
-                          ? 'bg-primary-50 border border-primary-200'
-                          : 'hover:bg-gray-50'
-                      }`}
-                    >
-                      <div>
-                        <p className="text-sm font-medium text-gray-900">{item.name}</p>
-                        <p className="text-xs text-gray-500">{item.category} · {item.currentBoxes} {item.unit}</p>
-                      </div>
-                      <span className={`text-xs px-2 py-0.5 rounded-full ${
-                        item.stockStatus === 'OUT_OF_STOCK'
-                          ? 'bg-red-100 text-red-700'
-                          : item.stockStatus === 'LOW_STOCK'
-                          ? 'bg-yellow-100 text-yellow-700'
-                          : 'bg-green-100 text-green-700'
-                      }`}>
-                        {t(statusKeyMap[item.stockStatus] ?? 'inventory.statusInStock')}
-                      </span>
-                    </button>
-                  ))
-                ) : (
-                  <p className="py-4 text-center text-sm text-gray-500">{t('inventory.noSuppliesFoundSearch')}</p>
-                )
+                <p className="py-4 text-center text-sm text-gray-500">
+                  {t('inventory.noSuppliesFoundSearch')}
+                </p>
               )}
             </div>
 
@@ -299,13 +332,18 @@ export function ReceiveStockModal({ onClose }: ReceiveStockModalProps) {
               <>
                 {/* Units */}
                 <div>
-                  <label htmlFor="receive-units" className="block text-sm font-medium text-gray-700">
+                  <label
+                    htmlFor="receive-units"
+                    className="block text-sm font-medium text-gray-700"
+                  >
                     {t('inventory.unitsLabel', { unit: selectedIngredient.purchaseUnit })}
                   </label>
                   <div className="mt-1 flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => { setUnits(Math.max(0, units - 1)); }}
+                      onClick={() => {
+                        setUnits(Math.max(0, units - 1));
+                      }}
                       className="rounded-lg border border-gray-300 px-3 py-2 text-gray-600 hover:bg-gray-50"
                     >
                       -
@@ -315,25 +353,35 @@ export function ReceiveStockModal({ onClose }: ReceiveStockModalProps) {
                       type="number"
                       min="0"
                       value={units}
-                      onChange={(e) => { setUnits(Math.max(0, parseInt(e.target.value, 10) || 0)); }}
+                      onChange={(e) => {
+                        setUnits(Math.max(0, parseInt(e.target.value, 10) || 0));
+                      }}
                       className="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-center focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                     />
                     <button
                       type="button"
-                      onClick={() => { setUnits(units + 1); }}
+                      onClick={() => {
+                        setUnits(units + 1);
+                      }}
                       className="rounded-lg border border-gray-300 px-3 py-2 text-gray-600 hover:bg-gray-50"
                     >
                       +
                     </button>
                   </div>
                   <p className="mt-1 text-xs text-gray-500">
-                    {t('inventory.unitEqualsPortions', { unit: selectedIngredient.purchaseUnit, count: selectedIngredient.portionsPerUnit })}
+                    {t('inventory.unitEqualsPortions', {
+                      unit: selectedIngredient.purchaseUnit,
+                      count: selectedIngredient.portionsPerUnit,
+                    })}
                   </p>
                 </div>
 
                 {/* Additional Portions */}
                 <div>
-                  <label htmlFor="receive-portions" className="block text-sm font-medium text-gray-700">
+                  <label
+                    htmlFor="receive-portions"
+                    className="block text-sm font-medium text-gray-700"
+                  >
                     {t('inventory.additionalPortions')}
                   </label>
                   <input
@@ -341,7 +389,9 @@ export function ReceiveStockModal({ onClose }: ReceiveStockModalProps) {
                     type="number"
                     min="0"
                     value={portions}
-                    onChange={(e) => { setPortions(Math.max(0, parseInt(e.target.value, 10) || 0)); }}
+                    onChange={(e) => {
+                      setPortions(Math.max(0, parseInt(e.target.value, 10) || 0));
+                    }}
                     className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                   />
                 </div>
@@ -355,7 +405,9 @@ export function ReceiveStockModal({ onClose }: ReceiveStockModalProps) {
                   <div className="mt-2 grid grid-cols-3 gap-4 text-center">
                     <div>
                       <p className="text-xs text-gray-500">{t('inventory.colCurrent')}</p>
-                      <p className="text-lg font-bold text-gray-900">{selectedIngredient.currentPortions}</p>
+                      <p className="text-lg font-bold text-gray-900">
+                        {selectedIngredient.currentPortions}
+                      </p>
                     </div>
                     <div>
                       <p className="text-xs text-gray-500">{t('inventory.colAdding')}</p>
@@ -363,7 +415,9 @@ export function ReceiveStockModal({ onClose }: ReceiveStockModalProps) {
                     </div>
                     <div>
                       <p className="text-xs text-gray-500">{t('inventory.colNewTotal')}</p>
-                      <p className="text-lg font-bold text-gray-900">{selectedIngredient.currentPortions + totalPortions}</p>
+                      <p className="text-lg font-bold text-gray-900">
+                        {selectedIngredient.currentPortions + totalPortions}
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -372,13 +426,18 @@ export function ReceiveStockModal({ onClose }: ReceiveStockModalProps) {
               <>
                 {/* Boxes */}
                 <div>
-                  <label htmlFor="receive-boxes" className="block text-sm font-medium text-gray-700">
+                  <label
+                    htmlFor="receive-boxes"
+                    className="block text-sm font-medium text-gray-700"
+                  >
                     {t('inventory.boxesLabel', { unit: selectedSupply.unit })}
                   </label>
                   <div className="mt-1 flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => { setBoxes(Math.max(1, boxes - 1)); }}
+                      onClick={() => {
+                        setBoxes(Math.max(1, boxes - 1));
+                      }}
                       className="rounded-lg border border-gray-300 px-3 py-2 text-gray-600 hover:bg-gray-50"
                     >
                       -
@@ -388,12 +447,16 @@ export function ReceiveStockModal({ onClose }: ReceiveStockModalProps) {
                       type="number"
                       min="1"
                       value={boxes}
-                      onChange={(e) => { setBoxes(Math.max(1, parseInt(e.target.value, 10) || 1)); }}
+                      onChange={(e) => {
+                        setBoxes(Math.max(1, parseInt(e.target.value, 10) || 1));
+                      }}
                       className="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-center focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                     />
                     <button
                       type="button"
-                      onClick={() => { setBoxes(boxes + 1); }}
+                      onClick={() => {
+                        setBoxes(boxes + 1);
+                      }}
                       className="rounded-lg border border-gray-300 px-3 py-2 text-gray-600 hover:bg-gray-50"
                     >
                       +
@@ -410,7 +473,9 @@ export function ReceiveStockModal({ onClose }: ReceiveStockModalProps) {
                   <div className="mt-2 grid grid-cols-3 gap-4 text-center">
                     <div>
                       <p className="text-xs text-gray-500">{t('inventory.colCurrent')}</p>
-                      <p className="text-lg font-bold text-gray-900">{selectedSupply.currentBoxes}</p>
+                      <p className="text-lg font-bold text-gray-900">
+                        {selectedSupply.currentBoxes}
+                      </p>
                     </div>
                     <div>
                       <p className="text-xs text-gray-500">{t('inventory.colAdding')}</p>
@@ -418,7 +483,9 @@ export function ReceiveStockModal({ onClose }: ReceiveStockModalProps) {
                     </div>
                     <div>
                       <p className="text-xs text-gray-500">{t('inventory.colNewTotal')}</p>
-                      <p className="text-lg font-bold text-gray-900">{selectedSupply.currentBoxes + boxes}</p>
+                      <p className="text-lg font-bold text-gray-900">
+                        {selectedSupply.currentBoxes + boxes}
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -433,7 +500,9 @@ export function ReceiveStockModal({ onClose }: ReceiveStockModalProps) {
               <select
                 id="receive-reason"
                 value={reason}
-                onChange={(e) => { setReason(e.target.value as MovementReason); }}
+                onChange={(e) => {
+                  setReason(e.target.value as MovementReason);
+                }}
                 className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
               >
                 {ADD_REASONS.map((r) => (
@@ -458,7 +527,9 @@ export function ReceiveStockModal({ onClose }: ReceiveStockModalProps) {
                     min="0"
                     step="0.01"
                     value={cost}
-                    onChange={(e) => { setCost(parseFloat(e.target.value) || 0); }}
+                    onChange={(e) => {
+                      setCost(parseFloat(e.target.value) || 0);
+                    }}
                     className="w-full rounded-lg border border-gray-300 py-2 pl-10 pr-4 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                   />
                 </div>
@@ -474,7 +545,9 @@ export function ReceiveStockModal({ onClose }: ReceiveStockModalProps) {
                 id="receive-notes"
                 rows={2}
                 value={notes}
-                onChange={(e) => { setNotes(e.target.value); }}
+                onChange={(e) => {
+                  setNotes(e.target.value);
+                }}
                 placeholder="e.g., Supplier order #12345"
                 className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
               />
@@ -484,7 +557,9 @@ export function ReceiveStockModal({ onClose }: ReceiveStockModalProps) {
             <div className="flex items-center justify-between pt-4">
               <button
                 type="button"
-                onClick={() => { setStep(1); }}
+                onClick={() => {
+                  setStep(1);
+                }}
                 className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
               >
                 {t('common.back')}

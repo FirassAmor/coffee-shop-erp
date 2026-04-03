@@ -27,8 +27,8 @@ export function AuthLayout() {
               Manage Your Coffee Shop with Ease
             </h2>
             <p className="text-xl text-center text-white/80 max-w-md">
-              Streamline orders, manage your menu, and grow your business with our comprehensive
-              ERP system.
+              Streamline orders, manage your menu, and grow your business with our comprehensive ERP
+              system.
             </p>
           </div>
         </div>

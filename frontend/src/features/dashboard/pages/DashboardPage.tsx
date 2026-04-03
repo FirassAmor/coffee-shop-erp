@@ -16,14 +16,8 @@ import toast from 'react-hot-toast';
 export default function DashboardPage() {
   const { t } = useTranslation();
   const { currentRestaurant } = useRestaurantStore();
-  const {
-    analytics,
-    loading,
-    error,
-    setRestaurantId,
-    fetchAnalytics,
-    exportOrders,
-  } = useAnalyticsStore();
+  const { analytics, loading, error, setRestaurantId, fetchAnalytics, exportOrders } =
+    useAnalyticsStore();
 
   const [exporting, setExporting] = useState(false);
 
@@ -70,24 +64,15 @@ export default function DashboardPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            {t('dashboard.title')}
-          </h1>
+          <h1 className="text-2xl font-bold text-gray-900">{t('dashboard.title')}</h1>
           <p className="text-sm text-gray-500 mt-0.5">
             {t('dashboard.subtitle', { restaurant: currentRestaurant.name })}
           </p>
         </div>
 
         <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={fetchAnalytics}
-            disabled={loading}
-          >
-            <RefreshCw
-              className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`}
-            />
+          <Button variant="outline" size="sm" onClick={fetchAnalytics} disabled={loading}>
+            <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
             {t('dashboard.refresh')}
           </Button>
 

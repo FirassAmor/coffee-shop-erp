@@ -90,9 +90,7 @@ function StatsCard({ title, value, subtitle, icon, color }: StatsCardProps) {
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-4">
       <div className="flex items-center gap-3">
-        <div className={`rounded-lg p-2 ${colorClasses[color]}`}>
-          {icon}
-        </div>
+        <div className={`rounded-lg p-2 ${colorClasses[color]}`}>{icon}</div>
         <div>
           <p className="text-sm text-gray-500">{title}</p>
           <p className="text-xl font-bold text-gray-900">{value}</p>
@@ -169,7 +167,8 @@ function MovementHistory({ movements, loading }: MovementHistoryProps) {
               </div>
             </div>
             <div className={`font-semibold ${isAdd ? 'text-green-600' : 'text-red-600'}`}>
-              {isAdd ? '+' : '-'}{quantity} {t('inventory.portions')}
+              {isAdd ? '+' : '-'}
+              {quantity} {t('inventory.portions')}
             </div>
           </div>
         );
@@ -230,7 +229,9 @@ export function IngredientDetail() {
 
   // Handlers
   const handleDelete = async () => {
-    if (!ingredient) {return;}
+    if (!ingredient) {
+      return;
+    }
     await deleteIngredient(ingredient.id);
     setShowDeleteConfirm(false);
     navigate('/inventory/ingredients');
@@ -260,7 +261,9 @@ export function IngredientDetail() {
     return (
       <div className="py-16 text-center">
         <Package className="mx-auto h-12 w-12 text-gray-400" />
-        <h2 className="mt-4 text-lg font-medium text-gray-900">{t('inventory.ingredientNotFound')}</h2>
+        <h2 className="mt-4 text-lg font-medium text-gray-900">
+          {t('inventory.ingredientNotFound')}
+        </h2>
         <p className="mt-2 text-gray-500">{t('inventory.ingredientNotFoundDesc')}</p>
         <Link
           to="/inventory/ingredients"
@@ -284,7 +287,9 @@ export function IngredientDetail() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <button
-            onClick={() => { navigate('/inventory/ingredients'); }}
+            onClick={() => {
+              navigate('/inventory/ingredients');
+            }}
             className="rounded-lg p-2 text-gray-600 hover:bg-gray-100"
           >
             <ArrowLeft className="h-5 w-5" />
@@ -309,7 +314,9 @@ export function IngredientDetail() {
             {t('common.edit')}
           </Link>
           <button
-            onClick={() => { setShowDeleteConfirm(true); }}
+            onClick={() => {
+              setShowDeleteConfirm(true);
+            }}
             className="flex items-center gap-2 rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
           >
             <Trash2 className="h-4 w-4" />
@@ -366,14 +373,18 @@ export function IngredientDetail() {
           <h2 className="text-lg font-semibold text-gray-900">{t('inventory.stockLevel')}</h2>
           <div className="flex items-center gap-2">
             <button
-              onClick={() => { setShowAddStockModal(true); }}
+              onClick={() => {
+                setShowAddStockModal(true);
+              }}
               className="flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700"
             >
               <TrendingUp className="h-4 w-4" />
               {t('inventory.addStockTitle')}
             </button>
             <button
-              onClick={() => { setShowReduceStockModal(true); }}
+              onClick={() => {
+                setShowReduceStockModal(true);
+              }}
               disabled={ingredient.currentPortions === 0}
               className="flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
             >
@@ -395,21 +406,27 @@ export function IngredientDetail() {
               <p className="text-sm text-gray-500">{t('inventory.currentStockLabel')}</p>
               <p className="text-2xl font-bold text-gray-900">
                 {ingredient.currentPortions}
-                <span className="ml-1 text-sm font-normal text-gray-500">{t('inventory.portions')}</span>
+                <span className="ml-1 text-sm font-normal text-gray-500">
+                  {t('inventory.portions')}
+                </span>
               </p>
             </div>
             <div>
               <p className="text-sm text-gray-500">{t('inventory.fullUnits')}</p>
               <p className="text-2xl font-bold text-gray-900">
                 {ingredient.currentUnits}
-                <span className="ml-1 text-sm font-normal text-gray-500">{ingredient.purchaseUnit}s</span>
+                <span className="ml-1 text-sm font-normal text-gray-500">
+                  {ingredient.purchaseUnit}s
+                </span>
               </p>
             </div>
             <div>
               <p className="text-sm text-gray-500">{t('inventory.partialUnit')}</p>
               <p className="text-2xl font-bold text-gray-900">
                 {ingredient.remainingPortions}
-                <span className="ml-1 text-sm font-normal text-gray-500">{t('inventory.portionsLeft')}</span>
+                <span className="ml-1 text-sm font-normal text-gray-500">
+                  {t('inventory.portionsLeft')}
+                </span>
               </p>
             </div>
           </div>
@@ -419,7 +436,9 @@ export function IngredientDetail() {
       {/* Recent Movements */}
       <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-gray-900">{t('inventory.recentMovementsTitle')}</h2>
+          <h2 className="text-lg font-semibold text-gray-900">
+            {t('inventory.recentMovementsTitle')}
+          </h2>
           <Link
             to={`/inventory/movements?itemType=INGREDIENT&itemId=${ingredient.id}`}
             className="text-sm font-medium text-primary-600 hover:text-primary-700"
@@ -435,7 +454,9 @@ export function IngredientDetail() {
       {showAddStockModal && (
         <AddStockModal
           ingredient={ingredient}
-          onClose={() => { setShowAddStockModal(false); }}
+          onClose={() => {
+            setShowAddStockModal(false);
+          }}
           onSuccess={() => {
             setShowAddStockModal(false);
             handleStockUpdated();
@@ -446,7 +467,9 @@ export function IngredientDetail() {
       {showReduceStockModal && (
         <ReduceStockModal
           ingredient={ingredient}
-          onClose={() => { setShowReduceStockModal(false); }}
+          onClose={() => {
+            setShowReduceStockModal(false);
+          }}
           onSuccess={() => {
             setShowReduceStockModal(false);
             handleStockUpdated();
@@ -461,7 +484,9 @@ export function IngredientDetail() {
         confirmLabel={t('common.delete')}
         variant="danger"
         onConfirm={handleDelete}
-        onCancel={() => { setShowDeleteConfirm(false); }}
+        onCancel={() => {
+          setShowDeleteConfirm(false);
+        }}
       />
     </div>
   );

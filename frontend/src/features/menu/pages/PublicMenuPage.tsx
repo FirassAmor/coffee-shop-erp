@@ -1,6 +1,17 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ShoppingCart, Plus, Minus, Coffee, Bell, Loader2, AlertCircle, Check, X, Clock } from 'lucide-react';
+import {
+  ShoppingCart,
+  Plus,
+  Minus,
+  Coffee,
+  Bell,
+  Loader2,
+  AlertCircle,
+  Check,
+  X,
+  Clock,
+} from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useCartStore } from '@/store/cartStore';
 import { publicService } from '@/services/publicService';
@@ -50,7 +61,9 @@ export default function PublicMenuPage() {
   // Load table and menu data
   useEffect(() => {
     const loadData = async () => {
-      if (!qrCode || !slug) {return;}
+      if (!qrCode || !slug) {
+        return;
+      }
 
       setIsLoading(true);
       setError(null);
@@ -77,7 +90,7 @@ export default function PublicMenuPage() {
         setCategories(menuResponse.categories);
         if (menuResponse.categories.length > 0) {
           // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-        setActiveCategory(menuResponse.categories[0]!.id);
+          setActiveCategory(menuResponse.categories[0]!.id);
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to load menu');
@@ -91,7 +104,9 @@ export default function PublicMenuPage() {
 
   // Cooldown timer
   useEffect(() => {
-    if (cooldownSeconds <= 0) {return;}
+    if (cooldownSeconds <= 0) {
+      return;
+    }
     const timer = setInterval(() => {
       const remaining = Math.ceil((cooldownEndRef.current - Date.now()) / 1000);
       if (remaining <= 0) {
@@ -101,30 +116,42 @@ export default function PublicMenuPage() {
         setCooldownSeconds(remaining);
       }
     }, 1000);
-    return () => { clearInterval(timer); };
+    return () => {
+      clearInterval(timer);
+    };
   }, [cooldownSeconds > 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Poll for waiter request status when pending
   useEffect(() => {
-    if (!table || waiterRequest?.status !== 'pending') {return;}
+    if (!table || waiterRequest?.status !== 'pending') {
+      return;
+    }
     const poll = setInterval(async () => {
       try {
         const result = await publicService.getWaiterRequestStatus(table.id);
         if (!result) {
           setWaiterRequest(null);
         } else if (result.request.status !== 'pending') {
-          setWaiterRequest({ id: result.request.id, status: result.request.status, type: result.request.type });
+          setWaiterRequest({
+            id: result.request.id,
+            status: result.request.status,
+            type: result.request.type,
+          });
         }
       } catch {
         // ignore polling errors
       }
     }, 5000);
-    return () => { clearInterval(poll); };
+    return () => {
+      clearInterval(poll);
+    };
   }, [table, waiterRequest]);
 
   // Claim table
   const handleClaimTable = async () => {
-    if (!table) {return;}
+    if (!table) {
+      return;
+    }
 
     try {
       const result = await publicService.claimTable(table.id, {
@@ -140,7 +167,9 @@ export default function PublicMenuPage() {
 
   // Request waiter
   const handleRequestWaiter = async (type: 'assistance' | 'bill' = 'assistance') => {
-    if (!table || cooldownSeconds > 0) {return;}
+    if (!table || cooldownSeconds > 0) {
+      return;
+    }
 
     setIsRequestingWaiter(true);
     try {
@@ -157,7 +186,9 @@ export default function PublicMenuPage() {
 
   // Cancel waiter request
   const handleCancelWaiterRequest = async () => {
-    if (!table) {return;}
+    if (!table) {
+      return;
+    }
 
     try {
       await publicService.cancelWaiterRequest(table.id);
@@ -168,11 +199,14 @@ export default function PublicMenuPage() {
   };
 
   // Add to cart
-  const handleAddToCart = useCallback((item: MenuItem, quantity: number) => {
-    if (quantity > 0) {
-      addItem(item, quantity);
-    }
-  }, [addItem]);
+  const handleAddToCart = useCallback(
+    (item: MenuItem, quantity: number) => {
+      if (quantity > 0) {
+        addItem(item, quantity);
+      }
+    },
+    [addItem]
+  );
 
   // Format price
   const formatPrice = (cents: number) => `${(cents / 1000).toFixed(3)} DT`;
@@ -195,7 +229,12 @@ export default function PublicMenuPage() {
           <AlertCircle className="h-12 w-12 text-red-500 mx-auto" />
           <h2 className="mt-4 text-lg font-semibold text-gray-900">Unable to load menu</h2>
           <p className="mt-2 text-gray-600">{error}</p>
-          <Button className="mt-4" onClick={() => { window.location.reload(); }}>
+          <Button
+            className="mt-4"
+            onClick={() => {
+              window.location.reload();
+            }}
+          >
             Try Again
           </Button>
         </div>
@@ -249,7 +288,9 @@ export default function PublicMenuPage() {
 
             {/* Cart Button */}
             <button
-              onClick={() => { navigate(`/checkout/${slug}/${qrCode}`); }}
+              onClick={() => {
+                navigate(`/checkout/${slug}/${qrCode}`);
+              }}
               className="relative p-2"
             >
               <ShoppingCart className="h-6 w-6 text-gray-600" />
@@ -269,7 +310,9 @@ export default function PublicMenuPage() {
               {categories.map((category) => (
                 <button
                   key={category.id}
-                  onClick={() => { setActiveCategory(category.id); }}
+                  onClick={() => {
+                    setActiveCategory(category.id);
+                  }}
                   className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
                     activeCategory === category.id
                       ? 'bg-primary-600 text-white'
@@ -348,7 +391,7 @@ export default function PublicMenuPage() {
                     onAddToCart={handleAddToCart}
                   />
                 ))}
-                {(category.items.length === 0) && (
+                {category.items.length === 0 && (
                   <div className="flex flex-col items-center justify-center py-12 text-center">
                     <p className="text-sm text-gray-500">No items in this category</p>
                   </div>
@@ -364,7 +407,9 @@ export default function PublicMenuPage() {
           <div className="max-w-lg mx-auto px-4 py-3">
             <Button
               className="w-full"
-              onClick={() => { navigate(`/checkout/${slug}/${qrCode}`); }}
+              onClick={() => {
+                navigate(`/checkout/${slug}/${qrCode}`);
+              }}
             >
               <ShoppingCart className="h-4 w-4" />
               View Cart ({cartItemCount} items) - {formatPrice(cartSubtotal)}
@@ -377,7 +422,9 @@ export default function PublicMenuPage() {
       <div className="fixed bottom-20 right-4 flex flex-col gap-2">
         <button
           onClick={() => handleRequestWaiter('bill')}
-          disabled={isRequestingWaiter || waiterRequest?.status === 'pending' || cooldownSeconds > 0}
+          disabled={
+            isRequestingWaiter || waiterRequest?.status === 'pending' || cooldownSeconds > 0
+          }
           className="bg-white shadow-lg rounded-full px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 border disabled:opacity-50"
         >
           Request Bill
@@ -401,26 +448,30 @@ export default function PublicMenuPage() {
                 <input
                   type="text"
                   value={claimName}
-                  onChange={(e) => { setClaimName(e.target.value); }}
+                  onChange={(e) => {
+                    setClaimName(e.target.value);
+                  }}
                   placeholder="Enter your name"
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Party size
-                </label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Party size</label>
                 <div className="flex items-center gap-3">
                   <button
-                    onClick={() => { setClaimPartySize(Math.max(1, claimPartySize - 1)); }}
+                    onClick={() => {
+                      setClaimPartySize(Math.max(1, claimPartySize - 1));
+                    }}
                     className="p-2 rounded-full bg-gray-100 hover:bg-gray-200"
                   >
                     <Minus className="h-4 w-4" />
                   </button>
                   <span className="w-8 text-center font-semibold">{claimPartySize}</span>
                   <button
-                    onClick={() => { setClaimPartySize(claimPartySize + 1); }}
+                    onClick={() => {
+                      setClaimPartySize(claimPartySize + 1);
+                    }}
                     className="p-2 rounded-full bg-gray-100 hover:bg-gray-200"
                   >
                     <Plus className="h-4 w-4" />
@@ -432,7 +483,9 @@ export default function PublicMenuPage() {
             <div className="mt-6 flex gap-3">
               <Button
                 variant="outline"
-                onClick={() => { setShowClaimModal(false); }}
+                onClick={() => {
+                  setShowClaimModal(false);
+                }}
                 className="flex-1"
               >
                 Skip
@@ -481,7 +534,11 @@ function MenuItemCard({ item, formatPrice, onAddToCart }: MenuItemCardProps) {
       <div className="flex gap-4">
         <div className="w-20 h-20 bg-gradient-to-br from-coffee-100 to-coffee-200 rounded-lg flex-shrink-0 flex items-center justify-center">
           {item.imageUrl ? (
-            <img src={resolveImageUrl(item.imageUrl)} alt={item.name} className="w-full h-full object-cover rounded-lg" />
+            <img
+              src={resolveImageUrl(item.imageUrl)}
+              alt={item.name}
+              className="w-full h-full object-cover rounded-lg"
+            />
           ) : (
             <Coffee className="h-8 w-8 text-coffee-400" />
           )}

@@ -48,9 +48,7 @@ describe('AddStockModal', () => {
   const mockIngredient = createMockIngredient();
 
   beforeEach(() => {
-    vi.mocked(useInventoryStore).mockReturnValue(
-      createMockStore() as unknown
-    );
+    vi.mocked(useInventoryStore).mockReturnValue(createMockStore() as unknown);
   });
 
   afterEach(() => {
@@ -177,10 +175,8 @@ describe('AddStockModal', () => {
         />
       );
 
-      const incrementButton = screen.getAllByRole('button').find(
-        btn => btn.textContent === '+'
-      );
-      
+      const incrementButton = screen.getAllByRole('button').find((btn) => btn.textContent === '+');
+
       if (incrementButton) {
         await user.click(incrementButton);
         // Default is 1, after increment should be 2
@@ -202,13 +198,9 @@ describe('AddStockModal', () => {
       );
 
       // First increment to 2
-      const incrementButton = screen.getAllByRole('button').find(
-        btn => btn.textContent === '+'
-      );
-      const decrementButton = screen.getAllByRole('button').find(
-        btn => btn.textContent === '-'
-      );
-      
+      const incrementButton = screen.getAllByRole('button').find((btn) => btn.textContent === '+');
+      const decrementButton = screen.getAllByRole('button').find((btn) => btn.textContent === '-');
+
       if (incrementButton && decrementButton) {
         await user.click(incrementButton);
         await user.click(decrementButton);
@@ -313,9 +305,9 @@ describe('AddStockModal', () => {
     });
 
     it('shows loading state during submission', async () => {
-      const mockAddStock = vi.fn().mockImplementation(
-        () => new Promise(resolve => setTimeout(resolve, 100))
-      );
+      const mockAddStock = vi
+        .fn()
+        .mockImplementation(() => new Promise((resolve) => setTimeout(resolve, 100)));
       vi.mocked(useInventoryStore).mockReturnValue(
         createMockStore({ addStock: mockAddStock }) as unknown
       );
@@ -389,9 +381,9 @@ describe('AddStockModal', () => {
       // Find the X button (close icon)
       const closeButtons = screen.getAllByRole('button');
       const xButton = closeButtons.find(
-        btn => btn.querySelector('.lucide-x') ?? btn.getAttribute('aria-label')?.includes('close')
+        (btn) => btn.querySelector('.lucide-x') ?? btn.getAttribute('aria-label')?.includes('close')
       );
-      
+
       if (xButton) {
         await user.click(xButton);
         expect(mockOnClose).toHaveBeenCalled();

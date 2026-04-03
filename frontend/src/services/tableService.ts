@@ -86,11 +86,21 @@ export const tableService = {
   async list(filter: TableFilter): Promise<TablesResponse> {
     const params = new URLSearchParams();
     params.append('restaurant_id', filter.restaurantId);
-    if (filter.status) {params.append('status', filter.status);}
-    if (filter.section) {params.append('section', filter.section);}
-    if (filter.location) {params.append('location', filter.location);}
-    if (filter.limit) {params.append('limit', filter.limit.toString());}
-    if (filter.offset) {params.append('offset', filter.offset.toString());}
+    if (filter.status) {
+      params.append('status', filter.status);
+    }
+    if (filter.section) {
+      params.append('section', filter.section);
+    }
+    if (filter.location) {
+      params.append('location', filter.location);
+    }
+    if (filter.limit) {
+      params.append('limit', filter.limit.toString());
+    }
+    if (filter.offset) {
+      params.append('offset', filter.offset.toString());
+    }
 
     const response = await api.get<TablesResponse>(`/tables?${params.toString()}`);
     return response.data;
@@ -167,7 +177,9 @@ export const tableService = {
 
   async downloadQRCode(tableId: string, size?: number): Promise<void> {
     const params = new URLSearchParams();
-    if (size) {params.append('size', size.toString());}
+    if (size) {
+      params.append('size', size.toString());
+    }
 
     const response = await api.get(`/tables/${tableId}/qrcode?${params.toString()}`, {
       responseType: 'blob',
@@ -194,9 +206,14 @@ export const tableService = {
     URL.revokeObjectURL(url);
   },
 
-  async listWaiterRequests(restaurantId: string, status?: string): Promise<WaiterRequestResponse[]> {
+  async listWaiterRequests(
+    restaurantId: string,
+    status?: string
+  ): Promise<WaiterRequestResponse[]> {
     const params = new URLSearchParams();
-    if (status) {params.append('status', status);}
+    if (status) {
+      params.append('status', status);
+    }
     const response = await api.get<{ requests: WaiterRequestResponse[] }>(
       `/restaurants/${restaurantId}/waiter-requests?${params.toString()}`
     );
@@ -214,7 +231,9 @@ export const tableService = {
 
   async downloadAllQRCodes(restaurantId: string, size?: number): Promise<void> {
     const params = new URLSearchParams();
-    if (size) {params.append('size', size.toString());}
+    if (size) {
+      params.append('size', size.toString());
+    }
 
     const response = await api.get(`/restaurants/${restaurantId}/qrcodes?${params.toString()}`, {
       responseType: 'blob',

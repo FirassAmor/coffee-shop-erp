@@ -13,14 +13,10 @@ interface QRCodeCardProps {
   showActions?: boolean;
 }
 
-export function QRCodeCard({
-  table,
-  orderUrl,
-  size = 240,
-  showActions = true,
-}: QRCodeCardProps) {
-  const { dataUrl, loading, error, regenerate, download, copyToClipboard } =
-    useQRCode(orderUrl, { size });
+export function QRCodeCard({ table, orderUrl, size = 240, showActions = true }: QRCodeCardProps) {
+  const { dataUrl, loading, error, regenerate, download, copyToClipboard } = useQRCode(orderUrl, {
+    size,
+  });
 
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
@@ -84,15 +80,9 @@ export function QRCodeCard({
 
       {/* Table label */}
       <div className="text-center">
-        <p className="font-bold text-gray-900 text-lg">
-          Table {table.tableNumber}
-        </p>
-        {table.location && (
-          <p className="text-sm text-gray-500">{table.location}</p>
-        )}
-        <p className="text-xs text-gray-400 mt-1 font-mono break-all max-w-xs">
-          {orderUrl}
-        </p>
+        <p className="font-bold text-gray-900 text-lg">Table {table.tableNumber}</p>
+        {table.location && <p className="text-sm text-gray-500">{table.location}</p>}
+        <p className="text-xs text-gray-400 mt-1 font-mono break-all max-w-xs">{orderUrl}</p>
       </div>
 
       {/* Action buttons */}

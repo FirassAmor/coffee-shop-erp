@@ -4,13 +4,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import { publicService } from '@/services/publicService';
 import type { OrderStatus, PlacedOrder, PlacedOrderItem } from '../types';
 import { orderService } from '@/services/orderService';
-import type {
-  Table,
-  MenuItem,
-  MenuCategory,
-  MenuItemOption,
-  MenuItemVariant,
-} from '@/types';
+import type { Table, MenuItem, MenuCategory, MenuItemOption, MenuItemVariant } from '@/types';
 
 export interface CustomerCartItemOption {
   option: MenuItemOption;
@@ -95,7 +89,8 @@ export const useCustomerOrderStore = create<CustomerOrderState>()(
           const response = await publicService.getTableByQRCode(tableId);
           if (response.table.status === 'out_of_service') {
             set({
-              tableError: 'This table is currently unavailable. Please ask a staff member for assistance.',
+              tableError:
+                'This table is currently unavailable. Please ask a staff member for assistance.',
               tableLoading: false,
             });
             return;
@@ -108,8 +103,7 @@ export const useCustomerOrderStore = create<CustomerOrderState>()(
           set({ tableInfo: response.table, tableLoading: false });
         } catch (err) {
           set({
-            tableError:
-              err instanceof Error ? err.message : 'Failed to load table',
+            tableError: err instanceof Error ? err.message : 'Failed to load table',
             tableLoading: false,
           });
         }
@@ -128,8 +122,7 @@ export const useCustomerOrderStore = create<CustomerOrderState>()(
           });
         } catch (err) {
           set({
-            tableError:
-              err instanceof Error ? err.message : 'Failed to load menu',
+            tableError: err instanceof Error ? err.message : 'Failed to load menu',
             menuLoading: false,
           });
         }
@@ -142,20 +135,26 @@ export const useCustomerOrderStore = create<CustomerOrderState>()(
       addToCart: (item, quantity, variant, options = [], notes) => {
         set((state) => {
           const existingIndex = state.cart.findIndex((ci) => {
-            if (ci.menuItem.id !== item.id) {return false;}
-            if (ci.variant?.id !== variant?.id) {return false;}
-            if (ci.selectedOptions.length !== options.length) {return false;}
+            if (ci.menuItem.id !== item.id) {
+              return false;
+            }
+            if (ci.variant?.id !== variant?.id) {
+              return false;
+            }
+            if (ci.selectedOptions.length !== options.length) {
+              return false;
+            }
             return ci.selectedOptions.every((so) =>
-              options.some(
-                (o) => o.option.id === so.option.id && o.quantity === so.quantity
-              )
+              options.some((o) => o.option.id === so.option.id && o.quantity === so.quantity)
             );
           });
 
           if (existingIndex >= 0) {
             const updatedCart = [...state.cart];
             const existing = updatedCart[existingIndex];
-            if (existing) {existing.quantity += quantity;}
+            if (existing) {
+              existing.quantity += quantity;
+            }
             return { cart: updatedCart };
           }
 
@@ -183,7 +182,9 @@ export const useCustomerOrderStore = create<CustomerOrderState>()(
           }
           const updatedCart = [...state.cart];
           const item = updatedCart[index];
-          if (item) {item.quantity = quantity;}
+          if (item) {
+            item.quantity = quantity;
+          }
           return { cart: updatedCart };
         });
       },
@@ -224,7 +225,9 @@ export const useCustomerOrderStore = create<CustomerOrderState>()(
           // Build PlacedOrder summary from current cart
           const placedItems: PlacedOrderItem[] = cart.map((ci) => {
             let unitPrice = ci.menuItem.price;
-            if (ci.variant) {unitPrice += ci.variant.priceModifier;}
+            if (ci.variant) {
+              unitPrice += ci.variant.priceModifier;
+            }
             const optionsPrice = ci.selectedOptions.reduce(
               (s, so) => s + so.option.priceModifier * so.quantity,
               0
@@ -260,8 +263,7 @@ export const useCustomerOrderStore = create<CustomerOrderState>()(
 
           return order.id;
         } catch (err) {
-          const message =
-            err instanceof Error ? err.message : 'Failed to place order';
+          const message = err instanceof Error ? err.message : 'Failed to place order';
           set({ isPlacingOrder: false, orderError: message });
           throw err;
         }
@@ -312,7 +314,8 @@ export const useCustomerOrderStore = create<CustomerOrderState>()(
 
       cancelOrder: async (orderId: string) => {
         // Save previous status so rollback restores the correct state
-        const previousStatus = get().placedOrders.find((o) => o.id === orderId)?.status ?? 'pending';
+        const previousStatus =
+          get().placedOrders.find((o) => o.id === orderId)?.status ?? 'pending';
 
         // Customers can only cancel pending orders
         if (previousStatus !== 'pending') {
@@ -326,7 +329,9 @@ export const useCustomerOrderStore = create<CustomerOrderState>()(
           ),
         }));
         try {
-          await (publicService.cancelOrder as (id: string) => Promise<{ message: string }>)(orderId);
+          await (publicService.cancelOrder as (id: string) => Promise<{ message: string }>)(
+            orderId
+          );
         } catch {
           // Rollback to the actual previous status (not always 'pending')
           set((state) => ({
@@ -345,7 +350,9 @@ export const useCustomerOrderStore = create<CustomerOrderState>()(
       getCartTotal: () => {
         return get().cart.reduce((sum, item) => {
           let itemPrice = item.menuItem.price;
-          if (item.variant) {itemPrice += item.variant.priceModifier;}
+          if (item.variant) {
+            itemPrice += item.variant.priceModifier;
+          }
           const optionsPrice = item.selectedOptions.reduce(
             (optSum, so) => optSum + so.option.priceModifier * so.quantity,
             0
@@ -366,7 +373,6 @@ export const useCustomerOrderStore = create<CustomerOrderState>()(
   )
 );
 
-
 export interface CustomerCartItemOption {
   option: MenuItemOption;
   quantity: number;
@@ -379,4 +385,3 @@ export interface CustomerCartItem {
   selectedOptions: CustomerCartItemOption[];
   notes?: string;
 }
-

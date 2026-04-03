@@ -58,10 +58,7 @@ export function CartDrawer({ open, onClose, onOrderPlaced }: CartDrawerProps) {
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center">
       {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-        onClick={onClose}
-      />
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
 
       {/* Sheet */}
       <div className="relative bg-white w-full max-w-lg rounded-t-3xl max-h-[92vh] flex flex-col animate-slide-up shadow-[0_-8px_40px_rgba(0,0,0,0.18)]">
@@ -77,7 +74,9 @@ export function CartDrawer({ open, onClose, onOrderPlaced }: CartDrawerProps) {
         <div className="flex items-center justify-between px-5 pb-3 border-b border-gray-100">
           {step === 'confirm' ? (
             <button
-              onClick={() => { setStep('review'); }}
+              onClick={() => {
+                setStep('review');
+              }}
               className="p-1.5 rounded-full hover:bg-gray-100 transition-colors"
             >
               <ArrowLeft className="h-5 w-5 text-gray-500" />
@@ -93,7 +92,9 @@ export function CartDrawer({ open, onClose, onOrderPlaced }: CartDrawerProps) {
             </div>
           )}
           <h3 className="text-base font-bold text-gray-900">
-            {step === 'review' ? t('customerOrder.cart.yourOrder') : t('customerOrder.cart.confirmAndPlace')}
+            {step === 'review'
+              ? t('customerOrder.cart.yourOrder')
+              : t('customerOrder.cart.confirmAndPlace')}
           </h3>
           <button
             onClick={onClose}
@@ -138,7 +139,9 @@ export function CartDrawer({ open, onClose, onOrderPlaced }: CartDrawerProps) {
                 <input
                   type="text"
                   value={customerName}
-                  onChange={(e) => { setCustomerName(e.target.value); }}
+                  onChange={(e) => {
+                    setCustomerName(e.target.value);
+                  }}
                   placeholder={t('customerOrder.cart.namePlaceholder')}
                   className="w-full px-4 py-3 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-amber-400 focus:border-transparent text-sm bg-gray-50 placeholder:text-gray-400 transition-all"
                 />
@@ -149,7 +152,9 @@ export function CartDrawer({ open, onClose, onOrderPlaced }: CartDrawerProps) {
                 </label>
                 <textarea
                   value={orderNotes}
-                  onChange={(e) => { setOrderNotes(e.target.value); }}
+                  onChange={(e) => {
+                    setOrderNotes(e.target.value);
+                  }}
                   placeholder={t('customerOrder.cart.notesPlaceholder')}
                   rows={2}
                   className="w-full px-4 py-3 border border-gray-200 rounded-2xl text-sm focus:ring-2 focus:ring-amber-400 focus:border-transparent resize-none bg-gray-50 placeholder:text-gray-400 transition-all"
@@ -166,13 +171,19 @@ export function CartDrawer({ open, onClose, onOrderPlaced }: CartDrawerProps) {
                 <div className="px-4 py-3 space-y-2.5">
                   {cart.map((item, i) => {
                     let unitPrice = item.menuItem.price;
-                    if (item.variant) { unitPrice += item.variant.priceModifier; }
+                    if (item.variant) {
+                      unitPrice += item.variant.priceModifier;
+                    }
                     const optionsPrice = item.selectedOptions.reduce(
-                      (s, so) => s + so.option.priceModifier * so.quantity, 0
+                      (s, so) => s + so.option.priceModifier * so.quantity,
+                      0
                     );
                     const lineTotal = (unitPrice + optionsPrice) * item.quantity;
                     return (
-                      <div key={`${item.menuItem.id}-${i}`} className="flex justify-between text-sm">
+                      <div
+                        key={`${item.menuItem.id}-${i}`}
+                        className="flex justify-between text-sm"
+                      >
                         <span className="text-gray-600">
                           <span className="font-semibold text-gray-800">{item.quantity}×</span>{' '}
                           {item.menuItem.name}
@@ -180,7 +191,9 @@ export function CartDrawer({ open, onClose, onOrderPlaced }: CartDrawerProps) {
                             <span className="text-gray-400"> · {item.variant.name}</span>
                           ) : null}
                         </span>
-                        <span className="text-gray-900 font-semibold">{formatPrice(lineTotal)}</span>
+                        <span className="text-gray-900 font-semibold">
+                          {formatPrice(lineTotal)}
+                        </span>
                       </div>
                     );
                   })}
@@ -210,7 +223,9 @@ export function CartDrawer({ open, onClose, onOrderPlaced }: CartDrawerProps) {
                   <span className="text-amber-500 font-black text-lg">{formatPrice(total)}</span>
                 </div>
                 <button
-                  onClick={() => { setStep('confirm'); }}
+                  onClick={() => {
+                    setStep('confirm');
+                  }}
                   className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold py-4 rounded-2xl text-base transition-all active:scale-[0.98] shadow-lg shadow-amber-500/25"
                 >
                   {t('customerOrder.cart.continueToCheckout')}
@@ -218,7 +233,9 @@ export function CartDrawer({ open, onClose, onOrderPlaced }: CartDrawerProps) {
               </>
             ) : (
               <button
-                onClick={() => { void handlePlaceOrder(); }}
+                onClick={() => {
+                  void handlePlaceOrder();
+                }}
                 disabled={isPlacingOrder}
                 className={`w-full font-bold py-4 rounded-2xl text-base transition-all active:scale-[0.98] shadow-lg ${
                   isPlacingOrder

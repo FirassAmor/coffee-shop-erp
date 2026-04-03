@@ -51,11 +51,9 @@ export function CreateOrderStep2({
 
   // Filter items
   const filtered = menuItems.filter((item) => {
-    const matchesCategory =
-      activeCategory === 'all' || item.categoryId === activeCategory;
+    const matchesCategory = activeCategory === 'all' || item.categoryId === activeCategory;
     const matchesSearch =
-      !searchQuery ||
-      item.name.toLowerCase().includes(searchQuery.toLowerCase());
+      !searchQuery || item.name.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesCategory && matchesSearch && item.isAvailable;
   });
 
@@ -68,7 +66,9 @@ export function CreateOrderStep2({
           <Input
             placeholder="Search menu items..."
             value={searchQuery}
-            onChange={(e) => { setSearchQuery(e.target.value); }}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+            }}
             leftIcon={<Search className="w-4 h-4" />}
           />
         </div>
@@ -79,7 +79,9 @@ export function CreateOrderStep2({
             <button
               key={cat.id}
               type="button"
-              onClick={() => { setActiveCategory(cat.id); }}
+              onClick={() => {
+                setActiveCategory(cat.id);
+              }}
               className={`shrink-0 px-4 py-1.5 rounded-full text-sm font-medium transition-colors border ${
                 activeCategory === cat.id
                   ? 'bg-amber-600 text-white border-amber-600'
@@ -93,11 +95,7 @@ export function CreateOrderStep2({
 
         {/* Menu items grid */}
         <div className="flex-1 overflow-y-auto px-4 pb-4">
-          <MenuItemPicker
-            items={filtered}
-            cartItems={cartItems}
-            onAdd={onAddToCart}
-          />
+          <MenuItemPicker items={filtered} cartItems={cartItems} onAdd={onAddToCart} />
         </div>
       </div>
 

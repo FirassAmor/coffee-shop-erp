@@ -44,7 +44,9 @@ export function MenuItemCard({ item, onEdit, onView, canMake }: MenuItemCardProp
     >
       {/* Image */}
       <div
-        onClick={() => { onView(item); }}
+        onClick={() => {
+          onView(item);
+        }}
         className="cursor-pointer aspect-video overflow-hidden rounded-t-xl bg-gradient-to-br from-coffee-100 to-coffee-200 relative"
       >
         {item.image ? (
@@ -54,7 +56,9 @@ export function MenuItemCard({ item, onEdit, onView, canMake }: MenuItemCardProp
             className={`h-full w-full object-cover ${!item.isAvailable ? 'grayscale opacity-50' : ''}`}
           />
         ) : (
-          <div className={`flex h-full items-center justify-center text-coffee-300 ${!item.isAvailable ? 'opacity-40' : ''}`}>
+          <div
+            className={`flex h-full items-center justify-center text-coffee-300 ${!item.isAvailable ? 'opacity-40' : ''}`}
+          >
             <span className="text-4xl">☕</span>
           </div>
         )}
@@ -98,8 +102,15 @@ export function MenuItemCard({ item, onEdit, onView, canMake }: MenuItemCardProp
       </div>
 
       {/* Content */}
-      <div className="p-4" onClick={() => { onView(item); }}>
-        <h3 className={`font-semibold cursor-pointer hover:text-primary-600 ${item.isAvailable ? 'text-gray-900' : 'text-gray-400'}`}>
+      <div
+        className="p-4"
+        onClick={() => {
+          onView(item);
+        }}
+      >
+        <h3
+          className={`font-semibold cursor-pointer hover:text-primary-600 ${item.isAvailable ? 'text-gray-900' : 'text-gray-400'}`}
+        >
           {item.name}
         </h3>
         {item.description && (
@@ -125,11 +136,13 @@ export function MenuItemCard({ item, onEdit, onView, canMake }: MenuItemCardProp
 
         {/* Footer */}
         <div className="mt-3 flex items-center justify-between">
-          <span className={`text-lg font-bold ${item.isAvailable ? 'text-primary-600' : 'text-gray-400 line-through'}`}>{formatPrice(item.price)}</span>
+          <span
+            className={`text-lg font-bold ${item.isAvailable ? 'text-primary-600' : 'text-gray-400 line-through'}`}
+          >
+            {formatPrice(item.price)}
+          </span>
           <div className="flex items-center gap-2">
-            {item.prepTime && (
-              <span className="text-xs text-gray-400">{item.prepTime} min</span>
-            )}
+            {item.prepTime && <span className="text-xs text-gray-400">{item.prepTime} min</span>}
             {canMake && !canMake.isUnlimited && (
               <span
                 className={`rounded-full px-2 py-0.5 text-xs font-medium ${
@@ -140,20 +153,25 @@ export function MenuItemCard({ item, onEdit, onView, canMake }: MenuItemCardProp
                       : 'bg-blue-50 text-blue-600'
                 }`}
               >
-                {canMake.canMake === 0 ? t('menu.outOfStock') : t('menu.servings', { count: canMake.canMake })}
+                {canMake.canMake === 0
+                  ? t('menu.outOfStock')
+                  : t('menu.servings', { count: canMake.canMake })}
               </span>
             )}
             <span
               className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                item.isAvailable
-                  ? 'bg-green-50 text-green-600'
-                  : 'bg-red-50 text-red-600'
+                item.isAvailable ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'
               }`}
             >
               {item.isAvailable ? t('menu.available') : t('menu.unavailable')}
             </span>
             {/* Actions — always visible, inline with badges */}
-            <div className="relative" onClick={(e) => { e.stopPropagation(); }}>
+            <div
+              className="relative"
+              onClick={(e) => {
+                e.stopPropagation();
+              }}
+            >
               <button
                 onClick={(e) => {
                   e.stopPropagation();
@@ -167,7 +185,12 @@ export function MenuItemCard({ item, onEdit, onView, canMake }: MenuItemCardProp
 
               {menuOpen && (
                 <>
-                  <div className="fixed inset-0 z-10" onClick={() => { setMenuOpen(false); }} />
+                  <div
+                    className="fixed inset-0 z-10"
+                    onClick={() => {
+                      setMenuOpen(false);
+                    }}
+                  />
                   <div className="absolute bottom-full right-0 z-20 mb-1 w-32 rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
                     <button
                       onClick={() => {
@@ -205,7 +228,9 @@ export function MenuItemCard({ item, onEdit, onView, canMake }: MenuItemCardProp
         cancelLabel={t('common.cancel')}
         variant="danger"
         onConfirm={handleDelete}
-        onCancel={() => { setShowDeleteConfirm(false); }}
+        onCancel={() => {
+          setShowDeleteConfirm(false);
+        }}
       />
     </div>
   );

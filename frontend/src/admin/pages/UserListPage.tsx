@@ -50,7 +50,9 @@ export function UserListPage() {
           <p className="text-sm text-gray-500 mt-1">Manage all users on the platform</p>
         </div>
         <button
-          onClick={() => { setShowCreateModal(true); }}
+          onClick={() => {
+            setShowCreateModal(true);
+          }}
           className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700"
         >
           Create User
@@ -63,12 +65,16 @@ export function UserListPage() {
           type="text"
           placeholder="Search users..."
           value={search}
-          onChange={(e) => { handleSearch(e.target.value); }}
+          onChange={(e) => {
+            handleSearch(e.target.value);
+          }}
           className="px-3 py-2 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm w-full sm:w-72"
         />
         <select
           value={roleFilter}
-          onChange={(e) => { handleRoleChange(e.target.value); }}
+          onChange={(e) => {
+            handleRoleChange(e.target.value);
+          }}
           className="px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
         >
           <option value="">All Roles</option>
@@ -90,31 +96,47 @@ export function UserListPage() {
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Role</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Restaurants</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Created</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  User
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Role
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Status
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Restaurants
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Created
+                </th>
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
               {users.map((user) => (
                 <tr
                   key={user.id}
-                  onClick={() => { navigate(`/admin/users/${user.id}`); }}
+                  onClick={() => {
+                    navigate(`/admin/users/${user.id}`);
+                  }}
                   className="hover:bg-gray-50 cursor-pointer"
                 >
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm font-medium text-gray-900">{user.firstName} {user.lastName}</div>
+                    <div className="text-sm font-medium text-gray-900">
+                      {user.firstName} {user.lastName}
+                    </div>
                     <div className="text-sm text-gray-500">{user.email}</div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <RoleBadge role={user.role} />
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
-                      user.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                    }`}>
+                    <span
+                      className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
+                        user.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                      }`}
+                    >
                       {user.status}
                     </span>
                   </td>
@@ -144,14 +166,18 @@ export function UserListPage() {
               </span>
               <div className="flex gap-2">
                 <button
-                  onClick={() => { setPage((p) => Math.max(1, p - 1)); }}
+                  onClick={() => {
+                    setPage((p) => Math.max(1, p - 1));
+                  }}
                   disabled={page === 1}
                   className="px-3 py-1 text-sm border rounded-md disabled:opacity-50 hover:bg-gray-100"
                 >
                   Previous
                 </button>
                 <button
-                  onClick={() => { setPage((p) => Math.min(totalPages, p + 1)); }}
+                  onClick={() => {
+                    setPage((p) => Math.min(totalPages, p + 1));
+                  }}
                   disabled={page === totalPages}
                   className="px-3 py-1 text-sm border rounded-md disabled:opacity-50 hover:bg-gray-100"
                 >
@@ -165,7 +191,9 @@ export function UserListPage() {
 
       <CreateUserModal
         isOpen={showCreateModal}
-        onClose={() => { setShowCreateModal(false); }}
+        onClose={() => {
+          setShowCreateModal(false);
+        }}
         onCreated={loadData}
       />
     </div>

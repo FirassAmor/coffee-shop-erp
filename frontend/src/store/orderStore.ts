@@ -22,8 +22,13 @@ export interface OrderFilters {
   pageSize: number;
 }
 
-function getDateRangeForOrderFilter(dateRange: OrderDateRangeFilter): { from?: string; to?: string } {
-  if (dateRange === 'all') {return {};}
+function getDateRangeForOrderFilter(dateRange: OrderDateRangeFilter): {
+  from?: string;
+  to?: string;
+} {
+  if (dateRange === 'all') {
+    return {};
+  }
   const now = new Date();
   const to = new Date(now);
   const from = new Date(now);
@@ -114,7 +119,9 @@ export const useOrderStore = create<OrderState>()(
 
       fetchOrders: async (restaurantId: string) => {
         // Stale loading guard: skip if already fetching
-        if (get().loading) {return;}
+        if (get().loading) {
+          return;
+        }
 
         const isFirstLoad = get().orders.length === 0;
         // Only show loading spinner on first load, not on polling refreshes
@@ -129,7 +136,8 @@ export const useOrderStore = create<OrderState>()(
           const result = await orderService.list({
             restaurant_id: restaurantId,
             status: filters.status !== 'ALL' ? filters.status : undefined,
-            type: filters.orderType !== 'all' ? (filters.orderType as ApiOrderTypeFilter) : undefined,
+            type:
+              filters.orderType !== 'all' ? (filters.orderType as ApiOrderTypeFilter) : undefined,
             table_id: filters.tableId,
             date_from,
             date_to,
@@ -209,9 +217,7 @@ export const useOrderStore = create<OrderState>()(
 
         // Optimistic update
         set((state) => ({
-          orders: state.orders.map((o) =>
-            o.id === id ? { ...o, status } : o
-          ),
+          orders: state.orders.map((o) => (o.id === id ? { ...o, status } : o)),
           selectedOrder:
             state.selectedOrder?.id === id
               ? { ...state.selectedOrder, status }
@@ -345,7 +351,9 @@ export const useOrderStore = create<OrderState>()(
       // Helpers
       // ====================================================================
 
-      clearError: () => { set({ error: null }); },
+      clearError: () => {
+        set({ error: null });
+      },
     }),
     { name: 'order-store' }
   )

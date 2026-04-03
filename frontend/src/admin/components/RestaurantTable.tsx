@@ -22,12 +22,24 @@ export function RestaurantTable({ restaurants, total, page, pageSize, onPageChan
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Owner</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Access</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Plan</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Created</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Name
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Owner
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Status
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Access
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Plan
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Created
+              </th>
               <th className="px-6 py-3" />
             </tr>
           </thead>
@@ -43,7 +55,9 @@ export function RestaurantTable({ restaurants, total, page, pageSize, onPageChan
                 <tr
                   key={r.id}
                   className="hover:bg-gray-50 cursor-pointer transition-colors"
-                  onClick={() => { navigate(`/admin/restaurants/${r.id}`); }}
+                  onClick={() => {
+                    navigate(`/admin/restaurants/${r.id}`);
+                  }}
                 >
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div>
@@ -88,14 +102,20 @@ export function RestaurantTable({ restaurants, total, page, pageSize, onPageChan
           </p>
           <div className="flex gap-2">
             <button
-              onClick={(e) => { e.stopPropagation(); onPageChange(page - 1); }}
+              onClick={(e) => {
+                e.stopPropagation();
+                onPageChange(page - 1);
+              }}
               disabled={page <= 1}
               className="px-3 py-1.5 text-sm rounded-md border border-gray-300 bg-white text-gray-700 disabled:opacity-50 hover:bg-gray-50"
             >
               Previous
             </button>
             <button
-              onClick={(e) => { e.stopPropagation(); onPageChange(page + 1); }}
+              onClick={(e) => {
+                e.stopPropagation();
+                onPageChange(page + 1);
+              }}
               disabled={page >= totalPages}
               className="px-3 py-1.5 text-sm rounded-md border border-gray-300 bg-white text-gray-700 disabled:opacity-50 hover:bg-gray-50"
             >

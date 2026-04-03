@@ -9,7 +9,9 @@ export function BillRequestAlert() {
   const { t } = useTranslation();
   const { billRequests, acknowledgeBillRequest } = useNotificationStore();
 
-  if (billRequests.length === 0) {return null;}
+  if (billRequests.length === 0) {
+    return null;
+  }
 
   const handleAcknowledge = async (orderId: string) => {
     try {
@@ -27,25 +29,18 @@ export function BillRequestAlert() {
         <div className="bg-amber-500 px-4 py-2 flex items-center justify-between">
           <div className="flex items-center gap-2 text-white">
             <Receipt className="w-5 h-5" />
-            <span className="font-bold">
-              Bill Requests ({billRequests.length})
-            </span>
+            <span className="font-bold">Bill Requests ({billRequests.length})</span>
           </div>
         </div>
 
         {/* Requests list */}
         <div className="max-h-96 overflow-y-auto">
           {billRequests.map((req) => (
-            <div
-              key={req.orderId}
-              className="px-4 py-3 border-b border-amber-200 last:border-0"
-            >
+            <div key={req.orderId} className="px-4 py-3 border-b border-amber-200 last:border-0">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex-1">
                   <p className="font-bold text-gray-900">
-                    {req.tableNumber
-                      ? `Table ${req.tableNumber}`
-                      : `Order #${req.orderNumber}`}
+                    {req.tableNumber ? `Table ${req.tableNumber}` : `Order #${req.orderNumber}`}
                   </p>
                   <p className="text-sm text-gray-700 mt-0.5">
                     Total: {(req.totalAmount / 100).toFixed(2)}
@@ -60,7 +55,9 @@ export function BillRequestAlert() {
                 <Button
                   size="sm"
                   variant="ghost"
-                  onClick={() => { void handleAcknowledge(req.orderId); }}
+                  onClick={() => {
+                    void handleAcknowledge(req.orderId);
+                  }}
                   className="shrink-0 text-green-700 hover:bg-green-100"
                   title="Acknowledge"
                 >

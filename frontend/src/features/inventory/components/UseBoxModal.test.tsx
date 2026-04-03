@@ -49,26 +49,14 @@ describe('UseBoxModal', () => {
 
   describe('rendering', () => {
     it('renders modal with supply name', () => {
-      render(
-        <UseBoxModal
-          supply={mockSupply}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<UseBoxModal supply={mockSupply} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       expect(screen.getByText('12oz Paper Cups')).toBeInTheDocument();
       expect(screen.getByText(/use boxs/i)).toBeInTheDocument();
     });
 
     it('displays current stock', () => {
-      render(
-        <UseBoxModal
-          supply={mockSupply}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<UseBoxModal supply={mockSupply} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       // Should display current stock with items count
       expect(screen.getByText('~500 items')).toBeInTheDocument();
@@ -76,13 +64,7 @@ describe('UseBoxModal', () => {
     });
 
     it('shows quick select buttons', () => {
-      render(
-        <UseBoxModal
-          supply={mockSupply}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<UseBoxModal supply={mockSupply} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       expect(screen.getByRole('button', { name: '1' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: '2' })).toBeInTheDocument();
@@ -92,13 +74,7 @@ describe('UseBoxModal', () => {
     });
 
     it('shows reason dropdown', () => {
-      render(
-        <UseBoxModal
-          supply={mockSupply}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<UseBoxModal supply={mockSupply} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       const reasonSelect = screen.getByLabelText(/reason/i);
       expect(reasonSelect).toBeInTheDocument();
@@ -112,13 +88,7 @@ describe('UseBoxModal', () => {
   describe('stock preview', () => {
     it('updates preview when quantity changes', async () => {
       const user = userEvent.setup();
-      render(
-        <UseBoxModal
-          supply={mockSupply}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<UseBoxModal supply={mockSupply} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       // Default is 1, so new stock should be 9
       expect(screen.getByText('9 Boxs')).toBeInTheDocument();
@@ -133,13 +103,7 @@ describe('UseBoxModal', () => {
 
     it('shows warning when stock will be empty', async () => {
       const user = userEvent.setup();
-      render(
-        <UseBoxModal
-          supply={mockSupply}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<UseBoxModal supply={mockSupply} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       await user.click(screen.getByRole('button', { name: /all/i }));
 
@@ -155,13 +119,7 @@ describe('UseBoxModal', () => {
         minimumAlertBoxes: 5,
       });
 
-      render(
-        <UseBoxModal
-          supply={supply}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<UseBoxModal supply={supply} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       // Use 6 boxes: 10 - 6 = 4 (below 5 minimum)
       const input = screen.getByLabelText(/quantity/i);
@@ -177,13 +135,7 @@ describe('UseBoxModal', () => {
   describe('validation', () => {
     it('shows error when quantity exceeds current stock', async () => {
       const user = userEvent.setup();
-      render(
-        <UseBoxModal
-          supply={mockSupply}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<UseBoxModal supply={mockSupply} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       const input = screen.getByLabelText(/quantity/i);
       await user.clear(input);
@@ -196,13 +148,7 @@ describe('UseBoxModal', () => {
 
     it('disables submit when quantity exceeds stock', async () => {
       const user = userEvent.setup();
-      render(
-        <UseBoxModal
-          supply={mockSupply}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<UseBoxModal supply={mockSupply} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       const input = screen.getByLabelText(/quantity/i);
       await user.clear(input);
@@ -216,13 +162,7 @@ describe('UseBoxModal', () => {
 
     it('disables submit when quantity is 0', async () => {
       const user = userEvent.setup();
-      render(
-        <UseBoxModal
-          supply={mockSupply}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<UseBoxModal supply={mockSupply} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       const input = screen.getByLabelText(/quantity/i);
       await user.clear(input);
@@ -237,13 +177,7 @@ describe('UseBoxModal', () => {
     it('disables quick select buttons exceeding current stock', () => {
       const supply = createMockSupply({ currentBoxes: 3 });
 
-      render(
-        <UseBoxModal
-          supply={supply}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<UseBoxModal supply={supply} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       expect(screen.getByRole('button', { name: '1' })).not.toBeDisabled();
       expect(screen.getByRole('button', { name: '2' })).not.toBeDisabled();
@@ -255,13 +189,7 @@ describe('UseBoxModal', () => {
   describe('quick select', () => {
     it('updates quantity when quick select clicked', async () => {
       const user = userEvent.setup();
-      render(
-        <UseBoxModal
-          supply={mockSupply}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<UseBoxModal supply={mockSupply} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       await user.click(screen.getByRole('button', { name: '5' }));
 
@@ -275,13 +203,7 @@ describe('UseBoxModal', () => {
       const user = userEvent.setup();
       const supply = createMockSupply({ currentBoxes: 3 });
 
-      render(
-        <UseBoxModal
-          supply={supply}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<UseBoxModal supply={supply} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       await user.click(screen.getByRole('button', { name: /all/i }));
 
@@ -293,13 +215,7 @@ describe('UseBoxModal', () => {
 
     it('highlights selected quick button', async () => {
       const user = userEvent.setup();
-      render(
-        <UseBoxModal
-          supply={mockSupply}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<UseBoxModal supply={mockSupply} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       const button2 = screen.getByRole('button', { name: '2' });
       await user.click(button2);
@@ -319,13 +235,7 @@ describe('UseBoxModal', () => {
         createMockStore({ useBox: mockUseBox }) as ReturnType<typeof useInventoryStore>
       );
 
-      render(
-        <UseBoxModal
-          supply={mockSupply}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<UseBoxModal supply={mockSupply} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       // Set quantity
       await user.click(screen.getByRole('button', { name: '2' }));
@@ -350,13 +260,7 @@ describe('UseBoxModal', () => {
 
     it('calls onSuccess after successful submission', async () => {
       const user = userEvent.setup();
-      render(
-        <UseBoxModal
-          supply={mockSupply}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<UseBoxModal supply={mockSupply} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       await user.click(screen.getByRole('button', { name: /use 1 box$/i }));
 
@@ -367,21 +271,15 @@ describe('UseBoxModal', () => {
 
     it('shows loading state during submission', async () => {
       const user = userEvent.setup();
-      const mockUseBox = vi.fn().mockImplementation(
-        () => new Promise((resolve) => setTimeout(resolve, 100))
-      );
+      const mockUseBox = vi
+        .fn()
+        .mockImplementation(() => new Promise((resolve) => setTimeout(resolve, 100)));
 
       vi.mocked(useInventoryStore).mockReturnValue(
         createMockStore({ useBox: mockUseBox }) as ReturnType<typeof useInventoryStore>
       );
 
-      render(
-        <UseBoxModal
-          supply={mockSupply}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<UseBoxModal supply={mockSupply} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       await user.click(screen.getByRole('button', { name: /use 1 box$/i }));
 
@@ -396,13 +294,7 @@ describe('UseBoxModal', () => {
         createMockStore({ useBox: mockUseBox }) as ReturnType<typeof useInventoryStore>
       );
 
-      render(
-        <UseBoxModal
-          supply={mockSupply}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<UseBoxModal supply={mockSupply} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       await user.click(screen.getByRole('button', { name: /use 1 box$/i }));
 
@@ -415,13 +307,7 @@ describe('UseBoxModal', () => {
   describe('modal controls', () => {
     it('calls onClose when cancel clicked', async () => {
       const user = userEvent.setup();
-      render(
-        <UseBoxModal
-          supply={mockSupply}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<UseBoxModal supply={mockSupply} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       await user.click(screen.getByRole('button', { name: /cancel/i }));
 
@@ -430,13 +316,7 @@ describe('UseBoxModal', () => {
 
     it('calls onClose when X button clicked', async () => {
       const user = userEvent.setup();
-      render(
-        <UseBoxModal
-          supply={mockSupply}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<UseBoxModal supply={mockSupply} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       const closeButton = document.querySelector('button svg.lucide-x')?.closest('button');
       if (closeButton) {
@@ -448,13 +328,7 @@ describe('UseBoxModal', () => {
 
   describe('items calculation', () => {
     it('shows estimated items when itemsPerUnit is set', () => {
-      render(
-        <UseBoxModal
-          supply={mockSupply}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<UseBoxModal supply={mockSupply} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       expect(screen.getByText('~500 items')).toBeInTheDocument();
     });
@@ -462,26 +336,14 @@ describe('UseBoxModal', () => {
     it('does not show items when itemsPerUnit is not set', () => {
       const supply = createMockSupply({ itemsPerUnit: undefined });
 
-      render(
-        <UseBoxModal
-          supply={supply}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<UseBoxModal supply={supply} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       expect(screen.queryByText(/items$/)).not.toBeInTheDocument();
     });
 
     it('updates estimated items in preview', async () => {
       const user = userEvent.setup();
-      render(
-        <UseBoxModal
-          supply={mockSupply}
-          onClose={mockOnClose}
-          onSuccess={mockOnSuccess}
-        />
-      );
+      render(<UseBoxModal supply={mockSupply} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
       await user.click(screen.getByRole('button', { name: '5' }));
 

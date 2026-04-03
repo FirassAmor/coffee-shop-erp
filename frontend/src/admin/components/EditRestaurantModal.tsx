@@ -32,9 +32,13 @@ export function EditRestaurantModal({ isOpen, onClose, restaurant, onSaved }: Pr
     }
   }, [restaurant, isOpen]);
 
-  if (!isOpen) {return null;}
+  if (!isOpen) {
+    return null;
+  }
 
-  const update = (field: string, value: string) => { setForm((f) => ({ ...f, [field]: value })); };
+  const update = (field: string, value: string) => {
+    setForm((f) => ({ ...f, [field]: value }));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,8 +70,11 @@ export function EditRestaurantModal({ isOpen, onClose, restaurant, onSaved }: Pr
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
             <input
-              type="text" value={form.name}
-              onChange={(e) => { update('name', e.target.value); }}
+              type="text"
+              value={form.name}
+              onChange={(e) => {
+                update('name', e.target.value);
+              }}
               className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
           </div>
@@ -76,7 +83,9 @@ export function EditRestaurantModal({ isOpen, onClose, restaurant, onSaved }: Pr
             <label className="block text-sm font-medium text-gray-700 mb-1">Type</label>
             <select
               value={form.type}
-              onChange={(e) => { update('type', e.target.value); }}
+              onChange={(e) => {
+                update('type', e.target.value);
+              }}
               className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
               <option value="coffee_shop">Coffee Shop</option>
@@ -87,8 +96,11 @@ export function EditRestaurantModal({ isOpen, onClose, restaurant, onSaved }: Pr
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
             <input
-              type="text" value={form.phone}
-              onChange={(e) => { update('phone', e.target.value); }}
+              type="text"
+              value={form.phone}
+              onChange={(e) => {
+                update('phone', e.target.value);
+              }}
               className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
           </div>
@@ -96,21 +108,27 @@ export function EditRestaurantModal({ isOpen, onClose, restaurant, onSaved }: Pr
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
             <input
-              type="email" value={form.email}
-              onChange={(e) => { update('email', e.target.value); }}
+              type="email"
+              value={form.email}
+              onChange={(e) => {
+                update('email', e.target.value);
+              }}
               className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
           </div>
 
           <div className="flex justify-end gap-3 pt-2">
             <button
-              type="button" onClick={onClose} disabled={isSubmitting}
+              type="button"
+              onClick={onClose}
+              disabled={isSubmitting}
               className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
             >
               Cancel
             </button>
             <button
-              type="submit" disabled={isSubmitting}
+              type="submit"
+              disabled={isSubmitting}
               className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50"
             >
               {isSubmitting ? 'Saving...' : 'Save Changes'}

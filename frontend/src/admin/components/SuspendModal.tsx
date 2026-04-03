@@ -11,11 +11,15 @@ export function SuspendModal({ restaurantName, isOpen, onClose, onConfirm }: Pro
   const [reason, setReason] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  if (!isOpen) {return null;}
+  if (!isOpen) {
+    return null;
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!reason.trim()) {return;}
+    if (!reason.trim()) {
+      return;
+    }
     setIsSubmitting(true);
     try {
       await onConfirm(reason.trim());
@@ -37,18 +41,24 @@ export function SuspendModal({ restaurantName, isOpen, onClose, onConfirm }: Pro
       <div className="relative z-10 w-full max-w-md bg-white rounded-xl shadow-xl p-6 mx-4">
         <h3 className="text-lg font-semibold text-gray-900">Suspend Restaurant</h3>
         <p className="mt-2 text-sm text-gray-600">
-          This will suspend <span className="font-medium">{restaurantName}</span> and prevent all users from accessing it.
+          This will suspend <span className="font-medium">{restaurantName}</span> and prevent all
+          users from accessing it.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           <div>
-            <label htmlFor="suspend-reason" className="block text-sm font-medium text-gray-700 mb-1">
+            <label
+              htmlFor="suspend-reason"
+              className="block text-sm font-medium text-gray-700 mb-1"
+            >
               Reason for suspension
             </label>
             <textarea
               id="suspend-reason"
               value={reason}
-              onChange={(e) => { setReason(e.target.value); }}
+              onChange={(e) => {
+                setReason(e.target.value);
+              }}
               rows={3}
               required
               placeholder="Provide a reason..."

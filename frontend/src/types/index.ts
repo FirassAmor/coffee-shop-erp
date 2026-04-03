@@ -132,7 +132,7 @@ export interface MenuItemOption {
 // Order Types
 // ============================================================================
 
-export type OrderStatus = 
+export type OrderStatus =
   | 'PENDING'
   | 'CONFIRMED'
   | 'PREPARING'

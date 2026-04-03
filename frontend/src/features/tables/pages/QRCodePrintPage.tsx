@@ -75,9 +75,7 @@ export default function QRCodePrintPage() {
             </Button>
             <div>
               <h1 className="text-2xl font-bold">{t('tables.printAllQrCodes')}</h1>
-              <p className="text-sm text-gray-500">
-                {t('tables.printAllSubtitle')}
-              </p>
+              <p className="text-sm text-gray-500">{t('tables.printAllSubtitle')}</p>
             </div>
           </div>
 
@@ -95,10 +93,7 @@ export default function QRCodePrintPage() {
         {isLoading ? (
           <div className="flex gap-3 flex-wrap">
             {[1, 2, 3, 4].map((i) => (
-              <div
-                key={i}
-                className="animate-pulse h-9 w-32 bg-gray-200 rounded-lg"
-              />
+              <div key={i} className="animate-pulse h-9 w-32 bg-gray-200 rounded-lg" />
             ))}
           </div>
         ) : (
@@ -145,9 +140,7 @@ export default function QRCodePrintPage() {
                     </span>
                     Table {table.tableNumber}
                     {table.location && (
-                      <span className="text-gray-400 text-xs">
-                        \u00B7 {table.location}
-                      </span>
+                      <span className="text-gray-400 text-xs">\u00B7 {table.location}</span>
                     )}
                   </button>
                 );
@@ -167,10 +160,7 @@ export default function QRCodePrintPage() {
       {isLoading ? (
         <div className="grid grid-cols-3 gap-6 print:hidden">
           {[1, 2, 3, 4, 5, 6].map((i) => (
-            <div
-              key={i}
-              className="animate-pulse h-[14cm] w-[10cm] bg-gray-200 rounded-2xl"
-            />
+            <div key={i} className="animate-pulse h-[14cm] w-[10cm] bg-gray-200 rounded-2xl" />
           ))}
         </div>
       ) : selectedTables.length === 0 ? (

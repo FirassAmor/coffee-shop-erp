@@ -459,9 +459,7 @@ describe('InventoryDashboardPage', () => {
       vi.mocked(useInventoryStore).mockReturnValue(
         createMockStore({
           dashboard: { summary: {} },
-          ingredients: [
-            mockIngredient({ category: 'COFFEE', stockStatus: 'LOW_STOCK' }),
-          ],
+          ingredients: [mockIngredient({ category: 'COFFEE', stockStatus: 'LOW_STOCK' })],
         }) as ReturnType<typeof useInventoryStore>
       );
 
@@ -508,9 +506,7 @@ describe('InventoryDashboardPage', () => {
 
       renderWithRouter(<InventoryDashboardPage />);
 
-      expect(
-        screen.queryByText('Failed to load inventory data')
-      ).not.toBeInTheDocument();
+      expect(screen.queryByText('Failed to load inventory data')).not.toBeInTheDocument();
     });
   });
 

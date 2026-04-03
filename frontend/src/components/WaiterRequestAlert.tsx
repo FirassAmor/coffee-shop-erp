@@ -7,7 +7,9 @@ import toast from 'react-hot-toast';
 export function WaiterRequestAlert() {
   const { waiterRequests, acknowledgeWaiterRequest } = useNotificationStore();
 
-  if (waiterRequests.length === 0) {return null;}
+  if (waiterRequests.length === 0) {
+    return null;
+  }
 
   const handleDismiss = async (id: string) => {
     try {
@@ -23,24 +25,17 @@ export function WaiterRequestAlert() {
         <div className="bg-blue-500 px-4 py-2 flex items-center justify-between">
           <div className="flex items-center gap-2 text-white">
             <Bell className="w-5 h-5" />
-            <span className="font-bold">
-              Waiter Requests ({waiterRequests.length})
-            </span>
+            <span className="font-bold">Waiter Requests ({waiterRequests.length})</span>
           </div>
         </div>
 
         <div className="max-h-96 overflow-y-auto">
           {waiterRequests.map((req) => (
-            <div
-              key={req.id}
-              className="px-4 py-3 border-b border-blue-200 last:border-0"
-            >
+            <div key={req.id} className="px-4 py-3 border-b border-blue-200 last:border-0">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex-1">
                   <p className="font-bold text-gray-900">
-                    {req.tableNumber
-                      ? `Table ${req.tableNumber}`
-                      : 'Unknown Table'}
+                    {req.tableNumber ? `Table ${req.tableNumber}` : 'Unknown Table'}
                   </p>
                   <p className="text-sm text-gray-700 mt-0.5 capitalize">
                     {req.type === 'assistance' ? 'Needs assistance' : req.type}
@@ -55,7 +50,9 @@ export function WaiterRequestAlert() {
                 <Button
                   size="sm"
                   variant="ghost"
-                  onClick={() => { void handleDismiss(req.id); }}
+                  onClick={() => {
+                    void handleDismiss(req.id);
+                  }}
                   className="shrink-0 text-gray-500 hover:bg-gray-100"
                   title="Acknowledge"
                 >

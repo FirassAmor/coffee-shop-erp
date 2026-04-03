@@ -19,12 +19,7 @@ import {
 import { useInventoryStore } from '@/store/inventoryStore';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
-import type {
-  StockMovement,
-  MovementType,
-  MovementReason,
-  ItemType,
-} from '@/types/inventory';
+import type { StockMovement, MovementType, MovementReason, ItemType } from '@/types/inventory';
 
 // ============================================================================
 // Constants
@@ -72,8 +67,8 @@ function MovementRow({ movement, ingredients, supplies }: MovementRowProps) {
   // Get item name
   const itemName =
     movement.itemType === 'INGREDIENT'
-      ? ingredients[movement.itemId] ?? t('inventory.unknownIngredient')
-      : supplies[movement.itemId] ?? t('inventory.unknownSupply');
+      ? (ingredients[movement.itemId] ?? t('inventory.unknownIngredient'))
+      : (supplies[movement.itemId] ?? t('inventory.unknownSupply'));
 
   // Format quantity
   const quantity =
@@ -113,9 +108,7 @@ function MovementRow({ movement, ingredients, supplies }: MovementRowProps) {
       <td className="whitespace-nowrap px-4 py-3 text-sm">
         <span
           className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${
-            isAdd
-              ? 'bg-green-50 text-green-700'
-              : 'bg-red-50 text-red-700'
+            isAdd ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'
           }`}
         >
           {isAdd ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
@@ -124,7 +117,8 @@ function MovementRow({ movement, ingredients, supplies }: MovementRowProps) {
       </td>
       <td className="whitespace-nowrap px-4 py-3 text-sm">
         <span className={isAdd ? 'text-green-600' : 'text-red-600'}>
-          {isAdd ? '+' : '-'}{quantity}
+          {isAdd ? '+' : '-'}
+          {quantity}
         </span>
       </td>
       <td className="whitespace-nowrap px-4 py-3 text-sm text-gray-700">
@@ -173,9 +167,7 @@ function EmptyState() {
     <div className="rounded-xl border border-gray-200 bg-white py-16 text-center">
       <Clock className="mx-auto h-12 w-12 text-gray-400" />
       <h3 className="mt-4 text-lg font-medium text-gray-900">{t('inventory.noMovementsFound')}</h3>
-      <p className="mt-2 text-gray-500">
-        {t('inventory.movementsAppearHere')}
-      </p>
+      <p className="mt-2 text-gray-500">{t('inventory.movementsAppearHere')}</p>
     </div>
   );
 }
@@ -208,7 +200,9 @@ export function MovementHistoryPage() {
   // Local state
   const [search, setSearch] = useState('');
   const [itemTypeFilter, setItemTypeFilter] = useState<ItemType | null>(itemTypeParam);
-  const [movementTypeFilter, setMovementTypeFilter] = useState<MovementType | null>(movementTypeParam);
+  const [movementTypeFilter, setMovementTypeFilter] = useState<MovementType | null>(
+    movementTypeParam
+  );
   const [reasonFilter, setReasonFilter] = useState<MovementReason | null>(reasonParam);
   const [startDate, setStartDate] = useState<string>('');
   const [endDate, setEndDate] = useState<string>('');
@@ -282,9 +276,7 @@ export function MovementHistoryPage() {
       const searchLower = search.toLowerCase();
       result = result.filter((m) => {
         const name =
-          m.itemType === 'INGREDIENT'
-            ? ingredientNames[m.itemId]
-            : supplyNames[m.itemId];
+          m.itemType === 'INGREDIENT' ? ingredientNames[m.itemId] : supplyNames[m.itemId];
         return name?.toLowerCase().includes(searchLower);
       });
     }
@@ -316,7 +308,17 @@ export function MovementHistoryPage() {
   }, [fetchMovements, itemTypeFilter, movementTypeFilter, reasonFilter]);
 
   const handleExportCSV = useCallback(() => {
-    const headers = ['Date', 'Time', 'Item', 'Type', 'Movement Type', 'Quantity', 'Reason', 'Notes', 'Cost'];
+    const headers = [
+      'Date',
+      'Time',
+      'Item',
+      'Type',
+      'Movement Type',
+      'Quantity',
+      'Reason',
+      'Notes',
+      'Cost',
+    ];
     const rows = filteredMovements.map((m) => {
       const name = m.itemType === 'INGREDIENT' ? ingredientNames[m.itemId] : supplyNames[m.itemId];
       const quantity =
@@ -350,23 +352,20 @@ export function MovementHistoryPage() {
     URL.revokeObjectURL(url);
   }, [filteredMovements, ingredientNames, supplyNames]);
 
-  const handleFilterChange = useCallback(
-    (key: string, value: string | null) => {
-      setCurrentPage(1);
-      switch (key) {
-        case 'itemType':
-          setItemTypeFilter(value as ItemType | null);
-          break;
-        case 'movementType':
-          setMovementTypeFilter(value as MovementType | null);
-          break;
-        case 'reason':
-          setReasonFilter(value as MovementReason | null);
-          break;
-      }
-    },
-    []
-  );
+  const handleFilterChange = useCallback((key: string, value: string | null) => {
+    setCurrentPage(1);
+    switch (key) {
+      case 'itemType':
+        setItemTypeFilter(value as ItemType | null);
+        break;
+      case 'movementType':
+        setMovementTypeFilter(value as MovementType | null);
+        break;
+      case 'reason':
+        setReasonFilter(value as MovementReason | null);
+        break;
+    }
+  }, []);
 
   const clearFilters = useCallback(() => {
     setSearch('');
@@ -379,21 +378,26 @@ export function MovementHistoryPage() {
     setSearchParams({});
   }, [setSearchParams]);
 
-  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
-  const hasActiveFilters = search || itemTypeFilter || movementTypeFilter || reasonFilter || startDate || endDate;
+  const hasActiveFilters = [
+    search,
+    itemTypeFilter,
+    movementTypeFilter,
+    reasonFilter,
+    startDate,
+    endDate,
+  ].some(Boolean);
 
   // Loading state
   if (movementsLoading && movements.length === 0) {
     return (
       <div className="space-y-6">
         <div className="flex items-center gap-4">
-          <Link
-            to="/inventory"
-            className="rounded-lg p-2 text-gray-600 hover:bg-gray-100"
-          >
+          <Link to="/inventory" className="rounded-lg p-2 text-gray-600 hover:bg-gray-100">
             <ArrowLeft className="h-5 w-5" />
           </Link>
-          <h1 className="text-2xl font-bold text-gray-900">{t('inventory.movementHistoryTitle')}</h1>
+          <h1 className="text-2xl font-bold text-gray-900">
+            {t('inventory.movementHistoryTitle')}
+          </h1>
         </div>
         <MovementListSkeleton />
       </div>
@@ -405,14 +409,13 @@ export function MovementHistoryPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <Link
-            to="/inventory"
-            className="rounded-lg p-2 text-gray-600 hover:bg-gray-100"
-          >
+          <Link to="/inventory" className="rounded-lg p-2 text-gray-600 hover:bg-gray-100">
             <ArrowLeft className="h-5 w-5" />
           </Link>
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">{t('inventory.movementHistoryTitle')}</h1>
+            <h1 className="text-2xl font-bold text-gray-900">
+              {t('inventory.movementHistoryTitle')}
+            </h1>
             <p className="text-sm text-gray-500">
               {filteredMovements.length} movement{filteredMovements.length !== 1 ? 's' : ''}
             </p>
@@ -457,7 +460,9 @@ export function MovementHistoryPage() {
 
           {/* Filter Toggle */}
           <button
-            onClick={() => { setShowFilters(!showFilters); }}
+            onClick={() => {
+              setShowFilters(!showFilters);
+            }}
             className={`flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium ${
               hasActiveFilters
                 ? 'border-primary-300 bg-primary-50 text-primary-700'
@@ -468,10 +473,16 @@ export function MovementHistoryPage() {
             {t('common.filters')}
             {hasActiveFilters && (
               <span className="rounded-full bg-primary-600 px-1.5 text-xs text-white">
-                {[itemTypeFilter, movementTypeFilter, reasonFilter, startDate, endDate].filter(Boolean).length}
+                {
+                  [itemTypeFilter, movementTypeFilter, reasonFilter, startDate, endDate].filter(
+                    Boolean
+                  ).length
+                }
               </span>
             )}
-            <ChevronDown className={`h-4 w-4 transition-transform ${showFilters ? 'rotate-180' : ''}`} />
+            <ChevronDown
+              className={`h-4 w-4 transition-transform ${showFilters ? 'rotate-180' : ''}`}
+            />
           </button>
 
           {/* Clear Filters */}
@@ -492,13 +503,18 @@ export function MovementHistoryPage() {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
               {/* Item Type */}
               <div>
-                <label htmlFor="itemType-filter" className="mb-1 block text-sm font-medium text-gray-700">
+                <label
+                  htmlFor="itemType-filter"
+                  className="mb-1 block text-sm font-medium text-gray-700"
+                >
                   {t('inventory.itemTypeLabel')}
                 </label>
                 <select
                   id="itemType-filter"
                   value={itemTypeFilter ?? ''}
-                  onChange={(e) => { handleFilterChange('itemType', e.target.value || null); }}
+                  onChange={(e) => {
+                    handleFilterChange('itemType', e.target.value || null);
+                  }}
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                 >
                   <option value="">{t('inventory.allTypes')}</option>
@@ -512,13 +528,18 @@ export function MovementHistoryPage() {
 
               {/* Movement Type */}
               <div>
-                <label htmlFor="movementType-filter" className="mb-1 block text-sm font-medium text-gray-700">
+                <label
+                  htmlFor="movementType-filter"
+                  className="mb-1 block text-sm font-medium text-gray-700"
+                >
                   {t('inventory.movementTypeLabel')}
                 </label>
                 <select
                   id="movementType-filter"
                   value={movementTypeFilter ?? ''}
-                  onChange={(e) => { handleFilterChange('movementType', e.target.value || null); }}
+                  onChange={(e) => {
+                    handleFilterChange('movementType', e.target.value || null);
+                  }}
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                 >
                   <option value="">{t('inventory.allMovementTypes')}</option>
@@ -532,13 +553,18 @@ export function MovementHistoryPage() {
 
               {/* Reason */}
               <div>
-                <label htmlFor="reason-filter" className="mb-1 block text-sm font-medium text-gray-700">
+                <label
+                  htmlFor="reason-filter"
+                  className="mb-1 block text-sm font-medium text-gray-700"
+                >
                   {t('inventory.reasonLabel')}
                 </label>
                 <select
                   id="reason-filter"
                   value={reasonFilter ?? ''}
-                  onChange={(e) => { handleFilterChange('reason', e.target.value || null); }}
+                  onChange={(e) => {
+                    handleFilterChange('reason', e.target.value || null);
+                  }}
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                 >
                   <option value="">{t('inventory.allReasons')}</option>
@@ -667,7 +693,9 @@ export function MovementHistoryPage() {
               </div>
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => { setCurrentPage((p) => Math.max(1, p - 1)); }}
+                  onClick={() => {
+                    setCurrentPage((p) => Math.max(1, p - 1));
+                  }}
                   disabled={currentPage === 1}
                   className="rounded border border-gray-300 p-1.5 text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
@@ -687,7 +715,9 @@ export function MovementHistoryPage() {
                   return (
                     <button
                       key={pageNum}
-                      onClick={() => { setCurrentPage(pageNum); }}
+                      onClick={() => {
+                        setCurrentPage(pageNum);
+                      }}
                       className={`rounded px-3 py-1 text-sm font-medium ${
                         currentPage === pageNum
                           ? 'bg-primary-600 text-white'
@@ -699,7 +729,9 @@ export function MovementHistoryPage() {
                   );
                 })}
                 <button
-                  onClick={() => { setCurrentPage((p) => Math.min(totalPages, p + 1)); }}
+                  onClick={() => {
+                    setCurrentPage((p) => Math.min(totalPages, p + 1));
+                  }}
                   disabled={currentPage === totalPages}
                   className="rounded border border-gray-300 p-1.5 text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
