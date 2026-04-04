@@ -91,9 +91,13 @@ export default function CustomerOrderPage() {
       if (!alreadySeen) {
         setShowCartHint(true);
         sessionStorage.setItem('cart_hint_seen', '1');
-        const timer = setTimeout(() => { setShowCartHint(false); }, 3000);
+        const timer = setTimeout(() => {
+          setShowCartHint(false);
+        }, 3000);
         prevCartCount.current = cartCount;
-        return () => { clearTimeout(timer); };
+        return () => {
+          clearTimeout(timer);
+        };
       }
     }
     prevCartCount.current = cartCount;
@@ -438,20 +442,20 @@ export default function CustomerOrderPage() {
 
       {/* Feedback floating button */}
       {!showCartHint && (
-      <button
-        onClick={() => {
-          if (tableInfo) {
-            setShowClaimForm(true);
-          }
-        }}
-        title={t('customerOrder.actions.feedback')}
-        className={`fixed z-40 flex items-center gap-2 bg-white border border-gray-200 shadow-lg rounded-full px-4 py-2.5 text-gray-500 hover:text-amber-600 hover:border-amber-300 hover:shadow-amber-100 transition-all active:scale-95 ${
-          activeTab === 'menu' && cartCount > 0 ? 'bottom-24 right-4' : 'bottom-4 right-4'
-        } ${!tableInfo ? 'opacity-50 cursor-not-allowed' : ''}`}
-      >
-        <MessageSquare className="h-4 w-4" />
-        <span className="text-xs font-semibold">{t('customerOrder.actions.feedback')}</span>
-      </button>
+        <button
+          onClick={() => {
+            if (tableInfo) {
+              setShowClaimForm(true);
+            }
+          }}
+          title={t('customerOrder.actions.feedback')}
+          className={`fixed z-40 flex items-center gap-2 bg-white border border-gray-200 shadow-lg rounded-full px-4 py-2.5 text-gray-500 hover:text-amber-600 hover:border-amber-300 hover:shadow-amber-100 transition-all active:scale-95 ${
+            activeTab === 'menu' && cartCount > 0 ? 'bottom-24 right-4' : 'bottom-4 right-4'
+          } ${!tableInfo ? 'opacity-50 cursor-not-allowed' : ''}`}
+        >
+          <MessageSquare className="h-4 w-4" />
+          <span className="text-xs font-semibold">{t('customerOrder.actions.feedback')}</span>
+        </button>
       )}
 
       {/* Modifier Selector */}

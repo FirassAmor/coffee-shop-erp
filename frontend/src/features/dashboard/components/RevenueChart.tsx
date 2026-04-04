@@ -47,7 +47,9 @@ export function RevenueChart({ data }: RevenueChartProps) {
           <h3 className="text-base font-bold text-gray-900">
             {t('dashboard.charts.revenueTrend')}
           </h3>
-          <p className="text-xs text-gray-400 mt-0.5">{t('dashboard.charts.revenueSubtitle', 'Revenue & orders over time')}</p>
+          <p className="text-xs text-gray-400 mt-0.5">
+            {t('dashboard.charts.revenueSubtitle', 'Revenue & orders over time')}
+          </p>
         </div>
         <div className="flex items-center gap-3 text-xs text-gray-400">
           <span className="flex items-center gap-1.5">

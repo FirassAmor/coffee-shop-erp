@@ -482,7 +482,10 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
                   value={formData.currentPortions}
                   placeholder="0"
                   onChange={(e) => {
-                    handleChange('currentPortions', e.target.value === '' ? '' : Number.parseInt(e.target.value, 10));
+                    handleChange(
+                      'currentPortions',
+                      e.target.value === '' ? '' : Number.parseInt(e.target.value, 10)
+                    );
                   }}
                   className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                     errors.currentPortions
@@ -507,7 +510,10 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
                 value={formData.minimumAlertPortions}
                 placeholder="0"
                 onChange={(e) => {
-                  handleChange('minimumAlertPortions', e.target.value === '' ? '' : Number.parseInt(e.target.value, 10));
+                  handleChange(
+                    'minimumAlertPortions',
+                    e.target.value === '' ? '' : Number.parseInt(e.target.value, 10)
+                  );
                 }}
                 className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                   errors.minimumAlertPortions
@@ -534,7 +540,10 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
                   value={formData.costPerUnit}
                   placeholder="0.00"
                   onChange={(e) => {
-                    handleChange('costPerUnit', e.target.value === '' ? '' : Number.parseFloat(e.target.value));
+                    handleChange(
+                      'costPerUnit',
+                      e.target.value === '' ? '' : Number.parseFloat(e.target.value)
+                    );
                   }}
                   className={`w-full rounded-lg border py-2 pl-8 pr-4 focus:outline-none focus:ring-1 ${
                     errors.costPerUnit

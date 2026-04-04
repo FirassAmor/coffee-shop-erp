@@ -1,5 +1,9 @@
 {
-  "eslint.workingDirectories": [
-    { "directory": "frontend", "changeProcessCWD": true }
-  ]
+  "eslint.workingDirectories": [{ "directory": "frontend", "changeProcessCWD": true }],
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "[typescript]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[typescriptreact]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[json]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "prettier.configPath": "frontend/.prettierrc"
 }

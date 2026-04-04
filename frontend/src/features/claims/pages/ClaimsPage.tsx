@@ -130,7 +130,10 @@ function priorityIcon(priority: ClaimPriority) {
   }
 }
 
-function relativeTime(dateStr: string, t: (key: string, opts?: Record<string, unknown>) => string): string {
+function relativeTime(
+  dateStr: string,
+  t: (key: string, opts?: Record<string, unknown>) => string
+): string {
   const now = Date.now();
   const then = new Date(dateStr).getTime();
   const diffMs = now - then;
@@ -786,12 +789,18 @@ export default function ClaimsPage() {
                       {t(CATEGORY_TKEY[claim.category] ?? 'claims.other')}
                     </span>
                     {claim.menuItemName && (
-                      <span className="text-amber-600">{t('claims.productLabel', { name: claim.menuItemName })}</span>
+                      <span className="text-amber-600">
+                        {t('claims.productLabel', { name: claim.menuItemName })}
+                      </span>
                     )}
-                    {claim.orderNumber && <span>{t('claims.orderRef', { number: claim.orderNumber })}</span>}
+                    {claim.orderNumber && (
+                      <span>{t('claims.orderRef', { number: claim.orderNumber })}</span>
+                    )}
                     <span>{relativeTime(claim.createdAt, t)}</span>
                     {claim.assignedToName && (
-                      <span className="text-blue-500">{t('claims.assignedLabel', { name: claim.assignedToName })}</span>
+                      <span className="text-blue-500">
+                        {t('claims.assignedLabel', { name: claim.assignedToName })}
+                      </span>
                     )}
                   </div>
                 </div>
@@ -828,7 +837,8 @@ export default function ClaimsPage() {
           {totalPages > 1 && (
             <div className="flex items-center justify-between pt-2">
               <p className="text-sm text-gray-500">
-                {t('common.showing')} {page * pageSize + 1}–{Math.min((page + 1) * pageSize, total)} {t('common.of')} {total}
+                {t('common.showing')} {page * pageSize + 1}–{Math.min((page + 1) * pageSize, total)}{' '}
+                {t('common.of')} {total}
               </p>
               <div className="flex items-center gap-2">
                 <Button

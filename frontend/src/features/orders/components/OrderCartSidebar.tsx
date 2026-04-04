@@ -107,7 +107,9 @@ export function OrderCartSidebar({
       {/* Notes + total */}
       <div className="px-4 pb-4 space-y-3 shrink-0 border-t bg-white pt-3">
         <div className="space-y-1.5">
-          <label className="text-xs text-gray-500">{t('orders.createOrder.step2.cart.orderNotes')}</label>
+          <label className="text-xs text-gray-500">
+            {t('orders.createOrder.step2.cart.orderNotes')}
+          </label>
           <textarea
             placeholder={t('orders.createOrder.step2.cart.notesPh')}
             value={orderNotes}
@@ -120,7 +122,9 @@ export function OrderCartSidebar({
         </div>
 
         <div className="flex items-center justify-between pt-1">
-          <span className="text-sm font-semibold text-gray-700">{t('orders.createOrder.step2.cart.total')}</span>
+          <span className="text-sm font-semibold text-gray-700">
+            {t('orders.createOrder.step2.cart.total')}
+          </span>
           <span className="text-lg font-bold text-gray-900">{formatCurrency(total)}</span>
         </div>
       </div>

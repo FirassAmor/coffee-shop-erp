@@ -102,7 +102,9 @@ export function ImageUpload({ value, onChange }: ImageUploadProps) {
 
   return (
     <div className="space-y-2">
-      <label className="mb-1 block text-sm font-medium text-gray-700">{t('common.imageUpload.label')}</label>
+      <label className="mb-1 block text-sm font-medium text-gray-700">
+        {t('common.imageUpload.label')}
+      </label>
 
       {displayUrl ? (
         <div className="relative group">
@@ -159,7 +161,9 @@ export function ImageUpload({ value, onChange }: ImageUploadProps) {
             <p className="text-sm font-medium text-gray-700">
               {uploading ? t('common.imageUpload.uploading') : t('common.imageUpload.clickOrDrag')}
             </p>
-            <p className="text-xs text-gray-500 mt-1">{t('common.imageUpload.fileTypes', { maxSize: MAX_SIZE_MB })}</p>
+            <p className="text-xs text-gray-500 mt-1">
+              {t('common.imageUpload.fileTypes', { maxSize: MAX_SIZE_MB })}
+            </p>
           </div>
         </div>
       )}

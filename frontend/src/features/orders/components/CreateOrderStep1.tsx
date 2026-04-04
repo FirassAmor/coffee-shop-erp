@@ -28,9 +28,21 @@ export function CreateOrderStep1({
   const { currentRestaurant } = useRestaurantStore();
 
   const ORDER_SOURCES: { value: OrderSource; label: string; description: string }[] = [
-    { value: 'COUNTER', label: t('orders.createOrder.step1.sources.counter'), description: t('orders.createOrder.step1.sources.counterDesc') },
-    { value: 'PHONE', label: t('orders.createOrder.step1.sources.phone'), description: t('orders.createOrder.step1.sources.phoneDesc') },
-    { value: 'DELIVERY', label: t('orders.createOrder.step1.sources.delivery'), description: t('orders.createOrder.step1.sources.deliveryDesc') },
+    {
+      value: 'COUNTER',
+      label: t('orders.createOrder.step1.sources.counter'),
+      description: t('orders.createOrder.step1.sources.counterDesc'),
+    },
+    {
+      value: 'PHONE',
+      label: t('orders.createOrder.step1.sources.phone'),
+      description: t('orders.createOrder.step1.sources.phoneDesc'),
+    },
+    {
+      value: 'DELIVERY',
+      label: t('orders.createOrder.step1.sources.delivery'),
+      description: t('orders.createOrder.step1.sources.deliveryDesc'),
+    },
   ];
 
   useEffect(() => {
@@ -45,7 +57,9 @@ export function CreateOrderStep1({
     <div className="p-6 space-y-6 overflow-y-auto h-full">
       {/* Order source */}
       <div className="space-y-3">
-        <label className="text-base font-semibold text-gray-900 block">{t('orders.createOrder.step1.orderSource')} *</label>
+        <label className="text-base font-semibold text-gray-900 block">
+          {t('orders.createOrder.step1.orderSource')} *
+        </label>
         <div className="grid grid-cols-3 gap-3">
           {ORDER_SOURCES.map((source) => (
             <button
@@ -76,7 +90,9 @@ export function CreateOrderStep1({
       {/* Table selection (optional) */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <label className="text-base font-semibold text-gray-900">{t('orders.createOrder.step1.assignTable')}</label>
+          <label className="text-base font-semibold text-gray-900">
+            {t('orders.createOrder.step1.assignTable')}
+          </label>
           <span className="text-xs text-gray-400">{t('orders.createOrder.step1.optional')}</span>
         </div>
 
@@ -91,8 +107,8 @@ export function CreateOrderStep1({
           {availableTables.map((tbl) => (
             <option key={tbl.id} value={tbl.id}>
               {t('orders.createOrder.step1.tableLabel', { number: tbl.tableNumber })}
-              {tbl.location ? ` -- ${tbl.location}` : ''}
-              {' '}{t('orders.createOrder.step1.seats', { count: tbl.capacity })}
+              {tbl.location ? ` -- ${tbl.location}` : ''}{' '}
+              {t('orders.createOrder.step1.seats', { count: tbl.capacity })}
             </option>
           ))}
         </select>
@@ -107,7 +123,9 @@ export function CreateOrderStep1({
       {/* Customer name (optional) */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <label className="text-base font-semibold text-gray-900">{t('orders.createOrder.step1.customerName')}</label>
+          <label className="text-base font-semibold text-gray-900">
+            {t('orders.createOrder.step1.customerName')}
+          </label>
           <span className="text-xs text-gray-400">{t('orders.createOrder.step1.optional')}</span>
         </div>
         <Input

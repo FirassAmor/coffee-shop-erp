@@ -391,7 +391,9 @@ export function ReceiveStockModal({ onClose }: ReceiveStockModalProps) {
                     value={portions}
                     placeholder="0"
                     onChange={(e) => {
-                      setPortions(e.target.value === '' ? '' : Math.max(0, parseInt(e.target.value, 10)));
+                      setPortions(
+                        e.target.value === '' ? '' : Math.max(0, parseInt(e.target.value, 10))
+                      );
                     }}
                     className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                   />
@@ -530,7 +532,7 @@ export function ReceiveStockModal({ onClose }: ReceiveStockModalProps) {
                     value={cost}
                     placeholder="0.00"
                     onChange={(e) => {
-                      setCost(e.target.value === '' ? '' : (parseFloat(e.target.value) || 0));
+                      setCost(e.target.value === '' ? '' : parseFloat(e.target.value) || 0);
                     }}
                     className="w-full rounded-lg border border-gray-300 py-2 pl-10 pr-4 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                   />

@@ -167,7 +167,8 @@ export function CreateOrderModal({ open, onClose, onCreated }: CreateOrderModalP
           toast.error(t('orders.toast.insufficientStock'));
         }
       } else {
-        const message = error instanceof Error ? error.message : t('orders.createOrder.failedCreate');
+        const message =
+          error instanceof Error ? error.message : t('orders.createOrder.failedCreate');
         toast.error(message);
       }
     } finally {

@@ -141,7 +141,9 @@ export async function exportOrders(
     for (let i = 1; i < lines.length; i++) {
       const line = lines[i];
       if (!line?.trim()) {
-        if (line !== undefined) {result.push(line);}
+        if (line !== undefined) {
+          result.push(line);
+        }
         continue;
       }
       const cells = parseCsvRow(line);
@@ -149,19 +151,25 @@ export async function exportOrders(
       const key4 = cells[4];
       if (key4 !== undefined) {
         const v = translations.statuses[key4];
-        if (v !== undefined) {cells[4] = v;}
+        if (v !== undefined) {
+          cells[4] = v;
+        }
       }
       // col 5: Source
       const key5 = cells[5];
       if (key5 !== undefined) {
         const v = translations.sources[key5];
-        if (v !== undefined) {cells[5] = v;}
+        if (v !== undefined) {
+          cells[5] = v;
+        }
       }
       // col 7: Payment Method
       const key7 = cells[7];
       if (key7 !== undefined) {
         const v = translations.paymentMethods[key7];
-        if (v !== undefined) {cells[7] = v;}
+        if (v !== undefined) {
+          cells[7] = v;
+        }
       }
       result.push(cells.map(toCsvCell).join(','));
     }

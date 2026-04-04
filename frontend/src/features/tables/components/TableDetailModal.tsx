@@ -122,7 +122,9 @@ export function TableDetailModal({ table, onClose }: TableDetailModalProps) {
         {/* Header */}
         <div className="flex items-center justify-between border-b px-6 py-4">
           <div>
-            <h2 className="text-xl font-bold text-gray-900">{t('tables.tableNumber', { number: table.tableNumber })}</h2>
+            <h2 className="text-xl font-bold text-gray-900">
+              {t('tables.tableNumber', { number: table.tableNumber })}
+            </h2>
             <TableStatusBadge status={table.status} />
           </div>
           <button

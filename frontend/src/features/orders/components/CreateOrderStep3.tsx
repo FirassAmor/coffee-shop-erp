@@ -49,7 +49,9 @@ export function CreateOrderStep3({
       {/* Order details */}
       <div className="rounded-2xl border bg-white overflow-hidden">
         <div className="px-5 py-3 bg-gray-50 border-b">
-          <p className="text-sm font-semibold text-gray-700">{t('orders.createOrder.step3.orderDetails')}</p>
+          <p className="text-sm font-semibold text-gray-700">
+            {t('orders.createOrder.step3.orderDetails')}
+          </p>
         </div>
 
         <div className="px-5 py-4 space-y-3">
@@ -61,7 +63,9 @@ export function CreateOrderStep3({
           <div className="flex justify-between text-sm">
             <span className="text-gray-500">{t('orders.createOrder.step3.table')}</span>
             <span className="font-medium">
-              {table ? t('orders.createOrder.step3.tableLabel', { number: table.tableNumber }) : t('orders.createOrder.step3.noTableAssigned')}
+              {table
+                ? t('orders.createOrder.step3.tableLabel', { number: table.tableNumber })
+                : t('orders.createOrder.step3.noTableAssigned')}
             </span>
           </div>
 
@@ -84,7 +88,9 @@ export function CreateOrderStep3({
       {/* Items list */}
       <div className="rounded-2xl border bg-white overflow-hidden">
         <div className="px-5 py-3 bg-gray-50 border-b">
-          <p className="text-sm font-semibold text-gray-700">{t('orders.createOrder.step3.items', { count: cartItems.length })}</p>
+          <p className="text-sm font-semibold text-gray-700">
+            {t('orders.createOrder.step3.items', { count: cartItems.length })}
+          </p>
         </div>
 
         <div className="divide-y">

@@ -70,25 +70,37 @@ function MiniCalendar({
   const startPad = (getDay(monthStart) + 6) % 7;
   const WEEKDAYS = getWeekdays(dateFnsLocale);
 
-  const effectiveEnd = hoverDate && rangeStart && !rangeEnd
-    ? (isAfter(hoverDate, rangeStart) ? hoverDate : rangeStart)
-    : rangeEnd;
+  const effectiveEnd =
+    hoverDate && rangeStart && !rangeEnd
+      ? isAfter(hoverDate, rangeStart)
+        ? hoverDate
+        : rangeStart
+      : rangeEnd;
 
   const isDisabled = (day: Date) => {
-    if (minDate && isBefore(day, startOfDay(minDate))) {return true;}
-    if (maxDate && isAfter(day, startOfDay(maxDate))) {return true;}
+    if (minDate && isBefore(day, startOfDay(minDate))) {
+      return true;
+    }
+    if (maxDate && isAfter(day, startOfDay(maxDate))) {
+      return true;
+    }
     return false;
   };
 
   const isInRange = (day: Date) => {
-    if (!rangeStart || !effectiveEnd) {return false;}
+    if (!rangeStart || !effectiveEnd) {
+      return false;
+    }
     const lo = isBefore(rangeStart, effectiveEnd) ? rangeStart : effectiveEnd;
     const hi = isAfter(effectiveEnd, rangeStart) ? effectiveEnd : rangeStart;
-    return isWithinInterval(day, { start: lo, end: hi }) && !isSameDay(day, lo) && !isSameDay(day, hi);
+    return (
+      isWithinInterval(day, { start: lo, end: hi }) && !isSameDay(day, lo) && !isSameDay(day, hi)
+    );
   };
 
-  const isRangeStart = (day: Date) => rangeStart ? isSameDay(day, rangeStart) : isSameDay(day, selected);
-  const isRangeEnd = (day: Date) => effectiveEnd ? isSameDay(day, effectiveEnd) : false;
+  const isRangeStart = (day: Date) =>
+    rangeStart ? isSameDay(day, rangeStart) : isSameDay(day, selected);
+  const isRangeEnd = (day: Date) => (effectiveEnd ? isSameDay(day, effectiveEnd) : false);
 
   return (
     <div className="w-64 select-none">
@@ -96,7 +108,9 @@ function MiniCalendar({
       <div className="flex items-center justify-between mb-3">
         <button
           type="button"
-          onClick={() => { onMonthChange(subMonths(month, 1)); }}
+          onClick={() => {
+            onMonthChange(subMonths(month, 1));
+          }}
           className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500 hover:text-gray-800 transition-colors"
         >
           <ChevronLeft className="h-4 w-4" />
@@ -106,7 +120,9 @@ function MiniCalendar({
         </span>
         <button
           type="button"
-          onClick={() => { onMonthChange(addMonths(month, 1)); }}
+          onClick={() => {
+            onMonthChange(addMonths(month, 1));
+          }}
           disabled={maxDate ? !isBefore(monthStart, soMonth(addMonths(maxDate, 1))) : false}
           className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500 hover:text-gray-800 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
         >
@@ -147,19 +163,31 @@ function MiniCalendar({
             >
               <button
                 type="button"
-                onClick={() => { if (!disabled) { onSelect(day); } }}
-                onMouseEnter={() => { if (!disabled) { onHover(day); } }}
-                onMouseLeave={() => { onHover(undefined); }}
+                onClick={() => {
+                  if (!disabled) {
+                    onSelect(day);
+                  }
+                }}
+                onMouseEnter={() => {
+                  if (!disabled) {
+                    onHover(day);
+                  }
+                }}
+                onMouseLeave={() => {
+                  onHover(undefined);
+                }}
                 disabled={disabled}
                 className={`
                   relative z-10 w-7 h-7 rounded-full text-xs font-medium transition-all
                   ${disabled ? 'text-gray-300 cursor-not-allowed' : ''}
                   ${isOtherMonth && !disabled ? 'text-gray-300' : ''}
-                  ${isStart || isEnd
-                    ? 'bg-amber-500 text-white shadow-md shadow-amber-200 font-semibold scale-105'
-                    : !disabled && !isOtherMonth
-                    ? 'text-gray-700 hover:bg-amber-100 hover:text-amber-700'
-                    : ''}
+                  ${
+                    isStart || isEnd
+                      ? 'bg-amber-500 text-white shadow-md shadow-amber-200 font-semibold scale-105'
+                      : !disabled && !isOtherMonth
+                        ? 'text-gray-700 hover:bg-amber-100 hover:text-amber-700'
+                        : ''
+                  }
                   ${isToday && !isStart && !isEnd ? 'ring-1 ring-amber-400 ring-offset-1' : ''}
                 `}
               >
@@ -201,10 +229,14 @@ export function DateInput({ id, value, onChange, min, max, className }: DateInpu
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {setOpen(false);}
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
     };
     document.addEventListener('mousedown', handler);
-    return () => { document.removeEventListener('mousedown', handler); };
+    return () => {
+      document.removeEventListener('mousedown', handler);
+    };
   }, []);
 
   const handleSelect = (d: Date) => {
@@ -221,7 +253,9 @@ export function DateInput({ id, value, onChange, min, max, className }: DateInpu
         value={value}
         min={min}
         max={max}
-        onChange={(e) => { onChange(e.target.value); }}
+        onChange={(e) => {
+          onChange(e.target.value);
+        }}
         className="sr-only"
         tabIndex={-1}
         aria-hidden="true"
@@ -229,7 +263,9 @@ export function DateInput({ id, value, onChange, min, max, className }: DateInpu
       <button
         id={`${id ?? ''}-btn`}
         type="button"
-        onClick={() => { setOpen((v) => !v); }}
+        onClick={() => {
+          setOpen((v) => !v);
+        }}
         className="flex items-center gap-2 h-9 w-full rounded-xl border border-gray-200 bg-white pl-2.5 pr-3 text-sm text-gray-700 shadow-sm hover:border-amber-300 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-100 transition-all"
       >
         <Calendar className="h-3.5 w-3.5 text-amber-500 flex-shrink-0" />
@@ -252,14 +288,19 @@ export function DateInput({ id, value, onChange, min, max, className }: DateInpu
           <div className="flex justify-between mt-3 pt-3 border-t border-gray-100">
             <button
               type="button"
-              onClick={() => { onChange(''); setOpen(false); }}
+              onClick={() => {
+                onChange('');
+                setOpen(false);
+              }}
               className="text-xs text-gray-400 hover:text-gray-700 transition-colors"
             >
               {t('common.clear')}
             </button>
             <button
               type="button"
-              onClick={() => { handleSelect(new Date()); }}
+              onClick={() => {
+                handleSelect(new Date());
+              }}
               className="text-xs font-semibold text-amber-600 hover:text-amber-700 transition-colors"
             >
               {t('dashboard.dateRange.today')}
@@ -359,8 +400,12 @@ export function DateRangePicker({
   }, [quickRanges, startDate, endDate]);
 
   // Sync external changes
-  useEffect(() => { setTempStart(startDate); }, [startDate]);
-  useEffect(() => { setTempEnd(endDate); }, [endDate]);
+  useEffect(() => {
+    setTempStart(startDate);
+  }, [startDate]);
+  useEffect(() => {
+    setTempEnd(endDate);
+  }, [endDate]);
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -370,32 +415,37 @@ export function DateRangePicker({
       }
     };
     document.addEventListener('mousedown', handler);
-    return () => { document.removeEventListener('mousedown', handler); };
+    return () => {
+      document.removeEventListener('mousedown', handler);
+    };
   }, []);
 
-  const handleDaySelect = useCallback((day: Date) => {
-    if (phase === 'start') {
-      setTempStart(day);
-      setTempEnd(day);
-      setPhase('end');
-    } else {
-      if (isBefore(day, tempStart)) {
-        // swap: clicked before start becomes new start
-        setTempEnd(tempStart);
+  const handleDaySelect = useCallback(
+    (day: Date) => {
+      if (phase === 'start') {
         setTempStart(day);
-      } else {
         setTempEnd(day);
+        setPhase('end');
+      } else {
+        if (isBefore(day, tempStart)) {
+          // swap: clicked before start becomes new start
+          setTempEnd(tempStart);
+          setTempStart(day);
+        } else {
+          setTempEnd(day);
+        }
+        // Apply
+        const s = isBefore(day, tempStart) ? day : tempStart;
+        const e_ = isAfter(day, tempStart) ? day : tempStart;
+        onStartChange(startOfDay(s));
+        onEndChange(endOfDay(e_));
+        setOpen(false);
+        setPhase('start');
+        setHover(undefined);
       }
-      // Apply
-      const s = isBefore(day, tempStart) ? day : tempStart;
-      const e_ = isAfter(day, tempStart) ? day : tempStart;
-      onStartChange(startOfDay(s));
-      onEndChange(endOfDay(e_));
-      setOpen(false);
-      setPhase('start');
-      setHover(undefined);
-    }
-  }, [phase, tempStart, onStartChange, onEndChange]);
+    },
+    [phase, tempStart, onStartChange, onEndChange]
+  );
 
   const handleQuickRange = (range: DateQuickRange) => {
     const { start, end } = range.getRange();
@@ -409,7 +459,9 @@ export function DateRangePicker({
   };
 
   const formatRange = () => {
-    if (isSameDay(startDate, endDate)) {return format(startDate, 'MMM d, yyyy', { locale: dateFnsLocale });}
+    if (isSameDay(startDate, endDate)) {
+      return format(startDate, 'MMM d, yyyy', { locale: dateFnsLocale });
+    }
     return `${format(startDate, 'MMM d', { locale: dateFnsLocale })} – ${format(endDate, 'MMM d, yyyy', { locale: dateFnsLocale })}`;
   };
 
@@ -427,7 +479,9 @@ export function DateRangePicker({
               <button
                 key={range.labelKey}
                 type="button"
-                onClick={() => { handleQuickRange(range); }}
+                onClick={() => {
+                  handleQuickRange(range);
+                }}
                 className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
                   isActive
                     ? 'bg-amber-500 text-white border border-amber-500 shadow-sm'
@@ -445,7 +499,11 @@ export function DateRangePicker({
       <div className="relative">
         <button
           type="button"
-          onClick={() => { setOpen((v) => !v); setPhase('start'); setMonth(startDate); }}
+          onClick={() => {
+            setOpen((v) => !v);
+            setPhase('start');
+            setMonth(startDate);
+          }}
           className="flex items-center gap-2 h-9 px-3 rounded-xl border border-gray-200 bg-white text-sm font-medium text-gray-700 shadow-sm hover:border-amber-300 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-100 transition-all"
         >
           <Calendar className="h-3.5 w-3.5 text-amber-500" />
@@ -457,12 +515,20 @@ export function DateRangePicker({
           <div className="absolute left-0 top-full mt-1.5 z-50 bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden">
             {/* Phase hint */}
             <div className="flex items-center gap-2 px-4 pt-4 pb-2">
-              <div className={`flex-1 text-center py-1.5 px-3 rounded-lg text-xs font-semibold transition-all ${phase === 'start' ? 'bg-amber-500 text-white' : 'bg-gray-100 text-gray-500'}`}>
+              <div
+                className={`flex-1 text-center py-1.5 px-3 rounded-lg text-xs font-semibold transition-all ${phase === 'start' ? 'bg-amber-500 text-white' : 'bg-gray-100 text-gray-500'}`}
+              >
                 {format(tempStart, 'MMM d, yyyy', { locale: dateFnsLocale })}
               </div>
               <span className="text-gray-300 text-sm">→</span>
-              <div className={`flex-1 text-center py-1.5 px-3 rounded-lg text-xs font-semibold transition-all ${phase === 'end' ? 'bg-amber-500 text-white' : 'bg-gray-100 text-gray-500'}`}>
-                {phase === 'end' ? (hover && isAfter(hover, tempStart) ? format(hover, 'MMM d, yyyy', { locale: dateFnsLocale }) : format(tempEnd, 'MMM d, yyyy', { locale: dateFnsLocale })) : format(tempEnd, 'MMM d, yyyy', { locale: dateFnsLocale })}
+              <div
+                className={`flex-1 text-center py-1.5 px-3 rounded-lg text-xs font-semibold transition-all ${phase === 'end' ? 'bg-amber-500 text-white' : 'bg-gray-100 text-gray-500'}`}
+              >
+                {phase === 'end'
+                  ? hover && isAfter(hover, tempStart)
+                    ? format(hover, 'MMM d, yyyy', { locale: dateFnsLocale })
+                    : format(tempEnd, 'MMM d, yyyy', { locale: dateFnsLocale })
+                  : format(tempEnd, 'MMM d, yyyy', { locale: dateFnsLocale })}
               </div>
             </div>
 
@@ -484,11 +550,16 @@ export function DateRangePicker({
             {/* Footer */}
             <div className="flex items-center justify-between px-4 py-3 bg-gray-50 border-t border-gray-100">
               <p className="text-xs text-gray-400">
-                {phase === 'start' ? t('dashboard.dateRange.selectStart') : t('dashboard.dateRange.selectEnd')}
+                {phase === 'start'
+                  ? t('dashboard.dateRange.selectStart')
+                  : t('dashboard.dateRange.selectEnd')}
               </p>
               <button
                 type="button"
-                onClick={() => { setOpen(false); setPhase('start'); }}
+                onClick={() => {
+                  setOpen(false);
+                  setPhase('start');
+                }}
                 className="text-xs font-semibold text-gray-500 hover:text-gray-800 transition-colors"
               >
                 {t('common.cancel')}
@@ -500,5 +571,3 @@ export function DateRangePicker({
     </div>
   );
 }
-
-

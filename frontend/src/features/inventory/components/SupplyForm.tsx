@@ -408,7 +408,10 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
                   value={formData.currentBoxes}
                   placeholder="0"
                   onChange={(e) => {
-                    handleChange('currentBoxes', e.target.value === '' ? '' : Number.parseInt(e.target.value, 10));
+                    handleChange(
+                      'currentBoxes',
+                      e.target.value === '' ? '' : Number.parseInt(e.target.value, 10)
+                    );
                   }}
                   className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                     errors.currentBoxes
@@ -433,7 +436,10 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
                 value={formData.minimumAlertBoxes}
                 placeholder="0"
                 onChange={(e) => {
-                  handleChange('minimumAlertBoxes', e.target.value === '' ? '' : Number.parseInt(e.target.value, 10));
+                  handleChange(
+                    'minimumAlertBoxes',
+                    e.target.value === '' ? '' : Number.parseInt(e.target.value, 10)
+                  );
                 }}
                 className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                   errors.minimumAlertBoxes
@@ -460,7 +466,10 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
                   value={formData.costPerUnit}
                   placeholder="0.00"
                   onChange={(e) => {
-                    handleChange('costPerUnit', e.target.value === '' ? '' : Number.parseFloat(e.target.value));
+                    handleChange(
+                      'costPerUnit',
+                      e.target.value === '' ? '' : Number.parseFloat(e.target.value)
+                    );
                   }}
                   className={`w-full rounded-lg border py-2 pl-8 pr-4 focus:outline-none focus:ring-1 ${
                     errors.costPerUnit

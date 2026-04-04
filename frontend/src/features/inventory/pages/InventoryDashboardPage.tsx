@@ -54,7 +54,9 @@ function StatCard({ title, value, icon, color, trend, link }: StatCardProps) {
   const content = (
     <div
       className={`rounded-xl border p-6 ${colorClasses[color]} transition-all ${
-        link ? 'cursor-pointer hover:shadow-md hover:scale-[1.02] hover:brightness-95' : 'transition-transform hover:scale-[1.02]'
+        link
+          ? 'cursor-pointer hover:shadow-md hover:scale-[1.02] hover:brightness-95'
+          : 'transition-transform hover:scale-[1.02]'
       }`}
     >
       <div className="flex items-center justify-between">
@@ -460,7 +462,9 @@ export function InventoryDashboardPage() {
                 className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm"
               >
                 <div className="flex items-center justify-between mb-2">
-                  <h3 className="text-sm font-semibold tracking-wide uppercase text-gray-700">{category}</h3>
+                  <h3 className="text-sm font-semibold tracking-wide uppercase text-gray-700">
+                    {category}
+                  </h3>
                   <span className="text-xs font-medium text-gray-500">
                     {categoryIngredients.length} {t('inventory.items')}
                   </span>

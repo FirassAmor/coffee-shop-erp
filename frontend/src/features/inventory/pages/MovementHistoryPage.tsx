@@ -320,9 +320,10 @@ export function MovementHistoryPage() {
       t('inventory.csvCost'),
     ];
     const rows = filteredMovements.map((m) => {
-      const name = m.itemType === 'INGREDIENT'
-        ? (ingredientNames[m.itemId] ?? t('inventory.unknownIngredient'))
-        : (supplyNames[m.itemId] ?? t('inventory.unknownSupply'));
+      const name =
+        m.itemType === 'INGREDIENT'
+          ? (ingredientNames[m.itemId] ?? t('inventory.unknownIngredient'))
+          : (supplyNames[m.itemId] ?? t('inventory.unknownSupply'));
       const quantity =
         m.itemType === 'INGREDIENT'
           ? m.quantityPortions

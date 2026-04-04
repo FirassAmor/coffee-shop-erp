@@ -36,30 +36,36 @@ export function ClaimsWidget({ restaurantId }: ClaimsWidgetProps) {
       }}
     >
       {/* background glow */}
-      <div className={clsx(
-        'pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full blur-2xl opacity-[0.1] transition-opacity duration-300 group-hover:opacity-[0.2]',
-        hasPending ? 'bg-red-500' : 'bg-gray-400'
-      )} />
+      <div
+        className={clsx(
+          'pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full blur-2xl opacity-[0.1] transition-opacity duration-300 group-hover:opacity-[0.2]',
+          hasPending ? 'bg-red-500' : 'bg-gray-400'
+        )}
+      />
 
       <div className="relative flex items-start justify-between mb-3">
         <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
           {t('dashboard.claimsWidget.pendingClaims')}
         </p>
-        <div className={clsx(
-          'p-2 rounded-xl',
-          hasPending
-            ? 'bg-gradient-to-br from-red-400 to-rose-600 shadow-sm'
-            : 'bg-gradient-to-br from-gray-300 to-gray-400'
-        )}>
+        <div
+          className={clsx(
+            'p-2 rounded-xl',
+            hasPending
+              ? 'bg-gradient-to-br from-red-400 to-rose-600 shadow-sm'
+              : 'bg-gradient-to-br from-gray-300 to-gray-400'
+          )}
+        >
           <Bell className="w-4 h-4 text-white" />
         </div>
       </div>
 
       <div className="relative flex-1">
-        <p className={clsx(
-          'text-3xl font-extrabold leading-none tracking-tight',
-          hasPending ? 'text-red-600' : 'text-gray-900'
-        )}>
+        <p
+          className={clsx(
+            'text-3xl font-extrabold leading-none tracking-tight',
+            hasPending ? 'text-red-600' : 'text-gray-900'
+          )}
+        >
           {stats.pendingClaims}
         </p>
         <div className="mt-2 space-y-0.5">

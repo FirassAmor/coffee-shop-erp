@@ -96,7 +96,9 @@ export function MetricsCards({ analytics }: MetricsCardsProps) {
           className="group relative overflow-hidden bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-lg transition-all duration-300 p-5"
         >
           {/* subtle gradient tint in top-right corner */}
-          <div className={`pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full bg-gradient-to-br ${metric.gradient} opacity-[0.07] blur-xl transition-all duration-300 group-hover:opacity-[0.14]`} />
+          <div
+            className={`pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full bg-gradient-to-br ${metric.gradient} opacity-[0.07] blur-xl transition-all duration-300 group-hover:opacity-[0.14]`}
+          />
 
           <div className="relative flex items-start justify-between mb-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
@@ -114,9 +116,7 @@ export function MetricsCards({ analytics }: MetricsCardsProps) {
             {metric.change !== undefined && (
               <span
                 className={`mb-0.5 flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                  metric.change >= 0
-                    ? 'bg-emerald-50 text-emerald-700'
-                    : 'bg-red-50 text-red-600'
+                  metric.change >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'
                 }`}
               >
                 {metric.change >= 0 ? (

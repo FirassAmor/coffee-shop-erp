@@ -38,7 +38,9 @@ export function LanguageSwitcher({ theme = 'dark', iconOnly = false }: LanguageS
       }
     };
     document.addEventListener('mousedown', handler);
-    return () => { document.removeEventListener('mousedown', handler); };
+    return () => {
+      document.removeEventListener('mousedown', handler);
+    };
   }, []);
 
   const handleSelect = (code: string) => {
@@ -52,7 +54,9 @@ export function LanguageSwitcher({ theme = 'dark', iconOnly = false }: LanguageS
     <div ref={ref} className="relative">
       <button
         type="button"
-        onClick={() => { setOpen((v) => !v); }}
+        onClick={() => {
+          setOpen((v) => !v);
+        }}
         className={`flex items-center justify-center transition-all ${
           iconOnly
             ? `gap-1 px-2 py-1 rounded-full text-xs font-bold border ${
@@ -73,9 +77,7 @@ export function LanguageSwitcher({ theme = 'dark', iconOnly = false }: LanguageS
         <span className="text-base leading-none">{current.flag}</span>
         <span>{current.label}</span>
         {!iconOnly && (
-          <ChevronDown
-            className={`h-3 w-3 transition-transform ${open ? 'rotate-180' : ''}`}
-          />
+          <ChevronDown className={`h-3 w-3 transition-transform ${open ? 'rotate-180' : ''}`} />
         )}
       </button>
 
@@ -87,7 +89,9 @@ export function LanguageSwitcher({ theme = 'dark', iconOnly = false }: LanguageS
               type="button"
               role="option"
               aria-selected={lang.code === currentLang}
-              onClick={() => { handleSelect(lang.code); }}
+              onClick={() => {
+                handleSelect(lang.code);
+              }}
               className={`w-full flex items-center gap-3 px-3 py-2 text-sm transition-colors ${
                 lang.code === currentLang
                   ? 'bg-amber-50 text-amber-700 font-semibold'
