@@ -673,9 +673,9 @@ export default function ClaimsPage() {
       )}
 
       {/* Filters */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:flex xl:flex-wrap xl:items-center">
+      <div className="grid grid-cols-12 gap-3">
         {/* Search */}
-        <div className="relative min-w-0 sm:col-span-2 xl:w-full xl:max-w-xs xl:flex-1">
+        <div className="relative col-span-12 min-w-0 sm:col-span-6 xl:col-span-3">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
           <input
             type="text"
@@ -688,47 +688,56 @@ export default function ClaimsPage() {
           />
         </div>
 
-        <Select
-          value={statusFilter}
-          onChange={(e) => {
-            setStatusFilter(e.target.value as ClaimStatus | '');
-          }}
-          className="w-full min-w-0"
-        >
-          {STATUS_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {t(opt.tKey)}
-            </option>
-          ))}
-        </Select>
+        <div className="col-span-12 min-w-0 sm:col-span-6 xl:col-span-3">
+          <Select
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value as ClaimStatus | '');
+              setPage(1);
+            }}
+            className="w-full min-w-0"
+          >
+            {STATUS_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {t(opt.tKey)}
+              </option>
+            ))}
+          </Select>
+        </div>
 
-        <Select
-          value={priorityFilter}
-          onChange={(e) => {
-            setPriorityFilter(e.target.value as ClaimPriority | '');
-          }}
-          className="w-full min-w-0"
-        >
-          {PRIORITY_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {t(opt.tKey)}
-            </option>
-          ))}
-        </Select>
+        <div className="col-span-12 min-w-0 sm:col-span-6 xl:col-span-3">
+          <Select
+            value={priorityFilter}
+            onChange={(e) => {
+              setPriorityFilter(e.target.value as ClaimPriority | '');
+              setPage(1);
+            }}
+            className="w-full min-w-0"
+          >
+            {PRIORITY_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {t(opt.tKey)}
+              </option>
+            ))}
+          </Select>
+        </div>
 
-        <Select
-          value={categoryFilter}
-          onChange={(e) => {
-            setCategoryFilter(e.target.value as ClaimCategory | '');
-          }}
-          className="w-full min-w-0"
-        >
-          {CATEGORY_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {t(opt.tKey)}
-            </option>
-          ))}
-        </Select>
+        <div className="col-span-12 min-w-0 sm:col-span-6 xl:col-span-3">
+          <Select
+            value={categoryFilter}
+            onChange={(e) => {
+              setCategoryFilter(e.target.value as ClaimCategory | '');
+              setPage(1);
+            }}
+            className="w-full min-w-0"
+          >
+            {CATEGORY_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {t(opt.tKey)}
+              </option>
+            ))}
+          </Select>
+        </div>
       </div>
 
       {/* Error */}

@@ -14,7 +14,6 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  X,
   Clock,
 } from 'lucide-react';
 import { useInventoryStore } from '@/store/inventoryStore';
@@ -179,7 +178,7 @@ function EmptyState() {
 // ============================================================================
 
 export function MovementHistoryPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const { t } = useTranslation();
   const { currentRestaurant } = useRestaurantStore();
   const {
@@ -372,17 +371,6 @@ export function MovementHistoryPage() {
     }
   }, []);
 
-  const clearFilters = useCallback(() => {
-    setSearch('');
-    setItemTypeFilter(null);
-    setMovementTypeFilter(null);
-    setReasonFilter(null);
-    setStartDate('');
-    setEndDate('');
-    setCurrentPage(1);
-    setSearchParams({});
-  }, [setSearchParams]);
-
   const hasActiveFilters = [
     search,
     itemTypeFilter,
@@ -485,17 +473,6 @@ export function MovementHistoryPage() {
               className={`h-4 w-4 transition-transform ${showFilters ? 'rotate-180' : ''}`}
             />
           </button>
-
-          {/* Clear Filters */}
-          {hasActiveFilters && (
-            <button
-              onClick={clearFilters}
-              className="flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-600 hover:bg-gray-50"
-            >
-              <X className="h-4 w-4" />
-              {t('common.clear')}
-            </button>
-          )}
         </div>
 
         {/* Filter Panel */}

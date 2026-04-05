@@ -15,7 +15,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Package,
-  X,
 } from 'lucide-react';
 import { Select } from '@/components/ui/Select';
 import { ResponsiveButtonLink } from '@/components/ui/ResponsiveButton';
@@ -547,19 +546,11 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
     setSelectedIds(new Set());
   }, []);
 
-  const clearFilters = useCallback(() => {
-    setSearch('');
-    setCategoryFilter(null);
-    setStatusFilter(null);
-  }, []);
-
   // Loading state
   if (ingredientsLoading && ingredients.length === 0) {
     return <IngredientListSkeleton />;
   }
 
-  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
-  const hasActiveFilters = search || categoryFilter || statusFilter;
   const allSelected =
     paginatedIngredients.length > 0 && paginatedIngredients.every((i) => selectedIds.has(i.id));
 
@@ -759,17 +750,6 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
               </>
             )}
           </div>
-
-          {/* Clear Filters */}
-          {hasActiveFilters && (
-            <button
-              onClick={clearFilters}
-              className="flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-600 hover:bg-gray-50"
-            >
-              <X className="h-4 w-4" />
-              {t('common.clear')}
-            </button>
-          )}
         </div>
       </div>
 

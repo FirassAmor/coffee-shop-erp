@@ -17,6 +17,7 @@ interface ResponsiveActionBarProps {
   title: string;
   moreLabel?: string;
   visibleCount?: number;
+  mobileScrollable?: boolean;
   desktopClassName?: string;
   mobileClassName?: string;
   activeClassName?: string;
@@ -29,6 +30,7 @@ export function ResponsiveActionBar({
   title,
   moreLabel = 'More',
   visibleCount = 4,
+  mobileScrollable = false,
   desktopClassName = 'hidden sm:flex sm:flex-wrap sm:gap-2',
   mobileClassName = 'flex flex-wrap gap-2 sm:hidden',
   activeClassName = 'bg-amber-600 text-white border-amber-600 shadow-sm',
@@ -45,11 +47,15 @@ export function ResponsiveActionBar({
   const needsMore = items.length > visibleCount;
 
   const baseButtonClassName =
-    'inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border px-4 py-2.5 text-sm font-medium transition-all';
+    'inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-2xl border px-4 py-2.5 text-sm font-medium transition-all';
+
+  const resolvedMobileClassName = mobileScrollable
+    ? 'flex gap-2 overflow-x-auto pb-1 sm:hidden [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden'
+    : mobileClassName;
 
   return (
     <>
-      <div className={mobileClassName}>
+      <div className={resolvedMobileClassName}>
         {visibleItems.map((item) => (
           <button
             key={item.id}

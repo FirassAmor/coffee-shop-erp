@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, forwardRef } from 'react';
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, Check } from 'lucide-react';
+import { ChevronDown, Check, X } from 'lucide-react';
 import { twMerge } from 'tailwind-merge';
 
 export interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
@@ -125,6 +125,8 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
 
     const currentValue = isControlled ? String(value) : internalValue;
     const selectedOption = options.find((o) => o.value === currentValue);
+    const canClear =
+      !disabled && currentValue !== '' && options.some((option) => option.value === '');
 
     useEffect(() => {
       const handler = (e: MouseEvent) => {
@@ -198,6 +200,12 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
       setIsOpen(false);
     };
 
+    const handleClear = (event: React.MouseEvent<HTMLButtonElement>) => {
+      event.preventDefault();
+      event.stopPropagation();
+      handleSelect('');
+    };
+
     return (
       <div ref={wrapperRef} className={twMerge('relative', wrapperClassName)}>
         {/* Trigger button */}
@@ -211,7 +219,8 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           }}
           className={twMerge(
             'w-full rounded-lg border border-gray-300 bg-white',
-            'pl-3 pr-8 py-2 text-sm text-left text-gray-700 shadow-sm cursor-pointer transition-colors',
+            'pl-3 py-2 text-sm text-left text-gray-700 shadow-sm cursor-pointer transition-colors',
+            canClear ? 'pr-14' : 'pr-8',
             'focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20',
             'disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-gray-50',
             isOpen && 'border-primary-500 ring-2 ring-primary-500/20',
@@ -222,6 +231,16 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             {selectedOption?.label ?? '\u00A0'}
           </span>
         </button>
+        {canClear && (
+          <button
+            type="button"
+            onClick={handleClear}
+            aria-label="Clear selection"
+            className="absolute right-8 top-1/2 -translate-y-1/2 rounded p-0.5 text-gray-400 transition-colors hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        )}
         <ChevronDown
           className={twMerge(
             'pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 transition-transform duration-150',

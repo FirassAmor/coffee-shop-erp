@@ -16,8 +16,8 @@ export function MenuCategoryTabs({ categories, activeId, onChange }: MenuCategor
       title="Categories"
       moreLabel="More"
       visibleCount={4}
+      mobileScrollable={true}
       desktopClassName="hidden sm:flex sm:flex-wrap sm:gap-1.5"
-      mobileClassName="flex flex-wrap gap-1.5 sm:hidden"
       activeClassName="bg-amber-600 text-white border-amber-600 shadow-sm shadow-amber-600/30"
       inactiveClassName="bg-gray-100 text-gray-600 border-gray-200 hover:bg-amber-50 hover:text-amber-700 hover:border-amber-200"
       items={categories.map((cat) => ({

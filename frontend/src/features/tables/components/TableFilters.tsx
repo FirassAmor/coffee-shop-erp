@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import type { Table, TableStatus } from '@/types';
 import type { TableFilters as TableFiltersType } from '@/store/tableStore';
@@ -30,8 +29,6 @@ export function TableFilters({ filters, onChange, tables }: TableFiltersProps) {
     }
     return Array.from(locs).sort();
   }, [tables]);
-
-  const hasActiveFilters = filters.status ?? filters.location;
 
   const filteredCount = tables.filter((t) => {
     if (filters.status && t.status !== filters.status) {
@@ -76,18 +73,6 @@ export function TableFilters({ filters, onChange, tables }: TableFiltersProps) {
             </option>
           ))}
         </Select>
-      )}
-
-      {hasActiveFilters && (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            onChange({});
-          }}
-        >
-          {t('common.clearFilters')}
-        </Button>
       )}
 
       <span className="ml-auto text-sm text-gray-500">

@@ -14,7 +14,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Box,
-  X,
 } from 'lucide-react';
 import { Select } from '@/components/ui/Select';
 import { ResponsiveButtonLink } from '@/components/ui/ResponsiveButton';
@@ -540,19 +539,11 @@ export function SupplyList({ onAddBoxes, onUseBox }: SupplyListProps) {
     setSelectedIds(new Set());
   }, []);
 
-  const clearFilters = useCallback(() => {
-    setSearch('');
-    setCategoryFilter(null);
-    setStatusFilter(null);
-  }, []);
-
   // Loading state
   if (suppliesLoading && supplies.length === 0) {
     return <SupplyListSkeleton />;
   }
 
-  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
-  const hasActiveFilters = search || categoryFilter || statusFilter;
   const allSelected =
     paginatedSupplies.length > 0 && paginatedSupplies.every((s) => selectedIds.has(s.id));
 
@@ -750,17 +741,6 @@ export function SupplyList({ onAddBoxes, onUseBox }: SupplyListProps) {
               </>
             )}
           </div>
-
-          {/* Clear Filters */}
-          {hasActiveFilters && (
-            <button
-              onClick={clearFilters}
-              className="flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-600 hover:bg-gray-50"
-            >
-              <X className="h-4 w-4" />
-              Clear
-            </button>
-          )}
         </div>
       </div>
 
