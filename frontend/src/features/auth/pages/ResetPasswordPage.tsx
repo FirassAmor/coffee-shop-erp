@@ -7,6 +7,7 @@ import { useAuthStore } from '@/store/authStore';
 import { Button } from '@/components/ui/Button';
 import { PasswordInput } from '@/components/auth/PasswordInput';
 import { PasswordStrengthIndicator } from '@/components/auth/PasswordStrengthIndicator';
+import { pageSubtitleClass, pageTitleClass } from '../../../components/ui/PageHeader';
 
 const resetPasswordSchema = z
   .object({
@@ -128,8 +129,8 @@ export function ResetPasswordPage() {
 
   return (
     <div>
-      <h2 className="text-2xl font-bold text-gray-900">Reset your password</h2>
-      <p className="mt-2 text-gray-600">Please enter your new password below.</p>
+      <h2 className={pageTitleClass}>Reset your password</h2>
+      <p className={pageSubtitleClass}>Please enter your new password below.</p>
 
       <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-6">
         {error && <div className="rounded-lg bg-red-50 p-4 text-sm text-red-600">{error}</div>}

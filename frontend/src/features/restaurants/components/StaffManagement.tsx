@@ -4,6 +4,7 @@ import { useRestaurantStore } from '@/store/restaurantStore';
 import { Card, CardHeader, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import type { RestaurantStaff, StaffRole } from '@/types/restaurant';
@@ -314,18 +315,18 @@ function AddStaffModal({ restaurantId, onClose, onSuccess: _onSuccess }: AddStaf
             <label className="block text-sm font-medium text-gray-700">
               {t('common.staff.roleLabel')}
             </label>
-            <select
+            <Select
               value={role}
               onChange={(e) => {
                 setRole(e.target.value as StaffRole);
               }}
-              className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
+              className="mt-1"
             >
               <option value="MANAGER">{t('common.staff.roleManager')}</option>
               <option value="STAFF">{t('common.staff.roleStaff')}</option>
               <option value="KITCHEN">{t('common.staff.roleKitchen')}</option>
               <option value="CASHIER">{t('common.staff.roleCashier')}</option>
-            </select>
+            </Select>
           </div>
 
           <div className="space-y-2">

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Select } from '@/components/ui/Select';
 import { X, TrendingUp, Package, AlertTriangle } from 'lucide-react';
 import { useInventoryStore } from '@/store/inventoryStore';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
@@ -206,20 +207,20 @@ export function AddStockModal({ ingredient, onClose, onSuccess }: AddStockModalP
             <label htmlFor="add-reason" className="block text-sm font-medium text-gray-700">
               {t('common.reasonLabel')}
             </label>
-            <select
+            <Select
               id="add-reason"
               value={reason}
               onChange={(e) => {
                 setReason(e.target.value as MovementReason);
               }}
-              className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+              className="mt-1"
             >
               {ADD_REASONS.map((r) => (
                 <option key={r.value} value={r.value}>
                   {t(r.tKey)}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Cost (for purchases) */}

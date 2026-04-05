@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Box } from 'lucide-react';
+import { useParams } from 'react-router-dom';
+import { Box } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { BackIconLink } from '../../../components/ui/BackIconButton';
 import { useInventoryStore } from '@/store/inventoryStore';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { SupplyForm } from '../components/SupplyForm';
@@ -50,13 +51,7 @@ export function SupplyEditPage() {
         <Box className="mx-auto h-12 w-12 text-gray-400" />
         <h2 className="mt-4 text-lg font-medium text-gray-900">{t('inventory.supplyNotFound')}</h2>
         <p className="mt-2 text-gray-500">{t('inventory.supplyNotFoundDesc')}</p>
-        <Link
-          to="/inventory/supplies"
-          className="mt-4 inline-flex items-center gap-2 text-primary-600 hover:text-primary-700"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          {t('inventory.backToSupplies')}
-        </Link>
+        <BackIconLink to="/inventory/supplies" className="mt-4" />
       </div>
     );
   }

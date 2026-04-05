@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Select } from '@/components/ui/Select';
 import { useAdminStore } from '../store/adminStore';
 import type { SubscriptionPlan } from '../services/adminService';
 import toast from 'react-hot-toast';
@@ -57,13 +58,12 @@ export function SubscriptionEditor({ restaurantId, currentPlanName }: Props) {
         <label htmlFor="plan-select" className="block text-sm font-medium text-gray-700 mb-1">
           Subscription Plan
         </label>
-        <select
+        <Select
           id="plan-select"
           value={selectedPlanId}
           onChange={(e) => {
             setSelectedPlanId(e.target.value);
           }}
-          className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
         >
           <option value="">Select a plan</option>
           {plans.map((plan: SubscriptionPlan) => (
@@ -71,7 +71,7 @@ export function SubscriptionEditor({ restaurantId, currentPlanName }: Props) {
               {plan.displayName || plan.name} — ${plan.price}/mo
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       {selectedPlan && (

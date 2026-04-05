@@ -2,18 +2,26 @@ import { useEffect, useState } from 'react';
 import {
   AlertCircle,
   Loader2,
-  RefreshCw,
   ShoppingCart,
   Eye,
   Plus,
   ChevronLeft,
   ChevronRight,
   XCircle,
+  Calendar,
+  UtensilsCrossed,
+  Table2,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
+import { MobileBottomSheet } from '@/components/ui/MobileBottomSheet';
+import { pageSubtitleClass, pageTitleClass } from '../../../components/ui/PageHeader';
+import { ResponsiveActionBar } from '@/components/ui/ResponsiveActionBar';
+import { RefreshButton, ResponsiveButton } from '@/components/ui/ResponsiveButton';
+import { Select } from '@/components/ui/Select';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { useOrderStore } from '@/store/orderStore';
 import { useTableStore } from '@/store/tableStore';
@@ -79,6 +87,7 @@ export default function OrdersPage() {
   const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
   const [cancelReason, setCancelReason] = useState('');
   const [cancelling, setCancelling] = useState(false);
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
 
   const { user } = useAuthStore();
   const isStaff = user ? STAFF_ROLES.includes(user.role) : false;
@@ -188,6 +197,17 @@ export default function OrdersPage() {
     return statusCounts[status];
   };
 
+  const selectedDateLabel = t(
+    DATE_RANGE_OPTIONS.find((opt) => opt.value === filters.dateRange)?.tKey ?? 'orders.today'
+  );
+  const selectedTypeLabel = t(
+    ORDER_TYPE_OPTIONS.find((opt) => opt.value === filters.orderType)?.tKey ?? 'orders.allTypes'
+  );
+  const selectedTableLabel =
+    filters.tableId && tableNumberMap.get(filters.tableId)
+      ? `${t('orders.table')} ${tableNumberMap.get(filters.tableId)}`
+      : t('orders.allTables');
+
   if (!currentRestaurant) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -201,110 +221,227 @@ export default function OrdersPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">{t('orders.title')}</h1>
-          <div className="flex items-center gap-2 mt-1">
-            <p className="text-gray-500">{t('orders.subtitle')}</p>
-            {lastFetchedAt && (
-              <span className="text-xs text-gray-400">
-                -- {t('orders.updatedAt', { time: lastFetchedAt.toLocaleTimeString() })}
-              </span>
-            )}
-          </div>
+          <h1 className={pageTitleClass}>{t('orders.title')}</h1>
+          <p className={pageSubtitleClass}>{t('orders.subtitle')}</p>
+          {lastFetchedAt && (
+            <p className="text-xs text-gray-400 mt-0.5">
+              -- {t('orders.updatedAt', { time: lastFetchedAt.toLocaleTimeString() })}
+            </p>
+          )}
         </div>
-        <div className="flex gap-2">
-          <Button
+        <div className="flex flex-wrap items-center gap-2 self-start">
+          <ResponsiveButton
             onClick={() => {
               setShowCreateModal(true);
             }}
+            label={t('orders.newOrder')}
+            icon={<Plus className="w-4 h-4" />}
             className="bg-amber-600 hover:bg-amber-700 text-white"
-            leftIcon={<Plus className="w-4 h-4" />}
-          >
-            {t('orders.newOrder')}
-          </Button>
-          <Button variant="outline" onClick={handleRefresh} disabled={loading}>
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-          </Button>
+          />
+          <RefreshButton
+            onClick={handleRefresh}
+            disabled={loading}
+            label={t('common.refresh')}
+            spinning={loading}
+          />
         </div>
       </div>
 
       {/* Filters */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between flex-wrap">
-        <div className="flex gap-2 flex-wrap items-center">
-          <span className="text-sm text-gray-500">{t('orders.filterDate')}</span>
-          <select
-            className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
-            value={filters.dateRange}
-            onChange={(e) => {
-              setFilters({ dateRange: e.target.value as OrderDateRangeFilter });
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap gap-2 sm:hidden">
+          <button
+            type="button"
+            onClick={() => {
+              setShowMobileFilters(true);
             }}
+            className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-sm"
           >
-            {DATE_RANGE_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {t(opt.tKey)}
-              </option>
-            ))}
-          </select>
-          <span className="text-sm text-gray-500 ml-2">{t('orders.filterType')}</span>
-          <select
-            className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
-            value={filters.orderType}
-            onChange={(e) => {
-              setFilters({ orderType: e.target.value as OrderTypeFilter });
+            <Calendar className="h-4 w-4 text-amber-600" />
+            <span>{selectedDateLabel}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setShowMobileFilters(true);
             }}
+            className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-sm"
           >
-            {ORDER_TYPE_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {t(opt.tKey)}
-              </option>
-            ))}
-          </select>
-          <span className="text-sm text-gray-500 ml-2">{t('orders.filterTable')}</span>
-          <select
-            className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
-            value={filters.tableId ?? ''}
-            onChange={(e) => {
-              setFilters({ tableId: e.target.value || undefined });
+            <UtensilsCrossed className="h-4 w-4 text-amber-600" />
+            <span>{selectedTypeLabel}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setShowMobileFilters(true);
             }}
+            className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-sm"
           >
-            <option value="">{t('orders.allTables')}</option>
-            {tables
-              .slice()
-              .sort((a, b) => a.tableNumber - b.tableNumber)
-              .map((t_) => (
-                <option key={t_.id} value={t_.id}>
-                  {t('orders.table')} {t_.tableNumber}
+            <Table2 className="h-4 w-4 text-amber-600" />
+            <span>{selectedTableLabel}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setShowMobileFilters(true);
+            }}
+            className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm font-medium text-gray-700 shadow-sm"
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+            <span>{t('common.filters')}</span>
+          </button>
+        </div>
+        <div className="hidden sm:flex sm:flex-wrap gap-3 items-center">
+          <div className="flex shrink-0 items-center gap-1.5">
+            <span className="whitespace-nowrap text-sm text-gray-500">
+              {t('orders.filterDate')}
+            </span>
+            <Select
+              className="py-1.5"
+              value={filters.dateRange}
+              onChange={(e) => {
+                setFilters({ dateRange: e.target.value as OrderDateRangeFilter });
+              }}
+            >
+              {DATE_RANGE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {t(opt.tKey)}
                 </option>
               ))}
-          </select>
+            </Select>
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <span className="whitespace-nowrap text-sm text-gray-500">
+              {t('orders.filterType')}
+            </span>
+            <Select
+              className="py-1.5"
+              value={filters.orderType}
+              onChange={(e) => {
+                setFilters({ orderType: e.target.value as OrderTypeFilter });
+              }}
+            >
+              {ORDER_TYPE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {t(opt.tKey)}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <span className="whitespace-nowrap text-sm text-gray-500">
+              {t('orders.filterTable')}
+            </span>
+            <Select
+              className="py-1.5"
+              value={filters.tableId ?? ''}
+              onChange={(e) => {
+                setFilters({ tableId: e.target.value || undefined });
+              }}
+            >
+              <option value="">{t('orders.allTables')}</option>
+              {tables
+                .slice()
+                .sort((a, b) => a.tableNumber - b.tableNumber)
+                .map((t_) => (
+                  <option key={t_.id} value={t_.id}>
+                    {t('orders.table')} {t_.tableNumber}
+                  </option>
+                ))}
+            </Select>
+          </div>
         </div>
-        <div className="flex gap-2 flex-wrap">
-          {STATUS_FILTER_OPTIONS.map((opt) => {
-            const count = getTabCount(opt.value);
-            return (
-              <button
-                key={opt.value}
-                onClick={() => {
-                  setFilters({ status: opt.value });
-                }}
-                className={`
-                  px-4 py-1.5 rounded-full text-sm font-medium
-                  border transition-colors
-                  ${
-                    filters.status === opt.value
-                      ? 'bg-amber-600 text-white border-amber-600'
-                      : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300'
-                  }
-                `}
-              >
-                {t(opt.tKey)}
-                {count !== undefined && ` (${count})`}
-              </button>
-            );
-          })}
-        </div>
+        <ResponsiveActionBar
+          title={t('orders.title')}
+          moreLabel="More"
+          visibleCount={4}
+          items={STATUS_FILTER_OPTIONS.map((opt) => ({
+            id: opt.value,
+            label: t(opt.tKey),
+            badge: getTabCount(opt.value),
+            selected: filters.status === opt.value,
+            onSelect: () => {
+              setFilters({ status: opt.value });
+            },
+          }))}
+        />
       </div>
+
+      <MobileBottomSheet
+        open={showMobileFilters}
+        title={t('common.filters')}
+        onClose={() => {
+          setShowMobileFilters(false);
+        }}
+      >
+        <div className="space-y-4">
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-gray-700">
+              {t('orders.filterDate')}
+            </label>
+            <Select
+              value={filters.dateRange}
+              onChange={(e) => {
+                setFilters({ dateRange: e.target.value as OrderDateRangeFilter });
+              }}
+            >
+              {DATE_RANGE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {t(opt.tKey)}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-gray-700">
+              {t('orders.filterType')}
+            </label>
+            <Select
+              value={filters.orderType}
+              onChange={(e) => {
+                setFilters({ orderType: e.target.value as OrderTypeFilter });
+              }}
+            >
+              {ORDER_TYPE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {t(opt.tKey)}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-gray-700">
+              {t('orders.filterTable')}
+            </label>
+            <Select
+              value={filters.tableId ?? ''}
+              onChange={(e) => {
+                setFilters({ tableId: e.target.value || undefined });
+              }}
+            >
+              <option value="">{t('orders.allTables')}</option>
+              {tables
+                .slice()
+                .sort((a, b) => a.tableNumber - b.tableNumber)
+                .map((t_) => (
+                  <option key={t_.id} value={t_.id}>
+                    {t('orders.table')} {t_.tableNumber}
+                  </option>
+                ))}
+            </Select>
+          </div>
+          <Button
+            className="w-full"
+            onClick={() => {
+              setShowMobileFilters(false);
+            }}
+          >
+            Done
+          </Button>
+        </div>
+      </MobileBottomSheet>
 
       {/* Error display */}
       {error && (

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { RefreshCw, Download, AlertCircle, BarChart3 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
+import { ResponsiveButton } from '@/components/ui/ResponsiveButton';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { useAnalyticsStore } from '@/store/analyticsStore';
 import { type CsvTranslations } from '@/services/analyticsService';
@@ -13,6 +14,11 @@ import { CategoryPieChart } from '../components/CategoryPieChart';
 import { HourlyHeatmap } from '../components/HourlyHeatmap';
 import { TopProductsTable } from '../components/TopProductsTable';
 import toast from 'react-hot-toast';
+import {
+  pageEyebrowClass,
+  pageSubtitleOnDarkClass,
+  pageTitleOnDarkClass,
+} from '@/components/ui/PageHeader';
 
 export default function DashboardPage() {
   const { t } = useTranslation();
@@ -106,34 +112,28 @@ export default function DashboardPage() {
 
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-amber-400/80 mb-1">
-              {t('dashboard.title')}
-            </p>
-            <h1 className="text-2xl font-extrabold text-white leading-tight">
-              {currentRestaurant.name}
-            </h1>
-            <p className="text-sm text-gray-400 mt-0.5">
+            <p className={pageEyebrowClass}>{t('dashboard.title')}</p>
+            <h1 className={pageTitleOnDarkClass}>{currentRestaurant.name}</h1>
+            <p className={pageSubtitleOnDarkClass}>
               {t('dashboard.subtitle', { restaurant: currentRestaurant.name })}
             </p>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
-            <button
+            <ResponsiveButton
               onClick={fetchAnalytics}
               disabled={loading}
-              className="flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/20 px-3.5 py-2 text-sm font-medium text-white transition-all disabled:opacity-50"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-              {t('dashboard.refresh')}
-            </button>
-            <button
+              label={t('dashboard.refresh')}
+              icon={<RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />}
+              className="bg-white/10 hover:bg-white/20 text-white"
+            />
+            <ResponsiveButton
               onClick={handleExport}
               disabled={exporting || loading}
-              className="flex items-center gap-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 px-3.5 py-2 text-sm font-semibold text-white shadow-lg shadow-amber-500/30 transition-all disabled:opacity-50"
-            >
-              <Download className="w-3.5 h-3.5" />
-              {exporting ? t('dashboard.exporting') : t('dashboard.exportCsv')}
-            </button>
+              label={exporting ? t('dashboard.exporting') : t('dashboard.exportCsv')}
+              icon={<Download className="w-3.5 h-3.5" />}
+              className="bg-amber-500 hover:bg-amber-400 text-white shadow-lg shadow-amber-500/30"
+            />
           </div>
         </div>
       </div>

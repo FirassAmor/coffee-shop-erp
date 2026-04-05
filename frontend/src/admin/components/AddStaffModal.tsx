@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Select } from '@/components/ui/Select';
 
 interface Props {
   isOpen: boolean;
@@ -106,19 +107,18 @@ export function AddStaffModal({ isOpen, onClose, onSubmit }: Props) {
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Role</label>
-            <select
+            <Select
               value={form.role}
               onChange={(e) => {
                 update('role', e.target.value);
               }}
-              className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
               {ROLES.map((r) => (
                 <option key={r} value={r}>
                   {r}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div className="flex justify-end gap-3 pt-2">

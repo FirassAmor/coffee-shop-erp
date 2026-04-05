@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { X, Package, Calculator } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Select } from '@/components/ui/Select';
 import { useInventoryStore } from '@/store/inventoryStore';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import type { Supply, MovementReason } from '@/types/inventory';
@@ -190,20 +191,19 @@ export function AddBoxesModal({ supply, onClose, onSuccess }: AddBoxesModalProps
             <label htmlFor="reason" className="mb-1 block text-sm font-medium text-gray-700">
               {t('common.reasonLabel')} <span className="text-red-500">*</span>
             </label>
-            <select
+            <Select
               id="reason"
               value={formData.reason}
               onChange={(e) => {
                 handleChange('reason', e.target.value as MovementReason);
               }}
-              className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
             >
               {REASON_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
                   {t(option.tKey)}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Cost (for purchases) */}

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useTableStore } from '@/store/tableStore';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 
 type OrderSource = 'COUNTER' | 'PHONE' | 'DELIVERY';
 
@@ -96,12 +97,12 @@ export function CreateOrderStep1({
           <span className="text-xs text-gray-400">{t('orders.createOrder.step1.optional')}</span>
         </div>
 
-        <select
+        <Select
           value={tableId}
           onChange={(e) => {
             onTableChange(e.target.value);
           }}
-          className="block w-full h-11 px-3 border border-gray-300 rounded-lg shadow-sm text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white"
+          className="h-11"
         >
           <option value="">{t('orders.createOrder.step1.noTable')}</option>
           {availableTables.map((tbl) => (
@@ -111,7 +112,7 @@ export function CreateOrderStep1({
               {t('orders.createOrder.step1.seats', { count: tbl.capacity })}
             </option>
           ))}
-        </select>
+        </Select>
 
         {availableTables.length === 0 && (
           <p className="text-xs text-amber-600 bg-amber-50 px-3 py-2 rounded-lg">

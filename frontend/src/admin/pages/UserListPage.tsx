@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import { Select } from '@/components/ui/Select';
 import { useNavigate } from 'react-router-dom';
 import { useAdminStore } from '../store/adminStore';
 import { RoleBadge } from '../components/RoleBadge';
@@ -70,12 +71,11 @@ export function UserListPage() {
           }}
           className="px-3 py-2 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm w-full sm:w-72"
         />
-        <select
+        <Select
           value={roleFilter}
           onChange={(e) => {
             handleRoleChange(e.target.value);
           }}
-          className="px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
         >
           <option value="">All Roles</option>
           <option value="owner">Owner</option>
@@ -83,7 +83,7 @@ export function UserListPage() {
           <option value="staff">Staff</option>
           <option value="kitchen">Kitchen</option>
           <option value="cashier">Cashier</option>
-        </select>
+        </Select>
       </div>
 
       {/* Table */}

@@ -2,7 +2,6 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import {
   AlertCircle,
   Loader2,
-  RefreshCw,
   MessageSquare,
   Eye,
   Trash2,
@@ -14,10 +13,18 @@ import {
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
+import { Select } from '@/components/ui/Select';
 import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
+import {
+  pageHeaderActionsClass,
+  pageHeaderLayoutClass,
+  pageSubtitleClass,
+  pageTitleClass,
+} from '../../../components/ui/PageHeader';
+import { RefreshButton } from '@/components/ui/ResponsiveButton';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { useClaimStore } from '@/store/claimStore';
 import type { Claim, ClaimStatus, ClaimPriority, ClaimCategory } from '@/types';
@@ -239,16 +246,16 @@ function ClaimDetailModal({
           <div className="flex items-center gap-2 shrink-0">
             {/* Status Dropdown */}
             {claim.status !== 'CLOSED' && (
-              <select
+              <Select
                 value={claim.status}
                 onChange={(e) => handleStatusChange(e.target.value as ClaimStatus)}
-                className="px-2 py-1 border border-gray-300 rounded text-xs focus:ring-2 focus:ring-primary-500"
+                className="py-1 text-xs"
               >
                 <option value="PENDING">{t('claims.pending')}</option>
                 <option value="UNDER_REVIEW">{t('claims.underReview')}</option>
                 <option value="RESOLVED">{t('claims.resolved')}</option>
                 <option value="CLOSED">{t('claims.closed')}</option>
-              </select>
+              </Select>
             )}
             <button onClick={onClose} className="p-1 text-gray-400 hover:text-gray-600">
               <X className="h-5 w-5" />
@@ -602,15 +609,19 @@ export default function ClaimsPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className={pageHeaderLayoutClass}>
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">{t('claims.title')}</h1>
-          <p className="text-sm text-gray-500 mt-1">{t('claims.subtitle')}</p>
+          <h1 className={pageTitleClass}>{t('claims.title')}</h1>
+          <p className={pageSubtitleClass}>{t('claims.subtitle')}</p>
         </div>
-        <Button variant="secondary" onClick={handleRefresh} disabled={loading}>
-          <RefreshCw className={clsx('h-4 w-4', loading && 'animate-spin')} />
-          {t('common.refresh')}
-        </Button>
+        <div className={pageHeaderActionsClass}>
+          <RefreshButton
+            onClick={handleRefresh}
+            disabled={loading}
+            label={t('common.refresh')}
+            spinning={loading}
+          />
+        </div>
       </div>
 
       {/* Stats */}
@@ -662,9 +673,9 @@ export default function ClaimsPage() {
       )}
 
       {/* Filters */}
-      <div className="flex flex-wrap gap-3 items-center">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:flex xl:flex-wrap xl:items-center">
         {/* Search */}
-        <div className="relative flex-1 min-w-[200px] max-w-xs">
+        <div className="relative min-w-0 sm:col-span-2 xl:w-full xl:max-w-xs xl:flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
           <input
             type="text"
@@ -677,47 +688,47 @@ export default function ClaimsPage() {
           />
         </div>
 
-        <select
+        <Select
           value={statusFilter}
           onChange={(e) => {
             setStatusFilter(e.target.value as ClaimStatus | '');
           }}
-          className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500"
+          className="w-full min-w-0"
         >
           {STATUS_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
               {t(opt.tKey)}
             </option>
           ))}
-        </select>
+        </Select>
 
-        <select
+        <Select
           value={priorityFilter}
           onChange={(e) => {
             setPriorityFilter(e.target.value as ClaimPriority | '');
           }}
-          className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500"
+          className="w-full min-w-0"
         >
           {PRIORITY_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
               {t(opt.tKey)}
             </option>
           ))}
-        </select>
+        </Select>
 
-        <select
+        <Select
           value={categoryFilter}
           onChange={(e) => {
             setCategoryFilter(e.target.value as ClaimCategory | '');
           }}
-          className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500"
+          className="w-full min-w-0"
         >
           {CATEGORY_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
               {t(opt.tKey)}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       {/* Error */}

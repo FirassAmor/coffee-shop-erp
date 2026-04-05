@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X, Coffee, Clock, Flame, Star, FlaskConical } from 'lucide-react';
+import { Select } from '@/components/ui/Select';
 import { useMenuStore } from '@/store/menuStore';
 import { useInventoryStore } from '@/store/inventoryStore';
 import { useRestaurantStore } from '@/store/restaurantStore';
@@ -314,17 +315,17 @@ export function MenuItemFormModal({
                 >
                   {t('menu.category')} <span className="text-red-500">*</span>
                 </label>
-                <select
+                <Select
                   id="categoryId"
                   value={formData.categoryId}
                   onChange={(e) => {
                     setFormData({ ...formData, categoryId: e.target.value });
                   }}
-                  className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
+                  className={
                     errors.categoryId
-                      ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
-                      : 'border-gray-300 focus:border-primary-500 focus:ring-primary-500'
-                  }`}
+                      ? 'border-red-300 focus:border-red-500 focus:ring-red-500/20'
+                      : undefined
+                  }
                 >
                   <option value="">{t('menu.form.selectCategory')}</option>
                   {categories.map((cat) => (
@@ -332,7 +333,7 @@ export function MenuItemFormModal({
                       {cat.name}
                     </option>
                   ))}
-                </select>
+                </Select>
                 {errors.categoryId && (
                   <p className="mt-1 text-xs text-red-600">{errors.categoryId}</p>
                 )}

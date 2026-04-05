@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Select } from '@/components/ui/Select';
 import { X, TrendingUp, Package, AlertTriangle, Search } from 'lucide-react';
 import { useInventoryStore } from '@/store/inventoryStore';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
@@ -500,20 +501,20 @@ export function ReceiveStockModal({ onClose }: ReceiveStockModalProps) {
               <label htmlFor="receive-reason" className="block text-sm font-medium text-gray-700">
                 {t('common.reasonLabel')}
               </label>
-              <select
+              <Select
                 id="receive-reason"
                 value={reason}
                 onChange={(e) => {
                   setReason(e.target.value as MovementReason);
                 }}
-                className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+                className="mt-1"
               >
                 {ADD_REASONS.map((r) => (
                   <option key={r.value} value={r.value}>
                     {t(r.tKey)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             {/* Cost */}
@@ -558,42 +559,42 @@ export function ReceiveStockModal({ onClose }: ReceiveStockModalProps) {
             </div>
 
             {/* Actions */}
-            <div className="flex items-center justify-between pt-4">
-              <button
-                type="button"
-                onClick={() => {
-                  setStep(1);
-                }}
-                className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-              >
-                {t('common.back')}
-              </button>
-              <div className="flex gap-3">
+            <div className="flex flex-col gap-2 pt-4">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStep(1);
+                  }}
+                  className="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                >
+                  {t('common.back')}
+                </button>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                  className="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
                 >
                   {t('common.cancel')}
                 </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {isSubmitting ? (
-                    <>
-                      <LoadingSpinner size="sm" />
-                      {t('inventory.receivingDots')}
-                    </>
-                  ) : (
-                    <>
-                      <TrendingUp className="h-4 w-4" />
-                      {t('inventory.receiveStockBtn')}
-                    </>
-                  )}
-                </button>
               </div>
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isSubmitting ? (
+                  <>
+                    <LoadingSpinner size="sm" />
+                    {t('inventory.receivingDots')}
+                  </>
+                ) : (
+                  <>
+                    <TrendingUp className="h-4 w-4" />
+                    {t('inventory.receiveStockBtn')}
+                  </>
+                )}
+              </button>
             </div>
           </form>
         )}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Trash2, Plus, Minus, Loader2, CheckCircle, Coffee } from 'lucide-react';
+import { Trash2, Plus, Minus, Loader2, CheckCircle, Coffee } from 'lucide-react';
+import { BackIconButton } from '../../../components/ui/BackIconButton';
 import { Button } from '@/components/ui/Button';
 import { useCartStore } from '@/store/cartStore';
 import { orderService } from '@/services/orderService';
@@ -96,14 +97,11 @@ export default function CheckoutPage() {
       <div className="min-h-screen bg-gray-50">
         <header className="sticky top-0 z-50 bg-white border-b shadow-sm">
           <div className="max-w-lg mx-auto px-4 py-3 flex items-center gap-3">
-            <button
+            <BackIconButton
               onClick={() => {
                 navigate(-1);
               }}
-              className="p-2 hover:bg-gray-100 rounded-full"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </button>
+            />
             <h1 className="font-bold text-lg">Your Cart</h1>
           </div>
         </header>
@@ -129,14 +127,11 @@ export default function CheckoutPage() {
       {/* Header */}
       <header className="sticky top-0 z-50 bg-white border-b shadow-sm">
         <div className="max-w-lg mx-auto px-4 py-3 flex items-center gap-3">
-          <button
+          <BackIconButton
             onClick={() => {
               navigate(-1);
             }}
-            className="p-2 hover:bg-gray-100 rounded-full"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </button>
+          />
           <h1 className="font-bold text-lg">Your Cart</h1>
         </div>
       </header>

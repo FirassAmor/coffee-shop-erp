@@ -1,4 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
+import { BackIconButton } from '../ui/BackIconButton';
 import { Button } from '@/components/ui/Button';
 
 export function UnauthorizedPage() {
@@ -37,14 +38,11 @@ export function UnauthorizedPage() {
 
         {/* Actions */}
         <div className="mt-8 flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
-          <Button
+          <BackIconButton
             onClick={() => {
               navigate(-1);
             }}
-            variant="outline"
-          >
-            Go Back
-          </Button>
+          />
           <Link to="/dashboard">
             <Button>Go to Dashboard</Button>
           </Link>

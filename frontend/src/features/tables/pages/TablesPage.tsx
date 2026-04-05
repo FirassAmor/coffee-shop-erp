@@ -1,9 +1,15 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { RefreshCw, Plus, AlertCircle, QrCode } from 'lucide-react';
+import { Plus, AlertCircle, QrCode } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/Button';
+import {
+  pageHeaderActionsClass,
+  pageHeaderLayoutClass,
+  pageSubtitleClass,
+  pageTitleClass,
+} from '../../../components/ui/PageHeader';
+import { RefreshButton, ResponsiveButton } from '@/components/ui/ResponsiveButton';
 import { useTableStore } from '@/store/tableStore';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { OccupancyStatsBar } from '../components/OccupancyStatsBar';
@@ -116,40 +122,36 @@ export default function TablesPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className={pageHeaderLayoutClass}>
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">{t('tables.title')}</h1>
-          <p className="mt-1 text-sm text-gray-500">{t('tables.subtitle')}</p>
+          <h1 className={pageTitleClass}>{t('tables.title')}</h1>
+          <p className={pageSubtitleClass}>{t('tables.subtitle')}</p>
         </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
+        <div className={pageHeaderActionsClass}>
+          <RefreshButton
             size="sm"
             onClick={handleRefresh}
             disabled={isRefreshing}
-            leftIcon={<RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />}
-          >
-            {t('common.refresh')}
-          </Button>
-          <Button
+            label={t('common.refresh')}
+            spinning={isRefreshing}
+          />
+          <ResponsiveButton
             variant="outline"
             size="sm"
             onClick={() => {
               navigate('/tables/qr-print');
             }}
-            leftIcon={<QrCode className="h-4 w-4" />}
-          >
-            {t('tables.printQrCodes')}
-          </Button>
-          <Button
+            label={t('tables.printQrCodes')}
+            icon={<QrCode className="h-4 w-4" />}
+          />
+          <ResponsiveButton
             size="sm"
             onClick={() => {
               setShowCreateForm(true);
             }}
-            leftIcon={<Plus className="h-4 w-4" />}
-          >
-            {t('tables.addTable')}
-          </Button>
+            label={t('tables.addTable')}
+            icon={<Plus className="h-4 w-4" />}
+          />
         </div>
       </div>
 

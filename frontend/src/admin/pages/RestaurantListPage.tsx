@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import { Select } from '@/components/ui/Select';
 import { useAdminStore } from '../store/adminStore';
 import { RestaurantTable } from '../components/RestaurantTable';
 import { CreateRestaurantModal } from '../components/CreateRestaurantModal';
@@ -67,18 +68,17 @@ export function RestaurantListPage() {
           }}
           className="px-3 py-2 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm w-full sm:w-72"
         />
-        <select
+        <Select
           value={statusFilter}
           onChange={(e) => {
             handleStatusChange(e.target.value);
           }}
-          className="px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
         >
           <option value="">All Statuses</option>
           <option value="active">Active</option>
           <option value="suspended">Suspended</option>
           <option value="pending">Pending</option>
-        </select>
+        </Select>
       </div>
 
       {/* Table */}

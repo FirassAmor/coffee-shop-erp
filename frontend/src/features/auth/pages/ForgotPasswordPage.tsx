@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { useAuthStore } from '@/store/authStore';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { pageSubtitleClass, pageTitleClass } from '../../../components/ui/PageHeader';
 
 const forgotPasswordSchema = z.object({
   email: z.string().email('Please enter a valid email address'),
@@ -80,8 +81,8 @@ export function ForgotPasswordPage() {
 
   return (
     <div>
-      <h2 className="text-2xl font-bold text-gray-900">Forgot password?</h2>
-      <p className="mt-2 text-gray-600">No worries, we&apos;ll send you reset instructions.</p>
+      <h2 className={pageTitleClass}>Forgot password?</h2>
+      <p className={pageSubtitleClass}>No worries, we&apos;ll send you reset instructions.</p>
 
       <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-6">
         {error && <div className="rounded-lg bg-red-50 p-4 text-sm text-red-600">{error}</div>}

@@ -4,7 +4,11 @@ import { useAdminStore } from '../store/adminStore';
 import clsx from 'clsx';
 import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
 
-export function AdminSidebar() {
+interface AdminSidebarProps {
+  onClose?: () => void;
+}
+
+export function AdminSidebar({ onClose }: AdminSidebarProps) {
   const admin = useAdminStore((s) => s.admin);
   const logout = useAdminStore((s) => s.logout);
   const navigate = useNavigate();
@@ -42,12 +46,30 @@ export function AdminSidebar() {
               />
             </svg>
           </div>
-          <div>
+          <div className="flex-1">
             <h1 className="text-sm font-bold text-white leading-tight">{t('nav.superAdmin')}</h1>
             <p className="text-[10px] text-white/40 font-medium uppercase tracking-widest">
               Platform
             </p>
           </div>
+          {/* Close button — mobile only */}
+          {onClose && (
+            <button
+              onClick={onClose}
+              className="lg:hidden p-1.5 rounded-lg text-white/50 hover:bg-white/10 hover:text-white transition-colors flex-shrink-0"
+              aria-label="Close menu"
+            >
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={2}
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          )}
         </div>
         {/* Admin user pill */}
         <div className="flex items-center gap-2 bg-white/5 rounded-lg px-2.5 py-1.5">

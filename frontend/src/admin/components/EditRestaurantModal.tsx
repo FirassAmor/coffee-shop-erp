@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Select } from '@/components/ui/Select';
 import { useAdminStore } from '../store/adminStore';
 import type { Restaurant } from '../services/adminService';
 import toast from 'react-hot-toast';
@@ -81,16 +82,15 @@ export function EditRestaurantModal({ isOpen, onClose, restaurant, onSaved }: Pr
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Type</label>
-            <select
+            <Select
               value={form.type}
               onChange={(e) => {
                 update('type', e.target.value);
               }}
-              className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
               <option value="coffee_shop">Coffee Shop</option>
               <option value="restaurant">Restaurant</option>
-            </select>
+            </Select>
           </div>
 
           <div>

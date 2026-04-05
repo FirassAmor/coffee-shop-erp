@@ -15,6 +15,8 @@ import {
   AlertCircle,
   ChevronDown,
 } from 'lucide-react';
+import { pageSubtitleClass, pageTitleClass } from '../../../components/ui/PageHeader';
+import { Select } from '@/components/ui/Select';
 import { useInventoryStore } from '@/store/inventoryStore';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
@@ -242,14 +244,14 @@ export function SuppliesPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">{t('inventory.suppliesTitle')}</h1>
-          <p className="mt-1 text-gray-500">{t('inventory.suppliesSubtitle')}</p>
+          <h1 className={pageTitleClass}>{t('inventory.suppliesTitle')}</h1>
+          <p className={pageSubtitleClass}>{t('inventory.suppliesSubtitle')}</p>
         </div>
         <Link
           to="/inventory/supplies/new"
-          className="flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary-700"
+          className="flex-shrink-0 flex items-center gap-2 rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary-700"
         >
           <Plus className="h-4 w-4" />
           {t('inventory.addSupply')}
@@ -272,8 +274,8 @@ export function SuppliesPage() {
       )}
 
       {/* Search and Filters */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative flex-1 max-w-md">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
           <input
             type="text"
@@ -290,7 +292,7 @@ export function SuppliesPage() {
             onClick={() => {
               setShowFilters(!showFilters);
             }}
-            className={`flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium ${
+            className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium ${
               showFilters
                 ? 'border-primary-300 bg-primary-50 text-primary-700'
                 : 'border-gray-300 bg-white text-gray-700'
@@ -316,13 +318,12 @@ export function SuppliesPage() {
               >
                 {t('common.category')}
               </label>
-              <select
+              <Select
                 id="supply-category-filter"
                 value={categoryFilter}
                 onChange={(e) => {
                   setCategoryFilter(e.target.value);
                 }}
-                className="w-full rounded-lg border border-gray-300 py-2 px-3 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
               >
                 <option value="">{t('common.allCategories')}</option>
                 {CATEGORIES.map((cat) => (
@@ -330,7 +331,7 @@ export function SuppliesPage() {
                     {t(cat.tKey)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
             <div>
               <label
@@ -339,19 +340,18 @@ export function SuppliesPage() {
               >
                 {t('common.stockStatus')}
               </label>
-              <select
+              <Select
                 id="supply-status-filter"
                 value={statusFilter}
                 onChange={(e) => {
                   setStatusFilter(e.target.value);
                 }}
-                className="w-full rounded-lg border border-gray-300 py-2 px-3 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
               >
                 <option value="">{t('common.allStatuses')}</option>
                 <option value="IN_STOCK">{t('inventory.statusInStock')}</option>
                 <option value="LOW_STOCK">{t('inventory.statusLowStock')}</option>
                 <option value="OUT_OF_STOCK">{t('inventory.statusOutOfStock')}</option>
-              </select>
+              </Select>
             </div>
           </div>
         </div>
@@ -363,7 +363,7 @@ export function SuppliesPage() {
           <LoadingSpinner size="lg" />
         </div>
       ) : filteredSupplies.length > 0 ? (
-        <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+        <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
@@ -425,7 +425,7 @@ export function SuppliesPage() {
 
       {/* Stats Footer */}
       {filteredSupplies.length > 0 && (
-        <div className="flex items-center justify-between rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-600">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-600">
           <span>
             {t('inventory.showingCount', {
               shown: filteredSupplies.length,
@@ -433,7 +433,7 @@ export function SuppliesPage() {
               type: t('inventory.suppliesTitle').toLowerCase(),
             })}
           </span>
-          <div className="flex gap-4">
+          <div className="flex flex-wrap gap-3">
             <span className="flex items-center gap-1">
               <span className="h-2 w-2 rounded-full bg-green-500" />
               {supplies.filter((s) => s.stockStatus === 'IN_STOCK').length}{' '}

@@ -4,6 +4,8 @@ import { useRestaurantStore } from '@/store/restaurantStore';
 import { Card, CardHeader, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { pageSubtitleClass, pageTitleClass } from '../../../components/ui/PageHeader';
+import { Select } from '@/components/ui/Select';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { BusinessHoursEditor } from '../components/BusinessHoursEditor';
 import { StaffManagement } from '../components/StaffManagement';
@@ -80,8 +82,8 @@ export function RestaurantSettingsPage() {
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-2xl font-bold text-gray-900">{currentRestaurant?.name} Settings</h1>
-          <p className="mt-1 text-gray-600">Manage your restaurant configuration and preferences</p>
+          <h1 className={pageTitleClass}>{currentRestaurant?.name} Settings</h1>
+          <p className={pageSubtitleClass}>Manage your restaurant configuration and preferences</p>
         </div>
 
         {/* Tabs */}
@@ -327,17 +329,17 @@ export function RestaurantSettingsPage() {
                       <label className="block text-sm font-medium text-gray-700">
                         Display Columns
                       </label>
-                      <select
+                      <Select
                         value={settings.kitchenDisplayColumns}
                         onChange={(e) => {
                           handleSettingChange('kitchenDisplayColumns', parseInt(e.target.value));
                         }}
-                        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
+                        className="mt-1"
                       >
                         <option value={2}>2 Columns</option>
                         <option value={3}>3 Columns</option>
                         <option value={4}>4 Columns</option>
-                      </select>
+                      </Select>
                     </div>
                     <ToggleSetting
                       label="Auto Print Orders"

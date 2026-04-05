@@ -9,6 +9,7 @@ import {
   Search,
   Coffee,
 } from 'lucide-react';
+import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
 import { useClaimStore } from '@/store/claimStore';
 import { publicService } from '@/services/publicService';
@@ -261,19 +262,18 @@ export function CustomerClaimForm({
           {/* Category */}
           <div>
             <label className="block text-sm font-semibold text-gray-800 mb-1.5">Category</label>
-            <select
+            <Select
               value={category}
               onChange={(e) => {
                 setCategory(e.target.value as ClaimCategory);
               }}
-              className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-white"
             >
               {CATEGORIES_BY_TYPE[claimType].map((cat) => (
                 <option key={cat.value} value={cat.value}>
                   {cat.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Product Picker (only for Product Quality) */}

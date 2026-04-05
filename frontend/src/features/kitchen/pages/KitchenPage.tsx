@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
+import { ResponsiveActionBar } from '@/components/ui/ResponsiveActionBar';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { useKitchenStore } from '@/store/kitchenStore';
 import type { Order, OrderItem } from '@/types';
@@ -60,41 +61,42 @@ function StationTabs() {
   }
 
   return (
-    <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-      <button
-        onClick={() => {
-          setActiveStation(null);
-        }}
-        className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
-          activeStationId === null
-            ? 'bg-white text-gray-900'
-            : 'bg-gray-800 text-gray-400 hover:text-gray-200'
-        }`}
-      >
-        All Stations
-      </button>
-      {stations
-        .filter((s) => s.isActive)
-        .map((station) => (
-          <button
-            key={station.id}
-            onClick={() => {
+    <ResponsiveActionBar
+      title="Stations"
+      moreLabel="More"
+      visibleCount={3}
+      desktopClassName="hidden sm:flex sm:flex-wrap sm:gap-2"
+      mobileClassName="flex flex-wrap gap-2 sm:hidden"
+      activeClassName="bg-white text-gray-900 border-white"
+      inactiveClassName="bg-gray-800 text-gray-300 border-gray-700 hover:border-gray-500 hover:text-gray-100"
+      sheetColumnsClassName="grid grid-cols-1 gap-3"
+      items={[
+        {
+          id: 'all',
+          label: 'All Stations',
+          selected: activeStationId === null,
+          onSelect: () => {
+            setActiveStation(null);
+          },
+        },
+        ...stations
+          .filter((s) => s.isActive)
+          .map((station) => ({
+            id: station.id,
+            label: station.name,
+            selected: activeStationId === station.id,
+            icon: (
+              <span
+                className="inline-block h-2.5 w-2.5 rounded-full"
+                style={{ backgroundColor: station.color }}
+              />
+            ),
+            onSelect: () => {
               setActiveStation(station.id);
-            }}
-            className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
-              activeStationId === station.id
-                ? 'bg-white text-gray-900'
-                : 'bg-gray-800 text-gray-400 hover:text-gray-200'
-            }`}
-          >
-            <span
-              className="inline-block w-2 h-2 rounded-full mr-1.5"
-              style={{ backgroundColor: station.color }}
-            />
-            {station.name}
-          </button>
-        ))}
-    </div>
+            },
+          })),
+      ]}
+    />
   );
 }
 

@@ -104,6 +104,7 @@
       "step2": {
         "searchPlaceholder": "Rechercher des articles...",
         "allCategory": "Tout",
+        "menu": "Menu",
         "cart": {
           "summary": "Récapitulatif de la commande",
           "noItems": "Aucun article",

@@ -13,6 +13,7 @@ import {
   Clock,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { ResponsiveActionBar } from '@/components/ui/ResponsiveActionBar';
 import { useCartStore } from '@/store/cartStore';
 import { publicService } from '@/services/publicService';
 import { resolveImageUrl } from '@/utils/imageUrl';
@@ -305,24 +306,22 @@ export default function PublicMenuPage() {
 
         {/* Category tabs */}
         {categories.length > 0 && (
-          <div className="max-w-lg mx-auto px-4 pb-2 overflow-x-auto hide-scrollbar">
-            <div className="flex gap-2">
-              {categories.map((category) => (
-                <button
-                  key={category.id}
-                  onClick={() => {
-                    setActiveCategory(category.id);
-                  }}
-                  className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
-                    activeCategory === category.id
-                      ? 'bg-primary-600 text-white'
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                  }`}
-                >
-                  {category.name}
-                </button>
-              ))}
-            </div>
+          <div className="max-w-lg mx-auto px-4 pb-2">
+            <ResponsiveActionBar
+              title="Categories"
+              moreLabel="More"
+              visibleCount={4}
+              activeClassName="bg-primary-600 text-white border-primary-600 shadow-sm"
+              inactiveClassName="bg-gray-100 text-gray-600 border-gray-200 hover:bg-gray-200 hover:border-gray-300"
+              items={categories.map((category) => ({
+                id: category.id,
+                label: category.name,
+                selected: activeCategory === category.id,
+                onSelect: () => {
+                  setActiveCategory(category.id);
+                },
+              }))}
+            />
           </div>
         )}
       </header>

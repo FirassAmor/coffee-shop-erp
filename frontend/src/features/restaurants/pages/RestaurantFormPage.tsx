@@ -7,6 +7,8 @@ import { useRestaurantStore } from '@/store/restaurantStore';
 import { Card, CardHeader, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { pageSubtitleClass, pageTitleClass } from '../../../components/ui/PageHeader';
+import { Select } from '@/components/ui/Select';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { TIMEZONES, CURRENCIES, COUNTRIES } from '@/types/restaurant';
 import toast from 'react-hot-toast';
@@ -191,10 +193,8 @@ export function RestaurantFormPage() {
       <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-2xl font-bold text-gray-900">
-            {isEditing ? 'Edit Restaurant' : 'Create Restaurant'}
-          </h1>
-          <p className="mt-1 text-gray-600">
+          <h1 className={pageTitleClass}>{isEditing ? 'Edit Restaurant' : 'Create Restaurant'}</h1>
+          <p className={pageSubtitleClass}>
             {isEditing ? 'Update restaurant details' : 'Set up a new restaurant in the system'}
           </p>
         </div>
@@ -341,16 +341,13 @@ export function RestaurantFormPage() {
                   />
                   <div>
                     <label className="block text-sm font-medium text-gray-700">Country</label>
-                    <select
-                      {...register('country')}
-                      className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
-                    >
+                    <Select {...register('country')} className="mt-1">
                       {COUNTRIES.map((country) => (
                         <option key={country.value} value={country.value}>
                           {country.label}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
                 </div>
               </CardContent>
@@ -367,29 +364,23 @@ export function RestaurantFormPage() {
                 <div className="grid gap-4 md:grid-cols-2">
                   <div>
                     <label className="block text-sm font-medium text-gray-700">Timezone</label>
-                    <select
-                      {...register('timezone')}
-                      className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
-                    >
+                    <Select {...register('timezone')} className="mt-1">
                       {TIMEZONES.map((tz) => (
                         <option key={tz.value} value={tz.value}>
                           {tz.label}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700">Currency</label>
-                    <select
-                      {...register('currency')}
-                      className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
-                    >
+                    <Select {...register('currency')} className="mt-1">
                       {CURRENCIES.map((c) => (
                         <option key={c.value} value={c.value}>
                           {c.label}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
                 </div>
 
@@ -417,15 +408,12 @@ export function RestaurantFormPage() {
                     <label className="block text-sm font-medium text-gray-700">
                       Subscription Tier
                     </label>
-                    <select
-                      {...register('subscriptionTier')}
-                      className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
-                    >
+                    <Select {...register('subscriptionTier')} className="mt-1">
                       <option value="FREE">Free</option>
                       <option value="BASIC">Basic - $29.99/mo</option>
                       <option value="PREMIUM">Premium - $79.99/mo</option>
                       <option value="ENTERPRISE">Enterprise - $199.99/mo</option>
-                    </select>
+                    </Select>
                   </div>
                 )}
               </CardContent>

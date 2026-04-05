@@ -8,12 +8,18 @@ import {
   TrendingDown,
   TrendingUp,
   ArrowRight,
-  RefreshCw,
   Plus,
   Clock,
   Box,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import {
+  pageHeaderActionsClass,
+  pageHeaderLayoutClass,
+  pageSubtitleClass,
+  pageTitleClass,
+} from '../../../components/ui/PageHeader';
+import { RefreshButton } from '@/components/ui/ResponsiveButton';
 import { useInventoryStore } from '@/store/inventoryStore';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
@@ -327,19 +333,19 @@ export function InventoryDashboardPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className={pageHeaderLayoutClass}>
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">{t('inventory.title')}</h1>
-          <p className="mt-1 text-gray-500">{t('inventory.subtitle')}</p>
+          <h1 className={pageTitleClass}>{t('inventory.title')}</h1>
+          <p className={pageSubtitleClass}>{t('inventory.subtitle')}</p>
         </div>
-        <button
-          onClick={handleRefresh}
-          disabled={isRefreshing}
-          className="flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 disabled:opacity-50"
-        >
-          <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
-          {t('common.refresh')}
-        </button>
+        <div className={pageHeaderActionsClass}>
+          <RefreshButton
+            onClick={handleRefresh}
+            disabled={isRefreshing}
+            label={t('common.refresh')}
+            spinning={isRefreshing}
+          />
+        </div>
       </div>
 
       {/* Error Alert */}

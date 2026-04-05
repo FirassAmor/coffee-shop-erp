@@ -4,6 +4,7 @@ import { useAdminStore } from '../store/adminStore';
 import { RoleBadge } from '../components/RoleBadge';
 import { EditUserModal } from '../components/EditUserModal';
 import { AssignRestaurantsModal } from '../components/AssignRestaurantsModal';
+import { BackIconButton } from '../../components/ui/BackIconButton';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import toast from 'react-hot-toast';
 
@@ -68,23 +69,12 @@ export function UserDetailPage() {
       {/* Header */}
       <div className="flex items-start justify-between">
         <div>
-          <button
+          <BackIconButton
             onClick={() => {
               navigate('/admin/users');
             }}
-            className="text-sm text-gray-500 hover:text-gray-700 mb-2 inline-flex items-center gap-1"
-          >
-            <svg
-              className="w-4 h-4"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2}
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-            </svg>
-            Back to users
-          </button>
+            className="mb-2"
+          />
           <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-3">
             {user.firstName} {user.lastName}
             <RoleBadge role={user.role} />

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { Home, ArrowLeft } from 'lucide-react';
+import { Home } from 'lucide-react';
+import { BackIconButton } from '../ui/BackIconButton';
 import { Button } from '@/components/ui/Button';
 
 export default function NotFoundPage() {
@@ -12,15 +13,11 @@ export default function NotFoundPage() {
           Sorry, we couldn&apos;t find the page you&apos;re looking for.
         </p>
         <div className="mt-8 flex items-center justify-center gap-4">
-          <Button
-            variant="outline"
+          <BackIconButton
             onClick={() => {
               window.history.back();
             }}
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Go back
-          </Button>
+          />
           <Link to="/">
             <Button>
               <Home className="h-4 w-4" />

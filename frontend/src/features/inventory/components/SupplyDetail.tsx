@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import {
-  ArrowLeft,
   Edit,
   Trash2,
   TrendingUp,
@@ -13,6 +12,7 @@ import {
   DollarSign,
   Package,
 } from 'lucide-react';
+import { BackIconButton, BackIconLink } from '../../../components/ui/BackIconButton';
 import { useInventoryStore } from '@/store/inventoryStore';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { StockStatusBadge } from './StockStatusBadge';
@@ -260,13 +260,7 @@ export function SupplyDetail() {
         <Box className="mx-auto h-12 w-12 text-gray-400" />
         <h2 className="mt-4 text-lg font-medium text-gray-900">{t('inventory.supplyNotFound')}</h2>
         <p className="mt-2 text-gray-500">{t('inventory.supplyNotFoundDesc')}</p>
-        <Link
-          to="/inventory/supplies"
-          className="mt-4 inline-flex items-center gap-2 text-primary-600 hover:text-primary-700"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          {t('inventory.backToSupplies')}
-        </Link>
+        <BackIconLink to="/inventory/supplies" className="mt-4" />
       </div>
     );
   }
@@ -283,14 +277,11 @@ export function SupplyDetail() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <button
+          <BackIconButton
             onClick={() => {
               navigate('/inventory/supplies');
             }}
-            className="rounded-lg p-2 text-gray-600 hover:bg-gray-100"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </button>
+          />
           <div>
             <h1 className="text-2xl font-bold text-gray-900">{supply.name}</h1>
             <div className="mt-1 flex items-center gap-2">

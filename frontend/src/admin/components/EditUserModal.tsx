@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Select } from '@/components/ui/Select';
 import { useAdminStore } from '../store/adminStore';
 import type { UserDetail } from '../services/adminService';
 import toast from 'react-hot-toast';
@@ -124,17 +125,16 @@ export function EditUserModal({ isOpen, onClose, user, onSaved }: Props) {
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
-            <select
+            <Select
               value={form.status}
               onChange={(e) => {
                 update('status', e.target.value);
               }}
-              className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
               <option value="active">Active</option>
               <option value="inactive">Inactive</option>
               <option value="suspended">Suspended</option>
-            </select>
+            </Select>
           </div>
 
           <div>

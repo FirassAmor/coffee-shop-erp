@@ -49,6 +49,7 @@ export function DashboardLayout() {
   const { t } = useTranslation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [restaurantSelectorOpen, setRestaurantSelectorOpen] = useState(false);
+  const [mobileSelectorOpen, setMobileSelectorOpen] = useState(false);
   const { user, logout } = useAuthStore();
   const { currentRestaurant, restaurants, setCurrentRestaurant } = useRestaurantStore();
   const {
@@ -176,7 +177,7 @@ export function DashboardLayout() {
       {/* Mobile sidebar */}
       <div
         className={clsx(
-          'fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-2xl transform transition-transform duration-300 ease-in-out lg:hidden',
+          'fixed inset-y-0 left-0 z-50 w-64 flex flex-col bg-white shadow-2xl transform transition-transform duration-300 ease-in-out lg:hidden',
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         )}
       >
@@ -199,7 +200,61 @@ export function DashboardLayout() {
             <X className="h-5 w-5" />
           </button>
         </div>
-        <nav className="px-3 py-4 space-y-0.5">
+        {/* Mobile sidebar — restaurant selector */}
+        <div className="px-3 pt-3 pb-1 border-b border-gray-100">
+          <button
+            onClick={() => {
+              setMobileSelectorOpen(!mobileSelectorOpen);
+            }}
+            className="w-full flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-gray-50 hover:bg-gray-100 rounded-xl border border-gray-200 transition-all"
+          >
+            <div className="h-5 w-5 rounded-md bg-amber-100 flex items-center justify-center flex-shrink-0">
+              <Store className="h-3 w-3 text-amber-600" />
+            </div>
+            <span className="flex-1 truncate text-left">
+              {currentRestaurant?.name ?? t('common.selectRestaurant')}
+            </span>
+            <ChevronDown
+              className={clsx(
+                'h-3.5 w-3.5 text-gray-400 flex-shrink-0 transition-transform',
+                mobileSelectorOpen && 'rotate-180'
+              )}
+            />
+          </button>
+          {mobileSelectorOpen && (
+            <div className="mt-1 rounded-xl border border-gray-100 bg-white shadow-sm overflow-hidden">
+              {restaurants.map((restaurant) => (
+                <button
+                  key={restaurant.id}
+                  onClick={() => {
+                    handleSelectRestaurant(restaurant);
+                    setMobileSelectorOpen(false);
+                  }}
+                  className={clsx(
+                    'w-full flex items-center gap-2.5 px-3 py-2 text-left text-sm transition-colors',
+                    currentRestaurant?.id === restaurant.id
+                      ? 'bg-amber-50 text-amber-700 font-semibold'
+                      : 'text-gray-700 hover:bg-gray-50'
+                  )}
+                >
+                  <div
+                    className={clsx(
+                      'h-7 w-7 rounded-lg flex items-center justify-center flex-shrink-0 text-xs font-bold',
+                      currentRestaurant?.id === restaurant.id
+                        ? 'bg-amber-200 text-amber-700'
+                        : 'bg-gray-100 text-gray-500'
+                    )}
+                  >
+                    {restaurant.name.charAt(0).toUpperCase()}
+                  </div>
+                  <span className="truncate">{restaurant.name}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
           {NAV_ITEMS.map((item) => (
             <NavLink
               key={item.key}
@@ -234,6 +289,28 @@ export function DashboardLayout() {
             </NavLink>
           ))}
         </nav>
+
+        {/* Mobile sidebar — user info + logout */}
+        <div className="p-3 border-t border-gray-100">
+          <div className="flex items-center gap-3 px-2 py-2 mb-1 rounded-xl bg-gray-50">
+            <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center flex-shrink-0 shadow-sm">
+              <User className="h-4.5 w-4.5 text-white" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-gray-900 truncate leading-tight">
+                {user?.firstName} {user?.lastName}
+              </p>
+              <p className="text-xs text-gray-400 capitalize">{user?.role.toLowerCase()}</p>
+            </div>
+          </div>
+          <button
+            onClick={handleLogout}
+            className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-gray-500 hover:bg-red-50 hover:text-red-600 transition-all"
+          >
+            <LogOut className="h-4 w-4" />
+            {t('common.logout')}
+          </button>
+        </div>
       </div>
 
       {/* Desktop sidebar */}
@@ -320,7 +397,7 @@ export function DashboardLayout() {
       {/* Main content */}
       <div className="lg:pl-64">
         {/* Top bar */}
-        <div className="sticky top-0 z-30 flex items-center h-16 bg-white/95 backdrop-blur-sm border-b border-gray-100 px-4 lg:px-6 gap-3">
+        <div className="sticky top-0 z-20 flex items-center h-16 bg-white/95 backdrop-blur-sm border-b border-gray-100 px-4 lg:px-6 gap-3">
           {/* Mobile menu toggle */}
           <button
             onClick={() => {
@@ -331,13 +408,13 @@ export function DashboardLayout() {
             <Menu className="h-5 w-5" />
           </button>
 
-          {/* Restaurant Selector */}
-          <div className="relative">
+          {/* Restaurant Selector — desktop only */}
+          <div className="relative hidden lg:block">
             <button
               onClick={() => {
                 setRestaurantSelectorOpen(!restaurantSelectorOpen);
               }}
-              className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-gray-50 hover:bg-gray-100 rounded-xl border border-gray-200 transition-all max-w-[220px]"
+              className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-gray-50 hover:bg-gray-100 rounded-xl border border-gray-200 transition-all max-w-[120px] sm:max-w-[180px] lg:max-w-[220px]"
             >
               <div className="h-5 w-5 rounded-md bg-amber-100 flex items-center justify-center flex-shrink-0">
                 <Store className="h-3 w-3 text-amber-600" />
@@ -398,12 +475,17 @@ export function DashboardLayout() {
 
           {/* Right actions */}
           <div className="flex items-center gap-1.5">
-            <LanguageSwitcher />
-            <div className="h-5 w-px bg-gray-200 mx-1" />
-            <ClaimsBadge />
+            <div className="hidden lg:flex items-center gap-1.5">
+              <LanguageSwitcher />
+              <div className="h-5 w-px bg-gray-200 mx-1" />
+              <ClaimsBadge />
+            </div>
+            <div className="lg:hidden">
+              <LanguageSwitcher iconOnly />
+            </div>
             <NotificationDropdown />
-            {/* User avatar (desktop) */}
-            <div className="hidden sm:flex items-center gap-2 pl-2 border-l border-gray-200 ml-1">
+            {/* User avatar — always visible */}
+            <div className="flex items-center gap-2 pl-2 border-l border-gray-200 ml-1">
               <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center shadow-sm">
                 <User className="h-4 w-4 text-white" />
               </div>

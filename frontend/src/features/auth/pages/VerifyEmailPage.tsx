@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuthStore } from '@/store/authStore';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { Button } from '@/components/ui/Button';
+import { pageSubtitleClass, pageTitleClass } from '../../../components/ui/PageHeader';
 
 export function VerifyEmailPage() {
   const [searchParams] = useSearchParams();
@@ -63,8 +64,8 @@ export function VerifyEmailPage() {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
           </svg>
         </div>
-        <h2 className="text-2xl font-bold text-gray-900">Email Verified!</h2>
-        <p className="mt-2 text-gray-600">Your email has been verified successfully.</p>
+        <h2 className={pageTitleClass}>Email Verified!</h2>
+        <p className={pageSubtitleClass}>Your email has been verified successfully.</p>
         <p className="mt-1 text-sm text-gray-500">
           Redirecting you {isAuthenticated ? 'to dashboard' : 'to login'}...
         </p>

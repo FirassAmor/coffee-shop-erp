@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { PasswordInput } from '@/components/auth/PasswordInput';
 import { PasswordStrengthIndicator } from '@/components/auth/PasswordStrengthIndicator';
+import { pageSubtitleClass, pageTitleClass } from '../../../components/ui/PageHeader';
 import { useEffect } from 'react';
 
 const registerSchema = z
@@ -84,8 +85,8 @@ export function RegisterPage() {
 
   return (
     <div>
-      <h2 className="text-2xl font-bold text-gray-900">Create an account</h2>
-      <p className="mt-2 text-gray-600">Start managing your restaurant with our platform</p>
+      <h2 className={pageTitleClass}>Create an account</h2>
+      <p className={pageSubtitleClass}>Start managing your restaurant with our platform</p>
 
       <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-6">
         {/* Error message */}

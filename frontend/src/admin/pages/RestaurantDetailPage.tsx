@@ -10,6 +10,7 @@ import { AddStaffModal } from '../components/AddStaffModal';
 import { SuspendModal } from '../components/SuspendModal';
 import { EditRestaurantModal } from '../components/EditRestaurantModal';
 import { AccessScheduleEditor } from '../components/AccessScheduleEditor';
+import { BackIconButton } from '../../components/ui/BackIconButton';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import toast from 'react-hot-toast';
 
@@ -122,23 +123,12 @@ export function RestaurantDetailPage() {
       {/* Header */}
       <div className="flex items-start justify-between">
         <div>
-          <button
+          <BackIconButton
             onClick={() => {
               navigate('/admin/restaurants');
             }}
-            className="text-sm text-gray-500 hover:text-gray-700 mb-2 inline-flex items-center gap-1"
-          >
-            <svg
-              className="w-4 h-4"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2}
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-            </svg>
-            Back to restaurants
-          </button>
+            className="mb-2"
+          />
           <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-3">
             {restaurant.name}
             <RestaurantStatusBadge status={restaurant.status} />

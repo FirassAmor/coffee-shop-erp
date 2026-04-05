@@ -6,6 +6,7 @@ import { useAuthStore } from '@/store/authStore';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { PasswordInput } from '@/components/auth/PasswordInput';
+import { pageSubtitleClass, pageTitleClass } from '../../../components/ui/PageHeader';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
@@ -66,8 +67,8 @@ export function LoginPage() {
       <div className="flex justify-end mb-4">
         <LanguageSwitcher />
       </div>
-      <h2 className="text-2xl font-bold text-gray-900">{t('auth.welcomeBack')}</h2>
-      <p className="mt-2 text-gray-600">{t('auth.signInToContinue')}</p>
+      <h2 className={pageTitleClass}>{t('auth.welcomeBack')}</h2>
+      <p className={pageSubtitleClass}>{t('auth.signInToContinue')}</p>
 
       <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-6">
         {/* Error message */}

@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Save, Plus, AlertTriangle, Box } from 'lucide-react';
+import { Save, Plus, AlertTriangle, Box } from 'lucide-react';
+import { BackIconButton } from '../../../components/ui/BackIconButton';
+import { Select } from '@/components/ui/Select';
 import { useInventoryStore } from '@/store/inventoryStore';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import type {
@@ -237,14 +239,11 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
     <div className="mx-auto max-w-2xl">
       {/* Header */}
       <div className="mb-6 flex items-center gap-4">
-        <button
+        <BackIconButton
           onClick={() => {
             navigate(-1);
           }}
-          className="rounded-lg p-2 text-gray-600 hover:bg-gray-100"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </button>
+        />
         <div>
           <h1 className="text-2xl font-bold text-gray-900">
             {mode === 'create' ? t('inventory.addSupplyTitle') : t('inventory.editSupplyTitle')}
@@ -306,17 +305,17 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
               error={errors.category}
               required
             >
-              <select
+              <Select
                 id="category"
                 value={formData.category}
                 onChange={(e) => {
                   handleChange('category', e.target.value);
                 }}
-                className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
+                className={
                   errors.category
-                    ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
-                    : 'border-gray-300 focus:border-primary-500 focus:ring-primary-500'
-                }`}
+                    ? 'border-red-300 focus:border-red-500 focus:ring-red-500/20'
+                    : undefined
+                }
               >
                 <option value="">{t('inventory.selectCategory')}</option>
                 {CATEGORIES.map((cat) => (
@@ -324,7 +323,7 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
                     {t(cat.tKey)}
                   </option>
                 ))}
-              </select>
+              </Select>
               {formData.category && (
                 <p className="mt-1 text-xs text-gray-500">
                   {t(CATEGORIES.find((c) => c.value === formData.category)?.descKey ?? '')}
@@ -340,24 +339,24 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
               required
               hint={t('inventory.unitTypeHint')}
             >
-              <select
+              <Select
                 id="unit"
                 value={formData.unit}
                 onChange={(e) => {
                   handleChange('unit', e.target.value);
                 }}
-                className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
+                className={
                   errors.unit
-                    ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
-                    : 'border-gray-300 focus:border-primary-500 focus:ring-primary-500'
-                }`}
+                    ? 'border-red-300 focus:border-red-500 focus:ring-red-500/20'
+                    : undefined
+                }
               >
                 {UNITS.map((unit) => (
                   <option key={unit.value} value={unit.value}>
                     {t(unit.tKey)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </FormField>
 
             {/* Items Per Unit */}
@@ -483,35 +482,34 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
         </div>
 
         {/* Actions */}
-        <div className="flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => {
-              navigate(-1);
-            }}
-            className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-          >
-            {t('common.cancel')}
-          </button>
-
-          <div className="flex items-center gap-3">
-            {mode === 'create' && (
-              <button
-                type="submit"
-                onClick={() => {
-                  setSaveAndAddAnother(true);
-                }}
-                disabled={isSubmitting}
-                className="flex items-center gap-2 rounded-lg border border-primary-300 bg-primary-50 px-4 py-2 text-sm font-medium text-primary-700 hover:bg-primary-100 disabled:opacity-50"
-              >
-                <Plus className="h-4 w-4" />
-                {t('inventory.saveAndAddAnother')}
-              </button>
-            )}
+        <div className="flex flex-col gap-2">
+          {mode === 'create' && (
+            <button
+              type="submit"
+              onClick={() => {
+                setSaveAndAddAnother(true);
+              }}
+              disabled={isSubmitting}
+              className="flex w-full items-center justify-center gap-2 rounded-lg border border-primary-300 bg-primary-50 px-4 py-2 text-sm font-medium text-primary-700 hover:bg-primary-100 disabled:opacity-50"
+            >
+              <Plus className="h-4 w-4" />
+              {t('inventory.saveAndAddAnother')}
+            </button>
+          )}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                navigate(-1);
+              }}
+              className="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            >
+              {t('common.cancel')}
+            </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary-700 disabled:opacity-50"
+              className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary-700 disabled:opacity-50"
             >
               {isSubmitting ? (
                 <>

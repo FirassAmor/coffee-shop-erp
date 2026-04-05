@@ -5,7 +5,9 @@ import { useAuthStore } from '@/store/authStore';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { pageSubtitleClass, pageTitleClass } from '../../../components/ui/PageHeader';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import type { Restaurant, SubscriptionTier, SubscriptionStatus } from '@/types/restaurant';
 
@@ -65,10 +67,8 @@ export function RestaurantListPage() {
         {/* Header */}
         <div className="mb-8 flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">
-              {isAdmin ? 'All Restaurants' : 'My Restaurants'}
-            </h1>
-            <p className="mt-1 text-gray-600">
+            <h1 className={pageTitleClass}>{isAdmin ? 'All Restaurants' : 'My Restaurants'}</h1>
+            <p className={pageSubtitleClass}>
               {isAdmin ? 'Manage all restaurants in the system' : 'Manage your restaurants'}
             </p>
           </div>
@@ -96,32 +96,30 @@ export function RestaurantListPage() {
                   }}
                 />
               </div>
-              <select
+              <Select
                 value={tierFilter}
                 onChange={(e) => {
                   setTierFilter(e.target.value as SubscriptionTier | '');
                 }}
-                className="rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
               >
                 <option value="">All Tiers</option>
                 <option value="FREE">Free</option>
                 <option value="BASIC">Basic</option>
                 <option value="PREMIUM">Premium</option>
                 <option value="ENTERPRISE">Enterprise</option>
-              </select>
-              <select
+              </Select>
+              <Select
                 value={statusFilter}
                 onChange={(e) => {
                   setStatusFilter(e.target.value as SubscriptionStatus | '');
                 }}
-                className="rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
               >
                 <option value="">All Statuses</option>
                 <option value="ACTIVE">Active</option>
                 <option value="TRIAL">Trial</option>
                 <option value="SUSPENDED">Suspended</option>
                 <option value="CANCELLED">Cancelled</option>
-              </select>
+              </Select>
             </div>
           </CardContent>
         </Card>

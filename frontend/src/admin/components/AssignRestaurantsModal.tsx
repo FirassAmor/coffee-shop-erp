@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Select } from '@/components/ui/Select';
 import { useAdminStore } from '../store/adminStore';
 import type { UserRestaurantAssignment } from '../services/adminService';
 import toast from 'react-hot-toast';
@@ -106,12 +107,12 @@ export function AssignRestaurantsModal({
         <form onSubmit={handleSubmit} className="mt-4 space-y-3">
           {assignments.map((row, index) => (
             <div key={index} className="flex items-center gap-2">
-              <select
+              <Select
                 value={row.restaurantId}
                 onChange={(e) => {
                   updateRow(index, 'restaurantId', e.target.value);
                 }}
-                className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                wrapperClassName="flex-1"
               >
                 <option value="">Select restaurant...</option>
                 {restaurants
@@ -121,20 +122,20 @@ export function AssignRestaurantsModal({
                       {r.name}
                     </option>
                   ))}
-              </select>
-              <select
+              </Select>
+              <Select
                 value={row.role}
                 onChange={(e) => {
                   updateRow(index, 'role', e.target.value);
                 }}
-                className="w-36 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-36"
               >
                 {STAFF_ROLES.map((r) => (
                   <option key={r} value={r}>
                     {r}
                   </option>
                 ))}
-              </select>
+              </Select>
               <button
                 type="button"
                 onClick={() => {

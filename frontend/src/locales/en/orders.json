@@ -104,6 +104,7 @@
       "step2": {
         "searchPlaceholder": "Search menu items...",
         "allCategory": "All",
+        "menu": "Menu",
         "cart": {
           "summary": "Order Summary",
           "noItems": "No items yet",

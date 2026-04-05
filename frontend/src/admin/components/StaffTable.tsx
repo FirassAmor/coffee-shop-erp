@@ -2,6 +2,7 @@ import type { StaffMember } from '../services/adminService';
 import toast from 'react-hot-toast';
 import { useAdminStore } from '../store/adminStore';
 import { useState } from 'react';
+import { Select } from '@/components/ui/Select';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 
 interface Props {
@@ -79,18 +80,18 @@ export function StaffTable({ restaurantId, staff, onImpersonate }: Props) {
                 </td>
                 <td className="px-6 py-4 text-sm text-gray-600">{s.email}</td>
                 <td className="px-6 py-4">
-                  <select
+                  <Select
                     value={s.role}
                     onChange={(e) => handleRoleChange(s.id, e.target.value)}
                     disabled={changingRole === s.id}
-                    className="text-sm border border-gray-300 rounded-md px-2 py-1 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                    className="py-1 text-xs"
                   >
                     {ROLES.map((r) => (
                       <option key={r} value={r}>
                         {r}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </td>
                 <td className="px-6 py-4">
                   <span

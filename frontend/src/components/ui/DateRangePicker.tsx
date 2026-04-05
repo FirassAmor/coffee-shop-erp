@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ResponsiveActionBar } from './ResponsiveActionBar';
 import {
   format,
   startOfDay,
@@ -472,27 +473,24 @@ export function DateRangePicker({
     >
       {/* Quick range pills */}
       {quickRanges.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {quickRanges.map((range) => {
-            const isActive = range.labelKey === activeRangeKey;
-            return (
-              <button
-                key={range.labelKey}
-                type="button"
-                onClick={() => {
-                  handleQuickRange(range);
-                }}
-                className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
-                  isActive
-                    ? 'bg-amber-500 text-white border border-amber-500 shadow-sm'
-                    : 'text-amber-700 bg-amber-50 border border-amber-200 hover:bg-amber-100 hover:border-amber-300'
-                }`}
-              >
-                {t(range.labelKey)}
-              </button>
-            );
-          })}
-        </div>
+        <ResponsiveActionBar
+          title="Quick ranges"
+          moreLabel="More"
+          visibleCount={3}
+          desktopClassName="hidden sm:flex sm:flex-wrap sm:gap-1.5"
+          mobileClassName="flex flex-wrap gap-1.5 sm:hidden"
+          activeClassName="bg-amber-500 text-white border-amber-500 shadow-sm"
+          inactiveClassName="text-amber-700 bg-amber-50 border-amber-200 hover:bg-amber-100 hover:border-amber-300"
+          sheetColumnsClassName="grid grid-cols-1 gap-3"
+          items={quickRanges.map((range) => ({
+            id: range.labelKey,
+            label: t(range.labelKey),
+            selected: range.labelKey === activeRangeKey,
+            onSelect: () => {
+              handleQuickRange(range);
+            },
+          }))}
+        />
       )}
 
       {/* Trigger button */}

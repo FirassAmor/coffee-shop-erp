@@ -17,6 +17,8 @@ import {
   Package,
   X,
 } from 'lucide-react';
+import { Select } from '@/components/ui/Select';
+import { ResponsiveButtonLink } from '@/components/ui/ResponsiveButton';
 import toast from 'react-hot-toast';
 import { useInventoryStore } from '@/store/inventoryStore';
 import { StockStatusBadge } from './StockStatusBadge';
@@ -261,24 +263,24 @@ function Pagination({
   const endItem = Math.min(currentPage * pageSize, totalItems);
 
   return (
-    <div className="flex items-center justify-between border-t border-gray-200 bg-white px-4 py-3">
+    <div className="flex flex-col gap-3 border-t border-gray-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-center gap-4">
         <span className="text-sm text-gray-700">
           {t('inventory.filterShowing', { from: startItem, to: endItem, total: totalItems })}
         </span>
-        <select
+        <Select
           value={pageSize}
           onChange={(e) => {
             onPageSizeChange(Number(e.target.value));
           }}
-          className="rounded border border-gray-300 px-2 py-1 text-sm"
+          className="py-1 text-sm"
         >
           {PAGE_SIZE_OPTIONS.map((size) => (
             <option key={size} value={size}>
               {size} {t('common.perPage')}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
       <div className="flex items-center gap-2">
         <button
@@ -290,16 +292,16 @@ function Pagination({
         >
           <ChevronLeft className="h-4 w-4" />
         </button>
-        {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+        {Array.from({ length: Math.min(3, totalPages) }, (_, i) => {
           let pageNum: number;
-          if (totalPages <= 5) {
+          if (totalPages <= 3) {
             pageNum = i + 1;
-          } else if (currentPage <= 3) {
+          } else if (currentPage <= 2) {
             pageNum = i + 1;
-          } else if (currentPage >= totalPages - 2) {
-            pageNum = totalPages - 4 + i;
+          } else if (currentPage >= totalPages - 1) {
+            pageNum = totalPages - 2 + i;
           } else {
-            pageNum = currentPage - 2 + i;
+            pageNum = currentPage - 1 + i;
           }
           return (
             <button
@@ -564,20 +566,19 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="text-2xl font-bold text-gray-900">{t('inventory.ingredientsTitle')}</h2>
           <p className="text-sm text-gray-500">
             {t('inventory.ingredientCount', { count: filteredIngredients.length })}
           </p>
         </div>
-        <Link
+        <ResponsiveButtonLink
           to="/inventory/ingredients/new"
-          className="flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary-700"
-        >
-          <Plus className="h-4 w-4" />
-          {t('inventory.addIngredient')}
-        </Link>
+          label={t('inventory.addIngredient')}
+          icon={<Plus className="h-4 w-4" />}
+          className="flex-shrink-0 shadow-sm"
+        />
       </div>
 
       {/* Bulk Actions */}
@@ -617,8 +618,8 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
       )}
 
       {/* Search and Filters */}
-      <div className="flex flex-wrap gap-3">
-        <div className="relative flex-1 min-w-0 sm:min-w-[200px]">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:flex-wrap">
+        <div className="relative sm:flex-1 sm:min-w-[200px]">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
           <input
             type="text"
@@ -632,142 +633,144 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
           />
         </div>
 
-        {/* Category Filter */}
-        <div className="relative">
-          <button
-            onClick={() => {
-              setShowCategoryFilter(!showCategoryFilter);
-              setShowStatusFilter(false);
-            }}
-            className={`flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium ${
-              categoryFilter
-                ? 'border-primary-300 bg-primary-50 text-primary-700'
-                : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
-            }`}
-          >
-            <Filter className="h-4 w-4" />
-            {t('common.category')}
-            {categoryFilter && (
-              <span className="rounded-full bg-primary-600 px-1.5 text-xs text-white">1</span>
-            )}
-            <ChevronDown className="h-4 w-4" />
-          </button>
-          {showCategoryFilter && (
-            <>
-              <div
-                className="fixed inset-0 z-10"
-                onClick={() => {
-                  setShowCategoryFilter(false);
-                }}
-              />
-              <div className="absolute left-0 z-20 mt-1 w-48 rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
-                <button
+        <div className="flex flex-wrap gap-2">
+          {/* Category Filter */}
+          <div className="relative">
+            <button
+              onClick={() => {
+                setShowCategoryFilter(!showCategoryFilter);
+                setShowStatusFilter(false);
+              }}
+              className={`flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium ${
+                categoryFilter
+                  ? 'border-primary-300 bg-primary-50 text-primary-700'
+                  : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+              }`}
+            >
+              <Filter className="h-4 w-4" />
+              {t('common.category')}
+              {categoryFilter && (
+                <span className="rounded-full bg-primary-600 px-1.5 text-xs text-white">1</span>
+              )}
+              <ChevronDown className="h-4 w-4" />
+            </button>
+            {showCategoryFilter && (
+              <>
+                <div
+                  className="fixed inset-0 z-10"
                   onClick={() => {
-                    setCategoryFilter(null);
                     setShowCategoryFilter(false);
-                    setCurrentPage(1);
                   }}
-                  className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-100 ${
-                    !categoryFilter ? 'bg-gray-50 font-medium' : ''
-                  }`}
-                >
-                  {t('common.allCategories')}
-                </button>
-                {CATEGORIES.map((cat) => (
+                />
+                <div className="absolute left-0 z-20 mt-1 w-48 rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
                   <button
-                    key={cat.value}
                     onClick={() => {
-                      setCategoryFilter(cat.value);
+                      setCategoryFilter(null);
                       setShowCategoryFilter(false);
                       setCurrentPage(1);
                     }}
                     className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-100 ${
-                      categoryFilter === cat.value
-                        ? 'bg-primary-50 font-medium text-primary-700'
-                        : ''
+                      !categoryFilter ? 'bg-gray-50 font-medium' : ''
                     }`}
                   >
-                    {t(cat.tKey)}
+                    {t('common.allCategories')}
                   </button>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-
-        {/* Status Filter */}
-        <div className="relative">
-          <button
-            onClick={() => {
-              setShowStatusFilter(!showStatusFilter);
-              setShowCategoryFilter(false);
-            }}
-            className={`flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium ${
-              statusFilter
-                ? 'border-primary-300 bg-primary-50 text-primary-700'
-                : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
-            }`}
-          >
-            <Filter className="h-4 w-4" />
-            {t('common.status')}
-            {statusFilter && (
-              <span className="rounded-full bg-primary-600 px-1.5 text-xs text-white">1</span>
+                  {CATEGORIES.map((cat) => (
+                    <button
+                      key={cat.value}
+                      onClick={() => {
+                        setCategoryFilter(cat.value);
+                        setShowCategoryFilter(false);
+                        setCurrentPage(1);
+                      }}
+                      className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-100 ${
+                        categoryFilter === cat.value
+                          ? 'bg-primary-50 font-medium text-primary-700'
+                          : ''
+                      }`}
+                    >
+                      {t(cat.tKey)}
+                    </button>
+                  ))}
+                </div>
+              </>
             )}
-            <ChevronDown className="h-4 w-4" />
-          </button>
-          {showStatusFilter && (
-            <>
-              <div
-                className="fixed inset-0 z-10"
-                onClick={() => {
-                  setShowStatusFilter(false);
-                }}
-              />
-              <div className="absolute left-0 z-20 mt-1 w-48 rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
-                <button
+          </div>
+
+          {/* Status Filter */}
+          <div className="relative">
+            <button
+              onClick={() => {
+                setShowStatusFilter(!showStatusFilter);
+                setShowCategoryFilter(false);
+              }}
+              className={`flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium ${
+                statusFilter
+                  ? 'border-primary-300 bg-primary-50 text-primary-700'
+                  : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+              }`}
+            >
+              <Filter className="h-4 w-4" />
+              {t('common.status')}
+              {statusFilter && (
+                <span className="rounded-full bg-primary-600 px-1.5 text-xs text-white">1</span>
+              )}
+              <ChevronDown className="h-4 w-4" />
+            </button>
+            {showStatusFilter && (
+              <>
+                <div
+                  className="fixed inset-0 z-10"
                   onClick={() => {
-                    setStatusFilter(null);
                     setShowStatusFilter(false);
-                    setCurrentPage(1);
                   }}
-                  className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-100 ${
-                    !statusFilter ? 'bg-gray-50 font-medium' : ''
-                  }`}
-                >
-                  {t('common.allStatuses')}
-                </button>
-                {STATUS_OPTIONS.map((status) => (
+                />
+                <div className="absolute left-0 z-20 mt-1 w-48 rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
                   <button
-                    key={status.value}
                     onClick={() => {
-                      setStatusFilter(status.value);
+                      setStatusFilter(null);
                       setShowStatusFilter(false);
                       setCurrentPage(1);
                     }}
                     className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-100 ${
-                      statusFilter === status.value
-                        ? 'bg-primary-50 font-medium text-primary-700'
-                        : ''
+                      !statusFilter ? 'bg-gray-50 font-medium' : ''
                     }`}
                   >
-                    {t(status.tKey)}
+                    {t('common.allStatuses')}
                   </button>
-                ))}
-              </div>
-            </>
+                  {STATUS_OPTIONS.map((status) => (
+                    <button
+                      key={status.value}
+                      onClick={() => {
+                        setStatusFilter(status.value);
+                        setShowStatusFilter(false);
+                        setCurrentPage(1);
+                      }}
+                      className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-100 ${
+                        statusFilter === status.value
+                          ? 'bg-primary-50 font-medium text-primary-700'
+                          : ''
+                      }`}
+                    >
+                      {t(status.tKey)}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Clear Filters */}
+          {hasActiveFilters && (
+            <button
+              onClick={clearFilters}
+              className="flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-600 hover:bg-gray-50"
+            >
+              <X className="h-4 w-4" />
+              {t('common.clear')}
+            </button>
           )}
         </div>
-
-        {/* Clear Filters */}
-        {hasActiveFilters && (
-          <button
-            onClick={clearFilters}
-            className="flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-600 hover:bg-gray-50"
-          >
-            <X className="h-4 w-4" />
-            {t('common.clear')}
-          </button>
-        )}
       </div>
 
       {/* Table */}

@@ -1,4 +1,4 @@
-import { useRef, useEffect } from 'react';
+import { ResponsiveActionBar } from '../../../components/ui/ResponsiveActionBar';
 
 interface MenuCategoryTabsProps {
   categories: { id: string; name: string }[];
@@ -7,47 +7,27 @@ interface MenuCategoryTabsProps {
 }
 
 export function MenuCategoryTabs({ categories, activeId, onChange }: MenuCategoryTabsProps) {
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const activeRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (activeRef.current && scrollRef.current) {
-      activeRef.current.scrollIntoView({
-        behavior: 'smooth',
-        block: 'nearest',
-        inline: 'center',
-      });
-    }
-  }, [activeId]);
-
   if (categories.length === 0) {
     return null;
   }
 
   return (
-    <div
-      ref={scrollRef}
-      className="overflow-x-auto scrollbar-none"
-      style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-    >
-      <div className="flex gap-1.5 pb-0.5 pt-0.5">
-        {categories.map((cat) => (
-          <button
-            key={cat.id}
-            ref={cat.id === activeId ? activeRef : undefined}
-            onClick={() => {
-              onChange(cat.id);
-            }}
-            className={`px-4 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap transition-all ${
-              cat.id === activeId
-                ? 'bg-amber-600 text-white shadow-sm shadow-amber-600/30 scale-[1.04]'
-                : 'bg-gray-100 text-gray-600 hover:bg-amber-50 hover:text-amber-700'
-            }`}
-          >
-            {cat.name}
-          </button>
-        ))}
-      </div>
-    </div>
+    <ResponsiveActionBar
+      title="Categories"
+      moreLabel="More"
+      visibleCount={4}
+      desktopClassName="hidden sm:flex sm:flex-wrap sm:gap-1.5"
+      mobileClassName="flex flex-wrap gap-1.5 sm:hidden"
+      activeClassName="bg-amber-600 text-white border-amber-600 shadow-sm shadow-amber-600/30"
+      inactiveClassName="bg-gray-100 text-gray-600 border-gray-200 hover:bg-amber-50 hover:text-amber-700 hover:border-amber-200"
+      items={categories.map((cat) => ({
+        id: cat.id,
+        label: cat.name,
+        selected: cat.id === activeId,
+        onSelect: () => {
+          onChange(cat.id);
+        },
+      }))}
+    />
   );
 }

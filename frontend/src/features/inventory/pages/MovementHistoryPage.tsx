@@ -1,8 +1,11 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { BackIconButton } from '../../../components/ui/BackIconButton';
+import { pageSubtitleClass, pageTitleClass } from '../../../components/ui/PageHeader';
+import { RefreshButton, ResponsiveButton } from '@/components/ui/ResponsiveButton';
+import { Select } from '@/components/ui/Select';
 import {
-  ArrowLeft,
   Search,
   Filter,
   Download,
@@ -11,7 +14,6 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  RefreshCw,
   X,
   Clock,
 } from 'lucide-react';
@@ -394,13 +396,13 @@ export function MovementHistoryPage() {
   if (movementsLoading && movements.length === 0) {
     return (
       <div className="space-y-6">
-        <div className="flex items-center gap-4">
-          <Link to="/inventory" className="rounded-lg p-2 text-gray-600 hover:bg-gray-100">
-            <ArrowLeft className="h-5 w-5" />
-          </Link>
-          <h1 className="text-2xl font-bold text-gray-900">
-            {t('inventory.movementHistoryTitle')}
-          </h1>
+        <div className="flex items-center gap-3">
+          <BackIconButton
+            onClick={() => {
+              window.history.back();
+            }}
+          />
+          <h1 className="text-xl font-bold text-gray-900">{t('inventory.movementHistoryTitle')}</h1>
         </div>
         <MovementListSkeleton />
       </div>
@@ -410,36 +412,32 @@ export function MovementHistoryPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Link to="/inventory" className="rounded-lg p-2 text-gray-600 hover:bg-gray-100">
-            <ArrowLeft className="h-5 w-5" />
-          </Link>
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">
-              {t('inventory.movementHistoryTitle')}
-            </h1>
-            <p className="text-sm text-gray-500">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <BackIconButton
+            onClick={() => {
+              window.history.back();
+            }}
+          />
+          <div className="min-w-0">
+            <h1 className={pageTitleClass}>{t('inventory.movementHistoryTitle')}</h1>
+            <p className={pageSubtitleClass}>
               {filteredMovements.length} movement{filteredMovements.length !== 1 ? 's' : ''}
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <button
+        <div className="flex items-center gap-2 flex-shrink-0">
+          <RefreshButton
             onClick={handleRefresh}
             disabled={isRefreshing}
-            className="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
-          >
-            <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
-            {t('common.refresh')}
-          </button>
-          <button
+            label={t('common.refresh')}
+            spinning={isRefreshing}
+          />
+          <ResponsiveButton
             onClick={handleExportCSV}
-            className="flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
-          >
-            <Download className="h-4 w-4" />
-            {t('common.exportCsv')}
-          </button>
+            label={t('common.exportCsv')}
+            icon={<Download className="h-4 w-4" />}
+          />
         </div>
       </div>
 
@@ -512,13 +510,12 @@ export function MovementHistoryPage() {
                 >
                   {t('inventory.itemTypeLabel')}
                 </label>
-                <select
+                <Select
                   id="itemType-filter"
                   value={itemTypeFilter ?? ''}
                   onChange={(e) => {
                     handleFilterChange('itemType', e.target.value || null);
                   }}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                 >
                   <option value="">{t('inventory.allTypes')}</option>
                   {ITEM_TYPES.map((type) => (
@@ -526,7 +523,7 @@ export function MovementHistoryPage() {
                       {t(type.tKey)}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               {/* Movement Type */}
@@ -537,13 +534,12 @@ export function MovementHistoryPage() {
                 >
                   {t('inventory.movementTypeLabel')}
                 </label>
-                <select
+                <Select
                   id="movementType-filter"
                   value={movementTypeFilter ?? ''}
                   onChange={(e) => {
                     handleFilterChange('movementType', e.target.value || null);
                   }}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                 >
                   <option value="">{t('inventory.allMovementTypes')}</option>
                   {MOVEMENT_TYPES.map((type) => (
@@ -551,7 +547,7 @@ export function MovementHistoryPage() {
                       {t(type.tKey)}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               {/* Reason */}
@@ -562,13 +558,12 @@ export function MovementHistoryPage() {
                 >
                   {t('inventory.reasonLabel')}
                 </label>
-                <select
+                <Select
                   id="reason-filter"
                   value={reasonFilter ?? ''}
                   onChange={(e) => {
                     handleFilterChange('reason', e.target.value || null);
                   }}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                 >
                   <option value="">{t('inventory.allReasons')}</option>
                   {REASON_OPTIONS.map((reason) => (
@@ -576,7 +571,7 @@ export function MovementHistoryPage() {
                       {t(reason.tKey)}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               {/* Start Date */}
@@ -661,8 +656,8 @@ export function MovementHistoryPage() {
 
           {/* Pagination */}
           {totalPages > 1 && (
-            <div className="flex items-center justify-between border-t border-gray-200 bg-white px-4 py-3">
-              <div className="flex items-center gap-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-t border-gray-200 bg-white px-4 py-3">
+              <div className="flex items-center gap-3">
                 <span className="text-sm text-gray-700">
                   {t('inventory.filterShowing', {
                     from: (currentPage - 1) * pageSize + 1,
@@ -670,22 +665,22 @@ export function MovementHistoryPage() {
                     total: filteredMovements.length,
                   })}
                 </span>
-                <select
+                <Select
                   value={pageSize}
                   onChange={(e) => {
                     setPageSize(Number(e.target.value));
                     setCurrentPage(1);
                   }}
-                  className="rounded border border-gray-300 px-2 py-1 text-sm"
+                  className="py-1 text-sm"
                 >
                   {PAGE_SIZES.map((size) => (
                     <option key={size} value={size}>
                       {size} {t('common.perPage')}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1">
                 <button
                   onClick={() => {
                     setCurrentPage((p) => Math.max(1, p - 1));
@@ -695,16 +690,16 @@ export function MovementHistoryPage() {
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
-                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                {Array.from({ length: Math.min(3, totalPages) }, (_, i) => {
                   let pageNum: number;
-                  if (totalPages <= 5) {
+                  if (totalPages <= 3) {
                     pageNum = i + 1;
-                  } else if (currentPage <= 3) {
+                  } else if (currentPage <= 2) {
                     pageNum = i + 1;
-                  } else if (currentPage >= totalPages - 2) {
-                    pageNum = totalPages - 4 + i;
+                  } else if (currentPage >= totalPages - 1) {
+                    pageNum = totalPages - 2 + i;
                   } else {
-                    pageNum = currentPage - 2 + i;
+                    pageNum = currentPage - 1 + i;
                   }
                   return (
                     <button

@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Printer, CheckSquare } from 'lucide-react';
+import { Printer, CheckSquare } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/Button';
+import { BackIconButton } from '../../../components/ui/BackIconButton';
+import { pageSubtitleClass, pageTitleClass } from '../../../components/ui/PageHeader';
+import { ResponsiveButton } from '@/components/ui/ResponsiveButton';
 import { useTableStore } from '@/store/tableStore';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { QRCodeGrid } from '../components/QRCodeGrid';
@@ -61,32 +63,26 @@ export default function QRCodePrintPage() {
     <div className="max-w-5xl mx-auto p-6 print:p-0">
       {/* Header - hidden when printing */}
       <div className="print:hidden mb-8">
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-3">
-            <Button
-              variant="ghost"
-              size="sm"
+        <div className="flex flex-col gap-4 mb-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <BackIconButton
               onClick={() => {
                 navigate('/tables');
               }}
-              leftIcon={<ArrowLeft className="w-5 h-5" />}
-            >
-              {t('common.back')}
-            </Button>
+            />
             <div>
-              <h1 className="text-2xl font-bold">{t('tables.printAllQrCodes')}</h1>
-              <p className="text-sm text-gray-500">{t('tables.printAllSubtitle')}</p>
+              <h1 className={pageTitleClass}>{t('tables.printAllQrCodes')}</h1>
+              <p className={pageSubtitleClass}>{t('tables.printAllSubtitle')}</p>
             </div>
           </div>
-
-          <Button
+          <ResponsiveButton
             onClick={handlePrint}
             disabled={selectedTables.length === 0}
-            leftIcon={<Printer className="w-4 h-4" />}
-          >
-            Print {selectedTables.length} QR Code
-            {selectedTables.length !== 1 ? 's' : ''}
-          </Button>
+            label={`Print ${selectedTables.length} QR Code${selectedTables.length !== 1 ? 's' : ''}`}
+            mobileLabel={`Print ${selectedTables.length}`}
+            icon={<Printer className="w-4 h-4" />}
+            className="self-start sm:self-auto"
+          />
         </div>
 
         {/* Selection controls */}
@@ -123,7 +119,7 @@ export default function QRCodePrintPage() {
                     onClick={() => {
                       handleToggleTable(table.id);
                     }}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-xl border-2 text-sm font-medium transition-all ${
+                    className={`flex w-full items-center gap-2 px-4 py-2 rounded-xl border-2 text-sm font-medium transition-all sm:w-auto ${
                       isSelected
                         ? 'border-primary-500 bg-primary-50 text-primary-800'
                         : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
@@ -136,11 +132,14 @@ export default function QRCodePrintPage() {
                           : 'border-gray-300'
                       }`}
                     >
-                      {isSelected && '\u2713'}
+                      {isSelected && '✓'}
                     </span>
                     Table {table.tableNumber}
                     {table.location && (
-                      <span className="text-gray-400 text-xs">\u00B7 {table.location}</span>
+                      <span className="text-gray-400 text-xs">
+                        {' · '}
+                        {table.location}
+                      </span>
                     )}
                   </button>
                 );

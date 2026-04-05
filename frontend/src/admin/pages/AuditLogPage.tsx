@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import { Select } from '@/components/ui/Select';
 import { useAdminStore } from '../store/adminStore';
 import { AuditLogTable } from '../components/AuditLogTable';
 
@@ -40,12 +41,11 @@ export function AuditLogPage() {
 
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-3">
-        <select
+        <Select
           value={actionFilter}
           onChange={(e) => {
             handleFilterChange(setActionFilter)(e.target.value);
           }}
-          className="px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
         >
           <option value="">All Actions</option>
           <option value="ADMIN_LOGIN">Admin Login</option>
@@ -57,14 +57,13 @@ export function AuditLogPage() {
           <option value="REMOVE_STAFF">Remove Staff</option>
           <option value="CHANGE_STAFF_ROLE">Change Staff Role</option>
           <option value="CREATE_IMPERSONATION">Create Impersonation</option>
-        </select>
+        </Select>
 
-        <select
+        <Select
           value={targetTypeFilter}
           onChange={(e) => {
             handleFilterChange(setTargetTypeFilter)(e.target.value);
           }}
-          className="px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
         >
           <option value="">All Target Types</option>
           <option value="RESTAURANT">Restaurant</option>
@@ -72,7 +71,7 @@ export function AuditLogPage() {
           <option value="SUBSCRIPTION">Subscription</option>
           <option value="STAFF">Staff</option>
           <option value="IMPERSONATION">Impersonation</option>
-        </select>
+        </Select>
       </div>
 
       {/* Table */}

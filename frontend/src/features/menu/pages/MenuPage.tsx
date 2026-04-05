@@ -1,6 +1,13 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Plus, Search, RefreshCw, Coffee, AlertTriangle } from 'lucide-react';
+import { Plus, Search, Coffee, AlertTriangle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import {
+  pageHeaderActionsClass,
+  pageHeaderLayoutClass,
+  pageSubtitleClass,
+  pageTitleClass,
+} from '../../../components/ui/PageHeader';
+import { RefreshButton, ResponsiveButton } from '@/components/ui/ResponsiveButton';
 import { useMenuStore } from '@/store/menuStore';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { useInventoryStore } from '@/store/inventoryStore';
@@ -168,27 +175,24 @@ export default function MenuPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className={pageHeaderLayoutClass}>
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">{t('menu.title')}</h1>
-          <p className="mt-1 text-sm text-gray-500">{t('menu.subtitle')}</p>
+          <h1 className={pageTitleClass}>{t('menu.title')}</h1>
+          <p className={pageSubtitleClass}>{t('menu.subtitle')}</p>
         </div>
-        <div className="flex items-center gap-2">
-          <button
+        <div className={pageHeaderActionsClass}>
+          <RefreshButton
             onClick={handleRefresh}
             disabled={isRefreshing}
-            className="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
-          >
-            <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
-            {t('common.refresh')}
-          </button>
-          <button
+            label={t('common.refresh')}
+            spinning={isRefreshing}
+          />
+          <ResponsiveButton
             onClick={handleAddItem}
-            className="flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary-700"
-          >
-            <Plus className="h-4 w-4" />
-            {t('menu.addItem')}
-          </button>
+            label={t('menu.addItem')}
+            icon={<Plus className="h-4 w-4" />}
+            className="shadow-sm"
+          />
         </div>
       </div>
 

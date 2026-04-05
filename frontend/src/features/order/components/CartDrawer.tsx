@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { X, ArrowLeft, ShoppingCart } from 'lucide-react';
+import { X, ShoppingCart } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { BackIconButton } from '../../../components/ui/BackIconButton';
 import { useCustomerOrderStore } from '../store/customerOrderStore';
 import { CartItemRow } from './CartItemRow';
 
@@ -73,14 +74,11 @@ export function CartDrawer({ open, onClose, onOrderPlaced }: CartDrawerProps) {
         {/* Header */}
         <div className="flex items-center justify-between px-5 pb-3 border-b border-gray-100">
           {step === 'confirm' ? (
-            <button
+            <BackIconButton
               onClick={() => {
                 setStep('review');
               }}
-              className="p-1.5 rounded-full hover:bg-gray-100 transition-colors"
-            >
-              <ArrowLeft className="h-5 w-5 text-gray-500" />
-            </button>
+            />
           ) : (
             <div className="flex items-center gap-2">
               <div className="h-7 w-7 rounded-full bg-amber-100 flex items-center justify-center">
