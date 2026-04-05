@@ -41,6 +41,8 @@ interface StatCardProps {
 }
 
 function StatCard({ title, value, icon, color, trend, link }: StatCardProps) {
+  const { t } = useTranslation();
+
   const colorClasses = {
     blue: 'bg-blue-50 text-blue-600 border-blue-200',
     green: 'bg-green-50 text-green-600 border-green-200',
@@ -59,16 +61,15 @@ function StatCard({ title, value, icon, color, trend, link }: StatCardProps) {
 
   const content = (
     <div
-      className={`rounded-xl border p-6 ${colorClasses[color]} transition-all ${
+      className={`flex h-full min-h-[180px] flex-col rounded-xl border p-6 ${colorClasses[color]} transition-all ${
         link
           ? 'cursor-pointer hover:shadow-md hover:scale-[1.02] hover:brightness-95'
           : 'transition-transform hover:scale-[1.02]'
       }`}
     >
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm font-medium opacity-75">{title}</p>
-          <p className="mt-2 text-3xl font-bold">{value}</p>
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <p className="min-h-[3.5rem] text-sm font-medium opacity-75">{title}</p>
           {trend && (
             <div className="mt-2 flex items-center text-sm">
               {trend.isUp ? (
@@ -79,19 +80,27 @@ function StatCard({ title, value, icon, color, trend, link }: StatCardProps) {
               <span>{trend.value}% vs last week</span>
             </div>
           )}
-          {link && (
-            <p className="mt-2 flex items-center gap-1 text-xs font-medium opacity-60">
-              View all <ArrowRight className="h-3 w-3" />
-            </p>
-          )}
         </div>
-        <div className={`rounded-full p-3 ${iconBgClasses[color]}`}>{icon}</div>
+        <div className={`shrink-0 rounded-full p-3 ${iconBgClasses[color]}`}>{icon}</div>
+      </div>
+
+      <div className="mt-auto flex items-end justify-between gap-3 pt-4">
+        <p className="text-3xl font-bold">{value}</p>
+        {link && (
+          <p className="flex shrink-0 items-center gap-1 text-xs font-medium opacity-60">
+            {t('inventory.viewAll')} <ArrowRight className="h-3 w-3" />
+          </p>
+        )}
       </div>
     </div>
   );
 
   if (link) {
-    return <Link to={link}>{content}</Link>;
+    return (
+      <Link to={link} className="block h-full">
+        {content}
+      </Link>
+    );
   }
 
   return content;
@@ -205,7 +214,7 @@ interface QuickActionProps {
 
 function QuickAction({ icon, label, onClick, href }: QuickActionProps) {
   const className = `
-    flex flex-col items-center justify-center gap-2 rounded-xl border border-gray-200 
+    flex h-full flex-col items-center justify-center gap-2 rounded-xl border border-gray-200 
     bg-white p-4 shadow-sm transition-all hover:border-primary-300 hover:shadow-md
     cursor-pointer
   `;
@@ -240,8 +249,6 @@ export function InventoryDashboardPage() {
     ingredientsLoading,
     supplies,
     suppliesLoading,
-    alerts,
-    alertsLoading,
     movements,
     movementsLoading,
     dashboard,
@@ -250,7 +257,6 @@ export function InventoryDashboardPage() {
     setRestaurantId,
     fetchIngredients,
     fetchSupplies,
-    fetchAlerts,
     fetchMovements,
     fetchDashboard,
     clearError,
@@ -266,7 +272,6 @@ export function InventoryDashboardPage() {
       void fetchDashboard();
       void fetchIngredients();
       void fetchSupplies();
-      void fetchAlerts();
       void fetchMovements({ limit: 10 });
     }
   }, [
@@ -275,7 +280,6 @@ export function InventoryDashboardPage() {
     fetchDashboard,
     fetchIngredients,
     fetchSupplies,
-    fetchAlerts,
     fetchMovements,
   ]);
 
@@ -286,14 +290,13 @@ export function InventoryDashboardPage() {
       fetchDashboard(),
       fetchIngredients(),
       fetchSupplies(),
-      fetchAlerts(),
       fetchMovements({ limit: 10 }),
     ]);
     setIsRefreshing(false);
   };
 
   // Loading state
-  const isLoading = dashboardLoading || ingredientsLoading || suppliesLoading || alertsLoading;
+  const isLoading = dashboardLoading || ingredientsLoading || suppliesLoading;
 
   if (isLoading && !dashboard) {
     return <DashboardSkeleton />;
@@ -312,23 +315,47 @@ export function InventoryDashboardPage() {
       supplies.filter((s) => s.stockStatus === 'OUT_OF_STOCK').length;
 
   // Prepare alert items
-  const criticalItems =
-    alerts?.critical.map((item) => ({
-      id: item.id,
-      name: item.name,
-      current: item.currentPortions,
-      minimum: item.minimumPortions,
-      unit: 'portions',
-    })) ?? [];
+  const criticalItems = [
+    ...ingredients
+      .filter((item) => item.stockStatus === 'OUT_OF_STOCK')
+      .map((item) => ({
+        id: item.id,
+        name: item.name,
+        current: item.currentPortions,
+        minimum: item.minimumAlertPortions,
+        unit: t('inventory.portions'),
+      })),
+    ...supplies
+      .filter((item) => item.stockStatus === 'OUT_OF_STOCK')
+      .map((item) => ({
+        id: item.id,
+        name: item.name,
+        current: item.currentBoxes,
+        minimum: item.minimumAlertBoxes,
+        unit: t('inventory.boxes'),
+      })),
+  ];
 
-  const lowStockItems =
-    alerts?.low.map((item) => ({
-      id: item.id,
-      name: item.name,
-      current: item.currentPortions,
-      minimum: item.minimumPortions,
-      unit: 'portions',
-    })) ?? [];
+  const lowStockItems = [
+    ...ingredients
+      .filter((item) => item.stockStatus === 'LOW_STOCK')
+      .map((item) => ({
+        id: item.id,
+        name: item.name,
+        current: item.currentPortions,
+        minimum: item.minimumAlertPortions,
+        unit: t('inventory.portions'),
+      })),
+    ...supplies
+      .filter((item) => item.stockStatus === 'LOW_STOCK')
+      .map((item) => ({
+        id: item.id,
+        name: item.name,
+        current: item.currentBoxes,
+        minimum: item.minimumAlertBoxes,
+        unit: t('inventory.boxes'),
+      })),
+  ];
 
   return (
     <div className="space-y-6">
@@ -359,7 +386,7 @@ export function InventoryDashboardPage() {
       )}
 
       {/* Stats Grid */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid auto-rows-fr gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           title={t('inventory.totalIngredients')}
           value={totalIngredients}
@@ -457,7 +484,7 @@ export function InventoryDashboardPage() {
         <h2 className="mb-4 text-lg font-semibold text-gray-900">
           {t('inventory.ingredientsByCategory')}
         </h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid auto-rows-fr gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {(['COFFEE', 'MILK', 'SYRUP', 'PASTRY'] as const).map((category) => {
             const categoryIngredients = ingredients.filter((i) => i.category === category);
             const lowCount = categoryIngredients.filter((i) => i.stockStatus !== 'IN_STOCK').length;
@@ -465,7 +492,7 @@ export function InventoryDashboardPage() {
             return (
               <div
                 key={category}
-                className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm"
+                className="flex h-full flex-col rounded-xl border border-gray-200 bg-white p-4 shadow-sm"
               >
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="text-sm font-semibold tracking-wide uppercase text-gray-700">
@@ -476,7 +503,7 @@ export function InventoryDashboardPage() {
                   </span>
                 </div>
                 {lowCount > 0 && (
-                  <div className="flex items-center gap-1 text-sm text-yellow-600">
+                  <div className="mt-auto flex items-center gap-1 text-sm text-yellow-600">
                     <AlertTriangle className="h-4 w-4" />
                     <span>
                       {lowCount} {t('inventory.needAttention')}
@@ -484,13 +511,13 @@ export function InventoryDashboardPage() {
                   </div>
                 )}
                 {lowCount === 0 && categoryIngredients.length > 0 && (
-                  <div className="flex items-center gap-1 text-sm text-green-600">
+                  <div className="mt-auto flex items-center gap-1 text-sm text-green-600">
                     <Package className="h-4 w-4" />
                     <span>{t('inventory.allStocked')}</span>
                   </div>
                 )}
                 {categoryIngredients.length === 0 && (
-                  <p className="text-sm text-gray-400">{t('inventory.noItems')}</p>
+                  <p className="mt-auto text-sm text-gray-400">{t('inventory.noItems')}</p>
                 )}
               </div>
             );
