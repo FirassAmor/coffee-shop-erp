@@ -133,10 +133,18 @@ func (uc *KitchenUseCase) StartPreparing(_ context.Context, restaurantID, itemID
 		uc.log.Warn("failed to set item started_at", zap.Error(err))
 	}
 
-	// Promote the parent order to "preparing" so the customer sees the live status update.
-	// This is a no-op when the order is already in a later state (ready, served, etc.).
-	if err := uc.orderRepo.PromoteOrderToPreparing(itemID); err != nil {
+	// Promote the parent order to "preparing" so both the Orders page and kitchen
+	// immediately reflect the status change without waiting for the next poll.
+	promotedOrderID, err := uc.orderRepo.PromoteOrderToPreparing(itemID)
+	if err != nil {
 		uc.log.Warn("failed to promote order to preparing", zap.Error(err))
+	} else if promotedOrderID != nil {
+		if uc.wsHub != nil {
+			uc.wsHub.Broadcast(restaurantID.String(), websocket.MessageTypeOrderStatusChanged, map[string]interface{}{
+				"orderId": promotedOrderID.String(),
+				"status":  string(domain.OrderStatusPreparing),
+			})
+		}
 	}
 
 	uc.broadcastItemUpdate(restaurantID, itemID, string(domain.OrderItemStatusPreparing))
@@ -145,6 +153,8 @@ func (uc *KitchenUseCase) StartPreparing(_ context.Context, restaurantID, itemID
 }
 
 // MarkItemReady marks an order item as "ready" and sets completed_at.
+// When this is the last non-canceled item to become ready, the parent order
+// is automatically promoted to OrderStatusReady and a WS broadcast is sent.
 func (uc *KitchenUseCase) MarkItemReady(_ context.Context, restaurantID, itemID uuid.UUID) error {
 	now := time.Now()
 
@@ -158,6 +168,19 @@ func (uc *KitchenUseCase) MarkItemReady(_ context.Context, restaurantID, itemID 
 	}
 
 	uc.broadcastItemUpdate(restaurantID, itemID, string(domain.OrderItemStatusReady))
+
+	// Auto-promote the parent order to READY when all items are done.
+	promotedOrderID, err := uc.orderRepo.PromoteOrderToReadyIfAllItemsDone(itemID)
+	if err != nil {
+		uc.log.Warn("failed to check/promote order to ready", zap.Error(err))
+	} else if promotedOrderID != nil {
+		if uc.wsHub != nil {
+			uc.wsHub.Broadcast(restaurantID.String(), websocket.MessageTypeOrderStatusChanged, map[string]interface{}{
+				"orderId": promotedOrderID.String(),
+				"status":  string(domain.OrderStatusReady),
+			})
+		}
+	}
 
 	return nil
 }

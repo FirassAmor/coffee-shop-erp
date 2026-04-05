@@ -452,6 +452,29 @@ func (uc *OrderUseCase) UpdateStatus(ctx context.Context, id uuid.UUID, status d
 		return err
 	}
 
+	// Cascade order-level status down to items so kitchen and order screens
+	// stay consistent when staff advances an order without clicking per-item.
+	switch status {
+	case domain.OrderStatusPreparing:
+		// Promote all still-pending items to preparing.
+		if err := uc.orderRepo.UpdateAllOrderItemsToStatus(
+			id,
+			[]domain.OrderItemStatus{domain.OrderItemStatusPending},
+			domain.OrderItemStatusPreparing,
+		); err != nil {
+			uc.log.Warn("failed to cascade order→items (preparing)", zap.Error(err))
+		}
+	case domain.OrderStatusReady:
+		// Promote all pending/preparing items to ready.
+		if err := uc.orderRepo.UpdateAllOrderItemsToStatus(
+			id,
+			[]domain.OrderItemStatus{domain.OrderItemStatusPending, domain.OrderItemStatusPreparing},
+			domain.OrderItemStatusReady,
+		); err != nil {
+			uc.log.Warn("failed to cascade order→items (ready)", zap.Error(err))
+		}
+	}
+
 	// Handle table lifecycle for dine-in orders
 	if order.TableID != nil && order.Type == domain.OrderTypeDineIn {
 		switch status {

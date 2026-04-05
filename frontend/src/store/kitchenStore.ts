@@ -2,8 +2,63 @@ import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import { kitchenService } from '@/services/kitchenService';
 import { orderService } from '@/services/orderService';
+import { websocketService } from '@/services/websocketService';
 import type { KitchenStation } from '@/services/kitchenService';
-import type { Order, OrderItemStatus } from '@/types';
+import type { Order, OrderItem, OrderItemStatus, OrderStatus } from '@/types';
+
+// ============================================================================
+// Helpers
+// ============================================================================
+
+/**
+ * Derive the order-level status that should be displayed based on item statuses.
+ * Items drive Order:
+ *   - All items READY/SERVED/CANCELLED → READY
+ *   - Any item PREPARING/READY   → PREPARING
+ *   - Otherwise → keep current order status
+ */
+function deriveOrderStatusFromItems(
+  items: OrderItem[],
+  currentOrderStatus: OrderStatus
+): OrderStatus {
+  const active = items.filter((i) => i.status !== 'CANCELLED');
+  if (active.length === 0) {
+    return currentOrderStatus;
+  }
+
+  const allDone = active.every((i) => i.status === 'READY' || i.status === 'SERVED');
+  if (allDone) {
+    return 'READY' as OrderStatus;
+  }
+
+  const anyInProgress = active.some((i) => i.status === 'PREPARING' || i.status === 'READY');
+  if (anyInProgress) {
+    return 'PREPARING' as OrderStatus;
+  }
+
+  return currentOrderStatus;
+}
+
+/**
+ * Order updates Items: when staff advances the order-level status from the
+ * Orders page, cascade that change to items so the kitchen display stays
+ * consistent without a server round-trip.
+ */
+function cascadeItemsFromOrderStatus(items: OrderItem[], orderStatus: OrderStatus): OrderItem[] {
+  if (orderStatus === 'PREPARING') {
+    return items.map((item) =>
+      item.status === 'PENDING' ? { ...item, status: 'PREPARING' as OrderItemStatus } : item
+    );
+  }
+  if (orderStatus === 'READY') {
+    return items.map((item) =>
+      item.status === 'PENDING' || item.status === 'PREPARING'
+        ? { ...item, status: 'READY' as OrderItemStatus }
+        : item
+    );
+  }
+  return items;
+}
 
 // ============================================================================
 // State Interface
@@ -47,6 +102,9 @@ interface KitchenState {
 // ============================================================================
 // Sound helper
 // ============================================================================
+
+// Module-level cleanup for WS subscriptions (avoids putting functions in Zustand state)
+let kitchenWsUnsubscribes: (() => void)[] = [];
 
 let audioContext: AudioContext | null = null;
 
@@ -127,25 +185,50 @@ export const useKitchenStore = create<KitchenState>()(
         const key = `${orderId}-${itemId}`;
         set((state) => ({ updatingItems: new Set(state.updatingItems).add(key) }));
 
+        // TRUE optimistic update — apply BEFORE API call for instant visual feedback.
+        // Capture the previous item status so we can rollback on failure.
+        let previousStatus: OrderItemStatus = 'PENDING';
+        set((state) => ({
+          orders: state.orders.map((order) => {
+            if (order.id !== orderId) {
+              return order;
+            }
+            const updatedItems = order.items.map((item) => {
+              if (item.id !== itemId) {
+                return item;
+              }
+              previousStatus = item.status;
+              return { ...item, status: 'PREPARING' as OrderItemStatus };
+            });
+            return {
+              ...order,
+              items: updatedItems,
+              status: deriveOrderStatusFromItems(updatedItems, order.status),
+            };
+          }),
+        }));
+
         try {
           await kitchenService.startPreparing(orderId, itemId);
-
-          // Optimistic update
+        } catch {
+          // Rollback on failure.
+          const rolledBack = previousStatus;
           set((state) => ({
             orders: state.orders.map((order) => {
               if (order.id !== orderId) {
                 return order;
               }
+              const restoredItems = order.items.map((item) =>
+                item.id === itemId ? { ...item, status: rolledBack } : item
+              );
               return {
                 ...order,
-                items: order.items.map((item) =>
-                  item.id === itemId ? { ...item, status: 'PREPARING' as OrderItemStatus } : item
-                ),
+                items: restoredItems,
+                status: deriveOrderStatusFromItems(restoredItems, order.status),
               };
             }),
+            error: 'Failed to start preparing',
           }));
-        } catch {
-          set({ error: 'Failed to start preparing' });
         } finally {
           set((state) => {
             const next = new Set(state.updatingItems);
@@ -159,24 +242,49 @@ export const useKitchenStore = create<KitchenState>()(
         const key = `${orderId}-${itemId}`;
         set((state) => ({ updatingItems: new Set(state.updatingItems).add(key) }));
 
+        // TRUE optimistic update — apply BEFORE API call.
+        let previousStatus: OrderItemStatus = 'PREPARING';
+        set((state) => ({
+          orders: state.orders.map((order) => {
+            if (order.id !== orderId) {
+              return order;
+            }
+            const updatedItems = order.items.map((item) => {
+              if (item.id !== itemId) {
+                return item;
+              }
+              previousStatus = item.status;
+              return { ...item, status: 'READY' as OrderItemStatus };
+            });
+            return {
+              ...order,
+              items: updatedItems,
+              status: deriveOrderStatusFromItems(updatedItems, order.status),
+            };
+          }),
+        }));
+
         try {
           await kitchenService.markItemReady(orderId, itemId);
-
+        } catch {
+          // Rollback on failure.
+          const rolledBack = previousStatus;
           set((state) => ({
             orders: state.orders.map((order) => {
               if (order.id !== orderId) {
                 return order;
               }
+              const restoredItems = order.items.map((item) =>
+                item.id === itemId ? { ...item, status: rolledBack } : item
+              );
               return {
                 ...order,
-                items: order.items.map((item) =>
-                  item.id === itemId ? { ...item, status: 'READY' as OrderItemStatus } : item
-                ),
+                items: restoredItems,
+                status: deriveOrderStatusFromItems(restoredItems, order.status),
               };
             }),
+            error: 'Failed to mark item ready',
           }));
-        } catch {
-          set({ error: 'Failed to mark item ready' });
         } finally {
           set((state) => {
             const next = new Set(state.updatingItems);
@@ -263,6 +371,85 @@ export const useKitchenStore = create<KitchenState>()(
           clearInterval(pollingInterval);
         }
 
+        // Clean up any previous WS subscriptions before registering new ones.
+        kitchenWsUnsubscribes.forEach((unsub) => {
+          unsub();
+        });
+        kitchenWsUnsubscribes = [];
+
+        // ── item.status_changed ───────────────────────────────────────────
+        // Apply directly to state instead of doing a full refetch.
+        // A full refetch caused a race condition: a WS event from marking item A
+        // could return stale server data (showing item B still as PENDING) if
+        // the user had quickly marked B ready in the meantime.
+        kitchenWsUnsubscribes.push(
+          websocketService.onMessage('item.status_changed', (payload: unknown) => {
+            const data = payload as { itemId?: string; status?: string };
+            if (!data.itemId || !data.status) {
+              return;
+            }
+            const newItemStatus = data.status.toUpperCase() as OrderItemStatus;
+            const itemId = data.itemId;
+            set((state) => ({
+              orders: state.orders.map((order) => {
+                const updatedItems = order.items.map((i) =>
+                  i.id === itemId ? { ...i, status: newItemStatus } : i
+                );
+                // Only rebuild if anything changed.
+                if (updatedItems === order.items) {
+                  return order;
+                }
+                return {
+                  ...order,
+                  items: updatedItems,
+                  status: deriveOrderStatusFromItems(updatedItems, order.status),
+                };
+              }),
+            }));
+          })
+        );
+
+        // ── order.updated (fired when Orders page changes order status) ───
+        // Apply cascade directly to item statuses so kitchen updates
+        // immediately without waiting for a server round-trip.
+        kitchenWsUnsubscribes.push(
+          websocketService.onMessage('order.updated', (payload: unknown) => {
+            const data = payload as { id?: string; status?: string };
+            if (!data.id || !data.status) {
+              return;
+            }
+            const newOrderStatus = data.status.toUpperCase() as OrderStatus;
+            const orderId = data.id;
+            set((state) => ({
+              orders: state.orders.map((order) => {
+                if (order.id !== orderId) {
+                  return order;
+                }
+                const cascadedItems = cascadeItemsFromOrderStatus(order.items, newOrderStatus);
+                return { ...order, status: newOrderStatus, items: cascadedItems };
+              }),
+            }));
+          })
+        );
+
+        // ── order.status_changed (fired when kitchen promotes order to READY) ─
+        // Update order status so the kitchen card border reflects the change.
+        kitchenWsUnsubscribes.push(
+          websocketService.onMessage('order.status_changed', (payload: unknown) => {
+            const data = payload as { orderId?: string; status?: string };
+            if (!data.orderId || !data.status) {
+              return;
+            }
+            const newOrderStatus = data.status.toUpperCase() as OrderStatus;
+            const orderId = data.orderId;
+            set((state) => ({
+              orders: state.orders.map((order) =>
+                order.id === orderId ? { ...order, status: newOrderStatus } : order
+              ),
+            }));
+          })
+        );
+
         // Initial fetch
         set({ isLoading: true });
         void get().fetchOrders(restaurantId);
@@ -280,6 +467,10 @@ export const useKitchenStore = create<KitchenState>()(
           clearInterval(pollingInterval);
           set({ pollingInterval: null });
         }
+        kitchenWsUnsubscribes.forEach((unsub) => {
+          unsub();
+        });
+        kitchenWsUnsubscribes = [];
       },
 
       toggleSound: () => {

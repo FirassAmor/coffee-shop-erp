@@ -280,8 +280,18 @@ type OrderRepository interface {
 
 	// PromoteOrderToPreparing sets the order status to "preparing" if it is
 	// currently "pending" or "confirmed". It resolves the order from itemID.
-	// This is a no-op when the order is already in a later state.
-	PromoteOrderToPreparing(itemID uuid.UUID) error
+	// Returns the promoted order UUID, or nil when the order was already in a
+	// later state (no-op).
+	PromoteOrderToPreparing(itemID uuid.UUID) (*uuid.UUID, error)
+
+	// PromoteOrderToReadyIfAllItemsDone transitions the parent order to "ready"
+	// when every non-canceled item has reached "ready" or "served".
+	// Returns the promoted order UUID, or nil when the condition is not met.
+	PromoteOrderToReadyIfAllItemsDone(itemID uuid.UUID) (*uuid.UUID, error)
+
+	// UpdateAllOrderItemsToStatus bulk-updates items in an order that are
+	// currently in one of fromStatuses, setting them to toStatus.
+	UpdateAllOrderItemsToStatus(orderID uuid.UUID, fromStatuses []OrderItemStatus, toStatus OrderItemStatus) error
 
 	// ConfirmOrders transitions a batch of "pending" orders to "confirmed" so
 	// customers can no longer self-cancel them. IDs not in "pending" state are
