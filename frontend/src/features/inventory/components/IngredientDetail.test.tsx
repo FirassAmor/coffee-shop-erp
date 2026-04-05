@@ -115,7 +115,7 @@ describe('IngredientDetail', () => {
       expect(
         screen.getByText("The ingredient you're looking for doesn't exist.")
       ).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: /back to ingredients/i })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /^back$/i })).toBeInTheDocument();
     });
   });
 

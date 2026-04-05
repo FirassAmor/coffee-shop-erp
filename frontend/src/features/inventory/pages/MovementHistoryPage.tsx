@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { BackIconButton } from '../../../components/ui/BackIconButton';
+import { BackIconLink } from '../../../components/ui/BackIconButton';
 import { pageSubtitleClass, pageTitleClass } from '../../../components/ui/PageHeader';
 import { RefreshButton, ResponsiveButton } from '@/components/ui/ResponsiveButton';
 import { Select } from '@/components/ui/Select';
@@ -385,11 +385,7 @@ export function MovementHistoryPage() {
     return (
       <div className="space-y-6">
         <div className="flex items-center gap-3">
-          <BackIconButton
-            onClick={() => {
-              window.history.back();
-            }}
-          />
+          <BackIconLink to="/inventory" />
           <h1 className="text-xl font-bold text-gray-900">{t('inventory.movementHistoryTitle')}</h1>
         </div>
         <MovementListSkeleton />
@@ -402,11 +398,7 @@ export function MovementHistoryPage() {
       {/* Header */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <BackIconButton
-            onClick={() => {
-              window.history.back();
-            }}
-          />
+          <BackIconLink to="/inventory" />
           <div className="min-w-0">
             <h1 className={pageTitleClass}>{t('inventory.movementHistoryTitle')}</h1>
             <p className={pageSubtitleClass}>
@@ -473,6 +465,23 @@ export function MovementHistoryPage() {
               className={`h-4 w-4 transition-transform ${showFilters ? 'rotate-180' : ''}`}
             />
           </button>
+
+          {(search || hasActiveFilters) && (
+            <button
+              onClick={() => {
+                setSearch('');
+                setItemTypeFilter(null);
+                setMovementTypeFilter(null);
+                setReasonFilter(null);
+                setStartDate('');
+                setEndDate('');
+                setCurrentPage(1);
+              }}
+              className="text-sm text-gray-500 hover:text-gray-700"
+            >
+              {t('common.clear')}
+            </button>
+          )}
         </div>
 
         {/* Filter Panel */}

@@ -12,6 +12,34 @@ import type { StockMovement, Ingredient, Supply } from '@/types/inventory';
 vi.mock('@/store/inventoryStore');
 vi.mock('@/store/restaurantStore');
 
+// Mock custom Select to use native <select> for testability
+vi.mock('@/components/ui/Select', () => ({
+  Select: ({
+    id,
+    name,
+    value,
+    defaultValue,
+    onChange,
+    onBlur,
+    disabled,
+    className,
+    children,
+  }: React.SelectHTMLAttributes<HTMLSelectElement>) => (
+    <select
+      id={id}
+      name={name}
+      value={value}
+      defaultValue={defaultValue}
+      onChange={onChange}
+      onBlur={onBlur}
+      disabled={disabled}
+      className={className}
+    >
+      {children}
+    </select>
+  ),
+}));
+
 // Mock URL.createObjectURL and URL.revokeObjectURL
 globalThis.URL.createObjectURL = vi.fn(() => 'blob:test');
 globalThis.URL.revokeObjectURL = vi.fn();
