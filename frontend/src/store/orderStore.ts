@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import { orderService } from '@/services/orderService';
-import type { Order, OrderStatus } from '@/types';
+import { websocketService } from '@/services/websocketService';
+import type { Order, OrderItem, OrderItemStatus, OrderStatus } from '@/types';
 import type { OrderTypeFilter as ApiOrderTypeFilter } from '@/services/orderService';
 
 // ============================================================================
@@ -93,6 +94,54 @@ interface OrderState {
 
 let pollingInterval: ReturnType<typeof setInterval> | null = null;
 let pollingRestaurantId: string | null = null;
+let orderWsUnsubscribes: (() => void)[] = [];
+
+// ============================================================================
+// Helpers
+// ============================================================================
+
+/**
+ * When staff updates an order's status directly, cascade the change to items
+ * so the kitchen display stays consistent (Order updates Items rule).
+ */
+function cascadeItemStatuses(items: OrderItem[], orderStatus: OrderStatus): OrderItem[] {
+  if (orderStatus === 'PREPARING') {
+    return items.map((item) =>
+      item.status === 'PENDING' ? { ...item, status: 'PREPARING' as OrderItemStatus } : item
+    );
+  }
+  if (orderStatus === 'READY') {
+    return items.map((item) =>
+      item.status === 'PENDING' || item.status === 'PREPARING'
+        ? { ...item, status: 'READY' as OrderItemStatus }
+        : item
+    );
+  }
+  return items;
+}
+
+/**
+ * Items drive Order: derive the order-level status from its current item statuses.
+ * Mirrors the same logic in kitchenStore so both screens stay consistent.
+ */
+function deriveOrderStatus(items: OrderItem[], currentOrderStatus: OrderStatus): OrderStatus {
+  const active = items.filter((i) => i.status !== 'CANCELLED');
+  if (active.length === 0) {
+    return currentOrderStatus;
+  }
+
+  const allDone = active.every((i) => i.status === 'READY' || i.status === 'SERVED');
+  if (allDone) {
+    return 'READY' as OrderStatus;
+  }
+
+  const anyInProgress = active.some((i) => i.status === 'PREPARING' || i.status === 'READY');
+  if (anyInProgress) {
+    return 'PREPARING' as OrderStatus;
+  }
+
+  return currentOrderStatus;
+}
 
 // ============================================================================
 // Store
@@ -215,12 +264,21 @@ export const useOrderStore = create<OrderState>()(
           updatingOrders: new Set(state.updatingOrders).add(id),
         }));
 
-        // Optimistic update
+        // Optimistic update: cascade item statuses to stay consistent with order status.
         set((state) => ({
-          orders: state.orders.map((o) => (o.id === id ? { ...o, status } : o)),
+          orders: state.orders.map((o) => {
+            if (o.id !== id) {
+              return o;
+            }
+            return { ...o, status, items: cascadeItemStatuses(o.items, status) };
+          }),
           selectedOrder:
             state.selectedOrder?.id === id
-              ? { ...state.selectedOrder, status }
+              ? {
+                  ...state.selectedOrder,
+                  status,
+                  items: cascadeItemStatuses(state.selectedOrder.items, status),
+                }
               : state.selectedOrder,
         }));
 
@@ -327,6 +385,72 @@ export const useOrderStore = create<OrderState>()(
 
         pollingRestaurantId = restaurantId;
 
+        // Listen for kitchen-driven status promotions so the Orders page
+        // reflects changes immediately, without waiting for the next poll.
+        orderWsUnsubscribes.forEach((unsub) => {
+          unsub();
+        });
+        orderWsUnsubscribes = [];
+
+        // order.status_changed → kitchen promoted order to READY
+        orderWsUnsubscribes.push(
+          websocketService.onMessage('order.status_changed', (payload: unknown) => {
+            const data = payload as { orderId?: string; status?: string };
+            if (!data.orderId || !data.status) {
+              return;
+            }
+            const newStatus = data.status.toUpperCase() as OrderStatus;
+            const orderId = data.orderId;
+            set((state) => {
+              const updatedOrders = state.orders.map((o) =>
+                o.id === orderId ? { ...o, status: newStatus } : o
+              );
+              const updatedSelected =
+                state.selectedOrder?.id === orderId
+                  ? ({ ...state.selectedOrder, status: newStatus } as Order)
+                  : state.selectedOrder;
+              return { orders: updatedOrders, selectedOrder: updatedSelected };
+            });
+          })
+        );
+
+        // item.status_changed → kitchen changed an individual item
+        orderWsUnsubscribes.push(
+          websocketService.onMessage('item.status_changed', (payload: unknown) => {
+            const data = payload as { itemId?: string; status?: string };
+            if (!data.itemId || !data.status) {
+              return;
+            }
+            const newItemStatus = data.status.toUpperCase() as OrderItemStatus;
+            const updateItems = (items: OrderItem[]) =>
+              items.map((i) => (i.id === data.itemId ? { ...i, status: newItemStatus } : i));
+            set((state) => {
+              const updatedOrders = state.orders.map((o) => {
+                const updatedItems = updateItems(o.items);
+                if (updatedItems === o.items) {
+                  return o;
+                }
+                return {
+                  ...o,
+                  items: updatedItems,
+                  status: deriveOrderStatus(updatedItems, o.status),
+                };
+              });
+              const sel = state.selectedOrder;
+              let updatedSelected: Order | null = null;
+              if (sel) {
+                const updatedItems = updateItems(sel.items);
+                updatedSelected = {
+                  ...sel,
+                  items: updatedItems,
+                  status: deriveOrderStatus(updatedItems, sel.status),
+                };
+              }
+              return { orders: updatedOrders, selectedOrder: updatedSelected };
+            });
+          })
+        );
+
         // Immediate fetch
         void get().fetchOrders(restaurantId);
 
@@ -343,6 +467,10 @@ export const useOrderStore = create<OrderState>()(
           clearInterval(pollingInterval);
           pollingInterval = null;
         }
+        orderWsUnsubscribes.forEach((unsub) => {
+          unsub();
+        });
+        orderWsUnsubscribes = [];
         pollingRestaurantId = null;
         set({ pollingActive: false });
       },
