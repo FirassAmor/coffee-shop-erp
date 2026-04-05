@@ -304,7 +304,7 @@ describe('InventoryDashboardPage', () => {
       vi.mocked(useInventoryStore).mockReturnValue(
         createMockStore({
           dashboard: { summary: {} },
-          ingredients: [mockIngredient({ stockStatus: 'LOW_STOCK' })],
+          ingredients: [mockIngredient({ name: 'Whole Milk', stockStatus: 'LOW_STOCK' })],
           alerts,
         }) as ReturnType<typeof useInventoryStore>
       );

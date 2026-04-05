@@ -9,6 +9,34 @@ import type { Supply } from '@/types/inventory';
 // Mock the store
 vi.mock('@/store/inventoryStore');
 
+// Mock custom Select to use native <select> for testability
+vi.mock('@/components/ui/Select', () => ({
+  Select: ({
+    id,
+    name,
+    value,
+    defaultValue,
+    onChange,
+    onBlur,
+    disabled,
+    className,
+    children,
+  }: React.SelectHTMLAttributes<HTMLSelectElement>) => (
+    <select
+      id={id}
+      name={name}
+      value={value}
+      defaultValue={defaultValue}
+      onChange={onChange}
+      onBlur={onBlur}
+      disabled={disabled}
+      className={className}
+    >
+      {children}
+    </select>
+  ),
+}));
+
 // Mock navigate
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async () => {

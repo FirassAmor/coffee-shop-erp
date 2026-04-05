@@ -259,6 +259,7 @@ export function InventoryDashboardPage() {
     fetchSupplies,
     fetchMovements,
     fetchDashboard,
+    fetchAlerts,
     clearError,
   } = useInventoryStore();
 
@@ -272,6 +273,7 @@ export function InventoryDashboardPage() {
       void fetchDashboard();
       void fetchIngredients();
       void fetchSupplies();
+      void fetchAlerts();
       void fetchMovements({ limit: 10 });
     }
   }, [
@@ -280,6 +282,7 @@ export function InventoryDashboardPage() {
     fetchDashboard,
     fetchIngredients,
     fetchSupplies,
+    fetchAlerts,
     fetchMovements,
   ]);
 
@@ -290,6 +293,7 @@ export function InventoryDashboardPage() {
       fetchDashboard(),
       fetchIngredients(),
       fetchSupplies(),
+      fetchAlerts(),
       fetchMovements({ limit: 10 }),
     ]);
     setIsRefreshing(false);

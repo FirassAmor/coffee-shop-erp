@@ -750,6 +750,20 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
               </>
             )}
           </div>
+
+          {(search !== '' || categoryFilter !== null || statusFilter !== null) && (
+            <button
+              onClick={() => {
+                setSearch('');
+                setCategoryFilter(null);
+                setStatusFilter(null);
+                setCurrentPage(1);
+              }}
+              className="text-sm text-gray-500 hover:text-gray-700"
+            >
+              {t('common.clear')}
+            </button>
+          )}
         </div>
       </div>
 
