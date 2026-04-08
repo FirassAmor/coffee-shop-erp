@@ -44,6 +44,7 @@
       "avgSessionTime": "Avg Session Time",
       "completionRate": "Completion Rate",
       "completed": "{{count}} completed",
+      "ofTotal": "of {{count}} total",
       "sessions": "{{count}} sessions",
       "tables": "{{count}} tables",
       "cancelled": "{{count}} cancelled",

@@ -1,9 +1,11 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Select } from '@/components/ui/Select';
+import { useTranslation } from 'react-i18next';
 import { useAdminStore } from '../store/adminStore';
 import { AuditLogTable } from '../components/AuditLogTable';
 
 export function AuditLogPage() {
+  const { t } = useTranslation();
   const auditLogs = useAdminStore((s) => s.auditLogs);
   const auditTotal = useAdminStore((s) => s.auditTotal);
   const isLoading = useAdminStore((s) => s.isLoading);
@@ -35,8 +37,8 @@ export function AuditLogPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Audit Logs</h1>
-        <p className="text-sm text-gray-500 mt-1">Track all admin actions on the platform</p>
+        <h1 className="text-2xl font-bold text-gray-900">{t('admin.auditLogs.title')}</h1>
+        <p className="text-sm text-gray-500 mt-1">{t('admin.auditLogs.subtitle')}</p>
       </div>
 
       {/* Filters */}
@@ -47,16 +49,22 @@ export function AuditLogPage() {
             handleFilterChange(setActionFilter)(e.target.value);
           }}
         >
-          <option value="">All Actions</option>
-          <option value="ADMIN_LOGIN">Admin Login</option>
-          <option value="SUSPEND_RESTAURANT">Suspend Restaurant</option>
-          <option value="ACTIVATE_RESTAURANT">Activate Restaurant</option>
-          <option value="DELETE_RESTAURANT">Delete Restaurant</option>
-          <option value="UPDATE_SUBSCRIPTION">Update Subscription</option>
-          <option value="ADD_STAFF">Add Staff</option>
-          <option value="REMOVE_STAFF">Remove Staff</option>
-          <option value="CHANGE_STAFF_ROLE">Change Staff Role</option>
-          <option value="CREATE_IMPERSONATION">Create Impersonation</option>
+          <option value="">{t('admin.auditLogs.allActions')}</option>
+          <option value="ADMIN_LOGIN">{t('admin.auditLogs.actionAdminLogin')}</option>
+          <option value="SUSPEND_RESTAURANT">{t('admin.auditLogs.actionSuspendRestaurant')}</option>
+          <option value="ACTIVATE_RESTAURANT">
+            {t('admin.auditLogs.actionActivateRestaurant')}
+          </option>
+          <option value="DELETE_RESTAURANT">{t('admin.auditLogs.actionDeleteRestaurant')}</option>
+          <option value="UPDATE_SUBSCRIPTION">
+            {t('admin.auditLogs.actionUpdateSubscription')}
+          </option>
+          <option value="ADD_STAFF">{t('admin.auditLogs.actionAddStaff')}</option>
+          <option value="REMOVE_STAFF">{t('admin.auditLogs.actionRemoveStaff')}</option>
+          <option value="CHANGE_STAFF_ROLE">{t('admin.auditLogs.actionChangeStaffRole')}</option>
+          <option value="CREATE_IMPERSONATION">
+            {t('admin.auditLogs.actionCreateImpersonation')}
+          </option>
         </Select>
 
         <Select
@@ -65,12 +73,12 @@ export function AuditLogPage() {
             handleFilterChange(setTargetTypeFilter)(e.target.value);
           }}
         >
-          <option value="">All Target Types</option>
-          <option value="RESTAURANT">Restaurant</option>
-          <option value="USER">User</option>
-          <option value="SUBSCRIPTION">Subscription</option>
-          <option value="STAFF">Staff</option>
-          <option value="IMPERSONATION">Impersonation</option>
+          <option value="">{t('admin.auditLogs.allTargetTypes')}</option>
+          <option value="RESTAURANT">{t('admin.auditLogs.targetRestaurant')}</option>
+          <option value="USER">{t('admin.auditLogs.targetUser')}</option>
+          <option value="SUBSCRIPTION">{t('admin.auditLogs.targetSubscription')}</option>
+          <option value="STAFF">{t('admin.auditLogs.targetStaff')}</option>
+          <option value="IMPERSONATION">{t('admin.auditLogs.targetImpersonation')}</option>
         </Select>
       </div>
 

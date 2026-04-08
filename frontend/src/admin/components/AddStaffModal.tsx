@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Select } from '@/components/ui/Select';
+import { useTranslation } from 'react-i18next';
 
 interface Props {
   isOpen: boolean;
@@ -16,6 +17,7 @@ interface Props {
 const ROLES = ['OWNER', 'MANAGER', 'STAFF', 'KITCHEN', 'CASHIER'];
 
 export function AddStaffModal({ isOpen, onClose, onSubmit }: Props) {
+  const { t } = useTranslation();
   const [form, setForm] = useState({
     email: '',
     firstName: '',
@@ -51,12 +53,14 @@ export function AddStaffModal({ isOpen, onClose, onSubmit }: Props) {
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="fixed inset-0 bg-black/50" onClick={onClose} />
       <div className="relative z-10 w-full max-w-md bg-white rounded-xl shadow-xl p-6 mx-4">
-        <h3 className="text-lg font-semibold text-gray-900">Add Staff Member</h3>
+        <h3 className="text-lg font-semibold text-gray-900">{t('admin.staff.addStaffTitle')}</h3>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">First Name</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                {t('admin.form.firstName')}
+              </label>
               <input
                 type="text"
                 required
@@ -68,7 +72,9 @@ export function AddStaffModal({ isOpen, onClose, onSubmit }: Props) {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Last Name</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                {t('admin.form.lastName')}
+              </label>
               <input
                 type="text"
                 required
@@ -81,7 +87,9 @@ export function AddStaffModal({ isOpen, onClose, onSubmit }: Props) {
             </div>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              {t('admin.form.email')}
+            </label>
             <input
               type="email"
               required
@@ -93,7 +101,9 @@ export function AddStaffModal({ isOpen, onClose, onSubmit }: Props) {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              {t('admin.form.password')}
+            </label>
             <input
               type="password"
               required
@@ -106,7 +116,9 @@ export function AddStaffModal({ isOpen, onClose, onSubmit }: Props) {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Role</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              {t('admin.form.role')}
+            </label>
             <Select
               value={form.role}
               onChange={(e) => {
@@ -128,14 +140,14 @@ export function AddStaffModal({ isOpen, onClose, onSubmit }: Props) {
               disabled={isSubmitting}
               className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
             >
-              Cancel
+              {t('admin.form.cancel')}
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
               className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50"
             >
-              {isSubmitting ? 'Adding...' : 'Add Staff'}
+              {isSubmitting ? t('admin.staff.adding') : t('admin.staff.addStaff')}
             </button>
           </div>
         </form>

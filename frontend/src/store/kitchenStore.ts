@@ -298,24 +298,49 @@ export const useKitchenStore = create<KitchenState>()(
         const key = `${orderId}-${itemId}`;
         set((state) => ({ updatingItems: new Set(state.updatingItems).add(key) }));
 
+        // TRUE optimistic update — apply BEFORE API call for instant visual feedback.
+        let previousStatus: OrderItemStatus = 'READY';
+        set((state) => ({
+          orders: state.orders.map((order) => {
+            if (order.id !== orderId) {
+              return order;
+            }
+            const updatedItems = order.items.map((item) => {
+              if (item.id !== itemId) {
+                return item;
+              }
+              previousStatus = item.status;
+              return { ...item, status: 'SERVED' as OrderItemStatus };
+            });
+            return {
+              ...order,
+              items: updatedItems,
+              status: deriveOrderStatusFromItems(updatedItems, order.status),
+            };
+          }),
+        }));
+
         try {
           await kitchenService.markItemServed(orderId, itemId);
-
+        } catch {
+          // Rollback on failure.
+          const rolledBack = previousStatus;
           set((state) => ({
             orders: state.orders.map((order) => {
               if (order.id !== orderId) {
                 return order;
               }
+              const restoredItems = order.items.map((item) =>
+                item.id === itemId ? { ...item, status: rolledBack } : item
+              );
               return {
                 ...order,
-                items: order.items.map((item) =>
-                  item.id === itemId ? { ...item, status: 'SERVED' as OrderItemStatus } : item
-                ),
+                items: restoredItems,
+                status: deriveOrderStatusFromItems(restoredItems, order.status),
               };
             }),
+            error: 'Failed to mark item served',
           }));
-        } catch {
-          set({ error: 'Failed to mark item served' });
         } finally {
           set((state) => {
             const next = new Set(state.updatingItems);
@@ -432,8 +457,8 @@ export const useKitchenStore = create<KitchenState>()(
           })
         );
 
-        // ── order.status_changed (fired when kitchen promotes order to READY) ─
-        // Update order status so the kitchen card border reflects the change.
+        // ── order.status_changed (fired when kitchen promotes order to READY/SERVED/COMPLETED) ─
+        // Remove from kitchen list when terminal; update status otherwise.
         kitchenWsUnsubscribes.push(
           websocketService.onMessage('order.status_changed', (payload: unknown) => {
             const data = payload as { orderId?: string; status?: string };
@@ -442,11 +467,18 @@ export const useKitchenStore = create<KitchenState>()(
             }
             const newOrderStatus = data.status.toUpperCase() as OrderStatus;
             const orderId = data.orderId;
-            set((state) => ({
-              orders: state.orders.map((order) =>
-                order.id === orderId ? { ...order, status: newOrderStatus } : order
-              ),
-            }));
+            // Completed or cancelled orders must leave the kitchen display.
+            if (newOrderStatus === 'COMPLETED' || newOrderStatus === 'CANCELLED') {
+              set((state) => ({
+                orders: state.orders.filter((order) => order.id !== orderId),
+              }));
+            } else {
+              set((state) => ({
+                orders: state.orders.map((order) =>
+                  order.id === orderId ? { ...order, status: newOrderStatus } : order
+                ),
+              }));
+            }
           })
         );
 

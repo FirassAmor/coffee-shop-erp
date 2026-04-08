@@ -696,6 +696,36 @@ func (r *OrderRepository) PromoteOrderToReadyIfAllItemsDone(itemID uuid.UUID) (*
 	return &orderID, nil
 }
 
+// PromoteOrderToServedIfAllItemsServed transitions the parent order to "served" when
+// every non-canceled item has reached "served".
+// Returns the order UUID if the promotion actually happened, nil otherwise.
+func (r *OrderRepository) PromoteOrderToServedIfAllItemsServed(itemID uuid.UUID) (*uuid.UUID, error) {
+	ctx, cancel := r.db.QueryContext(context.Background())
+	defer cancel()
+
+	query := `
+		UPDATE orders SET status = 'served', updated_at = $2
+		WHERE id = (SELECT order_id FROM order_items WHERE id = $1)
+		  AND status IN ('pending', 'confirmed', 'preparing', 'ready')
+		  AND NOT EXISTS (
+			SELECT 1 FROM order_items
+			WHERE order_id = (SELECT order_id FROM order_items WHERE id = $1)
+			  AND status NOT IN ('served', 'cancelled')
+		  )
+		RETURNING id
+	`
+
+	var orderID uuid.UUID
+	err := r.db.GetContext(ctx, &orderID, query, itemID, time.Now())
+	if err != nil {
+		if stderrors.Is(err, sql.ErrNoRows) {
+			return nil, nil
+		}
+		return nil, errors.Wrap(err, errors.CodeDBQuery, "failed to promote order to served")
+	}
+	return &orderID, nil
+}
+
 // UpdateAllOrderItemsToStatus bulk-updates items within an order that are currently
 // in one of fromStatuses, setting them to toStatus.  Used when a staff member
 // advances the order-level status and needs the item list to stay consistent.

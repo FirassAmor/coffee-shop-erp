@@ -687,12 +687,10 @@ func (r *RestaurantRepository) GetStaff(ctx context.Context, restaurantID uuid.U
 	query := `
 		SELECT rs.id, rs.restaurant_id, rs.user_id, rs.role, rs.permissions,
 			rs.is_primary, rs.can_manage_orders, rs.can_manage_menu, rs.can_manage_tables,
-			rs.can_view_reports, rs.assigned_at, rs.assigned_by, rs.notes, rs.created_at, rs.updated_at,
-			u.id, u.email, u.first_name, u.last_name, u.role, u.phone, u.is_active
+			rs.can_view_reports, rs.assigned_at, rs.assigned_by, COALESCE(rs.notes, ''), rs.created_at, rs.updated_at
 		FROM restaurant_staff rs
-		JOIN users u ON u.id = rs.user_id
-		WHERE rs.restaurant_id = $1 AND u.deleted_at IS NULL
-		ORDER BY rs.role, u.first_name
+		WHERE rs.restaurant_id = $1
+		ORDER BY rs.role, rs.created_at
 	`
 
 	rows, err := r.db.QueryxContext(ctx, query, restaurantID)
@@ -704,14 +702,12 @@ func (r *RestaurantRepository) GetStaff(ctx context.Context, restaurantID uuid.U
 	var staff []*domain.RestaurantStaff
 	for rows.Next() {
 		var s domain.RestaurantStaff
-		var u domain.User
 		var permissionsJSON []byte
 
 		err := rows.Scan(
 			&s.ID, &s.RestaurantID, &s.UserID, &s.Role, &permissionsJSON,
 			&s.IsPrimary, &s.CanManageOrders, &s.CanManageMenu, &s.CanManageTables,
 			&s.CanViewReports, &s.AssignedAt, &s.AssignedBy, &s.Notes, &s.CreatedAt, &s.UpdatedAt,
-			&u.ID, &u.Email, &u.FirstName, &u.LastName, &u.Role, &u.Phone, &u.IsActive,
 		)
 		if err != nil {
 			return nil, errors.Wrap(err, "failed to scan staff")
@@ -723,7 +719,6 @@ func (r *RestaurantRepository) GetStaff(ctx context.Context, restaurantID uuid.U
 			}
 		}
 
-		s.User = &u
 		staff = append(staff, &s)
 	}
 

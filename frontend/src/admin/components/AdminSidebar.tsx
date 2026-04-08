@@ -2,7 +2,6 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAdminStore } from '../store/adminStore';
 import clsx from 'clsx';
-import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
 
 interface AdminSidebarProps {
   onClose?: () => void;
@@ -121,10 +120,6 @@ export function AdminSidebar({ onClose }: AdminSidebarProps) {
 
       {/* Footer */}
       <div className="px-3 pb-4 pt-3 border-t border-white/10 space-y-2">
-        {/* Language switcher */}
-        <div className="px-1">
-          <LanguageSwitcher theme="light" />
-        </div>
         {/* Logout */}
         <button
           onClick={handleLogout}

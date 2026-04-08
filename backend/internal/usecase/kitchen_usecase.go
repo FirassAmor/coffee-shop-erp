@@ -186,6 +186,8 @@ func (uc *KitchenUseCase) MarkItemReady(_ context.Context, restaurantID, itemID 
 }
 
 // MarkItemServed marks an order item as "served".
+// When this is the last non-canceled item to become served, the parent order
+// is automatically promoted to OrderStatusServed and a WS broadcast is sent.
 func (uc *KitchenUseCase) MarkItemServed(_ context.Context, restaurantID, itemID uuid.UUID) error {
 	if err := uc.orderRepo.UpdateItemStatus(itemID, domain.OrderItemStatusServed); err != nil {
 		uc.log.Error("failed to mark item served", zap.Error(err))
@@ -194,12 +196,37 @@ func (uc *KitchenUseCase) MarkItemServed(_ context.Context, restaurantID, itemID
 
 	uc.broadcastItemUpdate(restaurantID, itemID, string(domain.OrderItemStatusServed))
 
+	// Auto-promote the parent order to SERVED when all items are served.
+	promotedOrderID, err := uc.orderRepo.PromoteOrderToServedIfAllItemsServed(itemID)
+	if err != nil {
+		uc.log.Warn("failed to check/promote order to served", zap.Error(err))
+	} else if promotedOrderID != nil {
+		if uc.wsHub != nil {
+			uc.wsHub.Broadcast(restaurantID.String(), websocket.MessageTypeOrderStatusChanged, map[string]interface{}{
+				"orderId": promotedOrderID.String(),
+				"status":  string(domain.OrderStatusServed),
+			})
+		}
+	}
+
 	return nil
 }
 
-// CompleteOrder marks an order as "ready" (all items done, ready for pickup/service).
+// CompleteOrder marks an order as "completed" (all items done, picked up/served).
 func (uc *KitchenUseCase) CompleteOrder(_ context.Context, restaurantID, orderID uuid.UUID) error {
-	if err := uc.orderRepo.UpdateStatus(orderID, domain.OrderStatusReady); err != nil {
+	// Cascade any active items (pending/preparing/ready) to served so the
+	// Orders page shows them correctly without a manual intermediate step.
+	activeStatuses := []domain.OrderItemStatus{
+		domain.OrderItemStatusPending,
+		domain.OrderItemStatusPreparing,
+		domain.OrderItemStatusReady,
+	}
+	if err := uc.orderRepo.UpdateAllOrderItemsToStatus(orderID, activeStatuses, domain.OrderItemStatusServed); err != nil {
+		uc.log.Warn("failed to cascade items to served on complete", zap.Error(err))
+		// Non-fatal: continue to mark the order itself as completed.
+	}
+
+	if err := uc.orderRepo.UpdateStatus(orderID, domain.OrderStatusCompleted); err != nil {
 		uc.log.Error("failed to complete order", zap.Error(err))
 		return err
 	}
@@ -207,7 +234,7 @@ func (uc *KitchenUseCase) CompleteOrder(_ context.Context, restaurantID, orderID
 	if uc.wsHub != nil {
 		uc.wsHub.Broadcast(restaurantID.String(), websocket.MessageTypeOrderStatusChanged, map[string]interface{}{
 			"orderId": orderID.String(),
-			"status":  string(domain.OrderStatusReady),
+			"status":  string(domain.OrderStatusCompleted),
 		})
 	}
 

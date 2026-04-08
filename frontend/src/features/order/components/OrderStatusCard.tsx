@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Receipt, ChefHat, Clock, Bell, CheckCircle, XCircle } from 'lucide-react';
+import { Receipt, ChefHat, Clock, Bell, CheckCircle, XCircle, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { formatPrice } from '@/utils/format';
-import { useRequestBillForOrder } from '../hooks/useOrderTracking';
+import { useRequestBillForOrder, useCancelOrder } from '../hooks/useOrderTracking';
 import type { PlacedOrder, PlacedOrderItem, OrderStatus } from '../types';
 import { OrderStatusBadge } from './OrderStatusBadge';
 import toast from 'react-hot-toast';
@@ -25,7 +25,7 @@ function toProgressStatus(status: OrderStatus): OrderStatus {
   return status;
 }
 
-const ACTIVE_STATUSES: OrderStatus[] = ['pending', 'confirmed', 'preparing', 'ready'];
+const ACTIVE_STATUSES: OrderStatus[] = ['pending', 'confirmed', 'preparing', 'ready', 'served'];
 
 function formatTime(iso: string): string {
   return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -44,7 +44,11 @@ const STATUS_BORDER: Record<OrderStatus, string> = {
 export function OrderStatusCard({ order }: OrderStatusCardProps) {
   const { t } = useTranslation();
   const requestBillForOrder = useRequestBillForOrder();
+  const cancelOrder = useCancelOrder();
   const [requesting, setRequesting] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+
+  const canCancel = order.status === 'pending' || order.status === 'confirmed';
 
   const isActive = ACTIVE_STATUSES.includes(order.status);
   const isFinished = order.status === 'completed' || order.status === 'cancelled';
@@ -60,6 +64,18 @@ export function OrderStatusCard({ order }: OrderStatusCardProps) {
       toast.error(t('customerOrder.toast.failedToRequestBill'));
     } finally {
       setRequesting(false);
+    }
+  };
+
+  const handleCancel = async () => {
+    setCancelling(true);
+    try {
+      await cancelOrder(order.id);
+      toast.success(t('customerOrder.toast.orderCancelled'));
+    } catch {
+      toast.error(t('customerOrder.toast.cancelFailed'));
+    } finally {
+      setCancelling(false);
     }
   };
 
@@ -163,6 +179,26 @@ export function OrderStatusCard({ order }: OrderStatusCardProps) {
             <span className="text-amber-500 font-black">{formatPrice(order.total)}</span>
           </div>
         </div>
+
+        {/* Cancel button — only while order is still received (pending/confirmed) */}
+        {canCancel && (
+          <button
+            onClick={() => {
+              void handleCancel();
+            }}
+            disabled={cancelling}
+            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold border-2 border-red-200 text-red-500 bg-red-50 hover:bg-red-100 transition-all active:scale-[0.98] disabled:opacity-70"
+          >
+            {cancelling ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <XCircle className="w-4 h-4" />
+            )}
+            {cancelling
+              ? t('customerOrder.orders.cancelling')
+              : t('customerOrder.orders.cancelOrder')}
+          </button>
+        )}
 
         {/* Bill request */}
         {!isFinished && order.status !== 'pending' && order.status !== 'confirmed' && (

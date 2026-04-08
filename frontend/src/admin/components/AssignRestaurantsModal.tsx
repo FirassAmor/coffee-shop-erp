@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Select } from '@/components/ui/Select';
+import { useTranslation } from 'react-i18next';
 import { useAdminStore } from '../store/adminStore';
 import type { UserRestaurantAssignment } from '../services/adminService';
 import toast from 'react-hot-toast';
@@ -31,6 +32,7 @@ export function AssignRestaurantsModal({
   const restaurants = useAdminStore((s) => s.restaurants);
   const fetchRestaurants = useAdminStore((s) => s.fetchRestaurants);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { t } = useTranslation();
   const [assignments, setAssignments] = useState<AssignmentRow[]>([]);
 
   useEffect(() => {
@@ -82,11 +84,11 @@ export function AssignRestaurantsModal({
       await assignUserRestaurants(userId, {
         assignments: valid.map((a) => ({ restaurantId: a.restaurantId, role: a.role })),
       });
-      toast.success('Restaurant assignments updated');
+      toast.success(t('admin.assignRestaurants.toast.updated'));
       onSaved();
       onClose();
     } catch {
-      toast.error('Failed to update assignments');
+      toast.error(t('admin.assignRestaurants.toast.updateError'));
     } finally {
       setIsSubmitting(false);
     }
@@ -99,10 +101,10 @@ export function AssignRestaurantsModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="fixed inset-0 bg-black/50" onClick={onClose} />
       <div className="relative z-10 w-full max-w-2xl bg-white rounded-xl shadow-xl p-6 mx-4 max-h-[90vh] overflow-y-auto">
-        <h3 className="text-lg font-semibold text-gray-900">Assign Restaurants</h3>
-        <p className="text-sm text-gray-500 mt-1">
-          Manage which restaurants this user has access to and their role in each.
-        </p>
+        <h3 className="text-lg font-semibold text-gray-900">
+          {t('admin.assignRestaurants.title')}
+        </h3>
+        <p className="text-sm text-gray-500 mt-1">{t('admin.assignRestaurants.subtitle')}</p>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-3">
           {assignments.map((row, index) => (
@@ -114,7 +116,7 @@ export function AssignRestaurantsModal({
                 }}
                 wrapperClassName="flex-1"
               >
-                <option value="">Select restaurant...</option>
+                <option value="">{t('admin.assignRestaurants.selectRestaurant')}</option>
                 {restaurants
                   .filter((r) => r.id === row.restaurantId || !assignedIds.has(r.id))
                   .map((r) => (
@@ -162,7 +164,7 @@ export function AssignRestaurantsModal({
             onClick={addRow}
             className="text-sm text-indigo-600 hover:text-indigo-800 font-medium"
           >
-            + Add Restaurant
+            {t('admin.assignRestaurants.addRestaurant')}
           </button>
 
           <div className="flex justify-end gap-3 pt-4">
@@ -172,14 +174,16 @@ export function AssignRestaurantsModal({
               disabled={isSubmitting}
               className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
             >
-              Cancel
+              {t('admin.form.cancel')}
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
               className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50"
             >
-              {isSubmitting ? 'Saving...' : 'Save Assignments'}
+              {isSubmitting
+                ? t('admin.assignRestaurants.saving')
+                : t('admin.assignRestaurants.saveAssignments')}
             </button>
           </div>
         </form>

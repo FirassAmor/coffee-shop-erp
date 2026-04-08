@@ -1,4 +1,5 @@
 import nav from './nav.json';
+import admin from './admin.json';
 import common from './common.json';
 import layout from './layout.json';
 import auth from './auth.json';
@@ -13,6 +14,7 @@ import notifications from './notifications.json';
 import customerOrder from './customerOrder.json';
 
 const en = {
+  ...admin,
   ...nav,
   ...common,
   ...layout,

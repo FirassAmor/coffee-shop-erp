@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAdminStore } from '../store/adminStore';
 import { RestaurantStatusBadge } from '../components/RestaurantStatusBadge';
 import { RestaurantAccessBadge } from '../components/RestaurantAccessBadge';
@@ -19,6 +20,7 @@ type Tab = 'overview' | 'staff' | 'subscription';
 export function RestaurantDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const restaurant = useAdminStore((s) => s.selectedRestaurant);
   const staff = useAdminStore((s) => s.staff);
@@ -51,9 +53,9 @@ export function RestaurantDetailPage() {
     }
     try {
       await activateRestaurant(id);
-      toast.success('Restaurant activated');
+      toast.success(t('admin.restaurants.toast.activated'));
     } catch {
-      toast.error('Failed to activate restaurant');
+      toast.error(t('admin.restaurants.toast.activateError'));
     }
   };
 
@@ -63,10 +65,10 @@ export function RestaurantDetailPage() {
     }
     try {
       await deleteRestaurant(id);
-      toast.success('Restaurant deleted');
+      toast.success(t('admin.restaurants.toast.deleted'));
       navigate('/admin/restaurants');
     } catch {
-      toast.error('Failed to delete restaurant');
+      toast.error(t('admin.restaurants.toast.deleteError'));
     } finally {
       setShowDeleteConfirm(false);
     }
@@ -80,9 +82,9 @@ export function RestaurantDetailPage() {
       const token = await createImpersonationToken(id);
       // Open ERP in new tab with impersonation token
       window.open(`/login?impersonate=${token}`, '_blank');
-      toast.success('Impersonation session opened in new tab');
+      toast.success(t('admin.restaurants.toast.impersonationOpened'));
     } catch {
-      toast.error('Failed to create impersonation token');
+      toast.error(t('admin.restaurants.toast.impersonationError'));
     }
   };
 
@@ -97,7 +99,7 @@ export function RestaurantDetailPage() {
       return;
     }
     await addStaff(id, data);
-    toast.success('Staff member added');
+    toast.success(t('admin.restaurants.toast.staffAdded'));
   };
 
   if (isLoading && !restaurant) {
@@ -109,13 +111,13 @@ export function RestaurantDetailPage() {
   }
 
   if (!restaurant) {
-    return <div className="text-center py-12 text-gray-500">Restaurant not found</div>;
+    return <div className="text-center py-12 text-gray-500">{t('admin.restaurants.notFound')}</div>;
   }
 
   const tabs: { key: Tab; label: string }[] = [
-    { key: 'overview', label: 'Overview' },
-    { key: 'staff', label: 'Staff' },
-    { key: 'subscription', label: 'Subscription' },
+    { key: 'overview', label: t('admin.restaurants.tabOverview') },
+    { key: 'staff', label: t('admin.restaurants.tabStaff') },
+    { key: 'subscription', label: t('admin.restaurants.tabSubscription') },
   ];
 
   return (
@@ -150,7 +152,7 @@ export function RestaurantDetailPage() {
             }}
             className="px-4 py-2 text-sm font-medium text-indigo-600 bg-white border border-indigo-300 rounded-lg hover:bg-indigo-50"
           >
-            Edit
+            {t('admin.restaurants.edit')}
           </button>
           <button
             onClick={() => {
@@ -158,14 +160,14 @@ export function RestaurantDetailPage() {
             }}
             className="px-4 py-2 text-sm font-medium text-indigo-600 bg-white border border-indigo-300 rounded-lg hover:bg-indigo-50"
           >
-            Set Access Schedule
+            {t('admin.restaurants.setAccessSchedule')}
           </button>
           {restaurant.status === 'suspended' ? (
             <button
               onClick={handleActivate}
               className="px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700"
             >
-              Activate
+              {t('admin.restaurants.activate')}
             </button>
           ) : (
             <button
@@ -174,7 +176,7 @@ export function RestaurantDetailPage() {
               }}
               className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700"
             >
-              Suspend
+              {t('admin.restaurants.suspend')}
             </button>
           )}
           <button
@@ -183,7 +185,7 @@ export function RestaurantDetailPage() {
             }}
             className="px-4 py-2 text-sm font-medium text-red-600 bg-white border border-red-300 rounded-lg hover:bg-red-50"
           >
-            Delete
+            {t('admin.restaurants.delete')}
           </button>
         </div>
       </div>
@@ -213,47 +215,69 @@ export function RestaurantDetailPage() {
       {activeTab === 'overview' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 space-y-4">
-            <h2 className="text-lg font-semibold text-gray-900">Restaurant Info</h2>
+            <h2 className="text-lg font-semibold text-gray-900">
+              {t('admin.restaurants.infoTitle')}
+            </h2>
             <dl className="space-y-3">
-              <InfoRow label="Name" value={restaurant.name} />
-              <InfoRow label="Slug" value={restaurant.slug} />
-              <InfoRow label="Email" value={restaurant.email || '-'} />
-              <InfoRow label="Phone" value={restaurant.phone || '-'} />
-              <InfoRow label="Address" value={restaurant.address || '-'} />
+              <InfoRow label={t('admin.restaurants.labelName')} value={restaurant.name} />
+              <InfoRow label={t('admin.restaurants.labelSlug')} value={restaurant.slug} />
+              <InfoRow label={t('admin.restaurants.labelEmail')} value={restaurant.email || '-'} />
+              <InfoRow label={t('admin.restaurants.labelPhone')} value={restaurant.phone || '-'} />
+              <InfoRow
+                label={t('admin.restaurants.labelAddress')}
+                value={
+                  typeof restaurant.address === 'string'
+                    ? restaurant.address || '-'
+                    : [
+                        restaurant.address.line1,
+                        restaurant.address.city,
+                        restaurant.address.country,
+                      ]
+                        .filter(Boolean)
+                        .join(', ') || '-'
+                }
+              />
             </dl>
           </div>
 
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 space-y-4">
-            <h2 className="text-lg font-semibold text-gray-900">Owner</h2>
+            <h2 className="text-lg font-semibold text-gray-900">
+              {t('admin.restaurants.ownerTitle')}
+            </h2>
             {restaurant.owner ? (
               <dl className="space-y-3">
                 <InfoRow
-                  label="Name"
+                  label={t('admin.restaurants.labelName')}
                   value={`${restaurant.owner.firstName} ${restaurant.owner.lastName}`}
                 />
-                <InfoRow label="Email" value={restaurant.owner.email} />
+                <InfoRow label={t('admin.restaurants.labelEmail')} value={restaurant.owner.email} />
               </dl>
             ) : (
-              <p className="text-sm text-gray-500">No owner assigned</p>
+              <p className="text-sm text-gray-500">{t('admin.restaurants.noOwner')}</p>
             )}
 
-            <h2 className="text-lg font-semibold text-gray-900 pt-4">Subscription</h2>
+            <h2 className="text-lg font-semibold text-gray-900 pt-4">
+              {t('admin.restaurants.subscriptionTitle')}
+            </h2>
             {restaurant.subscription ? (
               <dl className="space-y-3">
                 <div className="flex justify-between">
-                  <dt className="text-sm text-gray-500">Plan</dt>
+                  <dt className="text-sm text-gray-500">{t('admin.restaurants.labelPlan')}</dt>
                   <dd>
                     <SubscriptionBadge planName={restaurant.subscription.planName} />
                   </dd>
                 </div>
-                <InfoRow label="Status" value={restaurant.subscription.status} />
                 <InfoRow
-                  label="Start Date"
+                  label={t('admin.restaurants.labelStatus')}
+                  value={restaurant.subscription.status}
+                />
+                <InfoRow
+                  label={t('admin.restaurants.labelStartDate')}
                   value={new Date(restaurant.subscription.startDate).toLocaleDateString()}
                 />
               </dl>
             ) : (
-              <p className="text-sm text-gray-500">No subscription</p>
+              <p className="text-sm text-gray-500">{t('admin.restaurants.noSubscription')}</p>
             )}
           </div>
         </div>
@@ -262,14 +286,14 @@ export function RestaurantDetailPage() {
       {activeTab === 'staff' && (
         <div className="space-y-4">
           <div className="flex justify-between items-center">
-            <h2 className="text-lg font-semibold text-gray-900">Staff Members</h2>
+            <h2 className="text-lg font-semibold text-gray-900">{t('admin.staff.title')}</h2>
             <button
               onClick={() => {
                 setShowAddStaffModal(true);
               }}
               className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700"
             >
-              Add Staff
+              {t('admin.staff.addStaff')}
             </button>
           </div>
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
@@ -285,7 +309,9 @@ export function RestaurantDetailPage() {
 
       {activeTab === 'subscription' && (
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 max-w-lg">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Manage Subscription</h2>
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">
+            {t('admin.restaurants.manageSubscription')}
+          </h2>
           <SubscriptionEditor
             // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
             restaurantId={id!}
@@ -339,15 +365,15 @@ export function RestaurantDetailPage() {
         onSaved={() => {
           // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
           void fetchRestaurant(id!);
-          toast.success('Access schedule updated');
+          toast.success(t('admin.restaurants.toast.accessScheduleUpdated'));
         }}
       />
 
       <ConfirmDialog
         open={showDeleteConfirm}
-        title="Delete Restaurant"
-        description={`Permanently delete "${restaurant.name}"? This cannot be undone.`}
-        confirmLabel="Delete"
+        title={t('admin.restaurants.deleteTitle')}
+        description={t('admin.restaurants.deleteDescription', { name: restaurant.name })}
+        confirmLabel={t('admin.restaurants.delete')}
         variant="danger"
         onConfirm={handleDelete}
         onCancel={() => {

@@ -4,7 +4,7 @@ import type { OrderStatus } from '../types';
 import { usePlacedOrders } from '../hooks/useOrderTracking';
 import { OrderStatusCard } from './OrderStatusCard';
 
-const ACTIVE_STATUSES: OrderStatus[] = ['pending', 'confirmed', 'preparing', 'ready'];
+const ACTIVE_STATUSES: OrderStatus[] = ['pending', 'confirmed', 'preparing', 'ready', 'served'];
 
 interface MyOrdersTabProps {
   onAddMoreItems: () => void;

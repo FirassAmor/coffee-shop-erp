@@ -65,6 +65,7 @@ const STATUS_FILTER_OPTIONS: { value: OrderFilterStatus; tKey: string }[] = [
   { value: 'READY', tKey: 'orders.ready' },
   { value: 'SERVED', tKey: 'orders.served' },
   { value: 'COMPLETED', tKey: 'orders.completed' },
+  { value: 'CANCELLED', tKey: 'orders.cancelled' },
 ];
 
 const DATE_RANGE_OPTIONS: { value: OrderDateRangeFilter; tKey: string }[] = [

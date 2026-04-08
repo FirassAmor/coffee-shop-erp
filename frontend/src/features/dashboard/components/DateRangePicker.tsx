@@ -17,6 +17,9 @@ export function DateRangePicker() {
       onEndChange={(d) => {
         setDateRange(startDate, d);
       }}
+      onRangeChange={(start, end) => {
+        setDateRange(start, end);
+      }}
       quickRanges={DEFAULT_QUICK_RANGES}
     />
   );

@@ -131,6 +131,15 @@ func (m *MockOrderRepository) PromoteOrderToReadyIfAllItemsDone(itemID uuid.UUID
 	return &v, args.Error(1)
 }
 
+func (m *MockOrderRepository) PromoteOrderToServedIfAllItemsServed(itemID uuid.UUID) (*uuid.UUID, error) {
+	args := m.Called(itemID)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	v := args.Get(0).(uuid.UUID)
+	return &v, args.Error(1)
+}
+
 func (m *MockOrderRepository) UpdateAllOrderItemsToStatus(orderID uuid.UUID, fromStatuses []domain.OrderItemStatus, toStatus domain.OrderItemStatus) error {
 	args := m.Called(orderID, fromStatuses, toStatus)
 	return args.Error(0)

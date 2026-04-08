@@ -163,14 +163,17 @@ function KitchenItemRow({ item, orderId }: { item: OrderItem; orderId: string })
       </div>
 
       <div className="flex items-center gap-2 shrink-0 ml-2">
-        <span className={`px-2 py-0.5 rounded text-xs font-medium ${config.bg} ${config.text}`}>
-          {config.label}
-        </span>
         {canAct ? (
           <button
             onClick={handleAction}
             disabled={isUpdating}
-            className="p-1.5 rounded-lg bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white transition-colors disabled:opacity-50"
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 ${
+              upperStatus === 'PENDING'
+                ? 'bg-amber-500/20 text-amber-300 hover:bg-amber-500/40 border border-amber-500/30'
+                : upperStatus === 'PREPARING'
+                  ? 'bg-blue-500/20 text-blue-300 hover:bg-blue-500/40 border border-blue-500/30'
+                  : 'bg-green-500/20 text-green-300 hover:bg-green-500/40 border border-green-500/30'
+            }`}
             aria-label={
               upperStatus === 'PENDING'
                 ? t('kitchen.startPreparing')
@@ -180,16 +183,27 @@ function KitchenItemRow({ item, orderId }: { item: OrderItem; orderId: string })
             }
           >
             {isUpdating ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin" />
             ) : upperStatus === 'PENDING' ? (
-              <Play className="h-3.5 w-3.5" />
+              <Play className="h-4 w-4" />
             ) : upperStatus === 'PREPARING' ? (
-              <CheckCircle2 className="h-3.5 w-3.5" />
+              <CheckCircle2 className="h-4 w-4" />
             ) : (
-              <UtensilsCrossed className="h-3.5 w-3.5" />
+              <UtensilsCrossed className="h-4 w-4" />
             )}
+            <span>
+              {upperStatus === 'PENDING'
+                ? t('kitchen.startPreparing')
+                : upperStatus === 'PREPARING'
+                  ? t('kitchen.markAsReady')
+                  : t('kitchen.markAsServed')}
+            </span>
           </button>
-        ) : null}
+        ) : (
+          <span className={`px-2 py-0.5 rounded text-xs font-medium ${config.bg} ${config.text}`}>
+            {config.label}
+          </span>
+        )}
       </div>
     </div>
   );
@@ -201,13 +215,29 @@ function KitchenItemRow({ item, orderId }: { item: OrderItem; orderId: string })
 
 function KitchenOrderCard({ order }: { order: Order }) {
   const { t } = useTranslation();
-  const { completeOrder, cancelOrder, updatingOrders } = useKitchenStore();
+  const {
+    completeOrder,
+    cancelOrder,
+    startPreparing,
+    markItemReady,
+    markItemServed,
+    updatingOrders,
+  } = useKitchenStore();
   const isUpdating = updatingOrders.has(order.id);
 
   const allReady = order.items.every((item) => {
     const s = item.status.toUpperCase();
     return s === 'READY' || s === 'SERVED' || s === 'CANCELLED';
   });
+
+  const allServed = order.items.every((item) => {
+    const s = item.status.toUpperCase();
+    return s === 'SERVED' || s === 'CANCELLED';
+  });
+
+  const pendingItems = order.items.filter((i) => i.status.toUpperCase() === 'PENDING');
+  const preparingItems = order.items.filter((i) => i.status.toUpperCase() === 'PREPARING');
+  const readyItems = order.items.filter((i) => i.status.toUpperCase() === 'READY');
 
   const handleCancel = useCallback(() => {
     void cancelOrder(order.id).catch(() => {
@@ -219,9 +249,20 @@ function KitchenOrderCard({ order }: { order: Order }) {
     void completeOrder(order.id);
   }, [completeOrder, order.id]);
 
+  const handleStartAll = useCallback(() => {
+    void Promise.all(pendingItems.map((item) => startPreparing(order.id, item.id)));
+  }, [order.id, pendingItems, startPreparing]);
+
+  const handleReadyAll = useCallback(() => {
+    void Promise.all(preparingItems.map((item) => markItemReady(order.id, item.id)));
+  }, [order.id, preparingItems, markItemReady]);
+
+  const handleServeAll = useCallback(() => {
+    void Promise.all(readyItems.map((item) => markItemServed(order.id, item.id)));
+  }, [order.id, readyItems, markItemServed]);
+
   // Border color by status
-  const pendingCount = order.items.filter((i) => i.status.toUpperCase() === 'PENDING').length;
-  const preparingCount = order.items.filter((i) => i.status.toUpperCase() === 'PREPARING').length;
+  const preparingCount = preparingItems.length;
   let borderColor = 'border-l-amber-500';
   if (preparingCount > 0) {
     borderColor = 'border-l-blue-500';
@@ -278,6 +319,42 @@ function KitchenOrderCard({ order }: { order: Order }) {
         </div>
       ) : null}
 
+      {/* Bulk actions */}
+      {pendingItems.length > 0 || preparingItems.length > 0 || readyItems.length > 0 ? (
+        <div className="px-3 pb-2 flex gap-2">
+          {pendingItems.length > 0 ? (
+            <button
+              onClick={handleStartAll}
+              disabled={isUpdating}
+              className="flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold bg-amber-500/20 text-amber-300 hover:bg-amber-500/35 border border-amber-500/30 transition-colors disabled:opacity-50"
+            >
+              <Play className="h-4 w-4" />
+              {t('kitchen.startAll', { count: pendingItems.length })}
+            </button>
+          ) : null}
+          {preparingItems.length > 0 ? (
+            <button
+              onClick={handleReadyAll}
+              disabled={isUpdating}
+              className="flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold bg-blue-500/20 text-blue-300 hover:bg-blue-500/35 border border-blue-500/30 transition-colors disabled:opacity-50"
+            >
+              <CheckCircle2 className="h-4 w-4" />
+              {t('kitchen.readyAll', { count: preparingItems.length })}
+            </button>
+          ) : null}
+          {readyItems.length > 0 ? (
+            <button
+              onClick={handleServeAll}
+              disabled={isUpdating}
+              className="flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold bg-green-500/20 text-green-300 hover:bg-green-500/35 border border-green-500/30 transition-colors disabled:opacity-50"
+            >
+              <UtensilsCrossed className="h-4 w-4" />
+              {t('kitchen.serveAll', { count: readyItems.length })}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
       {/* Actions */}
       <div className="px-3 pb-3 flex gap-2">
         <button
@@ -293,9 +370,9 @@ function KitchenOrderCard({ order }: { order: Order }) {
         </button>
         <button
           onClick={handleComplete}
-          disabled={!allReady || isUpdating}
+          disabled={!allServed || isUpdating}
           className={`flex-1 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-            allReady
+            allServed
               ? 'bg-green-600 hover:bg-green-500 text-white'
               : 'bg-gray-800 text-gray-600 cursor-not-allowed'
           } disabled:opacity-50`}
@@ -305,10 +382,12 @@ function KitchenOrderCard({ order }: { order: Order }) {
               <Loader2 className="h-4 w-4 animate-spin" />
               {t('kitchen.completing')}
             </span>
-          ) : allReady ? (
+          ) : allServed ? (
             t('kitchen.completeOrder')
           ) : (
-            t('kitchen.itemsRemaining', { count: pendingCount + preparingCount })
+            t('kitchen.itemsRemaining', {
+              count: pendingItems.length + preparingItems.length + readyItems.length,
+            })
           )}
         </button>
       </div>

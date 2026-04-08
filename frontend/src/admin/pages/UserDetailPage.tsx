@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAdminStore } from '../store/adminStore';
 import { RoleBadge } from '../components/RoleBadge';
 import { EditUserModal } from '../components/EditUserModal';
@@ -13,6 +14,7 @@ type Tab = 'overview' | 'restaurants';
 export function UserDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const selectedUser = useAdminStore((s) => s.selectedUser);
   const isLoading = useAdminStore((s) => s.isLoading);
@@ -36,10 +38,10 @@ export function UserDetailPage() {
     }
     try {
       await deleteUser(id);
-      toast.success('User deleted');
+      toast.success(t('admin.users.toast.deleted'));
       navigate('/admin/users');
     } catch {
-      toast.error('Failed to delete user');
+      toast.error(t('admin.users.toast.deleteError'));
     } finally {
       setShowDeleteConfirm(false);
     }
@@ -54,14 +56,18 @@ export function UserDetailPage() {
   }
 
   if (!selectedUser) {
-    return <div className="text-center py-12 text-gray-500">User not found</div>;
+    return <div className="text-center py-12 text-gray-500">{t('admin.users.notFound')}</div>;
   }
 
   const { user, restaurants } = selectedUser;
+  const restaurantList = restaurants;
 
   const tabs: { key: Tab; label: string }[] = [
-    { key: 'overview', label: 'Overview' },
-    { key: 'restaurants', label: `Restaurants (${restaurants.length || 0})` },
+    { key: 'overview', label: t('admin.users.tabOverview') },
+    {
+      key: 'restaurants',
+      label: t('admin.users.tabRestaurants', { count: restaurantList.length }),
+    },
   ];
 
   return (
@@ -98,7 +104,7 @@ export function UserDetailPage() {
             }}
             className="px-4 py-2 text-sm font-medium text-indigo-600 bg-white border border-indigo-300 rounded-lg hover:bg-indigo-50"
           >
-            Edit
+            {t('admin.users.edit')}
           </button>
           <button
             onClick={() => {
@@ -106,7 +112,7 @@ export function UserDetailPage() {
             }}
             className="px-4 py-2 text-sm font-medium text-red-600 bg-white border border-red-300 rounded-lg hover:bg-red-50"
           >
-            Delete
+            {t('admin.users.delete')}
           </button>
         </div>
       </div>
@@ -136,26 +142,32 @@ export function UserDetailPage() {
       {activeTab === 'overview' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 space-y-4">
-            <h2 className="text-lg font-semibold text-gray-900">User Info</h2>
+            <h2 className="text-lg font-semibold text-gray-900">{t('admin.users.infoTitle')}</h2>
             <dl className="space-y-3">
-              <InfoRow label="First Name" value={user.firstName} />
-              <InfoRow label="Last Name" value={user.lastName} />
-              <InfoRow label="Email" value={user.email} />
-              <InfoRow label="Phone" value={user.phone ?? '-'} />
-              <InfoRow label="Role" value={user.role} />
-              <InfoRow label="Status" value={user.status} />
+              <InfoRow label={t('admin.users.labelFirstName')} value={user.firstName} />
+              <InfoRow label={t('admin.users.labelLastName')} value={user.lastName} />
+              <InfoRow label={t('admin.users.labelEmail')} value={user.email} />
+              <InfoRow label={t('admin.users.labelPhone')} value={user.phone ?? '-'} />
+              <InfoRow label={t('admin.users.labelRole')} value={user.role} />
+              <InfoRow label={t('admin.users.labelStatus')} value={user.status} />
               <InfoRow
-                label="Last Login"
-                value={user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString() : 'Never'}
+                label={t('admin.users.labelLastLogin')}
+                value={
+                  user.lastLoginAt
+                    ? new Date(user.lastLoginAt).toLocaleString()
+                    : t('admin.users.never')
+                }
               />
             </dl>
           </div>
 
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 space-y-4">
-            <h2 className="text-lg font-semibold text-gray-900">Restaurant Assignments</h2>
-            {restaurants.length > 0 ? (
+            <h2 className="text-lg font-semibold text-gray-900">
+              {t('admin.users.restaurantAssignments')}
+            </h2>
+            {restaurantList.length > 0 ? (
               <ul className="space-y-2">
-                {restaurants.map((r) => (
+                {restaurantList.map((r) => (
                   <li
                     key={r.restaurantId}
                     className="flex items-center justify-between py-2 border-b border-gray-50 last:border-0"
@@ -173,7 +185,7 @@ export function UserDetailPage() {
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-gray-500">No restaurants assigned</p>
+              <p className="text-sm text-gray-500">{t('admin.users.noRestaurantsAssigned')}</p>
             )}
             <button
               onClick={() => {
@@ -181,7 +193,7 @@ export function UserDetailPage() {
               }}
               className="text-sm text-indigo-600 hover:text-indigo-800 font-medium"
             >
-              Manage Assignments
+              {t('admin.users.manageAssignments')}
             </button>
           </div>
         </div>
@@ -190,14 +202,16 @@ export function UserDetailPage() {
       {activeTab === 'restaurants' && (
         <div className="space-y-4">
           <div className="flex justify-between items-center">
-            <h2 className="text-lg font-semibold text-gray-900">Restaurant Assignments</h2>
+            <h2 className="text-lg font-semibold text-gray-900">
+              {t('admin.users.restaurantAssignments')}
+            </h2>
             <button
               onClick={() => {
                 setShowAssignModal(true);
               }}
               className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700"
             >
-              Manage Assignments
+              {t('admin.users.manageAssignments')}
             </button>
           </div>
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
@@ -205,15 +219,15 @@ export function UserDetailPage() {
               <thead className="bg-gray-50">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Restaurant
+                    {t('admin.users.colRestaurants')}
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Role
+                    {t('admin.users.colRole')}
                   </th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
-                {restaurants.map((r) => (
+                {restaurantList.map((r) => (
                   <tr
                     key={r.restaurantId}
                     className="hover:bg-gray-50 cursor-pointer"
@@ -229,10 +243,10 @@ export function UserDetailPage() {
                     </td>
                   </tr>
                 ))}
-                {restaurants.length === 0 && (
+                {restaurantList.length === 0 && (
                   <tr>
                     <td colSpan={2} className="px-6 py-12 text-center text-sm text-gray-500">
-                      No restaurants assigned
+                      {t('admin.users.noRestaurantsAssigned')}
                     </td>
                   </tr>
                 )}
@@ -260,7 +274,7 @@ export function UserDetailPage() {
         }}
         // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
         userId={id!}
-        currentAssignments={restaurants}
+        currentAssignments={restaurantList}
         // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
         onSaved={() => fetchUser(id!)}
       />
@@ -269,9 +283,11 @@ export function UserDetailPage() {
       {selectedUser && (
         <ConfirmDialog
           open={showDeleteConfirm}
-          title="Delete User"
-          description={`Delete user "${selectedUser.user.firstName} ${selectedUser.user.lastName}"? This cannot be undone.`}
-          confirmLabel="Delete"
+          title={t('admin.users.deleteTitle')}
+          description={t('admin.users.deleteDescription', {
+            name: `${selectedUser.user.firstName} ${selectedUser.user.lastName}`,
+          })}
+          confirmLabel={t('admin.users.delete')}
           variant="danger"
           onConfirm={handleDelete}
           onCancel={() => {
