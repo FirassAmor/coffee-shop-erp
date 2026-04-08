@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface Props {
   restaurantName: string;
@@ -8,6 +9,7 @@ interface Props {
 }
 
 export function SuspendModal({ restaurantName, isOpen, onClose, onConfirm }: Props) {
+  const { t } = useTranslation();
   const [reason, setReason] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -39,10 +41,9 @@ export function SuspendModal({ restaurantName, isOpen, onClose, onConfirm }: Pro
 
       {/* Modal */}
       <div className="relative z-10 w-full max-w-md bg-white rounded-xl shadow-xl p-6 mx-4">
-        <h3 className="text-lg font-semibold text-gray-900">Suspend Restaurant</h3>
+        <h3 className="text-lg font-semibold text-gray-900">{t('admin.suspend.title')}</h3>
         <p className="mt-2 text-sm text-gray-600">
-          This will suspend <span className="font-medium">{restaurantName}</span> and prevent all
-          users from accessing it.
+          {t('admin.suspend.description', { name: restaurantName })}
         </p>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
@@ -51,7 +52,7 @@ export function SuspendModal({ restaurantName, isOpen, onClose, onConfirm }: Pro
               htmlFor="suspend-reason"
               className="block text-sm font-medium text-gray-700 mb-1"
             >
-              Reason for suspension
+              {t('admin.suspend.reasonLabel')}
             </label>
             <textarea
               id="suspend-reason"
@@ -61,7 +62,7 @@ export function SuspendModal({ restaurantName, isOpen, onClose, onConfirm }: Pro
               }}
               rows={3}
               required
-              placeholder="Provide a reason..."
+              placeholder={t('admin.suspend.reasonPlaceholder')}
               className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 sm:text-sm"
             />
           </div>
@@ -73,14 +74,14 @@ export function SuspendModal({ restaurantName, isOpen, onClose, onConfirm }: Pro
               disabled={isSubmitting}
               className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
             >
-              Cancel
+              {t('admin.form.cancel')}
             </button>
             <button
               type="submit"
               disabled={isSubmitting || !reason.trim()}
               className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-50"
             >
-              {isSubmitting ? 'Suspending...' : 'Suspend'}
+              {isSubmitting ? t('admin.suspend.suspending') : t('admin.suspend.suspend')}
             </button>
           </div>
         </form>

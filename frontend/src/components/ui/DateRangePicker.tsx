@@ -363,6 +363,7 @@ interface DateRangePickerProps {
   endDate: Date;
   onStartChange: (d: Date) => void;
   onEndChange: (d: Date) => void;
+  onRangeChange?: (start: Date, end: Date) => void;
   quickRanges?: DateQuickRange[];
   maxDate?: Date;
   className?: string;
@@ -375,6 +376,7 @@ export function DateRangePicker({
   endDate,
   onStartChange,
   onEndChange,
+  onRangeChange,
   quickRanges = DEFAULT_QUICK_RANGES,
   maxDate,
   className,
@@ -450,8 +452,12 @@ export function DateRangePicker({
 
   const handleQuickRange = (range: DateQuickRange) => {
     const { start, end } = range.getRange();
-    onStartChange(start);
-    onEndChange(end);
+    if (onRangeChange) {
+      onRangeChange(start, end);
+    } else {
+      onStartChange(start);
+      onEndChange(end);
+    }
     setTempStart(start);
     setTempEnd(end);
     setMonth(start);

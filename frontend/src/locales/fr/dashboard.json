@@ -44,6 +44,7 @@
       "avgSessionTime": "Temps moyen de session",
       "completionRate": "Taux de complétion",
       "completed": "{{count}} terminées",
+      "ofTotal": "sur {{count}} au total",
       "sessions": "{{count}} sessions",
       "tables": "{{count}} tables",
       "cancelled": "{{count}} annulées",

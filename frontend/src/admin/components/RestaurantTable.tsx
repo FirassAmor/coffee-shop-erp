@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import type { Restaurant } from '../services/adminService';
 import { RestaurantStatusBadge } from './RestaurantStatusBadge';
 import { RestaurantAccessBadge } from './RestaurantAccessBadge';
@@ -14,6 +15,7 @@ interface Props {
 
 export function RestaurantTable({ restaurants, total, page, pageSize, onPageChange }: Props) {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const totalPages = Math.ceil(total / pageSize);
 
   return (
@@ -23,22 +25,22 @@ export function RestaurantTable({ restaurants, total, page, pageSize, onPageChan
           <thead className="bg-gray-50">
             <tr>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Name
+                {t('admin.restaurants.colName')}
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Owner
+                {t('admin.restaurants.colOwner')}
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Status
+                {t('admin.restaurants.colStatus')}
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Access
+                {t('admin.restaurants.colAccess')}
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Plan
+                {t('admin.restaurants.colPlan')}
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Created
+                {t('admin.restaurants.colCreated')}
               </th>
               <th className="px-6 py-3" />
             </tr>
@@ -47,7 +49,7 @@ export function RestaurantTable({ restaurants, total, page, pageSize, onPageChan
             {restaurants.length === 0 ? (
               <tr>
                 <td colSpan={7} className="px-6 py-12 text-center text-gray-500">
-                  No restaurants found
+                  {t('admin.restaurants.noFound')}
                 </td>
               </tr>
             ) : (
@@ -85,7 +87,9 @@ export function RestaurantTable({ restaurants, total, page, pageSize, onPageChan
                     {new Date(r.createdAt).toLocaleDateString()}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right">
-                    <span className="text-indigo-600 text-sm font-medium">View</span>
+                    <span className="text-indigo-600 text-sm font-medium">
+                      {t('admin.restaurants.view')}
+                    </span>
                   </td>
                 </tr>
               ))
@@ -98,7 +102,11 @@ export function RestaurantTable({ restaurants, total, page, pageSize, onPageChan
       {totalPages > 1 && (
         <div className="flex items-center justify-between px-6 py-3 border-t border-gray-200 bg-gray-50">
           <p className="text-sm text-gray-600">
-            Showing {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)} of {total}
+            {t('admin.pagination.showing', {
+              from: (page - 1) * pageSize + 1,
+              to: Math.min(page * pageSize, total),
+              total,
+            })}
           </p>
           <div className="flex gap-2">
             <button
@@ -109,7 +117,7 @@ export function RestaurantTable({ restaurants, total, page, pageSize, onPageChan
               disabled={page <= 1}
               className="px-3 py-1.5 text-sm rounded-md border border-gray-300 bg-white text-gray-700 disabled:opacity-50 hover:bg-gray-50"
             >
-              Previous
+              {t('admin.pagination.previous')}
             </button>
             <button
               onClick={(e) => {
@@ -119,7 +127,7 @@ export function RestaurantTable({ restaurants, total, page, pageSize, onPageChan
               disabled={page >= totalPages}
               className="px-3 py-1.5 text-sm rounded-md border border-gray-300 bg-white text-gray-700 disabled:opacity-50 hover:bg-gray-50"
             >
-              Next
+              {t('admin.pagination.next')}
             </button>
           </div>
         </div>

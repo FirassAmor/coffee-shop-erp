@@ -317,8 +317,8 @@ export const useCustomerOrderStore = create<CustomerOrderState>()(
         const previousStatus =
           get().placedOrders.find((o) => o.id === orderId)?.status ?? 'pending';
 
-        // Customers can only cancel pending orders
-        if (previousStatus !== 'pending') {
+        // Customers can cancel pending or confirmed orders (not yet started preparing)
+        if (previousStatus !== 'pending' && previousStatus !== 'confirmed') {
           throw new Error('Order cannot be cancelled in its current status');
         }
 

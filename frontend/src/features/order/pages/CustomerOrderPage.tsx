@@ -109,12 +109,13 @@ export default function CustomerOrderPage() {
       o.status === 'pending' ||
       o.status === 'confirmed' ||
       o.status === 'preparing' ||
-      o.status === 'ready'
+      o.status === 'ready' ||
+      o.status === 'served'
   ).length;
 
   // Stable string of active order IDs — only re-triggers polling when the SET of active orders changes
   const activeOrderIds = placedOrders
-    .filter((o) => ['pending', 'confirmed', 'preparing', 'ready'].includes(o.status))
+    .filter((o) => ['pending', 'confirmed', 'preparing', 'ready', 'served'].includes(o.status))
     .map((o) => o.id)
     .join(',');
 

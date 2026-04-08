@@ -1,5 +1,6 @@
 import type { StaffMember } from '../services/adminService';
 import toast from 'react-hot-toast';
+import { useTranslation } from 'react-i18next';
 import { useAdminStore } from '../store/adminStore';
 import { useState } from 'react';
 import { Select } from '@/components/ui/Select';
@@ -14,6 +15,7 @@ interface Props {
 const ROLES = ['OWNER', 'MANAGER', 'STAFF', 'KITCHEN'];
 
 export function StaffTable({ restaurantId, staff, onImpersonate }: Props) {
+  const { t } = useTranslation();
   const removeStaff = useAdminStore((s) => s.removeStaff);
   const changeStaffRole = useAdminStore((s) => s.changeStaffRole);
   const [changingRole, setChangingRole] = useState<string | null>(null);
@@ -23,9 +25,9 @@ export function StaffTable({ restaurantId, staff, onImpersonate }: Props) {
     setChangingRole(userId);
     try {
       await changeStaffRole(restaurantId, userId, role);
-      toast.success('Role updated');
+      toast.success(t('admin.staff.toast.roleUpdated'));
     } catch {
-      toast.error('Failed to update role');
+      toast.error(t('admin.staff.toast.roleUpdateError'));
     } finally {
       setChangingRole(null);
     }
@@ -37,9 +39,9 @@ export function StaffTable({ restaurantId, staff, onImpersonate }: Props) {
     }
     try {
       await removeStaff(restaurantId, removeTarget.userId);
-      toast.success('Staff removed');
+      toast.success(t('admin.staff.toast.removed'));
     } catch {
-      toast.error('Failed to remove staff');
+      toast.error(t('admin.staff.toast.removeError'));
     } finally {
       setRemoveTarget(null);
     }
@@ -51,16 +53,16 @@ export function StaffTable({ restaurantId, staff, onImpersonate }: Props) {
         <thead className="bg-gray-50">
           <tr>
             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-              Name
+              {t('admin.staff.colName')}
             </th>
             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-              Email
+              {t('admin.staff.colEmail')}
             </th>
             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-              Role
+              {t('admin.staff.colRole')}
             </th>
             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-              Status
+              {t('admin.staff.colStatus')}
             </th>
             <th className="px-6 py-3" />
           </tr>
@@ -111,7 +113,7 @@ export function StaffTable({ restaurantId, staff, onImpersonate }: Props) {
                     }}
                     className="text-sm text-indigo-600 hover:text-indigo-800 font-medium"
                   >
-                    Impersonate
+                    {t('admin.staff.impersonate')}
                   </button>
                   <button
                     onClick={() => {
@@ -119,7 +121,7 @@ export function StaffTable({ restaurantId, staff, onImpersonate }: Props) {
                     }}
                     className="text-sm text-red-600 hover:text-red-800 font-medium"
                   >
-                    Remove
+                    {t('admin.staff.remove')}
                   </button>
                 </td>
               </tr>
@@ -129,9 +131,9 @@ export function StaffTable({ restaurantId, staff, onImpersonate }: Props) {
       </table>
       <ConfirmDialog
         open={!!removeTarget}
-        title="Remove Staff Member"
-        description={`Remove ${removeTarget?.name} from this restaurant?`}
-        confirmLabel="Remove"
+        title={t('admin.staff.removeTitle')}
+        description={t('admin.staff.removeDescription', { name: removeTarget?.name ?? '' })}
+        confirmLabel={t('admin.staff.remove')}
         variant="danger"
         onConfirm={handleRemove}
         onCancel={() => {

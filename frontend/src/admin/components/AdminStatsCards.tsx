@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { DashboardStats } from '../services/adminService';
 
 interface Props {
@@ -5,12 +6,18 @@ interface Props {
 }
 
 export function AdminStatsCards({ stats }: Props) {
+  const { t } = useTranslation();
+
   const cards = [
-    { label: 'Total Restaurants', value: stats.totalRestaurants, color: 'bg-indigo-500' },
-    { label: 'Active', value: stats.activeRestaurants, color: 'bg-green-500' },
-    { label: 'Suspended', value: stats.suspendedRestaurants, color: 'bg-red-500' },
-    { label: 'Total Users', value: stats.totalUsers, color: 'bg-blue-500' },
-    { label: 'Recent Signups', value: stats.recentSignups, color: 'bg-amber-500' },
+    {
+      label: t('admin.stats.totalRestaurants'),
+      value: stats.totalRestaurants,
+      color: 'bg-indigo-500',
+    },
+    { label: t('admin.stats.active'), value: stats.activeRestaurants, color: 'bg-green-500' },
+    { label: t('admin.stats.suspended'), value: stats.suspendedRestaurants, color: 'bg-red-500' },
+    { label: t('admin.stats.pending'), value: stats.pendingRestaurants, color: 'bg-amber-500' },
+    { label: t('admin.stats.totalUsers'), value: stats.totalUsers, color: 'bg-blue-500' },
   ];
 
   return (

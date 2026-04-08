@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { format } from 'date-fns';
+import { useTranslation } from 'react-i18next';
 import { adminService } from '../services/adminService';
 
 type Mode = 'immediate' | 'scheduled' | 'unlimited';
@@ -23,6 +24,7 @@ export function AccessScheduleEditor({
   onClose,
   onSaved,
 }: Props) {
+  const { t } = useTranslation();
   const getInitialMode = (): Mode => {
     if (!currentActiveFrom && !currentActiveUntil) {
       return 'unlimited';
@@ -88,19 +90,27 @@ export function AccessScheduleEditor({
 
   const getPreviewText = (): string => {
     if (mode === 'unlimited') {
-      return 'Access will be granted indefinitely with no restrictions.';
+      return t('admin.accessSchedule.previewUnlimited');
     }
     if (mode === 'immediate') {
-      return 'Access will be granted immediately with no end date.';
+      return t('admin.accessSchedule.previewImmediate');
     }
     const parts: string[] = [];
     if (activeFrom) {
-      parts.push(`Access starts: ${format(new Date(activeFrom), 'PPP p')}`);
+      parts.push(
+        t('admin.accessSchedule.previewAccessStarts', {
+          date: format(new Date(activeFrom), 'PPP p'),
+        })
+      );
     }
     if (activeUntil) {
-      parts.push(`Access ends: ${format(new Date(activeUntil), 'PPP p')}`);
+      parts.push(
+        t('admin.accessSchedule.previewAccessEnds', {
+          date: format(new Date(activeUntil), 'PPP p'),
+        })
+      );
     }
-    return parts.join('. ') || 'Configure the dates below.';
+    return parts.join('. ') || t('admin.accessSchedule.previewConfigure');
   };
 
   return (
@@ -108,10 +118,9 @@ export function AccessScheduleEditor({
       <div className="fixed inset-0 bg-black/50" onClick={onClose} />
 
       <div className="relative z-10 w-full max-w-lg bg-white rounded-xl shadow-xl p-6 mx-4">
-        <h3 className="text-lg font-semibold text-gray-900">Set Access Schedule</h3>
+        <h3 className="text-lg font-semibold text-gray-900">{t('admin.accessSchedule.title')}</h3>
         <p className="mt-1 text-sm text-gray-600">
-          Configure when <span className="font-medium">{restaurantName}</span> can access the
-          platform.
+          {t('admin.accessSchedule.subtitle', { name: restaurantName })}
         </p>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
@@ -119,13 +128,15 @@ export function AccessScheduleEditor({
 
           {/* Mode selector */}
           <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700">Access Type</label>
+            <label className="block text-sm font-medium text-gray-700">
+              {t('admin.accessSchedule.accessTypeLabel')}
+            </label>
             <div className="grid grid-cols-3 gap-2">
               {(
                 [
-                  { value: 'immediate', label: 'Immediate' },
-                  { value: 'scheduled', label: 'Scheduled' },
-                  { value: 'unlimited', label: 'Unlimited' },
+                  { value: 'immediate', label: t('admin.accessSchedule.immediate') },
+                  { value: 'scheduled', label: t('admin.accessSchedule.scheduled') },
+                  { value: 'unlimited', label: t('admin.accessSchedule.unlimited') },
                 ] as const
               ).map((opt) => (
                 <button
@@ -154,7 +165,7 @@ export function AccessScheduleEditor({
                   htmlFor="active-from"
                   className="block text-sm font-medium text-gray-700 mb-1"
                 >
-                  Active From
+                  {t('admin.accessSchedule.activeFrom')}
                 </label>
                 <input
                   id="active-from"
@@ -171,7 +182,7 @@ export function AccessScheduleEditor({
                   htmlFor="active-until"
                   className="block text-sm font-medium text-gray-700 mb-1"
                 >
-                  Active Until
+                  {t('admin.accessSchedule.activeUntil')}
                 </label>
                 <input
                   id="active-until"
@@ -193,7 +204,7 @@ export function AccessScheduleEditor({
               htmlFor="schedule-notes"
               className="block text-sm font-medium text-gray-700 mb-1"
             >
-              Notes (optional)
+              {t('admin.accessSchedule.notesLabel')}
             </label>
             <textarea
               id="schedule-notes"
@@ -202,14 +213,16 @@ export function AccessScheduleEditor({
                 setNotes(e.target.value);
               }}
               rows={2}
-              placeholder="Reason for schedule change..."
+              placeholder={t('admin.accessSchedule.notesPlaceholder')}
               className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
             />
           </div>
 
           {/* Preview */}
           <div className="bg-gray-50 rounded-lg p-3">
-            <p className="text-xs font-medium text-gray-500 uppercase mb-1">Preview</p>
+            <p className="text-xs font-medium text-gray-500 uppercase mb-1">
+              {t('admin.accessSchedule.preview')}
+            </p>
             <p className="text-sm text-gray-700">{getPreviewText()}</p>
           </div>
 
@@ -221,14 +234,16 @@ export function AccessScheduleEditor({
               disabled={isSubmitting}
               className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
             >
-              Cancel
+              {t('admin.form.cancel')}
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
               className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50"
             >
-              {isSubmitting ? 'Saving...' : 'Save Schedule'}
+              {isSubmitting
+                ? t('admin.accessSchedule.saving')
+                : t('admin.accessSchedule.saveSchedule')}
             </button>
           </div>
         </form>

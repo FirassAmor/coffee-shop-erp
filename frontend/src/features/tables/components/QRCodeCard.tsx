@@ -23,7 +23,7 @@ export function QRCodeCard({ table, orderUrl, size = 240, showActions = true }: 
 
   const handleDownload = () => {
     download(`table-${table.tableNumber}-qr`);
-    toast.success(`QR code downloaded for Table ${table.tableNumber}`);
+    toast.success(t('tables.toast.qrDownloaded'));
   };
 
   const handleCopy = async () => {
@@ -65,13 +65,13 @@ export function QRCodeCard({ table, orderUrl, size = 240, showActions = true }: 
               onClick={regenerate}
               className="border-red-300 text-red-600"
             >
-              Try Again
+              {t('common.retry')}
             </Button>
           </div>
         ) : dataUrl ? (
           <img
             src={dataUrl}
-            alt={`QR Code for Table ${table.tableNumber}`}
+            alt={t('tables.tableNumber', { number: table.tableNumber })}
             className="rounded-2xl border-2 border-gray-200 shadow-sm"
             style={{ width: size, height: size }}
           />
@@ -80,7 +80,9 @@ export function QRCodeCard({ table, orderUrl, size = 240, showActions = true }: 
 
       {/* Table label */}
       <div className="text-center">
-        <p className="font-bold text-gray-900 text-lg">Table {table.tableNumber}</p>
+        <p className="font-bold text-gray-900 text-lg">
+          {t('tables.tableNumber', { number: table.tableNumber })}
+        </p>
         {table.location && <p className="text-sm text-gray-500">{table.location}</p>}
         <p className="text-xs text-gray-400 mt-1 font-mono break-all max-w-xs">{orderUrl}</p>
       </div>
@@ -94,7 +96,7 @@ export function QRCodeCard({ table, orderUrl, size = 240, showActions = true }: 
             disabled={!dataUrl}
             leftIcon={<Download className="w-4 h-4" />}
           >
-            Download PNG
+            {t('tables.downloadPng')}
           </Button>
 
           <Button
@@ -112,7 +114,7 @@ export function QRCodeCard({ table, orderUrl, size = 240, showActions = true }: 
               )
             }
           >
-            {copied ? 'Copied!' : 'Copy Image'}
+            {copied ? t('tables.copied') : t('tables.copyImage')}
           </Button>
 
           <Button
@@ -121,7 +123,7 @@ export function QRCodeCard({ table, orderUrl, size = 240, showActions = true }: 
             onClick={handleOpenLink}
             leftIcon={<ExternalLink className="w-4 h-4" />}
           >
-            Test Link
+            {t('tables.testLink')}
           </Button>
         </div>
       )}

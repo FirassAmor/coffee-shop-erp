@@ -43,6 +43,7 @@ interface MenuState {
   createCategory: (data: CreateCategoryInput) => Promise<MenuCategory>;
   updateCategory: (id: string, data: UpdateCategoryInput) => Promise<MenuCategory>;
   deleteCategory: (id: string) => Promise<void>;
+  reorderCategories: (orderedIds: string[]) => Promise<void>;
   setSelectedCategory: (category: MenuCategory | null) => void;
 
   // Item Actions
@@ -205,6 +206,24 @@ export const useMenuStore = create<MenuState>()(
 
       setSelectedCategory: (category: MenuCategory | null) => {
         set({ selectedCategory: category });
+      },
+
+      reorderCategories: async (orderedIds: string[]) => {
+        const previous = get().categories;
+        // Optimistic: reorder in place
+        const reordered = orderedIds
+          .map((id) => previous.find((c) => c.id === id))
+          .filter((c): c is MenuCategory => c !== undefined);
+        set({ categories: reordered, error: null });
+        try {
+          await categoryService.reorder(orderedIds);
+        } catch (error) {
+          // Rollback
+          set({ categories: previous });
+          const message = error instanceof Error ? error.message : 'Failed to reorder categories';
+          set({ error: message });
+          throw error;
+        }
       },
 
       // ========================================================================

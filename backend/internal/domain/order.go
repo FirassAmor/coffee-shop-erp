@@ -106,11 +106,11 @@ func (o *Order) IsActive() bool {
 }
 
 // CanBeCancelled returns true if the order can still be canceled by a customer.
-// Only pending orders are self-cancellable.
+// Pending and confirmed orders are self-cancellable (kitchen acknowledged but not started).
 //
 //nolint:misspell // public API method name
 func (o *Order) CanBeCancelled() bool {
-	return o.Status == OrderStatusPending
+	return o.Status == OrderStatusPending || o.Status == OrderStatusConfirmed
 }
 
 // CanBeCancelledByStaff returns true if staff (owner/manager/staff/kitchen) can cancel the order.
@@ -288,6 +288,11 @@ type OrderRepository interface {
 	// when every non-canceled item has reached "ready" or "served".
 	// Returns the promoted order UUID, or nil when the condition is not met.
 	PromoteOrderToReadyIfAllItemsDone(itemID uuid.UUID) (*uuid.UUID, error)
+
+	// PromoteOrderToServedIfAllItemsServed transitions the parent order to "served"
+	// when every non-canceled item has reached "served".
+	// Returns the promoted order UUID, or nil when the condition is not met.
+	PromoteOrderToServedIfAllItemsServed(itemID uuid.UUID) (*uuid.UUID, error)
 
 	// UpdateAllOrderItemsToStatus bulk-updates items in an order that are
 	// currently in one of fromStatuses, setting them to toStatus.

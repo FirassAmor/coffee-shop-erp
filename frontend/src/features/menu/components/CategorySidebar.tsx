@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Plus, Edit2, Trash2, MoreVertical, GripVertical } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useMenuStore } from '@/store/menuStore';
@@ -22,10 +22,12 @@ export function CategorySidebar({
   onEditCategory,
   loading,
 }: CategorySidebarProps) {
-  const { deleteCategory, items } = useMenuStore();
+  const { deleteCategory, reorderCategories, items } = useMenuStore();
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<MenuCategory | null>(null);
+  const [dragOverId, setDragOverId] = useState<string | null>(null);
+  const dragIdRef = useRef<string | null>(null);
 
   const handleDelete = async () => {
     if (!deleteTarget) {
@@ -41,6 +43,44 @@ export function CategorySidebar({
   // Count items per category from the store's items array
   const getItemCount = (categoryId: string) => {
     return items.filter((item) => item.categoryId === categoryId).length;
+  };
+
+  const handleDragStart = (e: React.DragEvent, id: string) => {
+    dragIdRef.current = id;
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
+  const handleDragOver = (e: React.DragEvent, id: string) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    if (dragIdRef.current !== id) {
+      setDragOverId(id);
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent, targetId: string) => {
+    e.preventDefault();
+    const sourceId = dragIdRef.current;
+    dragIdRef.current = null;
+    setDragOverId(null);
+    if (!sourceId || sourceId === targetId) {
+      return;
+    }
+    const ids = categories.map((c) => c.id);
+    const fromIdx = ids.indexOf(sourceId);
+    const toIdx = ids.indexOf(targetId);
+    if (fromIdx === -1 || toIdx === -1) {
+      return;
+    }
+    const reordered = [...ids];
+    reordered.splice(fromIdx, 1);
+    reordered.splice(toIdx, 0, sourceId);
+    void reorderCategories(reordered);
+  };
+
+  const handleDragEnd = () => {
+    dragIdRef.current = null;
+    setDragOverId(null);
   };
 
   if (loading) {
@@ -77,7 +117,21 @@ export function CategorySidebar({
 
       {/* Categories */}
       {categories.map((category) => (
-        <div key={category.id} className="group relative">
+        <div
+          key={category.id}
+          className={`group relative transition-all ${dragOverId === category.id ? 'border-t-2 border-primary-400' : ''}`}
+          draggable
+          onDragStart={(e) => {
+            handleDragStart(e, category.id);
+          }}
+          onDragOver={(e) => {
+            handleDragOver(e, category.id);
+          }}
+          onDrop={(e) => {
+            handleDrop(e, category.id);
+          }}
+          onDragEnd={handleDragEnd}
+        >
           <div
             role="button"
             tabIndex={0}
@@ -96,7 +150,7 @@ export function CategorySidebar({
             }`}
           >
             <div className="flex items-center gap-2 min-w-0">
-              <GripVertical className="h-4 w-4 text-gray-300 opacity-0 group-hover:opacity-100 cursor-grab" />
+              <GripVertical className="h-4 w-4 text-gray-300 opacity-0 group-hover:opacity-100 cursor-grab flex-shrink-0" />
               <span className="truncate">{category.name}</span>
               {!category.isActive && (
                 <span className="text-xs text-gray-400">({t('menu.hidden')})</span>

@@ -78,8 +78,8 @@ export default function QRCodePrintPage() {
           <ResponsiveButton
             onClick={handlePrint}
             disabled={selectedTables.length === 0}
-            label={`Print ${selectedTables.length} QR Code${selectedTables.length !== 1 ? 's' : ''}`}
-            mobileLabel={`Print ${selectedTables.length}`}
+            label={t('tables.printQrCount', { count: selectedTables.length })}
+            mobileLabel={t('tables.printQrCountMobile', { count: selectedTables.length })}
             icon={<Printer className="w-4 h-4" />}
             className="self-start sm:self-auto"
           />

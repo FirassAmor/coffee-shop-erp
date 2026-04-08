@@ -1,5 +1,5 @@
 import { Suspense, useState } from 'react';
-import { Outlet, useNavigate } from 'react-router-dom';
+import { Outlet } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import { AdminSidebar } from './AdminSidebar';
@@ -11,13 +11,6 @@ export function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { t } = useTranslation();
   const admin = useAdminStore((s) => s.admin);
-  const logout = useAdminStore((s) => s.logout);
-  const navigate = useNavigate();
-
-  const handleLogout = () => {
-    logout();
-    navigate('/admin/login');
-  };
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -113,28 +106,6 @@ export function AdminLayout() {
 
           {/* Language switcher */}
           <LanguageSwitcher iconOnly />
-
-          {/* Logout — mobile only (desktop has it in sidebar) */}
-          <button
-            onClick={handleLogout}
-            className="lg:hidden p-2 rounded-lg text-gray-500 hover:bg-red-50 hover:text-red-500 transition-colors"
-            aria-label={t('nav.signOut')}
-            title={t('nav.signOut')}
-          >
-            <svg
-              className="h-5 w-5"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={1.5}
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75"
-              />
-            </svg>
-          </button>
         </header>
 
         {/* Page content */}

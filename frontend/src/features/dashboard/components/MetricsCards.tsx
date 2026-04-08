@@ -49,8 +49,8 @@ export function MetricsCards({ analytics }: MetricsCardsProps) {
     },
     {
       label: t('dashboard.metrics.totalOrders'),
-      value: analytics.totalOrders.toString(),
-      subValue: t('dashboard.metrics.completed', { count: analytics.completedOrders }),
+      value: analytics.completedOrders.toString(),
+      subValue: t('dashboard.metrics.ofTotal', { count: analytics.totalOrders }),
       Icon: ShoppingBag,
       gradient: 'from-blue-400 to-indigo-500',
       iconColor: 'text-white',

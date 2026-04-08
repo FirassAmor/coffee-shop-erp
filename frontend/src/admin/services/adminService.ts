@@ -64,9 +64,9 @@ export interface DashboardStats {
   totalRestaurants: number;
   activeRestaurants: number;
   suspendedRestaurants: number;
+  pendingRestaurants: number;
   totalUsers: number;
-  recentSignups: number;
-  subscriptionBreakdown: Record<string, number>;
+  planDistribution: Record<string, number>;
 }
 
 export interface Restaurant {
@@ -77,7 +77,16 @@ export interface Restaurant {
   status: string;
   phone: string;
   email: string;
-  address: string;
+  address:
+    | {
+        line1?: string;
+        line2?: string;
+        city?: string;
+        state?: string;
+        zipCode?: string;
+        country?: string;
+      }
+    | string;
   activeFrom?: string;
   activeUntil?: string;
   createdAt: string;
@@ -260,7 +269,21 @@ export const adminService = {
     search?: string;
   }) => adminApi.get<PaginatedResponse<Restaurant>>('/restaurants', { params }).then(extract),
 
-  getRestaurant: (id: string) => adminApi.get<Restaurant>(`/restaurants/${id}`).then(extract),
+  getRestaurant: (id: string) =>
+    adminApi
+      .get<{
+        restaurant: Restaurant;
+        owner?: Restaurant['owner'];
+        subscription?: Subscription;
+      }>(`/restaurants/${id}`)
+      .then((res) => {
+        const { restaurant, owner, subscription } = res.data;
+        return {
+          ...restaurant,
+          owner: owner ?? restaurant.owner,
+          subscription: subscription ?? restaurant.subscription,
+        } as Restaurant;
+      }),
 
   createRestaurant: (data: CreateRestaurantData) =>
     adminApi.post<{ restaurant: Restaurant }>('/restaurants', data).then(extract),

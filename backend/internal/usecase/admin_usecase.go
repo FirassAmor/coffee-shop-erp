@@ -526,11 +526,12 @@ func (uc *AdminUseCase) GetSubscriptionPlans(ctx context.Context) ([]*domain.Sub
 
 // StaffMember represents a staff member in admin views.
 type StaffMember struct {
-	UserID    uuid.UUID `json:"userId"`
+	ID        uuid.UUID `json:"id"`
 	Email     string    `json:"email"`
-	FullName  string    `json:"fullName"`
+	FirstName string    `json:"firstName"`
+	LastName  string    `json:"lastName"`
 	Role      string    `json:"role"`
-	IsActive  bool      `json:"isActive"`
+	Status    string    `json:"status"`
 	CreatedAt time.Time `json:"createdAt"`
 }
 
@@ -550,11 +551,12 @@ func (uc *AdminUseCase) ListStaff(ctx context.Context, restaurantID uuid.UUID) (
 		}
 
 		members = append(members, &StaffMember{
-			UserID:    user.ID,
+			ID:        user.ID,
 			Email:     user.Email,
-			FullName:  user.FullName(),
+			FirstName: user.FirstName,
+			LastName:  user.LastName,
 			Role:      string(s.Role),
-			IsActive:  user.IsActive,
+			Status:    map[bool]string{true: "active", false: "inactive"}[user.IsActive],
 			CreatedAt: s.CreatedAt,
 		})
 	}
@@ -666,8 +668,23 @@ type AdminUserListItem struct {
 
 // AdminUserDetail represents a detailed user view.
 type AdminUserDetail struct {
-	User        *domain.User                `json:"user"`
+	User        *AdminUserView              `json:"user"`
 	Restaurants []*UserRestaurantAssignment `json:"restaurants"`
+}
+
+// AdminUserView is a camelCase DTO for a user in admin responses.
+type AdminUserView struct {
+	ID          string     `json:"id"`
+	Email       string     `json:"email"`
+	FirstName   string     `json:"firstName"`
+	LastName    string     `json:"lastName"`
+	Phone       *string    `json:"phone,omitempty"`
+	Role        string     `json:"role"`
+	Status      string     `json:"status"`
+	IsActive    bool       `json:"isActive"`
+	CreatedAt   time.Time  `json:"createdAt"`
+	UpdatedAt   time.Time  `json:"updatedAt"`
+	LastLoginAt *time.Time `json:"lastLoginAt,omitempty"`
 }
 
 // UserRestaurantAssignment represents a user's restaurant assignment.
@@ -740,7 +757,19 @@ func (uc *AdminUseCase) GetUser(ctx context.Context, userID uuid.UUID) (*AdminUs
 	}
 
 	return &AdminUserDetail{
-		User:        user,
+		User: &AdminUserView{
+			ID:          user.ID.String(),
+			Email:       user.Email,
+			FirstName:   user.FirstName,
+			LastName:    user.LastName,
+			Phone:       user.Phone,
+			Role:        string(user.Role),
+			Status:      string(user.Status),
+			IsActive:    user.IsActive,
+			CreatedAt:   user.CreatedAt,
+			UpdatedAt:   user.UpdatedAt,
+			LastLoginAt: user.LastLoginAt,
+		},
 		Restaurants: assignments,
 	}, nil
 }

@@ -1,10 +1,12 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Select } from '@/components/ui/Select';
+import { useTranslation } from 'react-i18next';
 import { useAdminStore } from '../store/adminStore';
 import { RestaurantTable } from '../components/RestaurantTable';
 import { CreateRestaurantModal } from '../components/CreateRestaurantModal';
 
 export function RestaurantListPage() {
+  const { t } = useTranslation();
   const restaurants = useAdminStore((s) => s.restaurants);
   const total = useAdminStore((s) => s.restaurantTotal);
   const isLoading = useAdminStore((s) => s.isLoading);
@@ -44,8 +46,8 @@ export function RestaurantListPage() {
     <div className="space-y-6">
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Restaurants</h1>
-          <p className="text-sm text-gray-500 mt-1">Manage all restaurants on the platform</p>
+          <h1 className="text-2xl font-bold text-gray-900">{t('admin.restaurants.title')}</h1>
+          <p className="text-sm text-gray-500 mt-1">{t('admin.restaurants.subtitle')}</p>
         </div>
         <button
           onClick={() => {
@@ -53,7 +55,7 @@ export function RestaurantListPage() {
           }}
           className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700"
         >
-          Create Restaurant
+          {t('admin.restaurants.createRestaurant')}
         </button>
       </div>
 
@@ -61,7 +63,7 @@ export function RestaurantListPage() {
       <div className="flex flex-col sm:flex-row gap-3">
         <input
           type="text"
-          placeholder="Search restaurants..."
+          placeholder={t('admin.restaurants.searchPlaceholder')}
           value={search}
           onChange={(e) => {
             handleSearch(e.target.value);
@@ -74,10 +76,10 @@ export function RestaurantListPage() {
             handleStatusChange(e.target.value);
           }}
         >
-          <option value="">All Statuses</option>
-          <option value="active">Active</option>
-          <option value="suspended">Suspended</option>
-          <option value="pending">Pending</option>
+          <option value="">{t('admin.restaurants.allStatuses')}</option>
+          <option value="active">{t('admin.restaurants.statusActive')}</option>
+          <option value="suspended">{t('admin.restaurants.statusSuspended')}</option>
+          <option value="pending">{t('admin.restaurants.statusPending')}</option>
         </Select>
       </div>
 
