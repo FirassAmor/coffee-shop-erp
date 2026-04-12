@@ -53,9 +53,9 @@ export function CreateRestaurantModal({ isOpen, onClose, onCreated }: Props) {
     }`;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="fixed inset-0 bg-black/50" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-lg bg-white rounded-xl shadow-xl p-6 mx-4 max-h-[90vh] overflow-y-auto">
+      <div className="relative z-10 w-full max-w-lg bg-white rounded-xl shadow-xl p-6 max-h-[90vh] overflow-y-auto">
         <h3 className="text-lg font-semibold text-gray-900">
           {t('admin.restaurants.createRestaurant')}
         </h3>
@@ -99,7 +99,7 @@ export function CreateRestaurantModal({ isOpen, onClose, onCreated }: Props) {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 {t('admin.form.phone')}
@@ -145,7 +145,7 @@ export function CreateRestaurantModal({ isOpen, onClose, onCreated }: Props) {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 {t('admin.restaurants.cityLabel')}
@@ -168,7 +168,7 @@ export function CreateRestaurantModal({ isOpen, onClose, onCreated }: Props) {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 {t('admin.restaurants.timezoneLabel')}

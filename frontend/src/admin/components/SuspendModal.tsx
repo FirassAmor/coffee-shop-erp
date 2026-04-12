@@ -35,12 +35,12 @@ export function SuspendModal({ restaurantName, isOpen, onClose, onConfirm }: Pro
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Backdrop */}
       <div className="fixed inset-0 bg-black/50" onClick={onClose} />
 
       {/* Modal */}
-      <div className="relative z-10 w-full max-w-md bg-white rounded-xl shadow-xl p-6 mx-4">
+      <div className="relative z-10 w-full max-w-md bg-white rounded-xl shadow-xl p-6 max-h-[90vh] overflow-y-auto">
         <h3 className="text-lg font-semibold text-gray-900">{t('admin.suspend.title')}</h3>
         <p className="mt-2 text-sm text-gray-600">
           {t('admin.suspend.description', { name: restaurantName })}
