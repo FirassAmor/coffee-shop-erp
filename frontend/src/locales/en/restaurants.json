@@ -90,9 +90,9 @@
       "billing": "Billing History",
       "noBilling": "No billing history available yet.",
       "upgradeSoon": "Subscription upgrades coming soon. Contact support for assistance.",
-      "upToTables": "Up to {{count}} tables",
-      "upToStaff": "Up to {{count}} staff",
-      "upToMenuItems": "Up to {{count}} menu items",
+      "upToTables": "Up to {{limit}} tables",
+      "upToStaff": "Up to {{limit}} staff",
+      "upToMenuItems": "Up to {{limit}} menu items",
       "unlimited": "Unlimited"
     },
     "list": {

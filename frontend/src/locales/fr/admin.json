@@ -45,6 +45,7 @@
       "suspend": "Suspendre",
       "activate": "Activer",
       "delete": "Supprimer",
+      "impersonate": "Emprunter l'identité",
       "setAccessSchedule": "Définir le calendrier d'accès",
       "deleteTitle": "Supprimer le restaurant",
       "deleteDescription": "Supprimer définitivement \"{{name}}\" ? Cette action est irréversible.",
