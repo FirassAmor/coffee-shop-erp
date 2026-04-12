@@ -17,12 +17,17 @@ import (
 // TableHandler handles table management endpoints.
 type TableHandler struct {
 	baseHandler
-	useCase *usecase.TableUseCase
+	useCase        *usecase.TableUseCase
+	visitSessionUC *usecase.VisitSessionUseCase
 }
 
 // NewTableHandler creates a new TableHandler.
-func NewTableHandler(useCase *usecase.TableUseCase, log *zap.Logger) *TableHandler {
-	return &TableHandler{baseHandler: newBaseHandler(log), useCase: useCase}
+func NewTableHandler(useCase *usecase.TableUseCase, visitSessionUC *usecase.VisitSessionUseCase, log *zap.Logger) *TableHandler {
+	return &TableHandler{
+		baseHandler:    newBaseHandler(log),
+		useCase:        useCase,
+		visitSessionUC: visitSessionUC,
+	}
 }
 
 // ============================================================================
@@ -529,8 +534,29 @@ func (h *TableHandler) GetByQRCode(c *gin.Context) {
 		c.JSON(http.StatusGone, gin.H{"error": "table_unavailable", "message": "This table is currently unavailable"})
 		return
 	}
+	if table.Status == domain.TableStatusCleaning {
+		c.JSON(http.StatusConflict, gin.H{"error": "table_cleaning", "message": "This table is being cleaned. Please wait for staff to finish."})
+		return
+	}
 
-	c.JSON(http.StatusOK, gin.H{"table": dto.ToTableResponse(table)})
+	// Create a visit session for this QR scan. The token is returned to the
+	// customer and must be sent with every subsequent order request.
+	var visitToken *string
+	if h.visitSessionUC != nil {
+		session, err := h.visitSessionUC.Create(table.ID, table.RestaurantID)
+		if err != nil {
+			// Non-fatal: log and continue without a token. Orders will still
+			// succeed when visitSessionUC is not injected into the order handler.
+			h.log.Warn("failed to create visit session", zap.Error(err))
+		} else {
+			visitToken = &session.Token
+		}
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"table":      dto.ToTableResponse(table),
+		"visitToken": visitToken,
+	})
 }
 
 // ============================================================================

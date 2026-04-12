@@ -4,6 +4,8 @@ import type { Table, MenuItem, MenuCategory } from '@/types';
 // Response types
 interface TableResponse {
   table: Table;
+  /** Returned only from the QR-scan endpoint. Store in session (not localStorage). */
+  visitToken?: string;
 }
 
 interface TableSessionResponse {
@@ -58,7 +60,7 @@ interface RequestWaiterRequest {
 }
 
 export const publicService = {
-  // Get table by QR code
+  // Get table by QR code — also creates a visit session and returns its token.
   async getTableByQRCode(qrCode: string): Promise<TableResponse> {
     const response = await api.get<TableResponse>(`/tables/qr/${qrCode}`);
     return response.data;

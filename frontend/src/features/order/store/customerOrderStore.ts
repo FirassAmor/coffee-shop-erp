@@ -27,6 +27,11 @@ export interface CustomerOrderState {
   tableLoading: boolean;
   tableError: string | null;
 
+  // Visit session — NOT persisted; lives only in memory for the current tab.
+  // Cleared automatically when the tab is closed or the user navigates away.
+  visitToken: string | null;
+  visitSessionExpired: boolean;
+
   // Menu
   categories: (MenuCategory & { items: MenuItem[] })[];
   menuLoading: boolean;
@@ -60,6 +65,7 @@ export interface CustomerOrderState {
   fetchOrderStatus: (orderId: string) => Promise<void>;
   requestBillForOrder: (orderId: string) => Promise<void>;
   cancelOrder: (orderId: string, reason?: string) => Promise<void>;
+  dismissSessionExpired: () => void;
 
   // Computed
   getCartCount: () => number;
@@ -73,6 +79,9 @@ export const useCustomerOrderStore = create<CustomerOrderState>()(
       tableLoading: false,
       tableError: null,
 
+      visitToken: null,
+      visitSessionExpired: false,
+
       categories: [],
       menuLoading: false,
       activeCategory: '',
@@ -84,7 +93,7 @@ export const useCustomerOrderStore = create<CustomerOrderState>()(
       orderError: null,
 
       loadTable: async (tableId: string) => {
-        set({ tableLoading: true, tableError: null });
+        set({ tableLoading: true, tableError: null, visitSessionExpired: false });
         try {
           const response = await publicService.getTableByQRCode(tableId);
           if (response.table.status === 'out_of_service') {
@@ -95,12 +104,24 @@ export const useCustomerOrderStore = create<CustomerOrderState>()(
             });
             return;
           }
+          if (response.table.status === 'cleaning') {
+            set({
+              tableError: 'This table is being cleaned. Please wait a moment before ordering.',
+              tableLoading: false,
+            });
+            return;
+          }
           // If switching to a different table, wipe the previous session's cart and orders
           const currentTableId = get().tableInfo?.id;
           if (currentTableId && currentTableId !== response.table.id) {
             set({ cart: [], placedOrders: [] });
           }
-          set({ tableInfo: response.table, tableLoading: false });
+          set({
+            tableInfo: response.table,
+            tableLoading: false,
+            // Store the visit token in volatile memory only (not persisted)
+            visitToken: response.visitToken ?? null,
+          });
         } catch (err) {
           set({
             tableError: err instanceof Error ? err.message : 'Failed to load table',
@@ -194,7 +215,7 @@ export const useCustomerOrderStore = create<CustomerOrderState>()(
       },
 
       placeOrder: async (customerName?: string, notes?: string) => {
-        const { tableInfo, cart } = get();
+        const { tableInfo, cart, visitToken } = get();
         if (!tableInfo || cart.length === 0) {
           throw new Error('No table or cart is empty');
         }
@@ -213,14 +234,17 @@ export const useCustomerOrderStore = create<CustomerOrderState>()(
             })),
           }));
 
-          const order = await orderService.create({
-            restaurantId: tableInfo.restaurantId,
-            tableId: tableInfo.id,
-            type: 'dine_in',
-            customerName,
-            notes,
-            items,
-          });
+          const order = await orderService.create(
+            {
+              restaurantId: tableInfo.restaurantId,
+              tableId: tableInfo.id,
+              type: 'dine_in',
+              customerName,
+              notes,
+              items,
+            },
+            visitToken ?? undefined
+          );
 
           // Build PlacedOrder summary from current cart
           const placedItems: PlacedOrderItem[] = cart.map((ci) => {
@@ -264,9 +288,30 @@ export const useCustomerOrderStore = create<CustomerOrderState>()(
           return order.id;
         } catch (err) {
           const message = err instanceof Error ? err.message : 'Failed to place order';
-          set({ isPlacingOrder: false, orderError: message });
+          // Detect visit-session errors returned by the backend (HTTP 401).
+          // We extract the code from the Axios error response body when available.
+          const responseData = (err as { response?: { data?: { error?: { code?: string } } } })
+            ?.response?.data?.error;
+          const isSessionError =
+            responseData?.code === 'VISIT_SESSION_EXPIRED' ||
+            responseData?.code === 'VISIT_SESSION_NOT_FOUND' ||
+            responseData?.code === 'VISIT_TOKEN_REQUIRED';
+          if (isSessionError) {
+            set({
+              isPlacingOrder: false,
+              orderError: message,
+              visitSessionExpired: true,
+              visitToken: null,
+            });
+          } else {
+            set({ isPlacingOrder: false, orderError: message });
+          }
           throw err;
         }
+      },
+
+      dismissSessionExpired: () => {
+        set({ visitSessionExpired: false });
       },
 
       fetchOrderStatus: async (orderId: string) => {

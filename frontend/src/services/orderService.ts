@@ -142,10 +142,16 @@ function mapOrderItems(items: any): OrderItem[] {
 
 export const orderService = {
   /**
-   * Create a new order
+   * Create a new order.
+   * Pass the visitToken returned from the QR-scan endpoint so the backend can
+   * verify that the customer is still present at the table.
    */
-  async create(data: CreateOrderRequest): Promise<Order> {
-    const response = await api.post<OrderResponse>('/orders', data);
+  async create(data: CreateOrderRequest, visitToken?: string): Promise<Order> {
+    const headers: Record<string, string> = {};
+    if (visitToken) {
+      headers['X-Visit-Token'] = visitToken;
+    }
+    const response = await api.post<OrderResponse>('/orders', data, { headers });
     return mapOrder(response.data.order);
   },
   /**

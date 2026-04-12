@@ -17,12 +17,17 @@ import (
 // OrderHandler handles order management endpoints.
 type OrderHandler struct {
 	baseHandler
-	useCase *usecase.OrderUseCase
+	useCase        *usecase.OrderUseCase
+	visitSessionUC *usecase.VisitSessionUseCase
 }
 
 // NewOrderHandler creates a new OrderHandler.
-func NewOrderHandler(useCase *usecase.OrderUseCase, log *zap.Logger) *OrderHandler {
-	return &OrderHandler{baseHandler: newBaseHandler(log), useCase: useCase}
+func NewOrderHandler(useCase *usecase.OrderUseCase, visitSessionUC *usecase.VisitSessionUseCase, log *zap.Logger) *OrderHandler {
+	return &OrderHandler{
+		baseHandler:    newBaseHandler(log),
+		useCase:        useCase,
+		visitSessionUC: visitSessionUC,
+	}
 }
 
 // OrderResponse represents an order in API responses.
@@ -185,6 +190,26 @@ func (h *OrderHandler) Create(c *gin.Context) {
 	}
 
 	restaurantID, _ := uuid.Parse(req.RestaurantID) //nolint:errcheck // already validated by binding
+
+	// Validate visit session for dine-in orders that reference a table.
+	// The customer must have scanned the QR code in this browser session.
+	if h.visitSessionUC != nil && req.TableID != nil && *req.TableID != "" && req.Type == string(domain.OrderTypeDineIn) {
+		token := c.GetHeader("X-Visit-Token")
+		_, err := h.visitSessionUC.ValidateAndTouch(token)
+		if err != nil {
+			switch err {
+			case domain.ErrVisitTokenRequired:
+				c.JSON(http.StatusUnauthorized, gin.H{"error": gin.H{"code": "VISIT_TOKEN_REQUIRED", "message": "A visit token is required. Please scan the QR code to start a session."}})
+			case domain.ErrVisitSessionNotFound:
+				c.JSON(http.StatusUnauthorized, gin.H{"error": gin.H{"code": "VISIT_SESSION_NOT_FOUND", "message": "Visit session not found. Please scan the QR code again."}})
+			case domain.ErrVisitSessionExpired:
+				c.JSON(http.StatusUnauthorized, gin.H{"error": gin.H{"code": "VISIT_SESSION_EXPIRED", "message": "Your session has expired. Please scan the QR code again to continue."}})
+			default:
+				c.JSON(http.StatusUnauthorized, gin.H{"error": gin.H{"code": "VISIT_SESSION_INVALID", "message": "Invalid visit session."}})
+			}
+			return
+		}
+	}
 
 	input := &usecase.CreateOrderInput{
 		RestaurantID:  restaurantID,

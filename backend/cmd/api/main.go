@@ -107,6 +107,9 @@ func main() {
 	// Claim repository
 	claimRepo := postgres.NewClaimRepository(db)
 
+	// Visit session repository
+	visitSessionRepo := postgres.NewVisitSessionRepository(db)
+
 	// Super admin repositories
 	signupRepo := postgres.NewSignupRepository(db)
 	subscriptionRepo := postgres.NewSubscriptionRepository(db)
@@ -175,6 +178,7 @@ func main() {
 	kitchenUseCase := usecase.NewKitchenUseCase(kitchenRepo, orderRepo, wsHub, log)
 	notificationUseCase := usecase.NewNotificationUseCase(notificationRepo, wsHub, log)
 	claimUseCase := usecase.NewClaimUseCase(claimRepo, log)
+	visitSessionUseCase := usecase.NewVisitSessionUseCase(visitSessionRepo, log)
 
 	// Wire notification integration into order, ingredient, and table use cases
 	orderUseCase.WithNotifications(notificationUseCase)
@@ -190,6 +194,9 @@ func main() {
 			select {
 			case <-ticker.C:
 				notificationUseCase.CleanupExpired(context.Background())
+				if err := visitSessionUseCase.CleanupExpired(); err != nil {
+					log.Warn("failed to clean up expired visit sessions", zap.Error(err))
+				}
 			case <-notifCleanupDone:
 				return
 			}
@@ -219,8 +226,8 @@ func main() {
 		User:       handler.NewUserHandler(userUseCase, log),
 		Restaurant: handler.NewRestaurantHandler(restaurantUseCase, orderUseCase, tableUseCase, log),
 		Menu:       handler.NewMenuHandler(menuUseCase, log),
-		Order:      handler.NewOrderHandler(orderUseCase, log),
-		Table:      handler.NewTableHandler(tableUseCase, log),
+		Order:      handler.NewOrderHandler(orderUseCase, visitSessionUseCase, log),
+		Table:      handler.NewTableHandler(tableUseCase, visitSessionUseCase, log),
 		WebSocket:  handler.NewWebSocketHandler(wsHub, authUseCase, log),
 
 		// Inventory handlers

@@ -67,6 +67,8 @@ export default function CustomerOrderPage() {
   const placedOrders = useCustomerOrderStore((s) => s.placedOrders);
   const loadTable = useCustomerOrderStore((s) => s.loadTable);
   const loadMenu = useCustomerOrderStore((s) => s.loadMenu);
+  const visitSessionExpired = useCustomerOrderStore((s) => s.visitSessionExpired);
+  const dismissSessionExpired = useCustomerOrderStore((s) => s.dismissSessionExpired);
   const fetchOrderStatus = useFetchOrderStatus();
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -242,6 +244,36 @@ export default function CustomerOrderPage() {
 
   return (
     <div className="min-h-screen bg-[#FFF9F3]">
+      {/* ── Visit-session expired overlay ── */}
+      {visitSessionExpired && (
+        <div className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl shadow-xl max-w-sm w-full p-6 text-center">
+            <div className="h-16 w-16 rounded-full bg-amber-100 flex items-center justify-center mx-auto mb-4">
+              <AlertCircle className="h-8 w-8 text-amber-500" />
+            </div>
+            <h2 className="text-lg font-bold text-gray-900 mb-2">
+              {t('customerOrder.sessionExpired.title', 'Session Expired')}
+            </h2>
+            <p className="text-sm text-gray-600 mb-6">
+              {t(
+                'customerOrder.sessionExpired.message',
+                'Your ordering session has timed out. Please scan the QR code on your table to start a new session.'
+              )}
+            </p>
+            <Button
+              className="w-full"
+              onClick={() => {
+                dismissSessionExpired();
+                // Reload the page so loadTable is called again and a fresh session is created
+                window.location.reload();
+              }}
+            >
+              {t('customerOrder.sessionExpired.reload', 'Scan QR / Reload')}
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* ── Sticky header ── */}
       <header className="sticky top-0 z-50">
         {/* Gradient brand bar */}
