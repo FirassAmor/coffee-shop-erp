@@ -1,5 +1,6 @@
 import { Component, type ReactNode, type ErrorInfo } from 'react';
 import { RefreshCw, AlertTriangle } from 'lucide-react';
+import i18n from '@/lib/i18n';
 
 interface Props {
   children: ReactNode;
@@ -31,6 +32,7 @@ export class ErrorBoundary extends Component<Props, State> {
         return this.props.fallback;
       }
 
+      const { t } = i18n;
       return (
         <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
           <div className="text-center max-w-md">
@@ -39,9 +41,9 @@ export class ErrorBoundary extends Component<Props, State> {
                 <AlertTriangle className="h-8 w-8 text-red-500" />
               </div>
             </div>
-            <h1 className="text-2xl font-bold text-gray-900">Something went wrong</h1>
+            <h1 className="text-2xl font-bold text-gray-900">{t('common.somethingWentWrong')}</h1>
             <p className="mt-2 text-sm text-gray-500">
-              {this.state.error?.message ?? 'An unexpected error occurred. Please reload the page.'}
+              {this.state.error?.message ?? t('common.unexpectedError')}
             </p>
             <button
               onClick={() => {
@@ -50,7 +52,7 @@ export class ErrorBoundary extends Component<Props, State> {
               className="mt-6 inline-flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 text-sm font-medium transition-colors"
             >
               <RefreshCw className="h-4 w-4" />
-              Reload page
+              {t('common.reloadPage')}
             </button>
           </div>
         </div>

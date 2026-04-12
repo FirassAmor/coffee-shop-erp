@@ -354,6 +354,7 @@
     "supplyCount_other": "{{count}} supply items",
     "supplyCount_plural": "{{count}} supply items",
     "suppliesActivated": "{{count}} supply item(s) activated",
-    "suppliesDeactivated": "{{count}} supply item(s) deactivated"
+    "suppliesDeactivated": "{{count}} supply item(s) deactivated",
+    "calculatingAvailability": "Calculating availability..."
   }
 }

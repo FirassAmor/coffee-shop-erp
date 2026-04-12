@@ -437,17 +437,21 @@ export function DateRangePicker({
         } else {
           setTempEnd(day);
         }
-        // Apply
+        // Apply atomically so callers with stale closure values don't overwrite each other
         const s = isBefore(day, tempStart) ? day : tempStart;
         const e_ = isAfter(day, tempStart) ? day : tempStart;
-        onStartChange(startOfDay(s));
-        onEndChange(endOfDay(e_));
+        if (onRangeChange) {
+          onRangeChange(startOfDay(s), endOfDay(e_));
+        } else {
+          onStartChange(startOfDay(s));
+          onEndChange(endOfDay(e_));
+        }
         setOpen(false);
         setPhase('start');
         setHover(undefined);
       }
     },
-    [phase, tempStart, onStartChange, onEndChange]
+    [phase, tempStart, onStartChange, onEndChange, onRangeChange]
   );
 
   const handleQuickRange = (range: DateQuickRange) => {
@@ -466,10 +470,13 @@ export function DateRangePicker({
   };
 
   const formatRange = () => {
-    if (isSameDay(startDate, endDate)) {
-      return format(startDate, 'MMM d, yyyy', { locale: dateFnsLocale });
+    // Always display in chronological order regardless of prop order
+    const from = isBefore(startDate, endDate) ? startDate : endDate;
+    const to = isBefore(startDate, endDate) ? endDate : startDate;
+    if (isSameDay(from, to)) {
+      return format(from, 'MMM d, yyyy', { locale: dateFnsLocale });
     }
-    return `${format(startDate, 'MMM d', { locale: dateFnsLocale })} – ${format(endDate, 'MMM d, yyyy', { locale: dateFnsLocale })}`;
+    return `${format(from, 'MMM d', { locale: dateFnsLocale })} – ${format(to, 'MMM d, yyyy', { locale: dateFnsLocale })}`;
   };
 
   return (

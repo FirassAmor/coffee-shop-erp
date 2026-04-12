@@ -54,6 +54,7 @@ function ElapsedTimer({ createdAt }: { createdAt: string }) {
 // ============================================================================
 
 function StationTabs() {
+  const { t } = useTranslation();
   const { stations, activeStationId, setActiveStation, stationsLoading } = useKitchenStore();
 
   if (stationsLoading || stations.length === 0) {
@@ -62,8 +63,8 @@ function StationTabs() {
 
   return (
     <ResponsiveActionBar
-      title="Stations"
-      moreLabel="More"
+      title={t('kitchen.stations')}
+      moreLabel={t('common.more')}
       visibleCount={3}
       desktopClassName="hidden sm:flex sm:flex-wrap sm:gap-2"
       mobileClassName="flex flex-wrap gap-2 sm:hidden"
@@ -73,7 +74,7 @@ function StationTabs() {
       items={[
         {
           id: 'all',
-          label: 'All Stations',
+          label: t('kitchen.allStations'),
           selected: activeStationId === null,
           onSelect: () => {
             setActiveStation(null);

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -43,15 +44,18 @@ type RestaurantFormData = z.infer<typeof restaurantSchema>;
 // Multi-step form
 type Step = 'basic' | 'address' | 'settings' | 'review';
 
-const STEPS: { id: Step; label: string }[] = [
-  { id: 'basic', label: 'Basic Info' },
-  { id: 'address', label: 'Address' },
-  { id: 'settings', label: 'Settings' },
-  { id: 'review', label: 'Review' },
-];
+const STEP_IDS: Step[] = ['basic', 'address', 'settings', 'review'];
 
 export function RestaurantFormPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
+
+  const STEPS: { id: Step; label: string }[] = [
+    { id: 'basic', label: t('restaurants.form.stepBasic') },
+    { id: 'address', label: t('restaurants.form.stepAddress') },
+    { id: 'settings', label: t('restaurants.form.stepSettings') },
+    { id: 'review', label: t('restaurants.form.stepReview') },
+  ];
   const { id } = useParams<{ id: string }>();
   const isEditing = !!id;
 
@@ -165,14 +169,16 @@ export function RestaurantFormPage() {
     try {
       if (isEditing) {
         await updateRestaurant(id, data);
-        toast.success('Restaurant updated successfully');
+        toast.success(t('restaurants.form.updateSuccess'));
       } else {
         await createRestaurant(data);
-        toast.success('Restaurant created successfully');
+        toast.success(t('restaurants.form.createSuccess'));
       }
       navigate('/admin/restaurants');
     } catch {
-      toast.error(isEditing ? 'Failed to update restaurant' : 'Failed to create restaurant');
+      toast.error(
+        isEditing ? t('restaurants.form.updateFailed') : t('restaurants.form.createFailed')
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -193,9 +199,11 @@ export function RestaurantFormPage() {
       <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="mb-8">
-          <h1 className={pageTitleClass}>{isEditing ? 'Edit Restaurant' : 'Create Restaurant'}</h1>
+          <h1 className={pageTitleClass}>
+            {isEditing ? t('restaurants.form.editTitle') : t('restaurants.form.createTitle')}
+          </h1>
           <p className={pageSubtitleClass}>
-            {isEditing ? 'Update restaurant details' : 'Set up a new restaurant in the system'}
+            {isEditing ? t('restaurants.form.editSubtitle') : t('restaurants.form.createSubtitle')}
           </p>
         </div>
 
@@ -205,7 +213,7 @@ export function RestaurantFormPage() {
             {STEPS.map((step, index) => (
               <div key={step.id} className="flex items-center">
                 <button
-                  onClick={() => goToStep(step.id)}
+                  onClick={() => void goToStep(step.id)}
                   className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium transition-colors ${
                     index <= currentStepIndex
                       ? 'bg-primary-600 text-white'
@@ -238,18 +246,18 @@ export function RestaurantFormPage() {
           {currentStep === 'basic' && (
             <Card>
               <CardHeader>
-                <h2 className="text-lg font-semibold">Basic Information</h2>
+                <h2 className="text-lg font-semibold">{t('restaurants.form.cardBasicInfo')}</h2>
               </CardHeader>
               <CardContent className="space-y-4">
                 <Input
-                  label="Owner ID"
+                  label={t('restaurants.form.ownerId')}
                   {...register('ownerId')}
                   error={errors.ownerId?.message}
                   placeholder="UUID of the owner user"
                 />
 
                 <Input
-                  label="Restaurant Name"
+                  label={t('restaurants.form.name')}
                   {...register('name')}
                   error={errors.name?.message}
                   placeholder="e.g., Joe's Coffee Shop"
@@ -257,12 +265,13 @@ export function RestaurantFormPage() {
 
                 {generatedSlug && (
                   <div className="text-sm text-gray-500">
-                    URL slug: <span className="font-mono">{generatedSlug}</span>
+                    {t('restaurants.form.urlSlug')}{' '}
+                    <span className="font-mono">{generatedSlug}</span>
                   </div>
                 )}
 
                 <Input
-                  label="Email"
+                  label={t('restaurants.form.email')}
                   type="email"
                   {...register('email')}
                   error={errors.email?.message}
@@ -270,21 +279,23 @@ export function RestaurantFormPage() {
                 />
 
                 <Input
-                  label="Phone"
+                  label={t('restaurants.form.phone')}
                   {...register('phone')}
                   error={errors.phone?.message}
                   placeholder="+1 (555) 123-4567"
                 />
 
                 <Input
-                  label="Website"
+                  label={t('restaurants.form.website')}
                   {...register('website')}
                   error={errors.website?.message}
                   placeholder="https://www.restaurant.com"
                 />
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700">Description</label>
+                  <label className="block text-sm font-medium text-gray-700">
+                    {t('restaurants.form.description')}
+                  </label>
                   <textarea
                     {...register('description')}
                     rows={3}
@@ -300,18 +311,18 @@ export function RestaurantFormPage() {
           {currentStep === 'address' && (
             <Card>
               <CardHeader>
-                <h2 className="text-lg font-semibold">Address</h2>
+                <h2 className="text-lg font-semibold">{t('restaurants.form.cardAddress')}</h2>
               </CardHeader>
               <CardContent className="space-y-4">
                 <Input
-                  label="Address Line 1"
+                  label={t('restaurants.form.addressLine1')}
                   {...register('addressLine1')}
                   error={errors.addressLine1?.message}
                   placeholder="123 Main Street"
                 />
 
                 <Input
-                  label="Address Line 2"
+                  label={t('restaurants.form.addressLine2')}
                   {...register('addressLine2')}
                   error={errors.addressLine2?.message}
                   placeholder="Suite 100 (optional)"
@@ -319,13 +330,13 @@ export function RestaurantFormPage() {
 
                 <div className="grid gap-4 md:grid-cols-2">
                   <Input
-                    label="City"
+                    label={t('restaurants.form.city')}
                     {...register('city')}
                     error={errors.city?.message}
                     placeholder="New York"
                   />
                   <Input
-                    label="State/Province"
+                    label={t('restaurants.form.state')}
                     {...register('state')}
                     error={errors.state?.message}
                     placeholder="NY"
@@ -334,13 +345,15 @@ export function RestaurantFormPage() {
 
                 <div className="grid gap-4 md:grid-cols-2">
                   <Input
-                    label="ZIP/Postal Code"
+                    label={t('restaurants.form.zipCode')}
                     {...register('zipCode')}
                     error={errors.zipCode?.message}
                     placeholder="10001"
                   />
                   <div>
-                    <label className="block text-sm font-medium text-gray-700">Country</label>
+                    <label className="block text-sm font-medium text-gray-700">
+                      {t('restaurants.form.country')}
+                    </label>
                     <Select {...register('country')} className="mt-1">
                       {COUNTRIES.map((country) => (
                         <option key={country.value} value={country.value}>
@@ -358,12 +371,14 @@ export function RestaurantFormPage() {
           {currentStep === 'settings' && (
             <Card>
               <CardHeader>
-                <h2 className="text-lg font-semibold">Settings</h2>
+                <h2 className="text-lg font-semibold">{t('restaurants.form.cardSettings')}</h2>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid gap-4 md:grid-cols-2">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700">Timezone</label>
+                    <label className="block text-sm font-medium text-gray-700">
+                      {t('restaurants.form.timezone')}
+                    </label>
                     <Select {...register('timezone')} className="mt-1">
                       {TIMEZONES.map((tz) => (
                         <option key={tz.value} value={tz.value}>
@@ -373,7 +388,9 @@ export function RestaurantFormPage() {
                     </Select>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700">Currency</label>
+                    <label className="block text-sm font-medium text-gray-700">
+                      {t('restaurants.form.currency')}
+                    </label>
                     <Select {...register('currency')} className="mt-1">
                       {CURRENCIES.map((c) => (
                         <option key={c.value} value={c.value}>
@@ -386,7 +403,7 @@ export function RestaurantFormPage() {
 
                 <div className="grid gap-4 md:grid-cols-2">
                   <Input
-                    label="Tax Rate (%)"
+                    label={t('restaurants.form.taxRate')}
                     type="number"
                     step="0.01"
                     {...register('taxRate', { valueAsNumber: true })}
@@ -394,7 +411,7 @@ export function RestaurantFormPage() {
                     placeholder="8.25"
                   />
                   <Input
-                    label="Service Charge (%)"
+                    label={t('restaurants.form.serviceCharge')}
                     type="number"
                     step="0.01"
                     {...register('serviceChargeRate', { valueAsNumber: true })}
@@ -406,7 +423,7 @@ export function RestaurantFormPage() {
                 {!isEditing && (
                   <div>
                     <label className="block text-sm font-medium text-gray-700">
-                      Subscription Tier
+                      {t('restaurants.form.subscriptionTier')}
                     </label>
                     <Select {...register('subscriptionTier')} className="mt-1">
                       <option value="FREE">Free</option>
@@ -424,35 +441,50 @@ export function RestaurantFormPage() {
           {currentStep === 'review' && (
             <Card>
               <CardHeader>
-                <h2 className="text-lg font-semibold">Review & Submit</h2>
+                <h2 className="text-lg font-semibold">{t('restaurants.form.cardReview')}</h2>
               </CardHeader>
               <CardContent>
                 <div className="space-y-6">
-                  <ReviewSection title="Basic Info">
-                    <ReviewItem label="Name" value={watch('name')} />
-                    <ReviewItem label="Email" value={watch('email')} />
-                    <ReviewItem label="Phone" value={watch('phone')} />
-                    <ReviewItem label="Website" value={watch('website') ?? 'Not provided'} />
+                  <ReviewSection title={t('restaurants.form.reviewBasic')}>
+                    <ReviewItem label={t('restaurants.form.reviewName')} value={watch('name')} />
+                    <ReviewItem label={t('restaurants.form.reviewEmail')} value={watch('email')} />
+                    <ReviewItem label={t('restaurants.form.reviewPhone')} value={watch('phone')} />
+                    <ReviewItem
+                      label={t('restaurants.form.reviewWebsite')}
+                      value={watch('website') ?? t('restaurants.form.notProvided')}
+                    />
                   </ReviewSection>
 
-                  <ReviewSection title="Address">
+                  <ReviewSection title={t('restaurants.form.reviewAddress')}>
                     <ReviewItem
-                      label="Address"
+                      label={t('restaurants.form.reviewAddressLabel')}
                       value={`${watch('addressLine1')}, ${watch('city')}, ${watch('state')} ${watch('zipCode')}`}
                     />
-                    <ReviewItem label="Country" value={watch('country')} />
+                    <ReviewItem label={t('restaurants.form.country')} value={watch('country')} />
                   </ReviewSection>
 
-                  <ReviewSection title="Settings">
-                    <ReviewItem label="Timezone" value={watch('timezone')} />
-                    <ReviewItem label="Currency" value={watch('currency')} />
-                    <ReviewItem label="Tax Rate" value={`${watch('taxRate')}%`} />
+                  <ReviewSection title={t('restaurants.form.reviewSettings')}>
                     <ReviewItem
-                      label="Service Charge"
+                      label={t('restaurants.form.reviewTimezone')}
+                      value={watch('timezone')}
+                    />
+                    <ReviewItem
+                      label={t('restaurants.form.reviewCurrency')}
+                      value={watch('currency')}
+                    />
+                    <ReviewItem
+                      label={t('restaurants.form.reviewTaxRate')}
+                      value={`${watch('taxRate')}%`}
+                    />
+                    <ReviewItem
+                      label={t('restaurants.form.reviewServiceCharge')}
                       value={`${watch('serviceChargeRate') ?? 0}%`}
                     />
                     {!isEditing && (
-                      <ReviewItem label="Subscription" value={watch('subscriptionTier')} />
+                      <ReviewItem
+                        label={t('restaurants.form.reviewSubscription')}
+                        value={watch('subscriptionTier')}
+                      />
                     )}
                   </ReviewSection>
                 </div>
@@ -469,25 +501,31 @@ export function RestaurantFormPage() {
                 if (currentStepIndex === 0) {
                   navigate(-1);
                 } else {
-                  // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-                  setCurrentStep(STEPS[currentStepIndex - 1]!.id);
+                  const prevStep = STEP_IDS[currentStepIndex - 1];
+                  if (prevStep) {
+                    setCurrentStep(prevStep);
+                  }
                 }
               }}
             >
-              {currentStepIndex === 0 ? 'Cancel' : 'Previous'}
+              {currentStepIndex === 0 ? t('common.cancel') : t('common.previous')}
             </Button>
 
             {currentStep === 'review' ? (
               <Button type="submit" isLoading={isSubmitting}>
-                {isEditing ? 'Save Changes' : 'Create Restaurant'}
+                {isEditing ? t('restaurants.form.submitSave') : t('restaurants.form.submitCreate')}
               </Button>
             ) : (
               <Button
                 type="button"
-                // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-                onClick={() => goToStep(STEPS[currentStepIndex + 1]!.id)}
+                onClick={() => {
+                  const nextStep = STEP_IDS[currentStepIndex + 1];
+                  if (nextStep) {
+                    void goToStep(nextStep);
+                  }
+                }}
               >
-                Next
+                {t('common.next')}
               </Button>
             )}
           </div>

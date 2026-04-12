@@ -120,7 +120,7 @@ export function LoginPage() {
             to="/forgot-password"
             className="text-sm font-medium text-primary-600 hover:text-primary-500"
           >
-            {t('auth.forgotPassword')}
+            {t('auth.forgotPasswordLink')}
           </Link>
         </div>
 

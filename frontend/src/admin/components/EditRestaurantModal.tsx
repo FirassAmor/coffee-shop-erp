@@ -111,9 +111,9 @@ export function EditRestaurantModal({ isOpen, onClose, restaurant, onSaved }: Pr
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="fixed inset-0 bg-black/50" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-md bg-white rounded-xl shadow-xl p-6 mx-4">
+      <div className="relative z-10 w-full max-w-md bg-white rounded-xl shadow-xl p-6 max-h-[90vh] overflow-y-auto">
         <h3 className="text-lg font-semibold text-gray-900">{t('admin.restaurants.edit')}</h3>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-3">

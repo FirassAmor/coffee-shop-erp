@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { Card, CardHeader, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -11,6 +12,7 @@ interface BusinessHoursEditorProps {
 }
 
 export function BusinessHoursEditor({ restaurantId }: BusinessHoursEditorProps) {
+  const { t } = useTranslation();
   const [hours, setHours] = useState<BusinessHour[]>(DEFAULT_BUSINESS_HOURS);
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -109,7 +111,7 @@ export function BusinessHoursEditor({ restaurantId }: BusinessHoursEditorProps) 
     <div className="space-y-6">
       <Card>
         <CardHeader
-          title="Business Hours"
+          title={t('common.businessHours')}
           action={
             <div className="flex gap-2">
               <Button
@@ -193,13 +195,13 @@ export function BusinessHoursEditor({ restaurantId }: BusinessHoursEditorProps) 
                       onClick={() => {
                         handleCopyToAll(hour.dayOfWeek);
                       }}
-                      title="Copy to all days"
+                      title={t('common.copyToAll')}
                     >
-                      Copy to all
+                      {t('common.copyToAll')}
                     </Button>
                   </div>
                 ) : (
-                  <span className="text-gray-500">Closed</span>
+                  <span className="text-gray-500">{t('common.closed')}</span>
                 )}
               </div>
             ))}

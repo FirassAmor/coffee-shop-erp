@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useQRCode } from '../hooks/useQRCode';
 import type { Table } from '@/types';
 
@@ -8,6 +9,7 @@ interface QRCodeTentProps {
 }
 
 export function QRCodeTent({ table, orderUrl, restaurantName = 'Coffee House' }: QRCodeTentProps) {
+  const { t } = useTranslation();
   const { dataUrl } = useQRCode(orderUrl, {
     size: 200,
     color: '#1a1a1a',
@@ -51,8 +53,8 @@ export function QRCodeTent({ table, orderUrl, restaurantName = 'Coffee House' }:
         </div>
 
         <div className="text-center">
-          <p className="text-sm font-bold text-gray-800">Scan to Order</p>
-          <p className="text-xs text-gray-400 mt-0.5">Point your camera at the QR code</p>
+          <p className="text-sm font-bold text-gray-800">{t('tables.scanToOrder')}</p>
+          <p className="text-xs text-gray-400 mt-0.5">{t('tables.pointCamera')}</p>
         </div>
       </div>
     </div>

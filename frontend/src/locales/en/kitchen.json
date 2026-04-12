@@ -39,6 +39,8 @@
     "cancelConfirmTitle": "Cancel Order",
     "cancelConfirmDesc": "Cancel order #{{number}}? This action cannot be undone.",
     "cancelReasonPlaceholder": "Reason for cancellation (optional)",
-    "errorOccurred": "An error occurred. Please try again."
+    "errorOccurred": "An error occurred. Please try again.",
+    "stations": "Stations",
+    "allStations": "All Stations"
   }
 }

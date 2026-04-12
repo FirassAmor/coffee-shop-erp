@@ -32,7 +32,15 @@
       "total": "Total",
       "continueToCheckout": "Continue to Checkout",
       "placeOrder": "Place Order — {{total}}",
-      "placingOrder": "Placing your order..."
+      "placingOrder": "Placing your order...",
+      "yourCart": "Your Cart",
+      "yourDetails": "Your Details (Optional)",
+      "yourNamePh": "Your name",
+      "specialInstructions": "Special instructions (allergies, preferences...)",
+      "subtotal": "Subtotal",
+      "tax": "Tax",
+      "backToMenu": "Back to Menu",
+      "orderPlacedError": "Failed to place order"
     },
     "actions": {
       "viewOrder": "View Order",
@@ -110,6 +118,17 @@
     "cancelConfirmTitle": "Cancel Order?",
     "cancelConfirmDesc": "Tell us why (optional)",
     "cancelReasonPlaceholder": "Reason (optional)",
-    "cancelModalBack": "Keep It"
+    "cancelModalBack": "Keep It",
+    "menuBeingUpdated": "Menu is being updated",
+    "viewCart": "View Cart ({{count}} items) - {{total}}",
+    "waiterRequestTapCancel": "Waiter requested - tap to cancel",
+    "welcome": "Welcome!",
+    "tableWelcomeDesc": "You're at Table {{number}}. Let us know you're here.",
+    "yourNameOptional": "Your name (optional)",
+    "enterYourName": "Enter your name",
+    "partySize": "Party size",
+    "skip": "Skip",
+    "checkIn": "Check In",
+    "aWaiterOnWay": "A waiter is on the way to your table!"
   }
 }

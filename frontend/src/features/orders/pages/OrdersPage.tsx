@@ -356,7 +356,7 @@ export default function OrdersPage() {
         </div>
         <ResponsiveActionBar
           title={t('orders.title')}
-          moreLabel="More"
+          moreLabel={t('common.more')}
           visibleCount={4}
           items={STATUS_FILTER_OPTIONS.map((opt) => ({
             id: opt.value,
@@ -439,7 +439,7 @@ export default function OrdersPage() {
               setShowMobileFilters(false);
             }}
           >
-            Done
+            {t('common.done')}
           </Button>
         </div>
       </MobileBottomSheet>
@@ -469,8 +469,8 @@ export default function OrdersPage() {
           <p className="text-xl font-medium text-gray-600">{t('orders.noOrders')}</p>
           <p className="text-gray-500 mt-1">
             {filters.status === 'ALL'
-              ? 'Orders will appear here when customers place them'
-              : `No ${filters.status.toLowerCase()} orders at the moment`}
+              ? t('orders.noOrdersDesc')
+              : t('orders.noStatusOrders', { status: t(`orders.${filters.status.toLowerCase()}`) })}
           </p>
         </Card>
       )}
@@ -619,7 +619,7 @@ export default function OrdersPage() {
                     {t('orders.previous')}
                   </Button>
                   <span className="text-sm text-gray-600">
-                    Page {filters.page} of {totalPages}
+                    {t('orders.pageOf', { page: filters.page, total: totalPages })}
                   </span>
                   <Button
                     variant="outline"

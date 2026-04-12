@@ -12,6 +12,7 @@ import inventory from './inventory.json';
 import claims from './claims.json';
 import notifications from './notifications.json';
 import customerOrder from './customerOrder.json';
+import restaurants from './restaurants.json';
 
 const en = {
   ...admin,
@@ -28,6 +29,7 @@ const en = {
   ...claims,
   ...notifications,
   ...customerOrder,
+  ...restaurants,
 };
 
 export default en;

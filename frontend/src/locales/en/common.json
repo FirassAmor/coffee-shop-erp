@@ -5,6 +5,8 @@
     "retry": "Retry",
     "loading": "Loading...",
     "saving": "Saving...",
+    "done": "Done",
+    "more": "More",
     "cancel": "Cancel",
     "save": "Save",
     "delete": "Delete",
@@ -96,6 +98,25 @@
       "failedUpload": "Failed to upload image",
       "invalidType": "Only JPEG, PNG, and WebP images are allowed",
       "fileTooLarge": "Image must be less than {{maxSize}}MB"
-    }
+    },
+    "accessDenied": "Access Denied",
+    "noPermission": "You don't have permission to access this page.",
+    "contactAdmin": "If you believe this is an error, please contact your administrator.",
+    "goToDashboard": "Go to Dashboard",
+    "needHelp": "Need help?",
+    "contactSupport": "Contact Support",
+    "serverError": "Server error",
+    "serverErrorDesc": "Something went wrong on our end. Please try again or go back home.",
+    "home": "Home",
+    "allRequirementsMet": "All requirements met",
+    "copyToAll": "Copy to all",
+    "closed": "Closed",
+    "businessHours": "Business Hours",
+    "somethingWentWrong": "Something went wrong",
+    "unexpectedError": "An unexpected error occurred. Please reload the page.",
+    "reloadPage": "Reload page",
+    "previous": "Previous",
+    "yes": "Yes",
+    "no": "No"
   }
 }

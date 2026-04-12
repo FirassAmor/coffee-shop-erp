@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 
 interface PasswordStrengthIndicatorProps {
@@ -26,35 +27,37 @@ export function PasswordStrengthIndicator({
   password,
   showRequirements = true,
 }: PasswordStrengthIndicatorProps) {
+  const { t } = useTranslation();
+
   const requirements: PasswordRequirement[] = useMemo(() => {
     return [
       {
-        label: 'At least 8 characters',
+        label: t('auth.passwordStrength.req8chars'),
         regex: /.{8,}/,
         met: /.{8,}/.test(password),
       },
       {
-        label: 'At least one uppercase letter',
+        label: t('auth.passwordStrength.reqUppercase'),
         regex: /[A-Z]/,
         met: /[A-Z]/.test(password),
       },
       {
-        label: 'At least one lowercase letter',
+        label: t('auth.passwordStrength.reqLowercase'),
         regex: /[a-z]/,
         met: /[a-z]/.test(password),
       },
       {
-        label: 'At least one number',
+        label: t('auth.passwordStrength.reqNumber'),
         regex: /[0-9]/,
         met: /[0-9]/.test(password),
       },
       {
-        label: 'At least one special character',
+        label: t('auth.passwordStrength.reqSpecial'),
         regex: /[^A-Za-z0-9]/,
         met: /[^A-Za-z0-9]/.test(password),
       },
     ];
-  }, [password]);
+  }, [password, t]);
 
   const strength: StrengthResult = useMemo(() => {
     if (!password) {
@@ -99,7 +102,7 @@ export function PasswordStrengthIndicator({
       return {
         level: 'weak',
         score: 1,
-        label: 'Too common',
+        label: t('auth.passwordStrength.tooCommon'),
         color: 'text-red-600',
         bgColor: 'bg-red-500',
       };
@@ -109,7 +112,7 @@ export function PasswordStrengthIndicator({
       return {
         level: 'very_strong',
         score: 4,
-        label: 'Very Strong',
+        label: t('auth.passwordStrength.veryStrong'),
         color: 'text-green-600',
         bgColor: 'bg-green-500',
       };
@@ -117,7 +120,7 @@ export function PasswordStrengthIndicator({
       return {
         level: 'strong',
         score: 3,
-        label: 'Strong',
+        label: t('auth.passwordStrength.strong'),
         color: 'text-green-500',
         bgColor: 'bg-green-400',
       };
@@ -125,7 +128,7 @@ export function PasswordStrengthIndicator({
       return {
         level: 'medium',
         score: 2,
-        label: 'Medium',
+        label: t('auth.passwordStrength.medium'),
         color: 'text-yellow-600',
         bgColor: 'bg-yellow-500',
       };
@@ -133,12 +136,12 @@ export function PasswordStrengthIndicator({
       return {
         level: 'weak',
         score: 1,
-        label: 'Weak',
+        label: t('auth.passwordStrength.weak'),
         color: 'text-red-600',
         bgColor: 'bg-red-500',
       };
     }
-  }, [password, requirements]);
+  }, [password, requirements, t]);
 
   const allRequirementsMet = requirements.every((r) => r.met);
 
@@ -148,7 +151,7 @@ export function PasswordStrengthIndicator({
       {password && (
         <div className="space-y-1">
           <div className="flex items-center justify-between">
-            <span className="text-sm text-gray-600">Password strength</span>
+            <span className="text-sm text-gray-600">{t('auth.passwordStrength.label')}</span>
             <span className={clsx('text-sm font-medium', strength.color)}>{strength.label}</span>
           </div>
           <div className="h-2 w-full rounded-full bg-gray-200">
@@ -204,7 +207,7 @@ export function PasswordStrengthIndicator({
               clipRule="evenodd"
             />
           </svg>
-          <span>All requirements met</span>
+          <span>{t('common.allRequirementsMet')}</span>
         </div>
       )}
     </div>

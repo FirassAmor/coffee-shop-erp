@@ -113,7 +113,7 @@ export function OrderDetailModal() {
           {/* Customer Info */}
           {selectedOrder.customerId && (
             <div className="flex items-center justify-between">
-              <span className="text-gray-600">Customer ID</span>
+              <span className="text-gray-600">{t('orders.customerId')}</span>
               <span className="font-medium text-sm">{selectedOrder.customerId}</span>
             </div>
           )}
@@ -121,7 +121,7 @@ export function OrderDetailModal() {
           {/* Table Info */}
           {selectedOrder.tableId && (
             <div className="flex items-center justify-between">
-              <span className="text-gray-600">Table</span>
+              <span className="text-gray-600">{t('orders.table')}</span>
               <span className="font-medium">
                 Table {tables.find((t) => t.id === selectedOrder.tableId)?.tableNumber ?? '—'}
               </span>
@@ -130,7 +130,7 @@ export function OrderDetailModal() {
 
           {/* Order Items */}
           <div className="border-t pt-4">
-            <h3 className="font-semibold text-gray-900 mb-3">Items</h3>
+            <h3 className="font-semibold text-gray-900 mb-3">{t('orders.items')}</h3>
             <div className="space-y-3">
               {selectedOrder.items.length > 0 ? (
                 selectedOrder.items.map((item) => (
@@ -142,13 +142,17 @@ export function OrderDetailModal() {
                       {item.variantName && (
                         <p className="text-sm text-gray-500">{item.variantName}</p>
                       )}
-                      {item.notes && <p className="text-sm text-gray-500">Note: {item.notes}</p>}
+                      {item.notes && (
+                        <p className="text-sm text-gray-500">
+                          {t('orders.notePrefix')} {item.notes}
+                        </p>
+                      )}
                     </div>
                     <p className="font-medium text-gray-900">{formatCurrency(item.totalPrice)}</p>
                   </div>
                 ))
               ) : (
-                <p className="text-gray-500 text-sm">No items</p>
+                <p className="text-gray-500 text-sm">{t('orders.noItems')}</p>
               )}
             </div>
           </div>
@@ -156,23 +160,23 @@ export function OrderDetailModal() {
           {/* Order Totals */}
           <div className="border-t pt-4 space-y-2">
             <div className="flex justify-between">
-              <span className="text-gray-600">Subtotal</span>
+              <span className="text-gray-600">{t('orders.subtotal')}</span>
               <span>{formatCurrency(selectedOrder.subtotal)}</span>
             </div>
             {selectedOrder.tax > 0 && (
               <div className="flex justify-between">
-                <span className="text-gray-600">Tax</span>
+                <span className="text-gray-600">{t('orders.tax')}</span>
                 <span>{formatCurrency(selectedOrder.tax)}</span>
               </div>
             )}
             {selectedOrder.serviceCharge > 0 && (
               <div className="flex justify-between">
-                <span className="text-gray-600">Service Charge</span>
+                <span className="text-gray-600">{t('orders.serviceCharge')}</span>
                 <span>{formatCurrency(selectedOrder.serviceCharge)}</span>
               </div>
             )}
             <div className="flex justify-between text-lg font-bold pt-2 border-t">
-              <span>Total</span>
+              <span>{t('orders.total')}</span>
               <span>{formatCurrency(selectedOrder.total)}</span>
             </div>
           </div>
@@ -180,7 +184,7 @@ export function OrderDetailModal() {
           {/* Customer Name */}
           {selectedOrder.customerName && (
             <div className="border-t pt-4">
-              <h3 className="font-semibold text-gray-900 mb-2">Customer Name</h3>
+              <h3 className="font-semibold text-gray-900 mb-2">{t('orders.customerNameLabel')}</h3>
               <p className="text-gray-600">{selectedOrder.customerName}</p>
             </div>
           )}
@@ -188,16 +192,22 @@ export function OrderDetailModal() {
           {/* Notes */}
           {selectedOrder.notes && (
             <div className="border-t pt-4">
-              <h3 className="font-semibold text-gray-900 mb-2">Notes</h3>
+              <h3 className="font-semibold text-gray-900 mb-2">{t('orders.notesLabel')}</h3>
               <p className="text-gray-600">{selectedOrder.notes}</p>
             </div>
           )}
 
           {/* Timestamps */}
           <div className="border-t pt-4 text-sm text-gray-500">
-            <p>Created: {new Date(selectedOrder.createdAt).toLocaleString()}</p>
+            <p>
+              {t('orders.created')}: {new Date(selectedOrder.createdAt).toLocaleString()}
+            </p>
             {selectedOrder.updatedAt && (
-              <p>Updated: {new Date(selectedOrder.updatedAt).toLocaleString()}</p>
+              <p>
+                {t('orders.updatedAt', {
+                  time: new Date(selectedOrder.updatedAt).toLocaleString(),
+                })}
+              </p>
             )}
           </div>
         </div>
@@ -225,12 +235,12 @@ export function OrderDetailModal() {
               }}
             >
               <CreditCard className="h-4 w-4 mr-2" />
-              Process Payment
+              {t('orders.processPayment')}
             </Button>
           )}
           <Button variant="outline" className="w-full" onClick={handlePrint}>
             <Printer className="h-4 w-4 mr-2" />
-            Print Bill
+            {t('orders.printBill')}
           </Button>
           <Button
             variant="outline"
@@ -246,7 +256,7 @@ export function OrderDetailModal() {
 
       {/* Cancel Confirm Dialog */}
       {showCancelConfirm && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4">
           <div className="bg-white rounded-xl shadow-xl w-full max-w-sm p-6 space-y-4">
             <h3 className="text-lg font-semibold text-gray-900">
               {t('orders.cancelConfirmTitle')}
