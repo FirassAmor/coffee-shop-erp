@@ -196,17 +196,17 @@ export function SubscriptionManager({ restaurant }: SubscriptionManagerProps) {
                       <ul className="mt-4 space-y-2 text-sm text-gray-600">
                         <li>
                           {t('restaurants.subscription.upToTables', {
-                            count: formatLimit(limits.maxTables),
+                            limit: formatLimit(limits.maxTables),
                           })}
                         </li>
                         <li>
                           {t('restaurants.subscription.upToStaff', {
-                            count: formatLimit(limits.maxStaff),
+                            limit: formatLimit(limits.maxStaff),
                           })}
                         </li>
                         <li>
                           {t('restaurants.subscription.upToMenuItems', {
-                            count: formatLimit(limits.maxMenuItems),
+                            limit: formatLimit(limits.maxMenuItems),
                           })}
                         </li>
                       </ul>

@@ -402,9 +402,9 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
 
             {/* Unit Preview */}
             <UnitPreview
-              purchaseUnit={(watchedPurchaseUnit as string | undefined) ?? ''}
+              purchaseUnit={(watchedPurchaseUnit as PurchaseUnit | undefined) ?? ''}
               portionsPerUnit={(watchedPortionsPerUnit as number | undefined) ?? 0}
-              category={(watchedCategory as string | undefined) ?? ''}
+              category={(watchedCategory as IngredientCategory | undefined) ?? ''}
             />
 
             {/* Initial Stock (only for create mode) */}

@@ -45,6 +45,7 @@
       "suspend": "Suspend",
       "activate": "Activate",
       "delete": "Delete",
+      "impersonate": "Impersonate",
       "setAccessSchedule": "Set Access Schedule",
       "deleteTitle": "Delete Restaurant",
       "deleteDescription": "Permanently delete \"{{name}}\"? This cannot be undone.",

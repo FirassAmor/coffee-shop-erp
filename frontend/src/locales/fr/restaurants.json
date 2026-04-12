@@ -90,9 +90,9 @@
       "billing": "Historique de facturation",
       "noBilling": "Aucun historique de facturation disponible.",
       "upgradeSoon": "Les mises à niveau d'abonnement arrivent bientôt. Contactez le support.",
-      "upToTables": "Jusqu'à {{count}} tables",
-      "upToStaff": "Jusqu'à {{count}} membres du personnel",
-      "upToMenuItems": "Jusqu'à {{count}} articles",
+      "upToTables": "Jusqu'à {{limit}} tables",
+      "upToStaff": "Jusqu'à {{limit}} membres du personnel",
+      "upToMenuItems": "Jusqu'à {{limit}} articles",
       "unlimited": "Illimité"
     },
     "list": {
