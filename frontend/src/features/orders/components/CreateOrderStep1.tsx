@@ -55,13 +55,13 @@ export function CreateOrderStep1({
   const availableTables = tables.filter((tbl) => tbl.status === 'available' && tbl.isActive);
 
   return (
-    <div className="p-6 space-y-6 overflow-y-auto h-full">
+    <div className="p-4 space-y-5 overflow-y-auto h-full sm:p-6 sm:space-y-6">
       {/* Order source */}
       <div className="space-y-3">
         <label className="text-base font-semibold text-gray-900 block">
           {t('orders.createOrder.step1.orderSource')} *
         </label>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 gap-2">
           {ORDER_SOURCES.map((source) => (
             <button
               key={source.value}
@@ -69,20 +69,22 @@ export function CreateOrderStep1({
               onClick={() => {
                 onSourceChange(source.value);
               }}
-              className={`p-4 rounded-xl border-2 text-left transition-all ${
+              className={`p-2.5 rounded-xl border-2 text-left transition-all sm:p-4 ${
                 orderSource === source.value
                   ? 'border-amber-500 bg-amber-50'
                   : 'border-gray-200 bg-white hover:border-gray-300'
               }`}
             >
               <p
-                className={`font-semibold text-sm ${
+                className={`font-semibold text-xs leading-tight sm:text-sm ${
                   orderSource === source.value ? 'text-amber-800' : 'text-gray-900'
                 }`}
               >
                 {source.label}
               </p>
-              <p className="text-xs text-gray-500 mt-1">{source.description}</p>
+              <p className="mt-1 line-clamp-2 text-[10px] leading-tight text-gray-500 sm:text-xs">
+                {source.description}
+              </p>
             </button>
           ))}
         </div>

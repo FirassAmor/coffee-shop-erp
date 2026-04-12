@@ -70,7 +70,7 @@ export function CreateOrderStep2({
           onClick={() => {
             setMobileView('menu');
           }}
-          className={`flex-1 py-2.5 text-sm font-semibold transition-colors ${
+          className={`flex-1 px-2 py-2.5 text-xs font-semibold transition-colors sm:text-sm ${
             mobileView === 'menu'
               ? 'text-amber-600 border-b-2 border-amber-600'
               : 'text-gray-500 hover:text-gray-700'
@@ -83,16 +83,16 @@ export function CreateOrderStep2({
           onClick={() => {
             setMobileView('cart');
           }}
-          className={`flex-1 py-2.5 text-sm font-semibold transition-colors flex items-center justify-center gap-1.5 ${
+          className={`flex-1 px-2 py-2.5 text-xs font-semibold transition-colors flex items-center justify-center gap-1 sm:text-sm ${
             mobileView === 'cart'
               ? 'text-amber-600 border-b-2 border-amber-600'
               : 'text-gray-500 hover:text-gray-700'
           }`}
         >
-          <ShoppingCart className="w-4 h-4" />
-          {t('orders.createOrder.step2.cart.summary')}
+          <ShoppingCart className="w-3.5 h-3.5 shrink-0 sm:w-4 sm:h-4" />
+          <span className="truncate">{t('orders.createOrder.step2.cart.summary')}</span>
           {cartItems.length > 0 && (
-            <span className="rounded-full bg-amber-600 px-1.5 text-[11px] font-bold text-white">
+            <span className="shrink-0 rounded-full bg-amber-600 px-1.5 text-[11px] font-bold text-white">
               {cartItems.length}
             </span>
           )}
@@ -124,7 +124,8 @@ export function CreateOrderStep2({
             <ResponsiveActionBar
               title={t('orders.createOrder.step2.allCategory')}
               moreLabel="More"
-              visibleCount={4}
+              visibleCount={3}
+              mobileScrollable={true}
               items={categoryOptions.map((cat) => ({
                 id: cat.id,
                 label: cat.name,

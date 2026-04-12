@@ -13,6 +13,7 @@ import {
   Info,
 } from 'lucide-react';
 import { BackIconButton, BackIconLink } from '../../../components/ui/BackIconButton';
+import { ResponsiveButton, ResponsiveButtonLink } from '../../../components/ui/ResponsiveButton';
 import { useInventoryStore } from '@/store/inventoryStore';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { StockStatusBadge } from './StockStatusBadge';
@@ -297,22 +298,20 @@ export function IngredientDetail() {
         </div>
 
         <div className="flex items-center gap-2">
-          <Link
+          <ResponsiveButtonLink
             to={`/inventory/ingredients/${ingredient.id}/edit`}
-            className="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-          >
-            <Edit className="h-4 w-4" />
-            {t('common.edit')}
-          </Link>
-          <button
+            variant="outline"
+            label={t('common.edit')}
+            icon={<Edit className="h-4 w-4" />}
+          />
+          <ResponsiveButton
+            variant="danger"
+            label={t('common.delete')}
+            icon={<Trash2 className="h-4 w-4" />}
             onClick={() => {
               setShowDeleteConfirm(true);
             }}
-            className="flex items-center gap-2 rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
-          >
-            <Trash2 className="h-4 w-4" />
-            {t('common.delete')}
-          </button>
+          />
         </div>
       </div>
 
@@ -363,25 +362,23 @@ export function IngredientDetail() {
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-semibold text-gray-900">{t('inventory.stockLevel')}</h2>
           <div className="flex items-center gap-2">
-            <button
+            <ResponsiveButton
+              variant="success"
+              label={t('inventory.addStockTitle')}
+              icon={<TrendingUp className="h-4 w-4" />}
               onClick={() => {
                 setShowAddStockModal(true);
               }}
-              className="flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700"
-            >
-              <TrendingUp className="h-4 w-4" />
-              {t('inventory.addStockTitle')}
-            </button>
-            <button
+            />
+            <ResponsiveButton
+              variant="danger"
+              label={t('inventory.reduceStockTitle')}
+              icon={<TrendingDown className="h-4 w-4" />}
+              disabled={ingredient.currentPortions === 0}
               onClick={() => {
                 setShowReduceStockModal(true);
               }}
-              disabled={ingredient.currentPortions === 0}
-              className="flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <TrendingDown className="h-4 w-4" />
-              {t('inventory.reduceStockTitle')}
-            </button>
+            />
           </div>
         </div>
 
