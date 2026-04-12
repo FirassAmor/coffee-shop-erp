@@ -29,7 +29,9 @@ export function BillRequestAlert() {
         <div className="bg-amber-500 px-4 py-2 flex items-center justify-between">
           <div className="flex items-center gap-2 text-white">
             <Receipt className="w-5 h-5" />
-            <span className="font-bold">Bill Requests ({billRequests.length})</span>
+            <span className="font-bold">
+              {t('orders.billRequests', { count: billRequests.length })}
+            </span>
           </div>
         </div>
 
@@ -40,10 +42,12 @@ export function BillRequestAlert() {
               <div className="flex items-start justify-between gap-3">
                 <div className="flex-1">
                   <p className="font-bold text-gray-900">
-                    {req.tableNumber ? `Table ${req.tableNumber}` : `Order #${req.orderNumber}`}
+                    {req.tableNumber
+                      ? t('tables.tableNumber', { number: req.tableNumber })
+                      : t('orders.orderNumber', { id: req.orderNumber })}
                   </p>
                   <p className="text-sm text-gray-700 mt-0.5">
-                    Total: {(req.totalAmount / 100).toFixed(2)}
+                    {t('orders.billTotal')} {(req.totalAmount / 100).toFixed(2)}
                   </p>
                   <p className="text-xs text-amber-700 mt-1">
                     {formatDistanceToNow(new Date(req.requestedAt), {

@@ -5,6 +5,8 @@
     "retry": "Réessayer",
     "loading": "Chargement...",
     "saving": "Enregistrement...",
+    "done": "Terminé",
+    "more": "Plus",
     "cancel": "Annuler",
     "save": "Enregistrer",
     "delete": "Supprimer",
@@ -96,6 +98,25 @@
       "failedUpload": "Échec du téléchargement de l'image",
       "invalidType": "Seuls les fichiers JPEG, PNG et WebP sont autorisés",
       "fileTooLarge": "L'image doit faire moins de {{maxSize}} Mo"
-    }
+    },
+    "accessDenied": "Accès refusé",
+    "noPermission": "Vous n'avez pas l'autorisation d'accéder à cette page.",
+    "contactAdmin": "Si vous pensez qu'il s'agit d'une erreur, veuillez contacter votre administrateur.",
+    "goToDashboard": "Aller au tableau de bord",
+    "needHelp": "Besoin d'aide ?",
+    "contactSupport": "Contacter le support",
+    "serverError": "Erreur serveur",
+    "serverErrorDesc": "Une erreur s'est produite de notre côté. Veuillez réessayer ou retourner à l'accueil.",
+    "home": "Accueil",
+    "allRequirementsMet": "Toutes les conditions sont remplies",
+    "copyToAll": "Copier pour tous",
+    "closed": "Fermé",
+    "businessHours": "Horaires d'ouverture",
+    "somethingWentWrong": "Une erreur est survenue",
+    "unexpectedError": "Une erreur inattendue s'est produite. Veuillez recharger la page.",
+    "reloadPage": "Recharger la page",
+    "previous": "Précédent",
+    "yes": "Oui",
+    "no": "Non"
   }
 }

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   ShoppingCart,
@@ -36,6 +37,7 @@ interface WaiterRequest {
 const COOLDOWN_MS = 60000;
 
 export default function PublicMenuPage() {
+  const { t } = useTranslation();
   const { slug, qrCode } = useParams();
   const navigate = useNavigate();
 
@@ -217,7 +219,7 @@ export default function PublicMenuPage() {
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
           <Loader2 className="h-8 w-8 animate-spin text-primary-600 mx-auto" />
-          <p className="mt-2 text-gray-600">Loading menu...</p>
+          <p className="mt-2 text-gray-600">{t('customerOrder.loadingMenu')}</p>
         </div>
       </div>
     );
@@ -228,7 +230,9 @@ export default function PublicMenuPage() {
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
         <div className="text-center">
           <AlertCircle className="h-12 w-12 text-red-500 mx-auto" />
-          <h2 className="mt-4 text-lg font-semibold text-gray-900">Unable to load menu</h2>
+          <h2 className="mt-4 text-lg font-semibold text-gray-900">
+            {t('customerOrder.unableToLoadMenu')}
+          </h2>
           <p className="mt-2 text-gray-600">{error}</p>
           <Button
             className="mt-4"
@@ -236,7 +240,7 @@ export default function PublicMenuPage() {
               window.location.reload();
             }}
           >
-            Try Again
+            {t('customerOrder.tryAgain')}
           </Button>
         </div>
       </div>
@@ -257,13 +261,13 @@ export default function PublicMenuPage() {
             {waiterRequest?.status === 'acknowledged' ? (
               <div className="flex items-center gap-1 px-3 py-1.5 bg-green-100 text-green-700 rounded-full text-xs font-medium">
                 <Check className="h-4 w-4" />
-                Waiter is on the way!
+                {t('customerOrder.banner.waiterOnTheWay')}
               </div>
             ) : waiterRequest?.status === 'pending' ? (
               <button
                 onClick={handleCancelWaiterRequest}
                 className="p-2 bg-yellow-100 text-yellow-700 rounded-full animate-pulse"
-                title="Waiter requested - tap to cancel"
+                title={t('customerOrder.waiterRequestTapCancel')}
               >
                 <Bell className="h-5 w-5" />
               </button>
@@ -277,7 +281,7 @@ export default function PublicMenuPage() {
                 onClick={() => handleRequestWaiter('assistance')}
                 disabled={isRequestingWaiter}
                 className="p-2 hover:bg-gray-100 rounded-full"
-                title="Request waiter"
+                title={t('customerOrder.actions.callWaiter')}
               >
                 {isRequestingWaiter ? (
                   <Loader2 className="h-5 w-5 animate-spin text-gray-600" />
@@ -308,8 +312,8 @@ export default function PublicMenuPage() {
         {categories.length > 0 && (
           <div className="max-w-lg mx-auto px-4 pb-2">
             <ResponsiveActionBar
-              title="Categories"
-              moreLabel="More"
+              title={t('common.category')}
+              moreLabel={t('common.more')}
               visibleCount={4}
               activeClassName="bg-primary-600 text-white border-primary-600 shadow-sm"
               inactiveClassName="bg-gray-100 text-gray-600 border-gray-200 hover:bg-gray-200 hover:border-gray-300"
@@ -346,14 +350,14 @@ export default function PublicMenuPage() {
         <div className="max-w-lg mx-auto px-4 py-2">
           <div className="bg-green-50 border border-green-200 text-green-800 rounded-lg px-4 py-2 text-sm flex items-center gap-2">
             <Check className="h-4 w-4 flex-shrink-0" />
-            <span>A waiter is on the way to your table!</span>
+            <span>{t('customerOrder.aWaiterOnWay')}</span>
           </div>
         </div>
       )}
       {waiterRequest?.status === 'pending' && (
         <div className="max-w-lg mx-auto px-4 py-2">
           <div className="bg-yellow-50 border border-yellow-200 text-yellow-800 rounded-lg px-4 py-2 text-sm flex items-center justify-between">
-            <span>Waiter has been notified</span>
+            <span>{t('customerOrder.banner.waiterNotified')}</span>
             <button onClick={handleCancelWaiterRequest}>
               <X className="h-4 w-4" />
             </button>
@@ -375,7 +379,7 @@ export default function PublicMenuPage() {
         {categories.length === 0 ? (
           <div className="text-center py-12">
             <Coffee className="h-12 w-12 text-gray-400 mx-auto" />
-            <p className="mt-4 text-gray-500">Menu is being updated</p>
+            <p className="mt-4 text-gray-500">{t('customerOrder.menuBeingUpdated')}</p>
           </div>
         ) : (
           categories
@@ -392,7 +396,7 @@ export default function PublicMenuPage() {
                 ))}
                 {category.items.length === 0 && (
                   <div className="flex flex-col items-center justify-center py-12 text-center">
-                    <p className="text-sm text-gray-500">No items in this category</p>
+                    <p className="text-sm text-gray-500">{t('customerOrder.noItemsInCategory')}</p>
                   </div>
                 )}
               </div>
@@ -411,7 +415,10 @@ export default function PublicMenuPage() {
               }}
             >
               <ShoppingCart className="h-4 w-4" />
-              View Cart ({cartItemCount} items) - {formatPrice(cartSubtotal)}
+              {t('customerOrder.viewCart', {
+                count: cartItemCount,
+                total: formatPrice(cartSubtotal),
+              })}
             </Button>
           </div>
         </div>
@@ -426,7 +433,7 @@ export default function PublicMenuPage() {
           }
           className="bg-white shadow-lg rounded-full px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 border disabled:opacity-50"
         >
-          Request Bill
+          {t('customerOrder.actions.getBill')}
         </button>
       </div>
 
@@ -434,15 +441,15 @@ export default function PublicMenuPage() {
       {showClaimModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="bg-white rounded-xl shadow-xl w-full max-w-sm p-6">
-            <h2 className="text-xl font-bold text-gray-900 mb-4">Welcome!</h2>
+            <h2 className="text-xl font-bold text-gray-900 mb-4">{t('customerOrder.welcome')}</h2>
             <p className="text-gray-600 mb-4">
-              You&apos;re at Table {table?.tableNumber}. Let us know you&apos;re here.
+              {t('customerOrder.tableWelcomeDesc', { number: table?.tableNumber })}
             </p>
 
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Your name (optional)
+                  {t('customerOrder.yourNameOptional')}
                 </label>
                 <input
                   type="text"
@@ -450,13 +457,15 @@ export default function PublicMenuPage() {
                   onChange={(e) => {
                     setClaimName(e.target.value);
                   }}
-                  placeholder="Enter your name"
+                  placeholder={t('customerOrder.enterYourName')}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Party size</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  {t('customerOrder.partySize')}
+                </label>
                 <div className="flex items-center gap-3">
                   <button
                     onClick={() => {
@@ -487,10 +496,10 @@ export default function PublicMenuPage() {
                 }}
                 className="flex-1"
               >
-                Skip
+                {t('customerOrder.skip')}
               </Button>
               <Button onClick={handleClaimTable} className="flex-1">
-                Check In
+                {t('customerOrder.checkIn')}
               </Button>
             </div>
           </div>

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { useAuthStore } from '@/store/authStore';
 import { Card, CardContent } from '@/components/ui/Card';
@@ -12,6 +13,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import type { Restaurant, SubscriptionTier, SubscriptionStatus } from '@/types/restaurant';
 
 export function RestaurantListPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { user } = useAuthStore();
   const { restaurants, fetchRestaurants, fetchMyRestaurants, deleteRestaurant, isLoading, error } =
@@ -67,9 +69,11 @@ export function RestaurantListPage() {
         {/* Header */}
         <div className="mb-8 flex items-center justify-between">
           <div>
-            <h1 className={pageTitleClass}>{isAdmin ? 'All Restaurants' : 'My Restaurants'}</h1>
+            <h1 className={pageTitleClass}>
+              {isAdmin ? t('restaurants.list.allRestaurants') : t('restaurants.list.myRestaurants')}
+            </h1>
             <p className={pageSubtitleClass}>
-              {isAdmin ? 'Manage all restaurants in the system' : 'Manage your restaurants'}
+              {isAdmin ? t('restaurants.list.manageAll') : t('restaurants.list.manageYours')}
             </p>
           </div>
           {isAdmin && (
@@ -78,7 +82,7 @@ export function RestaurantListPage() {
                 navigate('/admin/restaurants/new');
               }}
             >
-              Create Restaurant
+              {t('restaurants.list.createRestaurant')}
             </Button>
           )}
         </div>
@@ -89,7 +93,7 @@ export function RestaurantListPage() {
             <div className="flex flex-wrap gap-4">
               <div className="flex-1 min-w-0 sm:min-w-[200px]">
                 <Input
-                  placeholder="Search restaurants..."
+                  placeholder={t('restaurants.list.searchPlaceholder')}
                   value={searchTerm}
                   onChange={(e) => {
                     setSearchTerm(e.target.value);
@@ -102,11 +106,11 @@ export function RestaurantListPage() {
                   setTierFilter(e.target.value as SubscriptionTier | '');
                 }}
               >
-                <option value="">All Tiers</option>
-                <option value="FREE">Free</option>
-                <option value="BASIC">Basic</option>
-                <option value="PREMIUM">Premium</option>
-                <option value="ENTERPRISE">Enterprise</option>
+                <option value="">{t('restaurants.list.allTiers')}</option>
+                <option value="FREE">{t('restaurants.list.tierFree')}</option>
+                <option value="BASIC">{t('restaurants.list.tierBasic')}</option>
+                <option value="PREMIUM">{t('restaurants.list.tierPremium')}</option>
+                <option value="ENTERPRISE">{t('restaurants.list.tierEnterprise')}</option>
               </Select>
               <Select
                 value={statusFilter}
@@ -114,11 +118,11 @@ export function RestaurantListPage() {
                   setStatusFilter(e.target.value as SubscriptionStatus | '');
                 }}
               >
-                <option value="">All Statuses</option>
-                <option value="ACTIVE">Active</option>
-                <option value="TRIAL">Trial</option>
-                <option value="SUSPENDED">Suspended</option>
-                <option value="CANCELLED">Cancelled</option>
+                <option value="">{t('restaurants.list.allStatuses')}</option>
+                <option value="ACTIVE">{t('restaurants.list.statusActive')}</option>
+                <option value="TRIAL">{t('restaurants.list.statusTrial')}</option>
+                <option value="SUSPENDED">{t('restaurants.list.statusSuspended')}</option>
+                <option value="CANCELLED">{t('restaurants.list.statusCancelled')}</option>
               </Select>
             </div>
           </CardContent>
@@ -132,8 +136,8 @@ export function RestaurantListPage() {
           <div className="rounded-lg bg-white py-12 text-center shadow">
             <p className="text-gray-500">
               {restaurants.length === 0
-                ? 'No restaurants found'
-                : 'No restaurants match your filters'}
+                ? t('restaurants.list.noFound')
+                : t('restaurants.list.noMatch')}
             </p>
             {isAdmin && restaurants.length === 0 && (
               <Button
@@ -142,7 +146,7 @@ export function RestaurantListPage() {
                   navigate('/admin/restaurants/new');
                 }}
               >
-                Create Your First Restaurant
+                {t('restaurants.list.createFirst')}
               </Button>
             )}
           </div>
@@ -164,9 +168,9 @@ export function RestaurantListPage() {
 
       <ConfirmDialog
         open={!!deleteTarget}
-        title="Delete Restaurant"
-        description={`Are you sure you want to delete "${deleteTarget?.name}"? This action cannot be undone.`}
-        confirmLabel="Delete"
+        title={t('restaurants.list.deleteTitle')}
+        description={t('restaurants.list.deleteDesc', { name: deleteTarget?.name })}
+        confirmLabel={t('common.delete')}
         variant="danger"
         onConfirm={() => deleteTarget && handleDelete(deleteTarget.id)}
         onCancel={() => {
@@ -185,6 +189,7 @@ interface RestaurantCardProps {
 }
 
 function RestaurantCard({ restaurant, isAdmin, onDelete }: RestaurantCardProps) {
+  const { t } = useTranslation();
   const getTierColor = (tier: SubscriptionTier) => {
     switch (tier) {
       case 'FREE':
@@ -262,17 +267,19 @@ function RestaurantCard({ restaurant, isAdmin, onDelete }: RestaurantCardProps) 
         <div className="mb-4 grid grid-cols-3 gap-2 text-center text-sm">
           <div className="rounded-lg bg-gray-50 p-2">
             <p className="font-semibold text-gray-900">{restaurant.tableCount}</p>
-            <p className="text-gray-500">Tables</p>
-          </div>
-          <div className="rounded-lg bg-gray-50 p-2">
-            <p className="font-semibold text-gray-900">{restaurant.isActive ? 'Yes' : 'No'}</p>
-            <p className="text-gray-500">Active</p>
+            <p className="text-gray-500">{t('restaurants.list.tablesCount')}</p>
           </div>
           <div className="rounded-lg bg-gray-50 p-2">
             <p className="font-semibold text-gray-900">
-              {restaurant.onboardingCompleted ? 'Yes' : 'No'}
+              {restaurant.isActive ? t('common.yes') : t('common.no')}
             </p>
-            <p className="text-gray-500">Setup</p>
+            <p className="text-gray-500">{t('restaurants.list.activeLabel')}</p>
+          </div>
+          <div className="rounded-lg bg-gray-50 p-2">
+            <p className="font-semibold text-gray-900">
+              {restaurant.onboardingCompleted ? t('common.yes') : t('common.no')}
+            </p>
+            <p className="text-gray-500">{t('restaurants.list.setupLabel')}</p>
           </div>
         </div>
 
@@ -280,15 +287,15 @@ function RestaurantCard({ restaurant, isAdmin, onDelete }: RestaurantCardProps) 
         <div className="flex gap-2">
           <Link to={`/restaurants/${restaurant.id}/settings`} className="flex-1">
             <Button variant="outline" className="w-full">
-              Settings
+              {t('restaurants.list.settings')}
             </Button>
           </Link>
           <Link to={`/restaurants/${restaurant.id}`} className="flex-1">
-            <Button className="w-full">View</Button>
+            <Button className="w-full">{t('restaurants.list.view')}</Button>
           </Link>
           {isAdmin && (
             <Button variant="ghost" onClick={onDelete}>
-              Delete
+              {t('common.delete')}
             </Button>
           )}
         </div>

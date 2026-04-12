@@ -26,6 +26,9 @@
     "takeout": "À emporter",
     "delivery": "Livraison",
     "noOrders": "Aucune commande trouvée",
+    "noOrdersDesc": "Les commandes apparaîtront ici lorsque les clients en passeront",
+    "noStatusOrders": "Aucune commande {{status}} pour le moment",
+    "pageOf": "Page {{page}} sur {{total}}",
     "previous": "Précédent",
     "next": "Suivant",
     "source": {
@@ -128,6 +131,36 @@
         "items": "Articles ({{count}})",
         "total": "Total"
       }
-    }
+    },
+    "subtotal": "Sous-total",
+    "tax": "Taxe",
+    "serviceCharge": "Frais de service",
+    "tip": "Pourboire",
+    "noItems": "Aucun article",
+    "customerId": "ID client",
+    "notesLabel": "Notes",
+    "customerNameLabel": "Nom du client",
+    "notePrefix": "Note :",
+    "printBill": "Imprimer l'addition",
+    "processPayment": "Traiter le paiement",
+    "paymentMethodLabel": "Mode de paiement",
+    "paymentAmount": "Montant (DT)",
+    "paymentTip": "Inclut {{amount}} de pourboire",
+    "receipt": {
+      "orderNum": "Commande n°",
+      "date": "Date",
+      "qty": "Qté",
+      "item": "Article",
+      "price": "Prix",
+      "total": "TOTAL",
+      "payment": "Paiement",
+      "paid": "PAYÉ",
+      "thankYou": "Merci de votre visite !",
+      "notePrefix": "Note :"
+    },
+    "noItemsFound": "Aucun article trouvé",
+    "noItemsFoundDesc": "Essayez une autre catégorie ou une autre recherche",
+    "billRequests": "Demandes d'addition ({{count}})",
+    "billTotal": "Total :"
   }
 }

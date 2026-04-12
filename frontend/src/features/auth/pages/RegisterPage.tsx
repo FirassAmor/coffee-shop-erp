@@ -2,6 +2,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '@/store/authStore';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -36,6 +37,7 @@ const registerSchema = z
 type RegisterFormData = z.infer<typeof registerSchema>;
 
 export function RegisterPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { register: registerUser, isLoading, error, isAuthenticated, setError } = useAuthStore();
 
@@ -85,8 +87,8 @@ export function RegisterPage() {
 
   return (
     <div>
-      <h2 className={pageTitleClass}>Create an account</h2>
-      <p className={pageSubtitleClass}>Start managing your restaurant with our platform</p>
+      <h2 className={pageTitleClass}>{t('auth.register.title')}</h2>
+      <p className={pageSubtitleClass}>{t('auth.register.subtitle')}</p>
 
       <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-6">
         {/* Error message */}
@@ -109,7 +111,7 @@ export function RegisterPage() {
           {/* Name fields */}
           <div className="grid grid-cols-2 gap-4">
             <Input
-              label="First name"
+              label={t('auth.register.firstName')}
               placeholder="John"
               autoComplete="given-name"
               error={errors.firstName?.message}
@@ -117,7 +119,7 @@ export function RegisterPage() {
             />
 
             <Input
-              label="Last name"
+              label={t('auth.register.lastName')}
               placeholder="Doe"
               autoComplete="family-name"
               error={errors.lastName?.message}
@@ -126,7 +128,7 @@ export function RegisterPage() {
           </div>
 
           <Input
-            label="Email"
+            label={t('auth.email')}
             type="email"
             placeholder="john@example.com"
             autoComplete="email"
@@ -135,7 +137,7 @@ export function RegisterPage() {
           />
 
           <Input
-            label="Phone (optional)"
+            label={t('auth.register.phone')}
             type="tel"
             placeholder="+1 (555) 000-0000"
             autoComplete="tel"
@@ -145,8 +147,8 @@ export function RegisterPage() {
 
           <div className="space-y-2">
             <PasswordInput
-              label="Password"
-              placeholder="Create a password"
+              label={t('auth.password')}
+              placeholder={t('auth.register.passwordPh')}
               autoComplete="new-password"
               error={errors.password?.message}
               {...register('password')}
@@ -155,8 +157,8 @@ export function RegisterPage() {
           </div>
 
           <PasswordInput
-            label="Confirm password"
-            placeholder="Confirm your password"
+            label={t('auth.register.confirmPassword')}
+            placeholder={t('auth.register.confirmPasswordPh')}
             autoComplete="new-password"
             error={errors.confirmPassword?.message}
             {...register('confirmPassword')}
@@ -188,11 +190,11 @@ export function RegisterPage() {
         </div>
 
         <Button type="submit" className="w-full" isLoading={isLoading}>
-          Create account
+          {t('auth.register.createAccount')}
         </Button>
 
         <p className="text-center text-sm text-gray-600">
-          Already have an account?{' '}
+          {t('auth.register.alreadyHaveAccount')}{' '}
           <Link to="/login" className="font-medium text-primary-600 hover:text-primary-500">
             Sign in
           </Link>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { X, Banknote, CreditCard, Smartphone, FileText, MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { orderService } from '@/services/orderService';
@@ -21,6 +22,7 @@ const paymentMethods = [
 ] as const;
 
 export function PaymentModal({ order, onClose, onSuccess }: PaymentModalProps) {
+  const { t } = useTranslation();
   const [selectedMethod, setSelectedMethod] = useState<string>('cash');
   const [amount, setAmount] = useState<string>((order.total / 100).toFixed(2));
   const [submitting, setSubmitting] = useState(false);
@@ -52,7 +54,7 @@ export function PaymentModal({ order, onClose, onSuccess }: PaymentModalProps) {
       <div className="bg-white rounded-xl shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b">
-          <h2 className="text-lg font-bold text-gray-900">Process Payment</h2>
+          <h2 className="text-lg font-bold text-gray-900">{t('orders.processPayment')}</h2>
           <button
             onClick={onClose}
             className="p-2 hover:bg-gray-100 rounded-full"
@@ -72,7 +74,9 @@ export function PaymentModal({ order, onClose, onSuccess }: PaymentModalProps) {
 
           {/* Payment method selector */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Payment Method</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              {t('orders.paymentMethodLabel')}
+            </label>
             <div className="grid grid-cols-3 gap-2">
               {paymentMethods.map((method) => {
                 const Icon = method.icon;
@@ -103,7 +107,7 @@ export function PaymentModal({ order, onClose, onSuccess }: PaymentModalProps) {
               htmlFor="payment-amount"
               className="block text-sm font-medium text-gray-700 mb-1"
             >
-              Amount (DT)
+              {t('orders.paymentAmount')}
             </label>
             <input
               id="payment-amount"
@@ -118,7 +122,9 @@ export function PaymentModal({ order, onClose, onSuccess }: PaymentModalProps) {
             />
             {parseFloat(amount) * 100 > order.total && (
               <p className="text-xs text-gray-500 mt-1">
-                Includes {formatPrice(parseFloat(amount) * 1000 - order.total)} tip
+                {t('orders.paymentTip', {
+                  amount: formatPrice(parseFloat(amount) * 1000 - order.total),
+                })}
               </p>
             )}
           </div>

@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '@/store/authStore';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { Button } from '@/components/ui/Button';
 import { pageSubtitleClass, pageTitleClass } from '../../../components/ui/PageHeader';
 
 export function VerifyEmailPage() {
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const token = searchParams.get('token');
@@ -46,7 +48,7 @@ export function VerifyEmailPage() {
     return (
       <div className="text-center">
         <LoadingSpinner size="lg" />
-        <p className="mt-4 text-gray-600">Verifying your email...</p>
+        <p className="mt-4 text-gray-600">{t('auth.verifyEmail.verifying')}</p>
       </div>
     );
   }
@@ -64,17 +66,19 @@ export function VerifyEmailPage() {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
           </svg>
         </div>
-        <h2 className={pageTitleClass}>Email Verified!</h2>
-        <p className={pageSubtitleClass}>Your email has been verified successfully.</p>
+        <h2 className={pageTitleClass}>{t('auth.verifyEmail.successTitle')}</h2>
+        <p className={pageSubtitleClass}>{t('auth.verifyEmail.successDesc')}</p>
         <p className="mt-1 text-sm text-gray-500">
-          Redirecting you {isAuthenticated ? 'to dashboard' : 'to login'}...
+          {isAuthenticated
+            ? t('auth.verifyEmail.redirectingDashboard')
+            : t('auth.verifyEmail.redirectingLogin')}
         </p>
         <div className="mt-6">
           <Link
             to={isAuthenticated ? '/dashboard' : '/login'}
             className="text-primary-600 hover:text-primary-700 font-medium"
           >
-            Continue now
+            {t('auth.verifyEmail.continueNow')}
           </Link>
         </div>
       </div>
@@ -93,7 +97,7 @@ export function VerifyEmailPage() {
           />
         </svg>
       </div>
-      <h2 className="text-2xl font-bold text-gray-900">Verification Failed</h2>
+      <h2 className="text-2xl font-bold text-gray-900">{t('auth.verifyEmail.failedTitle')}</h2>
       <p className="mt-2 text-gray-600">{errorMessage}</p>
 
       <div className="mt-6 space-y-3">
@@ -104,17 +108,17 @@ export function VerifyEmailPage() {
               // This would call the resend verification endpoint
             }}
           >
-            Resend verification email
+            {t('auth.verifyEmail.resendEmail')}
           </Button>
         ) : (
           <>
             <div>
               <Link to="/login" className="text-primary-600 hover:text-primary-700 font-medium">
-                Sign in
+                {t('auth.verifyEmail.signIn')}
               </Link>
-              <span className="mx-2 text-gray-400">or</span>
+              <span className="mx-2 text-gray-400">{t('auth.verifyEmail.or')}</span>
               <Link to="/register" className="text-primary-600 hover:text-primary-700 font-medium">
-                Create account
+                {t('auth.verifyEmail.createAccount')}
               </Link>
             </div>
           </>

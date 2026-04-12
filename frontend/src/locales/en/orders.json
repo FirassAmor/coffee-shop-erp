@@ -26,6 +26,9 @@
     "takeout": "Takeout",
     "delivery": "Delivery",
     "noOrders": "No orders found",
+    "noOrdersDesc": "Orders will appear here when customers place them",
+    "noStatusOrders": "No {{status}} orders at the moment",
+    "pageOf": "Page {{page}} of {{total}}",
     "previous": "Previous",
     "next": "Next",
     "source": {
@@ -128,6 +131,36 @@
         "items": "Items ({{count}})",
         "total": "Total"
       }
-    }
+    },
+    "subtotal": "Subtotal",
+    "tax": "Tax",
+    "serviceCharge": "Service Charge",
+    "tip": "Tip",
+    "noItems": "No items",
+    "customerId": "Customer ID",
+    "notesLabel": "Notes",
+    "customerNameLabel": "Customer Name",
+    "notePrefix": "Note:",
+    "printBill": "Print Bill",
+    "processPayment": "Process Payment",
+    "paymentMethodLabel": "Payment Method",
+    "paymentAmount": "Amount (DT)",
+    "paymentTip": "Includes {{amount}} tip",
+    "receipt": {
+      "orderNum": "Order #",
+      "date": "Date",
+      "qty": "Qty",
+      "item": "Item",
+      "price": "Price",
+      "total": "TOTAL",
+      "payment": "Payment",
+      "paid": "PAID",
+      "thankYou": "Thank you for your visit!",
+      "notePrefix": "Note:"
+    },
+    "noItemsFound": "No items found",
+    "noItemsFoundDesc": "Try a different category or search",
+    "billRequests": "Bill Requests ({{count}})",
+    "billTotal": "Total:"
   }
 }

@@ -1,8 +1,10 @@
 import { Link, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { BackIconButton } from '../ui/BackIconButton';
 import { Button } from '@/components/ui/Button';
 
 export function UnauthorizedPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   return (
@@ -26,15 +28,11 @@ export function UnauthorizedPage() {
         </div>
 
         {/* Title */}
-        <h1 className="text-4xl font-bold text-gray-900">Access Denied</h1>
+        <h1 className="text-4xl font-bold text-gray-900">{t('common.accessDenied')}</h1>
 
         {/* Description */}
-        <p className="mt-4 text-lg text-gray-600">
-          You don&apos;t have permission to access this page.
-        </p>
-        <p className="mt-2 text-gray-500">
-          If you believe this is an error, please contact your administrator.
-        </p>
+        <p className="mt-4 text-lg text-gray-600">{t('common.noPermission')}</p>
+        <p className="mt-2 text-gray-500">{t('common.contactAdmin')}</p>
 
         {/* Actions */}
         <div className="mt-8 flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
@@ -44,15 +42,15 @@ export function UnauthorizedPage() {
             }}
           />
           <Link to="/dashboard">
-            <Button>Go to Dashboard</Button>
+            <Button>{t('common.goToDashboard')}</Button>
           </Link>
         </div>
 
         {/* Help link */}
         <p className="mt-8 text-sm text-gray-500">
-          Need help?{' '}
+          {t('common.needHelp')}{' '}
           <Link to="/support" className="font-medium text-primary-600 hover:text-primary-500">
-            Contact Support
+            {t('common.contactSupport')}
           </Link>
         </p>
       </div>

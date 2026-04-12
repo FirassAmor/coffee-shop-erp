@@ -39,6 +39,8 @@
     "cancelConfirmTitle": "Annuler la commande",
     "cancelConfirmDesc": "Annuler la commande n°{{number}} ? Cette action est irréversible.",
     "cancelReasonPlaceholder": "Raison de l'annulation (optionnel)",
-    "errorOccurred": "Une erreur s’est produite. Veuillez réessayer."
+    "errorOccurred": "Une erreur s'est produite. Veuillez r\u00e9essayer.",
+    "stations": "Stations",
+    "allStations": "Toutes les stations"
   }
 }

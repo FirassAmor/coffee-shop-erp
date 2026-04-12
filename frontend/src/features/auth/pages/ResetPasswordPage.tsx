@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '@/store/authStore';
 import { Button } from '@/components/ui/Button';
 import { PasswordInput } from '@/components/auth/PasswordInput';
@@ -28,6 +29,7 @@ const resetPasswordSchema = z
 type ResetPasswordFormData = z.infer<typeof resetPasswordSchema>;
 
 export function ResetPasswordPage() {
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const token = searchParams.get('token');
@@ -48,9 +50,9 @@ export function ResetPasswordPage() {
 
   useEffect(() => {
     if (!token) {
-      setTokenError('Invalid or missing reset token. Please request a new password reset.');
+      setTokenError(t('auth.resetPassword.invalidToken'));
     }
-  }, [token]);
+  }, [token, t]);
 
   const onSubmit = async (data: ResetPasswordFormData) => {
     if (!token) {
@@ -87,14 +89,16 @@ export function ResetPasswordPage() {
             />
           </svg>
         </div>
-        <h2 className="text-2xl font-bold text-gray-900">Invalid Link</h2>
+        <h2 className="text-2xl font-bold text-gray-900">
+          {t('auth.resetPassword.invalidLinkTitle')}
+        </h2>
         <p className="mt-2 text-gray-600">{tokenError}</p>
         <div className="mt-6">
           <Link
             to="/forgot-password"
             className="text-primary-600 hover:text-primary-700 font-medium"
           >
-            Request new reset link
+            {t('auth.resetPassword.requestNew')}
           </Link>
         </div>
       </div>
@@ -114,13 +118,11 @@ export function ResetPasswordPage() {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
           </svg>
         </div>
-        <h2 className="text-2xl font-bold text-gray-900">Password reset successful</h2>
-        <p className="mt-2 text-gray-600">
-          Your password has been reset successfully. You will be redirected to the login page.
-        </p>
+        <h2 className="text-2xl font-bold text-gray-900">{t('auth.resetPassword.successTitle')}</h2>
+        <p className="mt-2 text-gray-600">{t('auth.resetPassword.redirecting')}</p>
         <div className="mt-6">
           <Link to="/login" className="text-primary-600 hover:text-primary-700 font-medium">
-            Continue to sign in
+            {t('auth.resetPassword.continueSignIn')}
           </Link>
         </div>
       </div>
@@ -129,16 +131,16 @@ export function ResetPasswordPage() {
 
   return (
     <div>
-      <h2 className={pageTitleClass}>Reset your password</h2>
-      <p className={pageSubtitleClass}>Please enter your new password below.</p>
+      <h2 className={pageTitleClass}>{t('auth.resetPassword.title')}</h2>
+      <p className={pageSubtitleClass}>{t('auth.resetPassword.subtitle')}</p>
 
       <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-6">
         {error && <div className="rounded-lg bg-red-50 p-4 text-sm text-red-600">{error}</div>}
 
         <div className="space-y-4">
           <PasswordInput
-            label="New Password"
-            placeholder="Enter new password"
+            label={t('auth.resetPassword.newPassword')}
+            placeholder={t('auth.resetPassword.newPasswordPh')}
             autoComplete="new-password"
             error={errors.password?.message}
             {...register('password')}
@@ -147,8 +149,8 @@ export function ResetPasswordPage() {
           <PasswordStrengthIndicator password={password} />
 
           <PasswordInput
-            label="Confirm Password"
-            placeholder="Confirm new password"
+            label={t('auth.resetPassword.confirmPassword')}
+            placeholder={t('auth.resetPassword.confirmPasswordPh')}
             autoComplete="new-password"
             error={errors.confirmPassword?.message}
             {...register('confirmPassword')}
@@ -156,13 +158,13 @@ export function ResetPasswordPage() {
         </div>
 
         <Button type="submit" className="w-full" isLoading={isLoading}>
-          Reset password
+          {t('auth.resetPassword.submit')}
         </Button>
 
         <div className="text-center">
           <Link to="/login" className="text-sm text-gray-600 hover:text-gray-900">
             <span className="mr-1">←</span>
-            Back to sign in
+            {t('auth.resetPassword.backToSignIn')}
           </Link>
         </div>
       </form>

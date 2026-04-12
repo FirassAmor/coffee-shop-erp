@@ -32,7 +32,15 @@
       "total": "Total",
       "continueToCheckout": "Continuer vers la validation",
       "placeOrder": "Passer la commande — {{total}}",
-      "placingOrder": "Envoi de votre commande..."
+      "placingOrder": "Envoi de votre commande...",
+      "yourCart": "Votre panier",
+      "yourDetails": "Vos informations (optionnel)",
+      "yourNamePh": "Votre nom",
+      "specialInstructions": "Instructions sp\u00e9ciales (allergies, pr\u00e9f\u00e9rences...)",
+      "subtotal": "Sous-total",
+      "tax": "Taxe",
+      "backToMenu": "Retour au menu",
+      "orderPlacedError": "Impossible de passer la commande"
     },
     "actions": {
       "viewOrder": "Voir la commande",
@@ -110,6 +118,17 @@
     "cancelConfirmTitle": "Annuler la commande ?",
     "cancelConfirmDesc": "Dites-nous pourquoi (optionnel)",
     "cancelReasonPlaceholder": "Raison (optionnel)",
-    "cancelModalBack": "Garder"
+    "cancelModalBack": "Garder",
+    "menuBeingUpdated": "Le menu est en cours de mise \u00e0 jour",
+    "viewCart": "Voir le panier ({{count}} articles) - {{total}}",
+    "waiterRequestTapCancel": "Serveur demand\u00e9 - appuyez pour annuler",
+    "welcome": "Bienvenue !",
+    "tableWelcomeDesc": "Vous \u00eates \u00e0 la Table {{number}}. Faites-nous savoir que vous \u00eates l\u00e0.",
+    "yourNameOptional": "Votre nom (optionnel)",
+    "enterYourName": "Saisissez votre nom",
+    "partySize": "Nombre de convives",
+    "skip": "Passer",
+    "checkIn": "S\u2019enregistrer",
+    "aWaiterOnWay": "Un serveur est en route vers votre table !"
   }
 }
