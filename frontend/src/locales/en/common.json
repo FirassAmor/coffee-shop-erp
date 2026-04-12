@@ -35,6 +35,7 @@
     "noteOptional": "Notes (optional)",
     "reasonLabel": "Reason",
     "selected": "{{count}} selected",
+    "selectOptions": "Select options",
     "activate": "Activate",
     "deactivate": "Deactivate",
     "role": {

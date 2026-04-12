@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   Plus,
   Search,
-  Filter,
+  X,
   MoreVertical,
   Edit,
   Trash2,
@@ -16,7 +16,7 @@ import {
   ChevronRight,
   Package,
 } from 'lucide-react';
-import { Select } from '@/components/ui/Select';
+import { Select, MultiSelectFilter } from '@/components/ui/Select';
 import { ResponsiveButtonLink } from '@/components/ui/ResponsiveButton';
 import toast from 'react-hot-toast';
 import { useInventoryStore } from '@/store/inventoryStore';
@@ -65,8 +65,12 @@ interface SortableHeaderProps {
 function SortableHeader({ label, field, currentSort, sortOrder, onSort }: SortableHeaderProps) {
   const isActive = currentSort === field;
 
+  const ariaSort = isActive ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none';
+
   return (
     <th
+      scope="col"
+      aria-sort={ariaSort}
       className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 cursor-pointer hover:bg-gray-100 select-none"
       onClick={() => {
         onSort(field);
@@ -165,32 +169,38 @@ function IngredientRow({
       <td className="px-4 py-3">
         <StockStatusBadge status={ingredient.stockStatus} size="sm" />
       </td>
-      <td className="px-4 py-3 text-gray-500 text-sm">&lt;{ingredient.minimumAlertPortions}</td>
+      <td className="px-4 py-3 text-center text-gray-500 text-sm">
+        &lt;{ingredient.minimumAlertPortions}
+      </td>
       <td
         className="px-4 py-3"
         onClick={(e) => {
           e.stopPropagation();
         }}
       >
-        <div className="flex items-center gap-1">
+        <div className="flex items-center justify-center gap-2">
           <button
             onClick={() => {
               onAddStock(ingredient);
             }}
-            className="rounded p-1.5 text-green-600 hover:bg-green-50"
+            className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold text-green-700 bg-green-100 hover:bg-green-200 transition-colors"
             title={t('inventory.addStockTooltip')}
+            aria-label={t('inventory.addStockTooltip')}
           >
-            <TrendingUp className="h-4 w-4" />
+            <TrendingUp className="h-3.5 w-3.5" />
+            <span>{t('inventory.addStockBtn')}</span>
           </button>
           <button
             onClick={() => {
               onReduceStock(ingredient);
             }}
-            className="rounded p-1.5 text-red-600 hover:bg-red-50"
+            className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold text-red-700 bg-red-100 hover:bg-red-200 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             title={t('inventory.reduceStockTooltip')}
+            aria-label={t('inventory.reduceStockTooltip')}
             disabled={ingredient.currentPortions === 0}
           >
-            <TrendingDown className="h-4 w-4" />
+            <TrendingDown className="h-3.5 w-3.5" />
+            <span>{t('inventory.reduceStockBtn')}</span>
           </button>
           <div className="relative">
             <button
@@ -400,15 +410,13 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
 
   // Local state
   const [search, setSearch] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState<IngredientCategory | null>(null);
-  const [statusFilter, setStatusFilter] = useState<StockStatus | null>(null);
+  const [categoryFilter, setCategoryFilter] = useState<IngredientCategory[]>([]);
+  const [statusFilter, setStatusFilter] = useState<StockStatus[]>([]);
   const [sortField, setSortField] = useState<SortField>('name');
   const [sortOrder, setSortOrder] = useState<SortOrder>('asc');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [showCategoryFilter, setShowCategoryFilter] = useState(false);
-  const [showStatusFilter, setShowStatusFilter] = useState(false);
 
   // Filter and sort
   const filteredIngredients = useMemo(() => {
@@ -425,13 +433,13 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
     }
 
     // Category filter
-    if (categoryFilter) {
-      result = result.filter((ing) => ing.category === categoryFilter);
+    if (categoryFilter.length > 0) {
+      result = result.filter((ing) => (categoryFilter as string[]).includes(ing.category));
     }
 
     // Status filter
-    if (statusFilter) {
-      result = result.filter((ing) => ing.stockStatus === statusFilter);
+    if (statusFilter.length > 0) {
+      result = result.filter((ing) => (statusFilter as string[]).includes(ing.stockStatus));
     }
 
     // Sort
@@ -620,150 +628,42 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
               setSearch(e.target.value);
               setCurrentPage(1);
             }}
-            className="w-full rounded-lg border border-gray-300 py-2 pl-10 pr-4 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+            className="w-full rounded-lg border border-gray-300 py-2 pl-10 pr-8 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
           />
+          {search && (
+            <button
+              type="button"
+              aria-label={t('common.clear')}
+              onClick={() => {
+                setSearch('');
+                setCurrentPage(1);
+              }}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {/* Category Filter */}
-          <div className="relative">
-            <button
-              onClick={() => {
-                setShowCategoryFilter(!showCategoryFilter);
-                setShowStatusFilter(false);
-              }}
-              className={`flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium ${
-                categoryFilter
-                  ? 'border-primary-300 bg-primary-50 text-primary-700'
-                  : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
-              }`}
-            >
-              <Filter className="h-4 w-4" />
-              {t('common.category')}
-              {categoryFilter && (
-                <span className="rounded-full bg-primary-600 px-1.5 text-xs text-white">1</span>
-              )}
-              <ChevronDown className="h-4 w-4" />
-            </button>
-            {showCategoryFilter && (
-              <>
-                <div
-                  className="fixed inset-0 z-10"
-                  onClick={() => {
-                    setShowCategoryFilter(false);
-                  }}
-                />
-                <div className="absolute left-0 z-20 mt-1 w-48 rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
-                  <button
-                    onClick={() => {
-                      setCategoryFilter(null);
-                      setShowCategoryFilter(false);
-                      setCurrentPage(1);
-                    }}
-                    className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-100 ${
-                      !categoryFilter ? 'bg-gray-50 font-medium' : ''
-                    }`}
-                  >
-                    {t('common.allCategories')}
-                  </button>
-                  {CATEGORIES.map((cat) => (
-                    <button
-                      key={cat.value}
-                      onClick={() => {
-                        setCategoryFilter(cat.value);
-                        setShowCategoryFilter(false);
-                        setCurrentPage(1);
-                      }}
-                      className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-100 ${
-                        categoryFilter === cat.value
-                          ? 'bg-primary-50 font-medium text-primary-700'
-                          : ''
-                      }`}
-                    >
-                      {t(cat.tKey)}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-
-          {/* Status Filter */}
-          <div className="relative">
-            <button
-              onClick={() => {
-                setShowStatusFilter(!showStatusFilter);
-                setShowCategoryFilter(false);
-              }}
-              className={`flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium ${
-                statusFilter
-                  ? 'border-primary-300 bg-primary-50 text-primary-700'
-                  : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
-              }`}
-            >
-              <Filter className="h-4 w-4" />
-              {t('common.status')}
-              {statusFilter && (
-                <span className="rounded-full bg-primary-600 px-1.5 text-xs text-white">1</span>
-              )}
-              <ChevronDown className="h-4 w-4" />
-            </button>
-            {showStatusFilter && (
-              <>
-                <div
-                  className="fixed inset-0 z-10"
-                  onClick={() => {
-                    setShowStatusFilter(false);
-                  }}
-                />
-                <div className="absolute left-0 z-20 mt-1 w-48 rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
-                  <button
-                    onClick={() => {
-                      setStatusFilter(null);
-                      setShowStatusFilter(false);
-                      setCurrentPage(1);
-                    }}
-                    className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-100 ${
-                      !statusFilter ? 'bg-gray-50 font-medium' : ''
-                    }`}
-                  >
-                    {t('common.allStatuses')}
-                  </button>
-                  {STATUS_OPTIONS.map((status) => (
-                    <button
-                      key={status.value}
-                      onClick={() => {
-                        setStatusFilter(status.value);
-                        setShowStatusFilter(false);
-                        setCurrentPage(1);
-                      }}
-                      className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-100 ${
-                        statusFilter === status.value
-                          ? 'bg-primary-50 font-medium text-primary-700'
-                          : ''
-                      }`}
-                    >
-                      {t(status.tKey)}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-
-          {(search !== '' || categoryFilter !== null || statusFilter !== null) && (
-            <button
-              onClick={() => {
-                setSearch('');
-                setCategoryFilter(null);
-                setStatusFilter(null);
-                setCurrentPage(1);
-              }}
-              className="text-sm text-gray-500 hover:text-gray-700"
-            >
-              {t('common.clear')}
-            </button>
-          )}
+          <MultiSelectFilter
+            label={t('common.category')}
+            options={CATEGORIES.map((c) => ({ value: c.value, label: t(c.tKey) }))}
+            selected={categoryFilter}
+            onChange={(vals) => {
+              setCategoryFilter(vals as IngredientCategory[]);
+              setCurrentPage(1);
+            }}
+          />
+          <MultiSelectFilter
+            label={t('common.status')}
+            options={STATUS_OPTIONS.map((s) => ({ value: s.value, label: t(s.tKey) }))}
+            selected={statusFilter}
+            onChange={(vals) => {
+              setStatusFilter(vals as StockStatus[]);
+              setCurrentPage(1);
+            }}
+          />
         </div>
       </div>
 
@@ -776,7 +676,7 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-4 py-3 text-left">
+                  <th scope="col" className="px-4 py-3 text-left">
                     <input
                       type="checkbox"
                       checked={allSelected}
@@ -800,7 +700,10 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
                     sortOrder={sortOrder}
                     onSort={handleSort}
                   />
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
+                  <th
+                    scope="col"
+                    className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500"
+                  >
                     {t('inventory.colUnits')}
                   </th>
                   <SortableHeader
@@ -817,10 +720,16 @@ export function IngredientList({ onAddStock, onReduceStock }: IngredientListProp
                     sortOrder={sortOrder}
                     onSort={handleSort}
                   />
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
+                  <th
+                    scope="col"
+                    className="px-4 py-3 text-center text-xs font-medium uppercase tracking-wider text-gray-500"
+                  >
                     {t('inventory.colAlertAt')}
                   </th>
-                  <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500">
+                  <th
+                    scope="col"
+                    className="px-4 py-3 text-center text-xs font-medium uppercase tracking-wider text-gray-500"
+                  >
                     {t('common.actions')}
                   </th>
                 </tr>

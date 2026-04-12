@@ -7,6 +7,7 @@ import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { ProtectedRoute } from '@/components/layout/ProtectedRoute';
 import { AuthLayout } from '@/components/layout/AuthLayout';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 
 // Lazy load pages for code splitting
 const LoginPage = lazy(() => import('@/features/auth/pages/LoginPage'));
@@ -17,6 +18,7 @@ const OrdersPage = lazy(() => import('@/features/orders/pages/OrdersPage'));
 const TablesPage = lazy(() => import('@/features/tables/pages/TablesPage'));
 const KitchenPage = lazy(() => import('@/features/kitchen/pages/KitchenPage'));
 const NotFoundPage = lazy(() => import('@/components/pages/NotFoundPage'));
+const ServerErrorPage = lazy(() => import('@/components/pages/ServerErrorPage'));
 
 // Inventory pages
 const InventoryDashboardPage = lazy(
@@ -53,6 +55,14 @@ const UserListPage = lazy(() => import('@/admin/pages/UserListPage'));
 const UserDetailPage = lazy(() => import('@/admin/pages/UserDetailPage'));
 const AdminGuard = lazy(() => import('@/admin/components/AdminGuard'));
 const AdminLayout = lazy(() => import('@/admin/components/AdminLayout'));
+
+function SuspenseFallback() {
+  return (
+    <div className="min-h-screen flex items-center justify-center">
+      <LoadingSpinner size="lg" />
+    </div>
+  );
+}
 
 function App() {
   const [isInitialized, setIsInitialized] = useState(false);
@@ -91,85 +101,94 @@ function App() {
   }
 
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen flex items-center justify-center">
-          <LoadingSpinner size="lg" />
-        </div>
-      }
-    >
-      <Routes>
-        {/* Public routes (customer QR scanning) */}
-        <Route path="/menu/:slug" element={<PublicMenuPage />} />
-        <Route path="/menu/:slug/:qrCode" element={<PublicMenuPage />} />
-        <Route path="/checkout/:slug/:qrCode" element={<CheckoutPage />} />
-        <Route path="/table/:qrCode" element={<PublicMenuPage />} />
-        <Route path="/order/:slug/:tableId" element={<CustomerOrderPage />} />
-        <Route path="/order/:slug/:tableId/success" element={<OrderSuccessPage />} />
+    <ErrorBoundary>
+      {/* Skip navigation link for keyboard accessibility */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-white focus:text-primary-700 focus:rounded-lg focus:shadow-lg focus:font-medium focus:text-sm"
+      >
+        Skip to main content
+      </a>
 
-        {/* Auth routes */}
-        <Route element={<AuthLayout />}>
-          <Route
-            path="/login"
-            element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <LoginPage />}
-          />
-          <Route
-            path="/register"
-            element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <RegisterPage />}
-          />
-        </Route>
+      <Suspense fallback={<SuspenseFallback />}>
+        <main id="main-content">
+          <Routes>
+            {/* Public routes (customer QR scanning) */}
+            <Route path="/menu/:slug" element={<PublicMenuPage />} />
+            <Route path="/menu/:slug/:qrCode" element={<PublicMenuPage />} />
+            <Route path="/checkout/:slug/:qrCode" element={<CheckoutPage />} />
+            <Route path="/table/:qrCode" element={<PublicMenuPage />} />
+            <Route path="/order/:slug/:tableId" element={<CustomerOrderPage />} />
+            <Route path="/order/:slug/:tableId/success" element={<OrderSuccessPage />} />
 
-        {/* Protected routes */}
-        <Route
-          element={
-            <ProtectedRoute>
-              <DashboardLayout />
-            </ProtectedRoute>
-          }
-        >
-          <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/menu" element={<MenuPage />} />
-          <Route path="/orders" element={<OrdersPage />} />
-          <Route path="/tables" element={<TablesPage />} />
-          <Route path="/tables/:id/qr-code" element={<QRCodePage />} />
-          <Route path="/tables/qr-print" element={<QRCodePrintPage />} />
-          <Route path="/kitchen" element={<KitchenPage />} />
-          <Route path="/claims" element={<ClaimsPage />} />
+            {/* Auth routes */}
+            <Route element={<AuthLayout />}>
+              <Route
+                path="/login"
+                element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <LoginPage />}
+              />
+              <Route
+                path="/register"
+                element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <RegisterPage />}
+              />
+            </Route>
 
-          {/* Inventory routes */}
-          <Route path="/inventory" element={<InventoryDashboardPage />} />
-          <Route path="/inventory/ingredients" element={<IngredientListPage />} />
-          <Route path="/inventory/ingredients/new" element={<IngredientCreatePage />} />
-          <Route path="/inventory/ingredients/:id" element={<IngredientDetailPage />} />
-          <Route path="/inventory/ingredients/:id/edit" element={<IngredientEditPage />} />
-          <Route path="/inventory/supplies" element={<SupplyListPage />} />
-          <Route path="/inventory/supplies/new" element={<SupplyCreatePage />} />
-          <Route path="/inventory/supplies/:id" element={<SupplyDetailPage />} />
-          <Route path="/inventory/supplies/:id/edit" element={<SupplyEditPage />} />
-          <Route path="/inventory/movements" element={<MovementHistoryPage />} />
-        </Route>
+            {/* Protected routes */}
+            <Route
+              element={
+                <ProtectedRoute>
+                  <DashboardLayout />
+                </ProtectedRoute>
+              }
+            >
+              <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/menu" element={<MenuPage />} />
+              <Route path="/orders" element={<OrdersPage />} />
+              <Route path="/tables" element={<TablesPage />} />
+              <Route path="/tables/:id/qr-code" element={<QRCodePage />} />
+              <Route path="/tables/qr-print" element={<QRCodePrintPage />} />
+              <Route path="/kitchen" element={<KitchenPage />} />
+              <Route path="/claims" element={<ClaimsPage />} />
 
-        {/* Admin routes — completely separate auth from ERP */}
-        <Route path="/admin/login" element={<AdminLoginPage />} />
-        <Route element={<AdminGuard />}>
-          <Route element={<AdminLayout />}>
-            <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
-            <Route path="/admin/restaurants" element={<RestaurantListPage />} />
-            <Route path="/admin/restaurants/:id" element={<RestaurantDetailPage />} />
-            <Route path="/admin/users" element={<UserListPage />} />
-            <Route path="/admin/users/:id" element={<UserDetailPage />} />
-            <Route path="/admin/audit-logs" element={<AuditLogPage />} />
-          </Route>
-        </Route>
-        <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
+              {/* Inventory routes */}
+              <Route path="/inventory" element={<InventoryDashboardPage />} />
+              <Route path="/inventory/ingredients" element={<IngredientListPage />} />
+              <Route path="/inventory/ingredients/new" element={<IngredientCreatePage />} />
+              <Route path="/inventory/ingredients/:id" element={<IngredientDetailPage />} />
+              <Route path="/inventory/ingredients/:id/edit" element={<IngredientEditPage />} />
+              <Route path="/inventory/supplies" element={<SupplyListPage />} />
+              <Route path="/inventory/supplies/new" element={<SupplyCreatePage />} />
+              <Route path="/inventory/supplies/:id" element={<SupplyDetailPage />} />
+              <Route path="/inventory/supplies/:id/edit" element={<SupplyEditPage />} />
+              <Route path="/inventory/movements" element={<MovementHistoryPage />} />
+            </Route>
 
-        {/* Redirects */}
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            {/* Admin routes — completely separate auth from ERP */}
+            <Route path="/admin/login" element={<AdminLoginPage />} />
+            <Route element={<AdminGuard />}>
+              <Route element={<AdminLayout />}>
+                <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+                <Route path="/admin/restaurants" element={<RestaurantListPage />} />
+                <Route path="/admin/restaurants/:id" element={<RestaurantDetailPage />} />
+                <Route path="/admin/users" element={<UserListPage />} />
+                <Route path="/admin/users/:id" element={<UserDetailPage />} />
+                <Route path="/admin/audit-logs" element={<AuditLogPage />} />
+              </Route>
+            </Route>
+            <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
 
-        {/* 404 */}
-        <Route path="*" element={<NotFoundPage />} />
-      </Routes>
-    </Suspense>
+            {/* Redirects */}
+            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+
+            {/* Error pages */}
+            <Route path="/error" element={<ServerErrorPage />} />
+
+            {/* 404 */}
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </main>
+      </Suspense>
+    </ErrorBoundary>
   );
 }
 

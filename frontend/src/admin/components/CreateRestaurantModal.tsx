@@ -1,17 +1,10 @@
-import { useState } from 'react';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Select } from '@/components/ui/Select';
 import { useTranslation } from 'react-i18next';
 import { useAdminStore } from '../store/adminStore';
 import toast from 'react-hot-toast';
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE_RE = /^[+\d][\d\s\-().]{4,}$/;
-interface FormErrors {
-  name?: string;
-  email?: string;
-  phone?: string;
-  [k: string]: string | undefined;
-}
+import { createRestaurantSchema, type CreateRestaurantFormValues } from '@/lib/schemas';
 
 interface Props {
   isOpen: boolean;
@@ -22,94 +15,42 @@ interface Props {
 export function CreateRestaurantModal({ isOpen, onClose, onCreated }: Props) {
   const { t } = useTranslation();
   const createRestaurant = useAdminStore((s) => s.createRestaurant);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errors, setErrors] = useState<FormErrors>({});
-  const [form, setForm] = useState({
-    name: '',
-    type: 'coffee_shop',
-    phone: '',
-    email: '',
-    addressLine1: '',
-    city: '',
-    state: '',
-    zipCode: '',
-    country: '',
-    timezone: 'America/New_York',
-    currency: 'USD',
+
+  const {
+    register,
+    handleSubmit,
+    control,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<CreateRestaurantFormValues>({
+    resolver: zodResolver(createRestaurantSchema),
+    defaultValues: {
+      type: 'coffee_shop',
+      timezone: 'America/New_York',
+      currency: 'USD',
+    },
   });
 
   if (!isOpen) {
     return null;
   }
 
-  const validate = (f: typeof form): FormErrors => {
-    const e: FormErrors = {};
-    if (!f.name.trim()) {
-      e.name = t('admin.form.validation.required');
-    } else if (f.name.trim().length < 2) {
-      e.name = t('admin.form.validation.nameMin');
-    }
-    if (f.email && !EMAIL_RE.test(f.email)) {
-      e.email = t('admin.form.validation.emailInvalid');
-    }
-    if (f.phone && !PHONE_RE.test(f.phone)) {
-      e.phone = t('admin.form.validation.phoneInvalid');
-    }
-    return e;
-  };
-
-  const handleBlur = (field: string) => {
-    const e = validate(form);
-    setErrors((prev) => ({ ...prev, [field]: e[field] ?? '' }));
-  };
-
-  const update = (field: string, value: string) => {
-    const next = { ...form, [field]: value };
-    setForm(next);
-    if (errors[field] !== undefined) {
-      const e = validate(next);
-      setErrors((prev) => ({ ...prev, [field]: e[field] ?? '' }));
-    }
-  };
-
-  const fieldClass = (field: string) =>
-    `block w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 ${
-      errors[field] ? 'border-red-400 focus:ring-red-300' : 'border-gray-300 focus:ring-indigo-500'
-    }`;
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const allErrors = validate(form);
-    setErrors(allErrors);
-    if (Object.values(allErrors).some((v) => v)) {
-      return;
-    }
-    setIsSubmitting(true);
+  const onSubmit = async (data: CreateRestaurantFormValues) => {
     try {
-      await createRestaurant(form);
+      await createRestaurant(data);
       toast.success(t('admin.restaurants.toast.created'));
-      setErrors({});
-      setForm({
-        name: '',
-        type: 'coffee_shop',
-        phone: '',
-        email: '',
-        addressLine1: '',
-        city: '',
-        state: '',
-        zipCode: '',
-        country: '',
-        timezone: 'America/New_York',
-        currency: 'USD',
-      });
+      reset();
       onCreated();
       onClose();
     } catch {
       toast.error(t('admin.restaurants.toast.createError'));
-    } finally {
-      setIsSubmitting(false);
     }
   };
+
+  const inputClass = (hasError: boolean) =>
+    `block w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 ${
+      hasError ? 'border-red-400 focus:ring-red-300' : 'border-gray-300 focus:ring-indigo-500'
+    }`;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -119,38 +60,43 @@ export function CreateRestaurantModal({ isOpen, onClose, onCreated }: Props) {
           {t('admin.restaurants.createRestaurant')}
         </h3>
 
-        <form onSubmit={handleSubmit} className="mt-4 space-y-3">
+        <form onSubmit={handleSubmit(onSubmit)} className="mt-4 space-y-3">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               {t('admin.form.nameRequired')}
             </label>
             <input
               type="text"
-              value={form.name}
-              onChange={(e) => {
-                update('name', e.target.value);
-              }}
-              onBlur={() => {
-                handleBlur('name');
-              }}
-              className={fieldClass('name')}
+              {...register('name')}
+              aria-invalid={!!errors.name}
+              className={inputClass(!!errors.name)}
             />
-            {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name}</p>}
+            {errors.name && (
+              <p className="mt-1 text-xs text-red-600" role="alert">
+                {errors.name.message}
+              </p>
+            )}
           </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               {t('admin.restaurants.typeLabel')}
             </label>
-            <Select
-              value={form.type}
-              onChange={(e) => {
-                update('type', e.target.value);
-              }}
-            >
-              <option value="coffee_shop">{t('admin.restaurants.typeCoffeeShop')}</option>
-              <option value="restaurant">{t('admin.restaurants.typeRestaurant')}</option>
-            </Select>
+            <Controller
+              name="type"
+              control={control}
+              render={({ field }) => (
+                <Select
+                  value={field.value}
+                  onChange={(e) => {
+                    field.onChange(e.target.value);
+                  }}
+                >
+                  <option value="coffee_shop">{t('admin.restaurants.typeCoffeeShop')}</option>
+                  <option value="restaurant">{t('admin.restaurants.typeRestaurant')}</option>
+                </Select>
+              )}
+            />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -160,16 +106,15 @@ export function CreateRestaurantModal({ isOpen, onClose, onCreated }: Props) {
               </label>
               <input
                 type="tel"
-                value={form.phone}
-                onChange={(e) => {
-                  update('phone', e.target.value.replace(/[^\d+\s\-().]/g, ''));
-                }}
-                onBlur={() => {
-                  handleBlur('phone');
-                }}
-                className={fieldClass('phone')}
+                {...register('phone')}
+                aria-invalid={!!errors.phone}
+                className={inputClass(!!errors.phone)}
               />
-              {errors.phone && <p className="mt-1 text-xs text-red-600">{errors.phone}</p>}
+              {errors.phone && (
+                <p className="mt-1 text-xs text-red-600" role="alert">
+                  {errors.phone.message}
+                </p>
+              )}
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -177,16 +122,15 @@ export function CreateRestaurantModal({ isOpen, onClose, onCreated }: Props) {
               </label>
               <input
                 type="email"
-                value={form.email}
-                onChange={(e) => {
-                  update('email', e.target.value);
-                }}
-                onBlur={() => {
-                  handleBlur('email');
-                }}
-                className={fieldClass('email')}
+                {...register('email')}
+                aria-invalid={!!errors.email}
+                className={inputClass(!!errors.email)}
               />
-              {errors.email && <p className="mt-1 text-xs text-red-600">{errors.email}</p>}
+              {errors.email && (
+                <p className="mt-1 text-xs text-red-600" role="alert">
+                  {errors.email.message}
+                </p>
+              )}
             </div>
           </div>
 
@@ -196,10 +140,7 @@ export function CreateRestaurantModal({ isOpen, onClose, onCreated }: Props) {
             </label>
             <input
               type="text"
-              value={form.addressLine1}
-              onChange={(e) => {
-                update('addressLine1', e.target.value);
-              }}
+              {...register('addressLine1')}
               className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
           </div>
@@ -211,10 +152,7 @@ export function CreateRestaurantModal({ isOpen, onClose, onCreated }: Props) {
               </label>
               <input
                 type="text"
-                value={form.city}
-                onChange={(e) => {
-                  update('city', e.target.value);
-                }}
+                {...register('city')}
                 className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
@@ -224,10 +162,7 @@ export function CreateRestaurantModal({ isOpen, onClose, onCreated }: Props) {
               </label>
               <input
                 type="text"
-                value={form.state}
-                onChange={(e) => {
-                  update('state', e.target.value);
-                }}
+                {...register('state')}
                 className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
@@ -240,10 +175,7 @@ export function CreateRestaurantModal({ isOpen, onClose, onCreated }: Props) {
               </label>
               <input
                 type="text"
-                value={form.timezone}
-                onChange={(e) => {
-                  update('timezone', e.target.value);
-                }}
+                {...register('timezone')}
                 className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
@@ -253,10 +185,7 @@ export function CreateRestaurantModal({ isOpen, onClose, onCreated }: Props) {
               </label>
               <input
                 type="text"
-                value={form.currency}
-                onChange={(e) => {
-                  update('currency', e.target.value);
-                }}
+                {...register('currency')}
                 className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>

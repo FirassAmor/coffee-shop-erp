@@ -71,6 +71,9 @@ type Hub struct {
 	// Shutdown channel
 	shutdown chan struct{}
 
+	// Heartbeat ticker (30-second ping to keep connections alive)
+	pingTicker *time.Ticker
+
 	// Logger
 	log *zap.Logger
 
@@ -94,12 +97,15 @@ func NewHub(log *zap.Logger) *Hub {
 		register:    make(chan *Client),
 		unregister:  make(chan *Client),
 		shutdown:    make(chan struct{}),
+		pingTicker:  time.NewTicker(30 * time.Second),
 		log:         log,
 	}
 }
 
 // Run starts the hub's main loop.
 func (h *Hub) Run() {
+	defer h.pingTicker.Stop()
+
 	for {
 		select {
 		case <-h.shutdown:
@@ -115,6 +121,39 @@ func (h *Hub) Run() {
 
 		case message := <-h.broadcast:
 			h.broadcastMessage(message)
+
+		case <-h.pingTicker.C:
+			h.pingAllClients()
+		}
+	}
+}
+
+// pingAllClients sends a ping message to every connected client to keep connections alive.
+func (h *Hub) pingAllClients() {
+	pingMsg := Message{
+		Type:      MessageTypePing,
+		Payload:   json.RawMessage(`{}`),
+		Timestamp: time.Now().UTC(),
+	}
+
+	msgBytes, err := json.Marshal(pingMsg)
+	if err != nil {
+		h.log.Error("failed to marshal ping message", zap.Error(err))
+		return
+	}
+
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+
+	for _, clients := range h.clients {
+		for client := range clients {
+			select {
+			case client.Send <- msgBytes:
+			default:
+				go func(c *Client) {
+					h.unregister <- c
+				}(client)
+			}
 		}
 	}
 }

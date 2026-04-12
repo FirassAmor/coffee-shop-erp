@@ -177,6 +177,10 @@
     "reduceStockTooltip": "Réduire le stock",
     "addBoxesTooltip": "Ajouter des boîtes",
     "useBoxTooltip": "Utiliser une boîte",
+    "addStockBtn": "Ajouter",
+    "reduceStockBtn": "Réduire",
+    "addBoxesBtn": "Ajouter",
+    "useBoxBtn": "Utiliser",
     "reducingDots": "Réduction...",
     "receivingDots": "Réception...",
     "processingDots": "Traitement...",
@@ -344,6 +348,12 @@
     "portionsAvailable": "{{count}} portions disponibles",
     "stockInStock": "En stock",
     "stockLow": "Faible",
-    "stockOut": "Rupture"
+    "stockOut": "Rupture",
+    "supplyCount": "{{count}} fourniture",
+    "supplyCount_one": "{{count}} fourniture",
+    "supplyCount_other": "{{count}} fournitures",
+    "supplyCount_plural": "{{count}} fournitures",
+    "suppliesActivated": "{{count}} fourniture(s) activée(s)",
+    "suppliesDeactivated": "{{count}} fourniture(s) désactivée(s)"
   }
 }

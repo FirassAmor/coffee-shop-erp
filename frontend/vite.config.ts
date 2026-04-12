@@ -54,7 +54,7 @@ export default defineConfig({
   // Build configuration
   build: {
     outDir: 'dist',
-    sourcemap: true,
+    sourcemap: false,
     // Rollup options for code splitting
     rollupOptions: {
       output: {

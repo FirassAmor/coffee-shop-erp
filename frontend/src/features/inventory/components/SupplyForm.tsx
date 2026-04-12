@@ -1,11 +1,14 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Save, Plus, AlertTriangle, Box } from 'lucide-react';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Save, AlertTriangle, Box } from 'lucide-react';
 import { BackIconButton } from '../../../components/ui/BackIconButton';
 import { Select } from '@/components/ui/Select';
 import { useInventoryStore } from '@/store/inventoryStore';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { supplySchema, type SupplyFormValues } from '@/lib/schemas';
 import type {
   Supply,
   SupplyCategory,
@@ -37,26 +40,6 @@ const UNITS: { value: string; tKey: string }[] = [
   { value: 'Bundle', tKey: 'inventory.supUnitBundle' },
 ];
 
-interface FormData {
-  name: string;
-  category: SupplyCategory | '';
-  unit: string;
-  itemsPerUnit: number | null;
-  currentBoxes: number | '';
-  minimumAlertBoxes: number | '';
-  costPerUnit: number | '';
-}
-
-interface FormErrors {
-  name?: string;
-  category?: string;
-  unit?: string;
-  itemsPerUnit?: string;
-  currentBoxes?: string;
-  minimumAlertBoxes?: string;
-  costPerUnit?: string;
-}
-
 // ============================================================================
 // Sub-Components
 // ============================================================================
@@ -75,11 +58,19 @@ function FormField({ label, htmlFor, error, required, hint, children }: FormFiel
     <div className="space-y-1">
       <label htmlFor={htmlFor} className="block text-sm font-medium text-gray-700">
         {label}
-        {required && <span className="text-red-500 ml-1">*</span>}
+        {required && (
+          <span className="text-red-500 ml-1" aria-hidden="true">
+            *
+          </span>
+        )}
       </label>
       {children}
       {hint && !error && <p className="text-xs text-gray-500">{hint}</p>}
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && (
+        <p className="text-xs text-red-600" role="alert">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
@@ -97,25 +88,34 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const { createSupply, updateSupply, error: storeError, clearError } = useInventoryStore();
+  const submitActionRef = useRef<'create' | 'addAnother'>('create');
 
-  const [formData, setFormData] = useState<FormData>({
-    name: '',
-    category: '',
-    unit: 'Box',
-    itemsPerUnit: null,
-    currentBoxes: '',
-    minimumAlertBoxes: '',
-    costPerUnit: '',
+  const {
+    register,
+    handleSubmit,
+    control,
+    watch,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<SupplyFormValues>({
+    resolver: zodResolver(supplySchema),
+    defaultValues: {
+      name: '',
+      unit: 'Box',
+      itemsPerUnit: null,
+      currentBoxes: undefined,
+      minimumAlertBoxes: undefined,
+      costPerUnit: undefined,
+    },
   });
 
-  const [errors, setErrors] = useState<FormErrors>({});
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [saveAndAddAnother, setSaveAndAddAnother] = useState(false);
+  const watchedCategory = watch('category');
+  const watchedUnit = watch('unit');
 
-  // Initialize form with supply data in edit mode
+  // Initialize form for edit mode
   useEffect(() => {
     if (mode === 'edit' && supply) {
-      setFormData({
+      reset({
         name: supply.name,
         category: supply.category,
         unit: supply.unit,
@@ -125,113 +125,45 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
         costPerUnit: supply.costPerUnit,
       });
     }
-  }, [mode, supply]);
+  }, [mode, supply, reset]);
 
-  // Clear store error on mount
   useEffect(() => {
     clearError();
   }, [clearError]);
 
-  // Validate form
-  const validate = (): boolean => {
-    const newErrors: FormErrors = {};
-
-    if (!formData.name.trim()) {
-      newErrors.name = t('inventory.nameRequired');
-    } else if (formData.name.length > 200) {
-      newErrors.name = t('inventory.nameTooLong');
-    }
-
-    if (!formData.category) {
-      newErrors.category = t('inventory.categoryRequired');
-    }
-
-    if (!formData.unit.trim()) {
-      newErrors.unit = t('inventory.unitRequired');
-    }
-
-    if (Number(formData.currentBoxes) < 0) {
-      newErrors.currentBoxes = t('inventory.stockNegative');
-    }
-
-    if (Number(formData.minimumAlertBoxes) < 0) {
-      newErrors.minimumAlertBoxes = t('inventory.minimumNegative');
-    }
-
-    if (Number(formData.costPerUnit) < 0) {
-      newErrors.costPerUnit = t('inventory.costNegative');
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  // Handle input changes
-  const handleChange = (field: keyof FormData, value: string | number | null) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-
-    // Clear field error when user types
-    if (errors[field]) {
-      setErrors((prev) => ({ ...prev, [field]: undefined }));
-    }
-  };
-
-  // Handle form submission
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!validate()) {
-      return;
-    }
-
-    setIsSubmitting(true);
-
+  const onSubmit = async (data: SupplyFormValues) => {
     try {
       if (mode === 'create') {
         const input: CreateSupplyInput = {
-          name: formData.name.trim(),
-          category: formData.category as SupplyCategory,
-          unit: formData.unit,
-          // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
-          itemsPerUnit: formData.itemsPerUnit || undefined,
-          currentBoxes: Number(formData.currentBoxes),
-          minimumAlertBoxes: Number(formData.minimumAlertBoxes),
-          costPerUnit: Number(formData.costPerUnit),
+          name: data.name.trim(),
+          category: data.category as SupplyCategory,
+          unit: data.unit,
+          itemsPerUnit: data.itemsPerUnit ?? undefined,
+          currentBoxes: data.currentBoxes,
+          minimumAlertBoxes: data.minimumAlertBoxes,
+          costPerUnit: data.costPerUnit,
         };
         await createSupply(input);
-
-        if (saveAndAddAnother) {
-          setFormData({
-            name: '',
-            category: formData.category,
-            unit: formData.unit,
-            itemsPerUnit: null,
-            currentBoxes: '',
-            minimumAlertBoxes: '',
-            costPerUnit: '',
-          });
-          setSaveAndAddAnother(false);
+        if (submitActionRef.current === 'addAnother') {
+          reset();
         } else {
           navigate('/inventory/supplies');
         }
         // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
       } else if (mode === 'edit' && supply) {
         const input: UpdateSupplyInput = {
-          name: formData.name.trim(),
-          category: formData.category as SupplyCategory,
-          unit: formData.unit,
-          // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
-          itemsPerUnit: formData.itemsPerUnit || undefined,
-          minimumAlertBoxes: Number(formData.minimumAlertBoxes),
-          costPerUnit: Number(formData.costPerUnit),
+          name: data.name.trim(),
+          category: data.category as SupplyCategory,
+          unit: data.unit,
+          itemsPerUnit: data.itemsPerUnit ?? undefined,
+          minimumAlertBoxes: data.minimumAlertBoxes,
+          costPerUnit: data.costPerUnit,
         };
         await updateSupply(supply.id, input);
         navigate(`/inventory/supplies/${supply.id}`);
       }
     } catch {
       // Error is handled by the store
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
@@ -258,19 +190,22 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
 
       {/* Error Alert */}
       {storeError && (
-        <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-red-700">
+        <div
+          className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-red-700"
+          role="alert"
+        >
           <div className="flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5" />
+            <AlertTriangle className="h-5 w-5" aria-hidden="true" />
             <span>{storeError}</span>
           </div>
         </div>
       )}
 
       {/* Form */}
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate>
         <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
           <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-gray-900">
-            <Box className="h-5 w-5 text-purple-600" />
+            <Box className="h-5 w-5 text-purple-600" aria-hidden="true" />
             {t('inventory.basicInfo')}
           </h2>
 
@@ -279,16 +214,14 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
             <FormField
               label={t('inventory.supplyName')}
               htmlFor="name"
-              error={errors.name}
+              error={errors.name?.message}
               required
             >
               <input
                 id="name"
                 type="text"
-                value={formData.name}
-                onChange={(e) => {
-                  handleChange('name', e.target.value);
-                }}
+                aria-invalid={!!errors.name}
+                {...register('name')}
                 placeholder="e.g., 12oz Paper Cups"
                 className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                   errors.name
@@ -302,31 +235,38 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
             <FormField
               label={t('common.category')}
               htmlFor="category"
-              error={errors.category}
+              error={errors.category?.message}
               required
             >
-              <Select
-                id="category"
-                value={formData.category}
-                onChange={(e) => {
-                  handleChange('category', e.target.value);
-                }}
-                className={
-                  errors.category
-                    ? 'border-red-300 focus:border-red-500 focus:ring-red-500/20'
-                    : undefined
-                }
-              >
-                <option value="">{t('inventory.selectCategory')}</option>
-                {CATEGORIES.map((cat) => (
-                  <option key={cat.value} value={cat.value}>
-                    {t(cat.tKey)}
-                  </option>
-                ))}
-              </Select>
-              {formData.category && (
+              <Controller
+                name="category"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    id="category"
+                    value={(field.value as string | undefined) ?? ''}
+                    onChange={(e) => {
+                      field.onChange(e.target.value);
+                    }}
+                    aria-invalid={!!errors.category}
+                    className={
+                      errors.category
+                        ? 'border-red-300 focus:border-red-500 focus:ring-red-500/20'
+                        : undefined
+                    }
+                  >
+                    <option value="">{t('inventory.selectCategory')}</option>
+                    {CATEGORIES.map((cat) => (
+                      <option key={cat.value} value={cat.value}>
+                        {t(cat.tKey)}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              />
+              {(watchedCategory as string | undefined) && (
                 <p className="mt-1 text-xs text-gray-500">
-                  {t(CATEGORIES.find((c) => c.value === formData.category)?.descKey ?? '')}
+                  {t(CATEGORIES.find((c) => c.value === watchedCategory)?.descKey ?? '')}
                 </p>
               )}
             </FormField>
@@ -335,51 +275,60 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
             <FormField
               label={t('inventory.unitTypeLabel')}
               htmlFor="unit"
-              error={errors.unit}
+              error={errors.unit?.message}
               required
               hint={t('inventory.unitTypeHint')}
             >
-              <Select
-                id="unit"
-                value={formData.unit}
-                onChange={(e) => {
-                  handleChange('unit', e.target.value);
-                }}
-                className={
-                  errors.unit
-                    ? 'border-red-300 focus:border-red-500 focus:ring-red-500/20'
-                    : undefined
-                }
-              >
-                {UNITS.map((unit) => (
-                  <option key={unit.value} value={unit.value}>
-                    {t(unit.tKey)}
-                  </option>
-                ))}
-              </Select>
+              <Controller
+                name="unit"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    id="unit"
+                    value={field.value}
+                    onChange={(e) => {
+                      field.onChange(e.target.value);
+                    }}
+                    aria-invalid={!!errors.unit}
+                    className={
+                      errors.unit
+                        ? 'border-red-300 focus:border-red-500 focus:ring-red-500/20'
+                        : undefined
+                    }
+                  >
+                    {UNITS.map((unit) => (
+                      <option key={unit.value} value={unit.value}>
+                        {t(unit.tKey)}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              />
             </FormField>
 
             {/* Items Per Unit */}
             <FormField
               label={t('inventory.itemsPerUnitOptional')}
               htmlFor="itemsPerUnit"
-              error={errors.itemsPerUnit}
+              error={errors.itemsPerUnit?.message}
               hint={t('inventory.itemsPerUnitHint')}
             >
-              <input
-                id="itemsPerUnit"
-                type="number"
-                min="1"
-                // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
-                value={formData.itemsPerUnit || ''}
-                onChange={(e) => {
-                  handleChange(
-                    'itemsPerUnit',
-                    e.target.value ? Number.parseInt(e.target.value, 10) : null
-                  );
-                }}
-                placeholder="Leave empty if not applicable"
-                className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+              <Controller
+                name="itemsPerUnit"
+                control={control}
+                render={({ field }) => (
+                  <input
+                    id="itemsPerUnit"
+                    type="number"
+                    min="1"
+                    value={field.value ?? ''}
+                    onChange={(e) => {
+                      field.onChange(e.target.value ? Number.parseInt(e.target.value, 10) : null);
+                    }}
+                    placeholder="Leave empty if not applicable"
+                    className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+                  />
+                )}
               />
             </FormField>
           </div>
@@ -395,23 +344,18 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
             {/* Initial Stock (only for create mode) */}
             {mode === 'create' && (
               <FormField
-                label={t('inventory.initialStockUnits', { unit: formData.unit })}
+                label={t('inventory.initialStockUnits', { unit: watchedUnit })}
                 htmlFor="currentBoxes"
-                error={errors.currentBoxes}
+                error={errors.currentBoxes?.message}
                 hint={t('inventory.initialStockHint')}
               >
                 <input
                   id="currentBoxes"
                   type="number"
                   min="0"
-                  value={formData.currentBoxes}
                   placeholder="0"
-                  onChange={(e) => {
-                    handleChange(
-                      'currentBoxes',
-                      e.target.value === '' ? '' : Number.parseInt(e.target.value, 10)
-                    );
-                  }}
+                  aria-invalid={!!errors.currentBoxes}
+                  {...register('currentBoxes', { valueAsNumber: true })}
                   className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                     errors.currentBoxes
                       ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
@@ -423,23 +367,18 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
 
             {/* Minimum Alert Threshold */}
             <FormField
-              label={t('inventory.minimumThresholdUnits', { unit: formData.unit })}
+              label={t('inventory.minimumThresholdUnits', { unit: watchedUnit })}
               htmlFor="minimumAlertBoxes"
-              error={errors.minimumAlertBoxes}
+              error={errors.minimumAlertBoxes?.message}
               hint={t('inventory.minimumThresholdHint')}
             >
               <input
                 id="minimumAlertBoxes"
                 type="number"
                 min="0"
-                value={formData.minimumAlertBoxes}
                 placeholder="0"
-                onChange={(e) => {
-                  handleChange(
-                    'minimumAlertBoxes',
-                    e.target.value === '' ? '' : Number.parseInt(e.target.value, 10)
-                  );
-                }}
+                aria-invalid={!!errors.minimumAlertBoxes}
+                {...register('minimumAlertBoxes', { valueAsNumber: true })}
                 className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                   errors.minimumAlertBoxes
                     ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
@@ -450,9 +389,9 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
 
             {/* Cost per Unit */}
             <FormField
-              label={t('inventory.costPerUnitUnitDollar', { unit: formData.unit })}
+              label={t('inventory.costPerUnitUnitDollar', { unit: watchedUnit })}
               htmlFor="costPerUnit"
-              error={errors.costPerUnit}
+              error={errors.costPerUnit?.message}
               hint={t('inventory.costHint')}
             >
               <div className="relative">
@@ -462,14 +401,9 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
                   type="number"
                   min="0"
                   step="0.01"
-                  value={formData.costPerUnit}
                   placeholder="0.00"
-                  onChange={(e) => {
-                    handleChange(
-                      'costPerUnit',
-                      e.target.value === '' ? '' : Number.parseFloat(e.target.value)
-                    );
-                  }}
+                  aria-invalid={!!errors.costPerUnit}
+                  {...register('costPerUnit', { valueAsNumber: true })}
                   className={`w-full rounded-lg border py-2 pl-8 pr-4 focus:outline-none focus:ring-1 ${
                     errors.costPerUnit
                       ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
@@ -482,48 +416,48 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
         </div>
 
         {/* Actions */}
-        <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              navigate(-1);
+            }}
+            className="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+          >
+            {t('common.cancel')}
+          </button>
           {mode === 'create' && (
             <button
               type="submit"
-              onClick={() => {
-                setSaveAndAddAnother(true);
-              }}
               disabled={isSubmitting}
-              className="flex w-full items-center justify-center gap-2 rounded-lg border border-primary-300 bg-primary-50 px-4 py-2 text-sm font-medium text-primary-700 hover:bg-primary-100 disabled:opacity-50"
+              onClick={() => {
+                submitActionRef.current = 'addAnother';
+              }}
+              className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-primary-600 bg-white px-4 py-2 text-sm font-medium text-primary-600 shadow-sm hover:bg-primary-50 disabled:opacity-50"
             >
-              <Plus className="h-4 w-4" />
               {t('inventory.saveAndAddAnother')}
             </button>
           )}
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                navigate(-1);
-              }}
-              className="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-            >
-              {t('common.cancel')}
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary-700 disabled:opacity-50"
-            >
-              {isSubmitting ? (
-                <>
-                  <LoadingSpinner size="sm" />
-                  {t('common.saving')}
-                </>
-              ) : (
-                <>
-                  <Save className="h-4 w-4" />
-                  {mode === 'create' ? t('inventory.createSupply') : t('inventory.saveChanges')}
-                </>
-              )}
-            </button>
-          </div>
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            onClick={() => {
+              submitActionRef.current = 'create';
+            }}
+            className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary-700 disabled:opacity-50"
+          >
+            {isSubmitting ? (
+              <>
+                <LoadingSpinner size="sm" />
+                {t('common.saving')}
+              </>
+            ) : (
+              <>
+                <Save className="h-4 w-4" aria-hidden="true" />
+                {mode === 'create' ? t('inventory.createSupply') : t('inventory.saveChanges')}
+              </>
+            )}
+          </button>
         </div>
       </form>
     </div>
