@@ -9,6 +9,7 @@ import {
   Search,
   Coffee,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
 import { useClaimStore } from '@/store/claimStore';
@@ -17,45 +18,45 @@ import type { ClaimType, ClaimCategory, MenuItem } from '@/types';
 
 const CLAIM_TYPES: {
   value: ClaimType;
-  label: string;
+  labelKey: string;
   icon: typeof AlertTriangle;
-  description: string;
+  descKey: string;
 }[] = [
   {
     value: 'PRODUCT_QUALITY',
-    label: 'Product Issue',
+    labelKey: 'claims.form.typeProductIssue',
     icon: AlertTriangle,
-    description: 'Wrong item, quality, or missing',
+    descKey: 'claims.form.typeProductIssueDesc',
   },
   {
     value: 'SERVICE',
-    label: 'Service Issue',
+    labelKey: 'claims.form.typeServiceIssue',
     icon: MessageSquare,
-    description: 'Speed, staff, or cleanliness',
+    descKey: 'claims.form.typeServiceIssueDesc',
   },
   {
     value: 'GENERAL_FEEDBACK',
-    label: 'Feedback',
+    labelKey: 'claims.form.typeFeedback',
     icon: ThumbsUp,
-    description: 'Compliments or suggestions',
+    descKey: 'claims.form.typeFeedbackDesc',
   },
 ];
 
-const CATEGORIES_BY_TYPE: Record<ClaimType, { value: ClaimCategory; label: string }[]> = {
+const CATEGORIES_BY_TYPE: Record<ClaimType, { value: ClaimCategory; labelKey: string }[]> = {
   PRODUCT_QUALITY: [
-    { value: 'FOOD_QUALITY', label: 'Food Quality' },
-    { value: 'WRONG_ITEM', label: 'Wrong Item' },
-    { value: 'MISSING_ITEM', label: 'Missing Item' },
+    { value: 'FOOD_QUALITY', labelKey: 'claims.foodQuality' },
+    { value: 'WRONG_ITEM', labelKey: 'claims.wrongItem' },
+    { value: 'MISSING_ITEM', labelKey: 'claims.missingItem' },
   ],
   SERVICE: [
-    { value: 'SLOW_SERVICE', label: 'Slow Service' },
-    { value: 'RUDE_STAFF', label: 'Rude Staff' },
-    { value: 'CLEANLINESS', label: 'Cleanliness' },
+    { value: 'SLOW_SERVICE', labelKey: 'claims.slowService' },
+    { value: 'RUDE_STAFF', labelKey: 'claims.rudeStaff' },
+    { value: 'CLEANLINESS', labelKey: 'claims.cleanliness' },
   ],
   GENERAL_FEEDBACK: [
-    { value: 'COMPLIMENT', label: 'Compliment' },
-    { value: 'SUGGESTION', label: 'Suggestion' },
-    { value: 'OTHER', label: 'Other' },
+    { value: 'COMPLIMENT', labelKey: 'claims.compliment' },
+    { value: 'SUGGESTION', labelKey: 'claims.suggestion' },
+    { value: 'OTHER', labelKey: 'claims.other' },
   ],
 };
 
@@ -72,6 +73,7 @@ export function CustomerClaimForm({
   restaurantSlug,
   onClose,
 }: CustomerClaimFormProps) {
+  const { t } = useTranslation();
   const submitClaim = useClaimStore((s) => s.submitClaim);
 
   const [claimType, setClaimType] = useState<ClaimType>('PRODUCT_QUALITY');
@@ -148,11 +150,11 @@ export function CustomerClaimForm({
     setError('');
 
     if (!title.trim()) {
-      setError('Title is required');
+      setError(t('claims.form.titleRequired'));
       return;
     }
     if (!description.trim() || description.trim().length < 20) {
-      setError('Description must be at least 20 characters');
+      setError(t('claims.form.descriptionRequired'));
       return;
     }
 
@@ -173,7 +175,7 @@ export function CustomerClaimForm({
       });
       setSubmitted(true);
     } catch (err) {
-      setError((err as Error).message || 'Failed to submit. Please try again.');
+      setError((err as Error).message || t('claims.form.submitError'));
     } finally {
       setSubmitting(false);
     }
@@ -186,12 +188,10 @@ export function CustomerClaimForm({
           <div className="h-16 w-16 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-4">
             <CheckCircle className="h-8 w-8 text-green-500" />
           </div>
-          <h2 className="text-xl font-bold text-gray-900 mb-2">Thank you!</h2>
-          <p className="text-sm text-gray-500 mb-6">
-            We&apos;ve received your feedback and will review it soon.
-          </p>
+          <h2 className="text-xl font-bold text-gray-900 mb-2">{t('claims.form.successTitle')}</h2>
+          <p className="text-sm text-gray-500 mb-6">{t('claims.form.successMessage')}</p>
           <Button onClick={onClose} className="w-full !py-3 !rounded-xl">
-            Back to Menu
+            {t('claims.form.backToMenu')}
           </Button>
         </div>
       </div>
@@ -204,8 +204,8 @@ export function CustomerClaimForm({
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b sticky top-0 bg-white rounded-t-2xl z-10">
           <div>
-            <h2 className="text-lg font-bold text-gray-900">Give Feedback</h2>
-            <p className="text-sm text-gray-500">We value your input</p>
+            <h2 className="text-lg font-bold text-gray-900">{t('claims.form.title')}</h2>
+            <p className="text-sm text-gray-500">{t('claims.form.subtitle')}</p>
           </div>
           <button
             onClick={onClose}
@@ -219,18 +219,18 @@ export function CustomerClaimForm({
           {/* Claim Type - visual cards */}
           <div>
             <label className="block text-sm font-semibold text-gray-800 mb-2.5">
-              What is this about?
+              {t('claims.form.whatIsAbout')}
             </label>
             <div className="space-y-2">
-              {CLAIM_TYPES.map((t) => {
-                const Icon = t.icon;
-                const isActive = claimType === t.value;
+              {CLAIM_TYPES.map((ct) => {
+                const Icon = ct.icon;
+                const isActive = claimType === ct.value;
                 return (
                   <button
-                    key={t.value}
+                    key={ct.value}
                     type="button"
                     onClick={() => {
-                      handleTypeChange(t.value);
+                      handleTypeChange(ct.value);
                     }}
                     className={`w-full flex items-center gap-3 p-3.5 rounded-xl border-2 text-left transition-all ${
                       isActive
@@ -249,9 +249,9 @@ export function CustomerClaimForm({
                       <span
                         className={`text-sm font-medium ${isActive ? 'text-amber-800' : 'text-gray-700'}`}
                       >
-                        {t.label}
+                        {t(ct.labelKey)}
                       </span>
-                      <p className="text-xs text-gray-500">{t.description}</p>
+                      <p className="text-xs text-gray-500">{t(ct.descKey)}</p>
                     </div>
                   </button>
                 );
@@ -261,7 +261,9 @@ export function CustomerClaimForm({
 
           {/* Category */}
           <div>
-            <label className="block text-sm font-semibold text-gray-800 mb-1.5">Category</label>
+            <label className="block text-sm font-semibold text-gray-800 mb-1.5">
+              {t('claims.form.category')}
+            </label>
             <Select
               value={category}
               onChange={(e) => {
@@ -270,7 +272,7 @@ export function CustomerClaimForm({
             >
               {CATEGORIES_BY_TYPE[claimType].map((cat) => (
                 <option key={cat.value} value={cat.value}>
-                  {cat.label}
+                  {t(cat.labelKey)}
                 </option>
               ))}
             </Select>
@@ -280,15 +282,16 @@ export function CustomerClaimForm({
           {claimType === 'PRODUCT_QUALITY' && restaurantSlug && (
             <div>
               <label className="block text-sm font-semibold text-gray-800 mb-1.5">
-                Which product? <span className="text-xs font-normal text-gray-500">(optional)</span>
+                {t('claims.form.whichProduct')}{' '}
+                <span className="text-xs font-normal text-gray-500">
+                  {t('claims.form.whichProductOptional')}
+                </span>
               </label>
-              <p className="text-xs text-gray-500 mb-2">
-                Selecting a product helps us improve quality and track issues.
-              </p>
+              <p className="text-xs text-gray-500 mb-2">{t('claims.form.whichProductHint')}</p>
               {menuItemsLoading ? (
                 <div className="flex items-center gap-2 text-sm text-gray-500 py-2">
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Loading menu items...
+                  {t('claims.form.loadingMenuItems')}
                 </div>
               ) : menuItems.length > 0 ? (
                 <div>
@@ -296,7 +299,7 @@ export function CustomerClaimForm({
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
                     <input
                       type="text"
-                      placeholder="Search menu items..."
+                      placeholder={t('claims.form.searchMenuItems')}
                       value={menuItemSearch}
                       onChange={(e) => {
                         setMenuItemSearch(e.target.value);
@@ -337,12 +340,14 @@ export function CustomerClaimForm({
                       </button>
                     ))}
                     {filteredMenuItems.length === 0 && (
-                      <p className="text-sm text-gray-400 text-center py-2">No items found</p>
+                      <p className="text-sm text-gray-400 text-center py-2">
+                        {t('claims.form.noItemsFound')}
+                      </p>
                     )}
                   </div>
                   {selectedMenuItemName && (
                     <p className="text-xs text-amber-700 mt-1.5">
-                      Selected: <span className="font-medium">{selectedMenuItemName}</span>
+                      {t('claims.form.selected', { name: selectedMenuItemName })}
                     </p>
                   )}
                 </div>
@@ -353,7 +358,7 @@ export function CustomerClaimForm({
           {/* Title */}
           <div>
             <label className="block text-sm font-semibold text-gray-800 mb-1.5">
-              Title <span className="text-red-500">*</span>
+              {t('claims.form.titleLabel')} <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
@@ -361,7 +366,7 @@ export function CustomerClaimForm({
               onChange={(e) => {
                 setTitle(e.target.value);
               }}
-              placeholder="Brief summary of your feedback"
+              placeholder={t('claims.form.titlePlaceholder')}
               maxLength={255}
               className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
             />
@@ -370,28 +375,31 @@ export function CustomerClaimForm({
           {/* Description */}
           <div>
             <label className="block text-sm font-semibold text-gray-800 mb-1.5">
-              Description <span className="text-red-500">*</span>
+              {t('claims.form.descriptionLabel')} <span className="text-red-500">*</span>
             </label>
             <textarea
               value={description}
               onChange={(e) => {
                 setDescription(e.target.value);
               }}
-              placeholder="Please describe in detail what happened..."
+              placeholder={t('claims.form.descriptionPlaceholder')}
               rows={4}
               className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm resize-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
             />
             <p
               className={`text-xs mt-1 ${description.length >= 20 ? 'text-green-600' : 'text-gray-400'}`}
             >
-              {description.length}/20 characters minimum
+              {t('claims.form.descriptionMinChars', { count: description.length })}
             </p>
           </div>
 
           {/* Contact Info (optional) - collapsible feel */}
           <div className="bg-gray-50 rounded-xl p-4">
             <p className="text-sm font-semibold text-gray-800 mb-3">
-              Contact info <span className="text-xs font-normal text-gray-500">(optional)</span>
+              {t('claims.form.contactInfo')}{' '}
+              <span className="text-xs font-normal text-gray-500">
+                {t('claims.form.contactInfoOptional')}
+              </span>
             </p>
             <div className="space-y-2.5">
               <input
@@ -400,7 +408,7 @@ export function CustomerClaimForm({
                 onChange={(e) => {
                   setCustomerName(e.target.value);
                 }}
-                placeholder="Your name"
+                placeholder={t('claims.form.namePlaceholder')}
                 className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-white"
               />
               <input
@@ -409,7 +417,7 @@ export function CustomerClaimForm({
                 onChange={(e) => {
                   setCustomerEmail(e.target.value);
                 }}
-                placeholder="Email address"
+                placeholder={t('claims.form.emailPlaceholder')}
                 className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-white"
               />
               <input
@@ -418,7 +426,7 @@ export function CustomerClaimForm({
                 onChange={(e) => {
                   setCustomerPhone(e.target.value);
                 }}
-                placeholder="Phone number"
+                placeholder={t('claims.form.phonePlaceholder')}
                 className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-white"
               />
             </div>
@@ -430,11 +438,11 @@ export function CustomerClaimForm({
           {/* Actions */}
           <div className="flex gap-2 pt-1 pb-2">
             <Button type="button" variant="ghost" onClick={onClose} className="flex-1 !rounded-xl">
-              Cancel
+              {t('claims.form.cancel')}
             </Button>
             <Button type="submit" disabled={submitting} className="flex-1 !rounded-xl">
               {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-              Submit
+              {t('claims.form.submit')}
             </Button>
           </div>
         </form>

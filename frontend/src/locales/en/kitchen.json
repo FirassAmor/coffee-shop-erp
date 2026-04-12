@@ -36,6 +36,9 @@
     "serveAll": "Serve All ({{count}})",
     "refreshOrders": "Refresh orders",
     "cancelFailed": "Failed to cancel order",
+    "cancelConfirmTitle": "Cancel Order",
+    "cancelConfirmDesc": "Cancel order #{{number}}? This action cannot be undone.",
+    "cancelReasonPlaceholder": "Reason for cancellation (optional)",
     "errorOccurred": "An error occurred. Please try again."
   }
 }

@@ -47,6 +47,8 @@ export function OrderStatusCard({ order }: OrderStatusCardProps) {
   const cancelOrder = useCancelOrder();
   const [requesting, setRequesting] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [cancelReason, setCancelReason] = useState('');
 
   const canCancel = order.status === 'pending' || order.status === 'confirmed';
 
@@ -67,10 +69,12 @@ export function OrderStatusCard({ order }: OrderStatusCardProps) {
     }
   };
 
-  const handleCancel = async () => {
+  const handleCancelConfirm = async () => {
     setCancelling(true);
     try {
-      await cancelOrder(order.id);
+      await cancelOrder(order.id, cancelReason);
+      setShowCancelModal(false);
+      setCancelReason('');
       toast.success(t('customerOrder.toast.orderCancelled'));
     } catch {
       toast.error(t('customerOrder.toast.cancelFailed'));
@@ -184,19 +188,13 @@ export function OrderStatusCard({ order }: OrderStatusCardProps) {
         {canCancel && (
           <button
             onClick={() => {
-              void handleCancel();
+              setShowCancelModal(true);
             }}
             disabled={cancelling}
             className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold border-2 border-red-200 text-red-500 bg-red-50 hover:bg-red-100 transition-all active:scale-[0.98] disabled:opacity-70"
           >
-            {cancelling ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <XCircle className="w-4 h-4" />
-            )}
-            {cancelling
-              ? t('customerOrder.orders.cancelling')
-              : t('customerOrder.orders.cancelOrder')}
+            <XCircle className="w-4 h-4" />
+            {t('customerOrder.orders.cancelOrder')}
           </button>
         )}
 
@@ -238,6 +236,52 @@ export function OrderStatusCard({ order }: OrderStatusCardProps) {
           </div>
         )}
       </div>
+
+      {/* Cancel confirmation modal */}
+      {showCancelModal && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4">
+            <h3 className="text-lg font-bold text-gray-900">
+              {t('customerOrder.cancelConfirmTitle')}
+            </h3>
+            <p className="text-sm text-gray-600">{t('customerOrder.cancelConfirmDesc')}</p>
+            <textarea
+              value={cancelReason}
+              onChange={(e) => {
+                setCancelReason(e.target.value);
+              }}
+              placeholder={t('customerOrder.cancelReasonPlaceholder')}
+              rows={2}
+              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-300 resize-none"
+            />
+            <div className="flex gap-3">
+              <button
+                className="flex-1 py-2.5 rounded-xl border-2 border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                onClick={() => {
+                  setShowCancelModal(false);
+                  setCancelReason('');
+                }}
+                disabled={cancelling}
+              >
+                {t('customerOrder.cancelModalBack')}
+              </button>
+              <button
+                className="flex-1 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 text-white text-sm font-semibold disabled:opacity-50 flex items-center justify-center gap-2"
+                onClick={() => {
+                  void handleCancelConfirm();
+                }}
+                disabled={cancelling}
+              >
+                {cancelling ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  t('customerOrder.orders.cancelOrder')
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

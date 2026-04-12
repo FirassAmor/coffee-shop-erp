@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect, forwardRef } from 'react';
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, Check, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { ChevronDown, Check, X, Filter } from 'lucide-react';
 import { twMerge } from 'tailwind-merge';
 
 export interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
@@ -311,3 +312,180 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
 );
 
 Select.displayName = 'Select';
+
+// ─── MultiSelectFilter ────────────────────────────────────────────────────────
+
+export interface MultiSelectFilterOption {
+  value: string;
+  label: string;
+}
+
+export interface MultiSelectFilterProps {
+  label: string;
+  options: MultiSelectFilterOption[];
+  selected: string[];
+  onChange: (values: string[]) => void;
+  className?: string;
+}
+
+export function MultiSelectFilter({
+  label,
+  options,
+  selected,
+  onChange,
+  className,
+}: MultiSelectFilterProps) {
+  const { t } = useTranslation();
+  const [isOpen, setIsOpen] = useState(false);
+  const [dropdownPosition, setDropdownPosition] = useState<DropdownPosition | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const dropdownRef = useRef<HTMLDivElement | null>(null);
+  const selectedSet = new Set(selected);
+  const hasSelection = selected.length > 0;
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (!triggerRef.current?.contains(target) && !dropdownRef.current?.contains(target)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => {
+      document.removeEventListener('mousedown', handler);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen || !triggerRef.current) {
+      return;
+    }
+    const rect = triggerRef.current.getBoundingClientRect();
+    const updatePos = () => {
+      if (!triggerRef.current) {
+        return;
+      }
+      const r = triggerRef.current.getBoundingClientRect();
+      setDropdownPosition({ top: r.bottom + 4, left: r.left, width: Math.max(r.width, 192) });
+    };
+    updatePos();
+    window.addEventListener('resize', updatePos);
+    window.addEventListener('scroll', updatePos, true);
+    return () => {
+      window.removeEventListener('resize', updatePos);
+      window.removeEventListener('scroll', updatePos, true);
+    };
+    void rect;
+  }, [isOpen]);
+
+  const toggle = (value: string) => {
+    if (selectedSet.has(value)) {
+      onChange(selected.filter((v) => v !== value));
+    } else {
+      onChange([...selected, value]);
+    }
+  };
+
+  const clearAll = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onChange([]);
+  };
+
+  return (
+    <div className={twMerge('relative', className)}>
+      <button
+        ref={triggerRef}
+        type="button"
+        onClick={() => {
+          setIsOpen((o) => !o);
+        }}
+        className={twMerge(
+          'flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
+          hasSelection
+            ? 'border-primary-300 bg-primary-50 text-primary-700'
+            : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50',
+          isOpen && 'ring-2 ring-primary-500/20'
+        )}
+      >
+        <Filter className="h-4 w-4 shrink-0" />
+        <span>{label}</span>
+        {hasSelection && (
+          <span className="rounded-full bg-primary-600 px-1.5 py-px text-xs leading-none text-white">
+            {selected.length}
+          </span>
+        )}
+        <ChevronDown
+          className={twMerge(
+            'h-4 w-4 shrink-0 transition-transform duration-150',
+            isOpen && 'rotate-180'
+          )}
+        />
+      </button>
+
+      {isOpen &&
+        dropdownPosition &&
+        createPortal(
+          <div
+            ref={dropdownRef}
+            className="fixed z-[140] rounded-lg border border-gray-200 bg-white shadow-lg"
+            style={{
+              top: dropdownPosition.top,
+              left: dropdownPosition.left,
+              minWidth: dropdownPosition.width,
+            }}
+          >
+            {/* Dropdown header */}
+            <div className="flex items-center justify-between border-b border-gray-100 px-3 py-2">
+              <span className="text-xs font-medium text-gray-500">
+                {selected.length > 0
+                  ? t('common.selected', { count: selected.length })
+                  : t('common.selectOptions')}
+              </span>
+              {hasSelection && (
+                <button
+                  type="button"
+                  onClick={clearAll}
+                  className="flex items-center gap-1 rounded px-1.5 py-0.5 text-xs text-gray-500 hover:bg-gray-100 hover:text-gray-700"
+                >
+                  <X className="h-3 w-3" />
+                  {t('common.clear')}
+                </button>
+              )}
+            </div>
+            {/* Options */}
+            <ul role="listbox" aria-multiselectable="true" className="max-h-60 overflow-auto py-1">
+              {options.map((opt) => {
+                const checked = selectedSet.has(opt.value);
+                return (
+                  <li key={opt.value} role="option" aria-selected={checked}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        toggle(opt.value);
+                      }}
+                      className={twMerge(
+                        'flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm transition-colors',
+                        'hover:bg-primary-50 hover:text-primary-700',
+                        checked ? 'font-medium text-primary-700' : 'text-gray-700'
+                      )}
+                    >
+                      <span
+                        className={twMerge(
+                          'flex h-4 w-4 shrink-0 items-center justify-center rounded border',
+                          checked ? 'border-primary-600 bg-primary-600' : 'border-gray-300 bg-white'
+                        )}
+                      >
+                        {checked && <Check className="h-3 w-3 text-white" />}
+                      </span>
+                      {opt.label}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>,
+          document.body
+        )}
+    </div>
+  );
+}

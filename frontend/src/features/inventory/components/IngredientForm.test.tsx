@@ -366,6 +366,8 @@ describe('IngredientForm', () => {
       await user.type(screen.getByLabelText(/ingredient name/i), 'New Coffee');
       await user.selectOptions(screen.getByLabelText(/category/i), 'COFFEE');
       await user.selectOptions(screen.getByLabelText(/purchase unit/i), 'Bag');
+      await user.clear(screen.getByLabelText(/portions per unit/i));
+      await user.type(screen.getByLabelText(/portions per unit/i), '100');
 
       await user.click(screen.getByRole('button', { name: /create ingredient/i }));
 
@@ -441,6 +443,8 @@ describe('IngredientForm', () => {
       await user.type(screen.getByLabelText(/ingredient name/i), 'New Coffee');
       await user.selectOptions(screen.getByLabelText(/category/i), 'COFFEE');
       await user.selectOptions(screen.getByLabelText(/purchase unit/i), 'Bag');
+      await user.clear(screen.getByLabelText(/portions per unit/i));
+      await user.type(screen.getByLabelText(/portions per unit/i), '100');
 
       await user.click(screen.getByRole('button', { name: /create ingredient/i }));
 
@@ -470,6 +474,8 @@ describe('IngredientForm', () => {
       await user.type(screen.getByLabelText(/ingredient name/i), 'New Coffee');
       await user.selectOptions(screen.getByLabelText(/category/i), 'COFFEE');
       await user.selectOptions(screen.getByLabelText(/purchase unit/i), 'Bag');
+      await user.clear(screen.getByLabelText(/portions per unit/i));
+      await user.type(screen.getByLabelText(/portions per unit/i), '100');
 
       await user.click(screen.getByRole('button', { name: /create ingredient/i }));
 

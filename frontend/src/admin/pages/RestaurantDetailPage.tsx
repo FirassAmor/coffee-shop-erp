@@ -162,6 +162,14 @@ export function RestaurantDetailPage() {
           >
             {t('admin.restaurants.setAccessSchedule')}
           </button>
+          <button
+            onClick={() => {
+              void handleImpersonate(restaurant.owner?.id ?? '');
+            }}
+            className="px-4 py-2 text-sm font-medium text-amber-700 bg-amber-50 border border-amber-300 rounded-lg hover:bg-amber-100"
+          >
+            {t('admin.restaurants.impersonate')}
+          </button>
           {restaurant.status === 'suspended' ? (
             <button
               onClick={handleActivate}

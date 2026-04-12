@@ -38,8 +38,8 @@ import type { Notification } from '@/types';
 const NAV_ITEMS = [
   { key: 'nav.dashboard', href: '/dashboard', icon: LayoutDashboard },
   { key: 'nav.menu', href: '/menu', icon: UtensilsCrossed },
-  { key: 'nav.orders', href: '/orders', icon: ClipboardList },
   { key: 'nav.tables', href: '/tables', icon: Grid3X3 },
+  { key: 'nav.orders', href: '/orders', icon: ClipboardList },
   { key: 'nav.kitchen', href: '/kitchen', icon: ChefHat },
   { key: 'nav.inventory', href: '/inventory', icon: Package },
   { key: 'nav.claims', href: '/claims', icon: MessageSquareWarning },

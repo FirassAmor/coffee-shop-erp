@@ -1,9 +1,10 @@
 import { useState, useMemo, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   Plus,
   Search,
-  Filter,
+  X,
   MoreVertical,
   Edit,
   Trash2,
@@ -15,7 +16,7 @@ import {
   ChevronRight,
   Box,
 } from 'lucide-react';
-import { Select } from '@/components/ui/Select';
+import { Select, MultiSelectFilter } from '@/components/ui/Select';
 import { ResponsiveButtonLink } from '@/components/ui/ResponsiveButton';
 import toast from 'react-hot-toast';
 import { useInventoryStore } from '@/store/inventoryStore';
@@ -28,21 +29,21 @@ import type { Supply, SupplyCategory, StockStatus } from '@/types/inventory';
 // Constants
 // ============================================================================
 
-const CATEGORIES: { value: SupplyCategory; label: string }[] = [
-  { value: 'CUPS', label: 'Cups' },
-  { value: 'LIDS', label: 'Lids' },
-  { value: 'NAPKINS', label: 'Napkins' },
-  { value: 'STRAWS', label: 'Straws' },
-  { value: 'BAGS', label: 'Bags' },
-  { value: 'UTENSILS', label: 'Utensils' },
-  { value: 'CLEANING', label: 'Cleaning' },
-  { value: 'OTHER', label: 'Other' },
+const CATEGORIES: { value: SupplyCategory; tKey: string }[] = [
+  { value: 'CUPS', tKey: 'inventory.catCups' },
+  { value: 'LIDS', tKey: 'inventory.catLids' },
+  { value: 'NAPKINS', tKey: 'inventory.catNapkins' },
+  { value: 'STRAWS', tKey: 'inventory.catStraws' },
+  { value: 'BAGS', tKey: 'inventory.catBags' },
+  { value: 'UTENSILS', tKey: 'inventory.catUtensils' },
+  { value: 'CLEANING', tKey: 'inventory.catCleaning' },
+  { value: 'OTHER', tKey: 'inventory.catOther' },
 ];
 
-const STATUS_OPTIONS: { value: StockStatus; label: string }[] = [
-  { value: 'IN_STOCK', label: 'In Stock' },
-  { value: 'LOW_STOCK', label: 'Low Stock' },
-  { value: 'OUT_OF_STOCK', label: 'Out of Stock' },
+const STATUS_OPTIONS: { value: StockStatus; tKey: string }[] = [
+  { value: 'IN_STOCK', tKey: 'inventory.statusInStock' },
+  { value: 'LOW_STOCK', tKey: 'inventory.statusLowStock' },
+  { value: 'OUT_OF_STOCK', tKey: 'inventory.statusOutOfStock' },
 ];
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
@@ -64,9 +65,12 @@ interface SortableHeaderProps {
 
 function SortableHeader({ label, field, currentSort, sortOrder, onSort }: SortableHeaderProps) {
   const isActive = currentSort === field;
+  const ariaSort = isActive ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none';
 
   return (
     <th
+      scope="col"
+      aria-sort={ariaSort}
       className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 cursor-pointer hover:bg-gray-100 select-none"
       onClick={() => {
         onSort(field);
@@ -106,6 +110,7 @@ function SupplyRow({
 }: SupplyRowProps) {
   const [showMenu, setShowMenu] = useState(false);
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const handleRowClick = () => {
     navigate(`/inventory/supplies/${supply.id}`);
@@ -161,7 +166,7 @@ function SupplyRow({
       <td className="px-4 py-3">
         <StockStatusBadge status={supply.stockStatus} size="sm" />
       </td>
-      <td className="px-4 py-3 text-gray-500 text-sm">
+      <td className="px-4 py-3 text-center text-gray-500 text-sm">
         &lt;{supply.minimumAlertBoxes} {supply.unit}s
       </td>
       <td
@@ -170,25 +175,29 @@ function SupplyRow({
           e.stopPropagation();
         }}
       >
-        <div className="flex items-center gap-1">
+        <div className="flex items-center justify-center gap-2">
           <button
             onClick={() => {
               onAddBoxes(supply);
             }}
-            className="rounded p-1.5 text-green-600 hover:bg-green-50"
-            title="Add Boxes"
+            className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold text-green-700 bg-green-100 hover:bg-green-200 transition-colors"
+            title={t('inventory.addBoxesTooltip')}
+            aria-label={t('inventory.addBoxesTooltip')}
           >
-            <TrendingUp className="h-4 w-4" />
+            <TrendingUp className="h-3.5 w-3.5" />
+            <span>{t('inventory.addBoxesBtn')}</span>
           </button>
           <button
             onClick={() => {
               onUseBox(supply);
             }}
-            className="rounded p-1.5 text-red-600 hover:bg-red-50"
-            title="Use Box"
+            className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold text-red-700 bg-red-100 hover:bg-red-200 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            title={t('inventory.useBoxTooltip')}
+            aria-label={t('inventory.useBoxTooltip')}
             disabled={supply.currentBoxes === 0}
           >
-            <TrendingDown className="h-4 w-4" />
+            <TrendingDown className="h-3.5 w-3.5" />
+            <span>{t('inventory.useBoxBtn')}</span>
           </button>
           <div className="relative">
             <button
@@ -361,17 +370,18 @@ function SupplyListSkeleton() {
 }
 
 function EmptyState() {
+  const { t } = useTranslation();
   return (
     <div className="rounded-xl border border-gray-200 bg-white py-16 text-center">
       <Box className="mx-auto h-12 w-12 text-gray-400" />
-      <h3 className="mt-4 text-lg font-medium text-gray-900">No supplies found</h3>
-      <p className="mt-2 text-gray-500">Get started by adding your first supply</p>
+      <h3 className="mt-4 text-lg font-medium text-gray-900">{t('inventory.noSuppliesFound')}</h3>
+      <p className="mt-2 text-gray-500">{t('inventory.addFirstSupply')}</p>
       <Link
         to="/inventory/supplies/new"
         className="mt-4 inline-flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
       >
         <Plus className="h-4 w-4" />
-        Add Supply
+        {t('inventory.addSupply')}
       </Link>
     </div>
   );
@@ -388,20 +398,19 @@ interface SupplyListProps {
 
 export function SupplyList({ onAddBoxes, onUseBox }: SupplyListProps) {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const { supplies, suppliesLoading, deleteSupply } = useInventoryStore();
   const [deleteTarget, setDeleteTarget] = useState<Supply | null>(null);
 
   // Local state
   const [search, setSearch] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState<SupplyCategory | null>(null);
-  const [statusFilter, setStatusFilter] = useState<StockStatus | null>(null);
+  const [categoryFilter, setCategoryFilter] = useState<SupplyCategory[]>([]);
+  const [statusFilter, setStatusFilter] = useState<StockStatus[]>([]);
   const [sortField, setSortField] = useState<SortField>('name');
   const [sortOrder, setSortOrder] = useState<SortOrder>('asc');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [showCategoryFilter, setShowCategoryFilter] = useState(false);
-  const [showStatusFilter, setShowStatusFilter] = useState(false);
 
   // Filter and sort
   const filteredSupplies = useMemo(() => {
@@ -418,13 +427,13 @@ export function SupplyList({ onAddBoxes, onUseBox }: SupplyListProps) {
     }
 
     // Category filter
-    if (categoryFilter) {
-      result = result.filter((sup) => sup.category === categoryFilter);
+    if (categoryFilter.length > 0) {
+      result = result.filter((sup) => (categoryFilter as string[]).includes(sup.category));
     }
 
     // Status filter
-    if (statusFilter) {
-      result = result.filter((sup) => sup.stockStatus === statusFilter);
+    if (statusFilter.length > 0) {
+      result = result.filter((sup) => (statusFilter as string[]).includes(sup.stockStatus));
     }
 
     // Sort
@@ -552,14 +561,14 @@ export function SupplyList({ onAddBoxes, onUseBox }: SupplyListProps) {
       {/* Header */}
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-gray-900">Supplies</h2>
+          <h2 className="text-xl font-bold text-gray-900">{t('inventory.suppliesTitle')}</h2>
           <p className="text-sm text-gray-500">
-            {filteredSupplies.length} supply item{filteredSupplies.length !== 1 ? 's' : ''}
+            {t('inventory.supplyCount', { count: filteredSupplies.length })}
           </p>
         </div>
         <ResponsiveButtonLink
           to="/inventory/supplies/new"
-          label="Add Supply"
+          label={t('inventory.addSupply')}
           icon={<Plus className="h-4 w-4" />}
           className="flex-shrink-0 shadow-sm"
         />
@@ -568,33 +577,35 @@ export function SupplyList({ onAddBoxes, onUseBox }: SupplyListProps) {
       {/* Bulk Actions */}
       {selectedIds.size > 0 && (
         <div className="flex items-center gap-4 rounded-lg bg-primary-50 px-4 py-2">
-          <span className="text-sm font-medium text-primary-700">{selectedIds.size} selected</span>
+          <span className="text-sm font-medium text-primary-700">
+            {t('inventory.selectedCount', { count: selectedIds.size })}
+          </span>
           <button
             onClick={() => {
               setSelectedIds(new Set());
             }}
             className="text-sm text-primary-600 hover:text-primary-700"
           >
-            Clear
+            {t('common.clear')}
           </button>
           <div className="h-4 w-px bg-primary-200" />
           <button
             onClick={() => {
-              toast.success(`${selectedIds.size} supply item(s) activated`);
+              toast.success(t('inventory.suppliesActivated', { count: selectedIds.size }));
               setSelectedIds(new Set());
             }}
             className="text-sm text-primary-600 hover:text-primary-700"
           >
-            Activate
+            {t('common.activate')}
           </button>
           <button
             onClick={() => {
-              toast.success(`${selectedIds.size} supply item(s) deactivated`);
+              toast.success(t('inventory.suppliesDeactivated', { count: selectedIds.size }));
               setSelectedIds(new Set());
             }}
             className="text-sm text-primary-600 hover:text-primary-700"
           >
-            Deactivate
+            {t('common.deactivate')}
           </button>
         </div>
       )}
@@ -605,156 +616,48 @@ export function SupplyList({ onAddBoxes, onUseBox }: SupplyListProps) {
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
           <input
             type="text"
-            placeholder="Search supplies..."
+            placeholder={t('inventory.searchSupplies')}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
               setCurrentPage(1);
             }}
-            className="w-full rounded-lg border border-gray-300 py-2 pl-10 pr-4 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+            className="w-full rounded-lg border border-gray-300 py-2 pl-10 pr-8 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
           />
+          {search && (
+            <button
+              type="button"
+              aria-label={t('common.clear')}
+              onClick={() => {
+                setSearch('');
+                setCurrentPage(1);
+              }}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {/* Category Filter */}
-          <div className="relative">
-            <button
-              onClick={() => {
-                setShowCategoryFilter(!showCategoryFilter);
-                setShowStatusFilter(false);
-              }}
-              className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium ${
-                categoryFilter
-                  ? 'border-primary-300 bg-primary-50 text-primary-700'
-                  : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
-              }`}
-            >
-              <Filter className="h-4 w-4" />
-              Category
-              {categoryFilter && (
-                <span className="rounded-full bg-primary-600 px-1.5 text-xs text-white">1</span>
-              )}
-              <ChevronDown className="h-4 w-4" />
-            </button>
-            {showCategoryFilter && (
-              <>
-                <div
-                  className="fixed inset-0 z-10"
-                  onClick={() => {
-                    setShowCategoryFilter(false);
-                  }}
-                />
-                <div className="absolute left-0 z-20 mt-1 w-48 rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
-                  <button
-                    onClick={() => {
-                      setCategoryFilter(null);
-                      setShowCategoryFilter(false);
-                      setCurrentPage(1);
-                    }}
-                    className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-100 ${
-                      !categoryFilter ? 'bg-gray-50 font-medium' : ''
-                    }`}
-                  >
-                    All Categories
-                  </button>
-                  {CATEGORIES.map((cat) => (
-                    <button
-                      key={cat.value}
-                      onClick={() => {
-                        setCategoryFilter(cat.value);
-                        setShowCategoryFilter(false);
-                        setCurrentPage(1);
-                      }}
-                      className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-100 ${
-                        categoryFilter === cat.value
-                          ? 'bg-primary-50 font-medium text-primary-700'
-                          : ''
-                      }`}
-                    >
-                      {cat.label}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-
-          {/* Status Filter */}
-          <div className="relative">
-            <button
-              onClick={() => {
-                setShowStatusFilter(!showStatusFilter);
-                setShowCategoryFilter(false);
-              }}
-              className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium ${
-                statusFilter
-                  ? 'border-primary-300 bg-primary-50 text-primary-700'
-                  : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
-              }`}
-            >
-              <Filter className="h-4 w-4" />
-              Status
-              {statusFilter && (
-                <span className="rounded-full bg-primary-600 px-1.5 text-xs text-white">1</span>
-              )}
-              <ChevronDown className="h-4 w-4" />
-            </button>
-            {showStatusFilter && (
-              <>
-                <div
-                  className="fixed inset-0 z-10"
-                  onClick={() => {
-                    setShowStatusFilter(false);
-                  }}
-                />
-                <div className="absolute left-0 z-20 mt-1 w-48 rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
-                  <button
-                    onClick={() => {
-                      setStatusFilter(null);
-                      setShowStatusFilter(false);
-                      setCurrentPage(1);
-                    }}
-                    className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-100 ${
-                      !statusFilter ? 'bg-gray-50 font-medium' : ''
-                    }`}
-                  >
-                    All Status
-                  </button>
-                  {STATUS_OPTIONS.map((status) => (
-                    <button
-                      key={status.value}
-                      onClick={() => {
-                        setStatusFilter(status.value);
-                        setShowStatusFilter(false);
-                        setCurrentPage(1);
-                      }}
-                      className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-100 ${
-                        statusFilter === status.value
-                          ? 'bg-primary-50 font-medium text-primary-700'
-                          : ''
-                      }`}
-                    >
-                      {status.label}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-
-          {(search !== '' || categoryFilter !== null || statusFilter !== null) && (
-            <button
-              onClick={() => {
-                setSearch('');
-                setCategoryFilter(null);
-                setStatusFilter(null);
-                setCurrentPage(1);
-              }}
-              className="text-sm text-gray-500 hover:text-gray-700"
-            >
-              Clear
-            </button>
-          )}
+          <MultiSelectFilter
+            label={t('common.category')}
+            options={CATEGORIES.map((c) => ({ value: c.value, label: t(c.tKey) }))}
+            selected={categoryFilter}
+            onChange={(vals) => {
+              setCategoryFilter(vals as SupplyCategory[]);
+              setCurrentPage(1);
+            }}
+          />
+          <MultiSelectFilter
+            label={t('common.status')}
+            options={STATUS_OPTIONS.map((s) => ({ value: s.value, label: t(s.tKey) }))}
+            selected={statusFilter}
+            onChange={(vals) => {
+              setStatusFilter(vals as StockStatus[]);
+              setCurrentPage(1);
+            }}
+          />
         </div>
       </div>
 
@@ -778,38 +681,44 @@ export function SupplyList({ onAddBoxes, onUseBox }: SupplyListProps) {
                     />
                   </th>
                   <SortableHeader
-                    label="Name"
+                    label={t('inventory.colName')}
                     field="name"
                     currentSort={sortField}
                     sortOrder={sortOrder}
                     onSort={handleSort}
                   />
                   <SortableHeader
-                    label="Category"
+                    label={t('common.category')}
                     field="category"
                     currentSort={sortField}
                     sortOrder={sortOrder}
                     onSort={handleSort}
                   />
                   <SortableHeader
-                    label="Current Stock"
+                    label={t('inventory.colCurrentStock')}
                     field="currentBoxes"
                     currentSort={sortField}
                     sortOrder={sortOrder}
                     onSort={handleSort}
                   />
                   <SortableHeader
-                    label="Status"
+                    label={t('common.status')}
                     field="stockStatus"
                     currentSort={sortField}
                     sortOrder={sortOrder}
                     onSort={handleSort}
                   />
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                    Alert At
+                  <th
+                    scope="col"
+                    className="px-4 py-3 text-center text-xs font-medium uppercase tracking-wider text-gray-500"
+                  >
+                    {t('inventory.colAlertAt')}
                   </th>
-                  <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500">
-                    Actions
+                  <th
+                    scope="col"
+                    className="px-4 py-3 text-center text-xs font-medium uppercase tracking-wider text-gray-500"
+                  >
+                    {t('inventory.colActions')}
                   </th>
                 </tr>
               </thead>
@@ -853,9 +762,9 @@ export function SupplyList({ onAddBoxes, onUseBox }: SupplyListProps) {
 
       <ConfirmDialog
         open={!!deleteTarget}
-        title="Delete Supply"
-        description={`Are you sure you want to delete "${deleteTarget?.name}"?`}
-        confirmLabel="Delete"
+        title={t('inventory.deleteSupplyTitle')}
+        description={t('inventory.deleteSupplyConfirm', { name: deleteTarget?.name })}
+        confirmLabel={t('common.delete')}
         variant="danger"
         onConfirm={confirmDelete}
         onCancel={() => {

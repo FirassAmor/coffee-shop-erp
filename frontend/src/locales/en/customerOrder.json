@@ -106,6 +106,10 @@
       "orderCancelled": "Order cancelled successfully.",
       "cancelFailed": "Failed to cancel order. Please ask a staff member for help.",
       "cannotCancel": "This order is already being prepared and cannot be cancelled."
-    }
+    },
+    "cancelConfirmTitle": "Cancel Order?",
+    "cancelConfirmDesc": "Tell us why (optional)",
+    "cancelReasonPlaceholder": "Reason (optional)",
+    "cancelModalBack": "Keep It"
   }
 }
