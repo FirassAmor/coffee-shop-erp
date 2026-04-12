@@ -59,7 +59,7 @@ export interface CustomerOrderState {
   placeOrder: (customerName?: string, notes?: string) => Promise<string>;
   fetchOrderStatus: (orderId: string) => Promise<void>;
   requestBillForOrder: (orderId: string) => Promise<void>;
-  cancelOrder: (orderId: string) => Promise<void>;
+  cancelOrder: (orderId: string, reason?: string) => Promise<void>;
 
   // Computed
   getCartCount: () => number;
@@ -312,7 +312,7 @@ export const useCustomerOrderStore = create<CustomerOrderState>()(
         }
       },
 
-      cancelOrder: async (orderId: string) => {
+      cancelOrder: async (orderId: string, reason?: string) => {
         // Save previous status so rollback restores the correct state
         const previousStatus =
           get().placedOrders.find((o) => o.id === orderId)?.status ?? 'pending';
@@ -329,9 +329,7 @@ export const useCustomerOrderStore = create<CustomerOrderState>()(
           ),
         }));
         try {
-          await (publicService.cancelOrder as (id: string) => Promise<{ message: string }>)(
-            orderId
-          );
+          await publicService.cancelOrder(orderId, reason);
         } catch {
           // Rollback to the actual previous status (not always 'pending')
           set((state) => ({

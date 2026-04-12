@@ -36,6 +36,9 @@
     "serveAll": "Tout servir ({{count}})",
     "refreshOrders": "Actualiser les commandes",
     "cancelFailed": "Impossible d’annuler la commande",
+    "cancelConfirmTitle": "Annuler la commande",
+    "cancelConfirmDesc": "Annuler la commande n°{{number}} ? Cette action est irréversible.",
+    "cancelReasonPlaceholder": "Raison de l'annulation (optionnel)",
     "errorOccurred": "Une erreur s’est produite. Veuillez réessayer."
   }
 }

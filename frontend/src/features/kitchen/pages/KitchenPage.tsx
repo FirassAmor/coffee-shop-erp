@@ -225,6 +225,10 @@ function KitchenOrderCard({ order }: { order: Order }) {
   } = useKitchenStore();
   const isUpdating = updatingOrders.has(order.id);
 
+  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [cancelReason, setCancelReason] = useState('');
+  const [cancelling, setCancelling] = useState(false);
+
   const allReady = order.items.every((item) => {
     const s = item.status.toUpperCase();
     return s === 'READY' || s === 'SERVED' || s === 'CANCELLED';
@@ -239,11 +243,18 @@ function KitchenOrderCard({ order }: { order: Order }) {
   const preparingItems = order.items.filter((i) => i.status.toUpperCase() === 'PREPARING');
   const readyItems = order.items.filter((i) => i.status.toUpperCase() === 'READY');
 
-  const handleCancel = useCallback(() => {
-    void cancelOrder(order.id).catch(() => {
+  const handleCancelConfirm = useCallback(async () => {
+    setCancelling(true);
+    try {
+      await cancelOrder(order.id, cancelReason);
+      setShowCancelModal(false);
+      setCancelReason('');
+    } catch {
       toast.error(t('kitchen.cancelFailed'));
-    });
-  }, [cancelOrder, order.id, t]);
+    } finally {
+      setCancelling(false);
+    }
+  }, [cancelOrder, cancelReason, order.id, t]);
 
   const handleComplete = useCallback(() => {
     void completeOrder(order.id);
@@ -359,7 +370,7 @@ function KitchenOrderCard({ order }: { order: Order }) {
       <div className="px-3 pb-3 flex gap-2">
         <button
           onClick={() => {
-            handleCancel();
+            setShowCancelModal(true);
           }}
           disabled={isUpdating}
           className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg text-sm font-medium bg-red-900/30 text-red-400 hover:bg-red-900/50 transition-colors disabled:opacity-50"
@@ -391,6 +402,54 @@ function KitchenOrderCard({ order }: { order: Order }) {
           )}
         </button>
       </div>
+
+      {/* Cancel confirmation modal */}
+      {showCancelModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-sm p-6 space-y-4">
+            <h3 className="text-lg font-semibold text-gray-900">
+              {t('kitchen.cancelConfirmTitle')}
+            </h3>
+            <p className="text-sm text-gray-600">
+              {t('kitchen.cancelConfirmDesc', { number: order.orderNumber.slice(-4) })}
+            </p>
+            <textarea
+              value={cancelReason}
+              onChange={(e) => {
+                setCancelReason(e.target.value);
+              }}
+              placeholder={t('kitchen.cancelReasonPlaceholder')}
+              rows={2}
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-red-400 resize-none"
+            />
+            <div className="flex gap-3">
+              <button
+                className="flex-1 py-2 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                onClick={() => {
+                  setShowCancelModal(false);
+                  setCancelReason('');
+                }}
+                disabled={cancelling}
+              >
+                {t('common.back')}
+              </button>
+              <button
+                className="flex-1 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-medium disabled:opacity-50 flex items-center justify-center gap-2"
+                onClick={() => {
+                  void handleCancelConfirm();
+                }}
+                disabled={cancelling}
+              >
+                {cancelling ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  t('kitchen.cancelOrder')
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

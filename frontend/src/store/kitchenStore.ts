@@ -92,7 +92,7 @@ interface KitchenState {
   markItemReady: (orderId: string, itemId: string) => Promise<void>;
   markItemServed: (orderId: string, itemId: string) => Promise<void>;
   completeOrder: (orderId: string) => Promise<void>;
-  cancelOrder: (orderId: string) => Promise<void>;
+  cancelOrder: (orderId: string, reason?: string) => Promise<void>;
   startPolling: (restaurantId: string, intervalMs?: number) => void;
   stopPolling: () => void;
   toggleSound: () => void;
@@ -371,11 +371,11 @@ export const useKitchenStore = create<KitchenState>()(
         }
       },
 
-      cancelOrder: async (orderId: string) => {
+      cancelOrder: async (orderId: string, reason?: string) => {
         set((state) => ({ updatingOrders: new Set(state.updatingOrders).add(orderId) }));
 
         try {
-          await orderService.cancelWithReason(orderId);
+          await orderService.cancelWithReason(orderId, reason);
 
           // Remove order from list
           set((state) => ({

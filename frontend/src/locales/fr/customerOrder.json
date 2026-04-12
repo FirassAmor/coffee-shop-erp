@@ -106,6 +106,10 @@
       "orderCancelled": "Commande annulée avec succès.",
       "cancelFailed": "Impossible d'annuler la commande. Veuillez demander l'aide d'un membre du personnel.",
       "cannotCancel": "Cette commande est déjà en cours de préparation et ne peut pas être annulée."
-    }
+    },
+    "cancelConfirmTitle": "Annuler la commande ?",
+    "cancelConfirmDesc": "Dites-nous pourquoi (optionnel)",
+    "cancelReasonPlaceholder": "Raison (optionnel)",
+    "cancelModalBack": "Garder"
   }
 }
