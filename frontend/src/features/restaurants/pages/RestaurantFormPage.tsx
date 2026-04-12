@@ -493,7 +493,7 @@ export function RestaurantFormPage() {
           )}
 
           {/* Navigation */}
-          <div className="mt-6 flex justify-between">
+          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
             <Button
               type="button"
               variant="outline"

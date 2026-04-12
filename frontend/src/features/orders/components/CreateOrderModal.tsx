@@ -181,8 +181,8 @@ export function CreateOrderModal({ open, onClose, onCreated }: CreateOrderModalP
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-4xl h-[85vh] flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4">
+      <div className="bg-white shadow-xl w-full max-w-4xl flex flex-col overflow-hidden rounded-t-2xl h-[92dvh] sm:rounded-xl sm:h-[85vh]">
         {/* Header */}
         <div className="px-6 py-4 border-b shrink-0">
           <div className="flex items-center justify-between">
@@ -268,53 +268,55 @@ export function CreateOrderModal({ open, onClose, onCreated }: CreateOrderModalP
         </div>
 
         {/* Footer navigation */}
-        <div className="px-6 py-4 border-t shrink-0 flex items-center justify-between bg-gray-50">
-          {step === 2 ? (
-            <div className="text-sm text-gray-600">
-              {t('orders.createOrder.itemCount', { count: cartItems.length })}
-              {' -- '}
-              <span className="font-semibold text-gray-900">{formatPrice(cartTotal)}</span>
-            </div>
-          ) : (
-            <div />
-          )}
-
-          <div className="flex gap-3">
-            {step > 1 && (
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setStep((s) => s - 1);
-                }}
-                disabled={submitting}
-              >
-                {t('orders.createOrder.back')}
-              </Button>
-            )}
-
-            {step < 3 ? (
-              <Button
-                onClick={() => {
-                  if (step === 2 && cartItems.length === 0) {
-                    toast.error(t('orders.toast.addItemsFirst'));
-                    return;
-                  }
-                  setStep((s) => s + 1);
-                }}
-                className="bg-amber-600 hover:bg-amber-700 text-white"
-              >
-                {step === 2 ? t('orders.createOrder.reviewOrder') : t('orders.createOrder.next')}
-              </Button>
+        <div className="px-4 py-3 border-t shrink-0 bg-gray-50 sm:px-6 sm:py-4">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            {step === 2 ? (
+              <div className="text-sm text-gray-600">
+                {t('orders.createOrder.itemCount', { count: cartItems.length })}
+                {' -- '}
+                <span className="font-semibold text-gray-900">{formatPrice(cartTotal)}</span>
+              </div>
             ) : (
-              <Button
-                onClick={handleSubmit}
-                disabled={submitting}
-                isLoading={submitting}
-                className="bg-amber-600 hover:bg-amber-700 text-white min-w-[120px]"
-              >
-                {t('orders.createOrder.placeOrder')}
-              </Button>
+              <div className="hidden sm:block" />
             )}
+
+            <div className="flex gap-3 sm:ml-auto">
+              {step > 1 && (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setStep((s) => s - 1);
+                  }}
+                  disabled={submitting}
+                >
+                  {t('orders.createOrder.back')}
+                </Button>
+              )}
+
+              {step < 3 ? (
+                <Button
+                  className="flex-1 bg-amber-600 hover:bg-amber-700 text-white sm:flex-none"
+                  onClick={() => {
+                    if (step === 2 && cartItems.length === 0) {
+                      toast.error(t('orders.toast.addItemsFirst'));
+                      return;
+                    }
+                    setStep((s) => s + 1);
+                  }}
+                >
+                  {step === 2 ? t('orders.createOrder.reviewOrder') : t('orders.createOrder.next')}
+                </Button>
+              ) : (
+                <Button
+                  onClick={handleSubmit}
+                  disabled={submitting}
+                  isLoading={submitting}
+                  className="flex-1 bg-amber-600 hover:bg-amber-700 text-white min-w-[120px] sm:flex-none"
+                >
+                  {t('orders.createOrder.placeOrder')}
+                </Button>
+              )}
+            </div>
           </div>
         </div>
       </div>
