@@ -33,7 +33,8 @@ const baseURL = "http://localhost:8083"
 
 // Super admin credentials (created by seed)
 const (
-	superAdminEmail    = "admin@yourplatform.com"
+	superAdminEmail = "admin@yourplatform.com"
+	// NOTE: If you change the super admin password in the seed data, update it here as well.
 	superAdminPassword = "ChangeMe123!"
 )
 
@@ -104,7 +105,7 @@ func (c *apiClient) doWithRetry(method, path string, body interface{}, retriesLe
 }
 
 // helpers for common HTTP methods
-func (c *apiClient) get(path string) (int, map[string]interface{})  { return c.do("GET", path, nil) }
+func (c *apiClient) get(path string) (int, map[string]interface{}) { return c.do("GET", path, nil) }
 func (c *apiClient) post(path string, body interface{}) (int, map[string]interface{}) {
 	return c.do("POST", path, body)
 }
@@ -581,7 +582,7 @@ func TestFullWorkflow(t *testing.T) {
 			tableIdx := i % len(tableIDs)
 			itemIdx := i % len(itemNames)
 			itemName := itemNames[itemIdx]
-			quantity := (i%3) + 1 // 1, 2, or 3
+			quantity := (i % 3) + 1 // 1, 2, or 3
 
 			orderReq := map[string]interface{}{
 				"restaurantId": restaurantID,

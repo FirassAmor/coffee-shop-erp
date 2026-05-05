@@ -433,6 +433,23 @@ func (uc *AuthUseCase) Login(ctx context.Context, input *LoginInput, ipAddress, 
 		return nil, errors.Unauthorized("invalid email or password")
 	}
 
+	// Auto-heal: if users.restaurant_id is null but the user has assignments in
+	// restaurant_staff (or owns a restaurant), backfill it so the JWT carries
+	// restaurant_id and tenant-scoped handlers can resolve it.
+	if user.RestaurantID == nil && uc.restaurantRepo != nil {
+		rests, restErr := uc.restaurantRepo.GetUserRestaurants(ctx, user.ID)
+		if restErr == nil && len(rests) > 0 {
+			rid := rests[0].ID
+			user.RestaurantID = &rid
+			if err := uc.userRepo.Update(ctx, user); err != nil {
+				uc.logger.Warn("failed to backfill user restaurant_id on login",
+					zap.Error(err),
+					zap.String("userId", user.ID.String()),
+				)
+			}
+		}
+	}
+
 	// Check restaurant status and access schedule (if user has a restaurant)
 	var expiryWarning string
 	if user.RestaurantID != nil && uc.restaurantRepo != nil {

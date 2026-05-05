@@ -574,6 +574,15 @@ func (uc *AdminUseCase) AddStaff(ctx context.Context, adminID, restaurantID uuid
 		}
 	}
 
+	// Sync users.restaurant_id so JWT/tenant middleware can resolve it on next login.
+	// Set on first assignment, or upgrade when assigning the OWNER role.
+	if user.RestaurantID == nil || role == domain.StaffRoleOwner {
+		user.RestaurantID = &restaurantID
+		if err := uc.userRepo.Update(ctx, user); err != nil {
+			uc.log.Warn("failed to sync user restaurant_id on staff add", zap.Error(err))
+		}
+	}
+
 	afterState := map[string]interface{}{
 		"userId": user.ID.String(),
 		"email":  email,
@@ -598,6 +607,21 @@ func (uc *AdminUseCase) RemoveStaff(ctx context.Context, adminID, restaurantID, 
 
 	if err := uc.restaurantRepo.RemoveStaff(ctx, restaurantID, userID); err != nil {
 		return err
+	}
+
+	// If the removed restaurant was the user's primary, point users.restaurant_id at
+	// another assignment if any exist, otherwise clear it.
+	if user.RestaurantID != nil && *user.RestaurantID == restaurantID {
+		remaining, _ := uc.restaurantRepo.GetUserRestaurants(ctx, userID)
+		if len(remaining) > 0 {
+			rid := remaining[0].ID
+			user.RestaurantID = &rid
+		} else {
+			user.RestaurantID = nil
+		}
+		if err := uc.userRepo.Update(ctx, user); err != nil {
+			uc.log.Warn("failed to sync user restaurant_id on staff remove", zap.Error(err))
+		}
 	}
 
 	uc.logAudit(ctx, &adminID, "staff.remove", "RESTAURANT", &restaurantID, beforeState, nil, ipAddress, userAgent)
