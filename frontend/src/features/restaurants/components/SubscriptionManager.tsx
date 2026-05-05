@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Card, CardHeader, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { SUBSCRIPTION_LIMITS, FEATURE_DESCRIPTIONS, type Restaurant } from '@/types/restaurant';
@@ -8,12 +9,15 @@ interface SubscriptionManagerProps {
 }
 
 export function SubscriptionManager({ restaurant }: SubscriptionManagerProps) {
+  const { t } = useTranslation();
   const currentTier = restaurant.subscriptionTier;
   const currentLimits = SUBSCRIPTION_LIMITS[currentTier];
   const isTrialing = restaurant.subscriptionStatus === 'TRIAL';
 
   const formatDate = (dateString?: string) => {
-    if (!dateString) return 'N/A';
+    if (!dateString) {
+      return 'N/A';
+    }
     return new Date(dateString).toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'long',
@@ -22,7 +26,7 @@ export function SubscriptionManager({ restaurant }: SubscriptionManagerProps) {
   };
 
   const formatLimit = (limit: number) => {
-    return limit === -1 ? 'Unlimited' : limit.toString();
+    return limit === -1 ? t('restaurants.subscription.unlimited') : limit.toString();
   };
 
   return (
@@ -30,36 +34,38 @@ export function SubscriptionManager({ restaurant }: SubscriptionManagerProps) {
       {/* Current Plan */}
       <Card>
         <CardHeader>
-          <h2 className="text-lg font-semibold">Current Plan</h2>
+          <h2 className="text-lg font-semibold">{t('restaurants.subscription.currentPlan')}</h2>
         </CardHeader>
         <CardContent>
           <div className="flex items-start justify-between">
             <div>
               <div className="flex items-center gap-3">
-                <span className="text-2xl font-bold text-gray-900">
-                  {currentTier}
-                </span>
+                <span className="text-2xl font-bold text-gray-900">{currentTier}</span>
                 {isTrialing && (
                   <span className="inline-flex items-center rounded-full bg-yellow-100 px-3 py-1 text-sm font-medium text-yellow-800">
-                    Trial
+                    {t('restaurants.subscription.trial')}
                   </span>
                 )}
                 {restaurant.subscriptionStatus === 'ACTIVE' && (
                   <span className="inline-flex items-center rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-800">
-                    Active
+                    {t('restaurants.subscription.active')}
                   </span>
                 )}
               </div>
 
               {isTrialing && restaurant.trialEndsAt && (
                 <p className="mt-2 text-sm text-gray-600">
-                  Trial ends on {formatDate(restaurant.trialEndsAt)}
+                  {t('restaurants.subscription.trialEnds', {
+                    date: formatDate(restaurant.trialEndsAt),
+                  })}
                 </p>
               )}
 
               {!isTrialing && restaurant.subscriptionExpiresAt && (
                 <p className="mt-2 text-sm text-gray-600">
-                  Renews on {formatDate(restaurant.subscriptionExpiresAt)}
+                  {t('restaurants.subscription.renewsOn', {
+                    date: formatDate(restaurant.subscriptionExpiresAt),
+                  })}
                 </p>
               )}
             </div>
@@ -67,10 +73,13 @@ export function SubscriptionManager({ restaurant }: SubscriptionManagerProps) {
             <div className="text-right">
               <p className="text-3xl font-bold text-gray-900">
                 ${currentLimits.priceMonthly}
-                <span className="text-base font-normal text-gray-500">/mo</span>
+                <span className="text-base font-normal text-gray-500">
+                  {t('restaurants.subscription.perMonth')}
+                </span>
               </p>
               <p className="text-sm text-gray-500">
-                or ${currentLimits.priceYearly}/year
+                or ${currentLimits.priceYearly}
+                {t('restaurants.subscription.perYear')}
               </p>
             </div>
           </div>
@@ -80,22 +89,22 @@ export function SubscriptionManager({ restaurant }: SubscriptionManagerProps) {
       {/* Usage */}
       <Card>
         <CardHeader>
-          <h2 className="text-lg font-semibold">Current Usage</h2>
+          <h2 className="text-lg font-semibold">{t('restaurants.subscription.usage')}</h2>
         </CardHeader>
         <CardContent>
           <div className="grid gap-6 md:grid-cols-3">
             <UsageItem
-              label="Tables"
+              label={t('restaurants.subscription.tables')}
               current={restaurant.tableCount}
               max={currentLimits.maxTables}
             />
             <UsageItem
-              label="Staff"
+              label={t('restaurants.subscription.staff')}
               current={0} // Would come from API
               max={currentLimits.maxStaff}
             />
             <UsageItem
-              label="Menu Items"
+              label={t('restaurants.subscription.menuItems')}
               current={0} // Would come from API
               max={currentLimits.maxMenuItems}
             />
@@ -106,7 +115,7 @@ export function SubscriptionManager({ restaurant }: SubscriptionManagerProps) {
       {/* Features */}
       <Card>
         <CardHeader>
-          <h2 className="text-lg font-semibold">Features</h2>
+          <h2 className="text-lg font-semibold">{t('restaurants.subscription.features')}</h2>
         </CardHeader>
         <CardContent>
           <div className="grid gap-4 md:grid-cols-2">
@@ -180,18 +189,34 @@ export function SubscriptionManager({ restaurant }: SubscriptionManagerProps) {
                       <h3 className="text-lg font-semibold text-gray-900">{tier}</h3>
                       <p className="mt-2 text-3xl font-bold text-gray-900">
                         ${limits.priceMonthly}
-                        <span className="text-base font-normal text-gray-500">/mo</span>
+                        <span className="text-base font-normal text-gray-500">
+                          {t('restaurants.subscription.perMonth')}
+                        </span>
                       </p>
                       <ul className="mt-4 space-y-2 text-sm text-gray-600">
-                        <li>Up to {formatLimit(limits.maxTables)} tables</li>
-                        <li>Up to {formatLimit(limits.maxStaff)} staff</li>
-                        <li>Up to {formatLimit(limits.maxMenuItems)} menu items</li>
+                        <li>
+                          {t('restaurants.subscription.upToTables', {
+                            limit: formatLimit(limits.maxTables),
+                          })}
+                        </li>
+                        <li>
+                          {t('restaurants.subscription.upToStaff', {
+                            limit: formatLimit(limits.maxStaff),
+                          })}
+                        </li>
+                        <li>
+                          {t('restaurants.subscription.upToMenuItems', {
+                            limit: formatLimit(limits.maxMenuItems),
+                          })}
+                        </li>
                       </ul>
                       <Button
                         className="mt-4 w-full"
-                        onClick={() => toast('Subscription upgrades coming soon. Contact support for assistance.', { icon: 'i' })}
+                        onClick={() =>
+                          toast(t('restaurants.subscription.upgradeSoon'), { icon: 'i' })
+                        }
                       >
-                        Upgrade to {tier}
+                        {t('restaurants.subscription.upgradeTo', { tier })}
                       </Button>
                     </div>
                   );
@@ -204,10 +229,10 @@ export function SubscriptionManager({ restaurant }: SubscriptionManagerProps) {
       {/* Billing History */}
       <Card>
         <CardHeader>
-          <h2 className="text-lg font-semibold">Billing History</h2>
+          <h2 className="text-lg font-semibold">{t('restaurants.subscription.billing')}</h2>
         </CardHeader>
         <CardContent>
-          <p className="text-gray-500">No billing history available yet.</p>
+          <p className="text-gray-500">{t('restaurants.subscription.noBilling')}</p>
         </CardContent>
       </Card>
     </div>

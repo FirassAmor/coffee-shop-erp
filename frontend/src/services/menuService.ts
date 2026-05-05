@@ -24,13 +24,20 @@ export const categoryService = {
   async list(restaurantId: string, filters?: CategoryFilters): Promise<MenuCategory[]> {
     const params = new URLSearchParams();
     params.append('restaurantId', restaurantId);
-    if (filters?.isActive !== undefined) params.append('isActive', String(filters.isActive));
-    if (filters?.limit) params.append('limit', String(filters.limit));
-    if (filters?.offset) params.append('offset', String(filters.offset));
+    if (filters?.isActive !== undefined) {
+      params.append('isActive', String(filters.isActive));
+    }
+    if (filters?.limit) {
+      params.append('limit', String(filters.limit));
+    }
+    if (filters?.offset) {
+      params.append('offset', String(filters.offset));
+    }
 
     const query = params.toString();
     const url = `/menu/categories?${query}`;
     const response = await api.get<{ categories: MenuCategory[] }>(url);
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     return response.data.categories || [];
   },
 
@@ -69,20 +76,38 @@ export const categoryService = {
 // ============================================================================
 
 export const menuItemService = {
-  async list(restaurantId: string, filters?: MenuItemFilters): Promise<{ items: MenuItem[]; total: number }> {
+  async list(
+    restaurantId: string,
+    filters?: MenuItemFilters
+  ): Promise<{ items: MenuItem[]; total: number }> {
     const params = new URLSearchParams();
     params.append('restaurantId', restaurantId);
-    if (filters?.categoryId) params.append('categoryId', filters.categoryId);
-    if (filters?.isAvailable !== undefined) params.append('isAvailable', String(filters.isAvailable));
-    if (filters?.isFeatured !== undefined) params.append('isFeatured', String(filters.isFeatured));
-    if (filters?.search) params.append('search', filters.search);
-    if (filters?.tags?.length) params.append('tags', filters.tags.join(','));
-    if (filters?.limit) params.append('limit', String(filters.limit));
-    if (filters?.offset) params.append('offset', String(filters.offset));
+    if (filters?.categoryId) {
+      params.append('categoryId', filters.categoryId);
+    }
+    if (filters?.isAvailable !== undefined) {
+      params.append('isAvailable', String(filters.isAvailable));
+    }
+    if (filters?.isFeatured !== undefined) {
+      params.append('isFeatured', String(filters.isFeatured));
+    }
+    if (filters?.search) {
+      params.append('search', filters.search);
+    }
+    if (filters?.tags?.length) {
+      params.append('tags', filters.tags.join(','));
+    }
+    if (filters?.limit) {
+      params.append('limit', String(filters.limit));
+    }
+    if (filters?.offset) {
+      params.append('offset', String(filters.offset));
+    }
 
     const query = params.toString();
     const url = `/menu/items?${query}`;
     const response = await api.get<{ items: MenuItem[]; total: number }>(url);
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     return { items: response.data.items || [], total: response.data.total || 0 };
   },
 
@@ -126,7 +151,10 @@ export const menuItemService = {
 
 export const variantService = {
   async list(itemId: string): Promise<MenuItemVariant[]> {
-    const response = await api.get<{ variants: MenuItemVariant[] }>(`/menu/items/${itemId}/variants`);
+    const response = await api.get<{ variants: MenuItemVariant[] }>(
+      `/menu/items/${itemId}/variants`
+    );
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     return response.data.variants || [];
   },
 
@@ -152,6 +180,7 @@ export const variantService = {
 export const optionService = {
   async list(itemId: string): Promise<MenuItemOption[]> {
     const response = await api.get<{ options: MenuItemOption[] }>(`/menu/items/${itemId}/options`);
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     return response.data.options || [];
   },
 
@@ -177,6 +206,7 @@ export const optionService = {
 export const menuService = {
   async getFullMenu(): Promise<MenuCategory[]> {
     const response = await api.get<{ categories: MenuCategory[] }>('/menu/full');
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     return response.data.categories || [];
   },
 };

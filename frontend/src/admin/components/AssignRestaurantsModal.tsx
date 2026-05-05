@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import { Select } from '@/components/ui/Select';
+import { useTranslation } from 'react-i18next';
 import { useAdminStore } from '../store/adminStore';
 import type { UserRestaurantAssignment } from '../services/adminService';
 import toast from 'react-hot-toast';
@@ -19,16 +21,23 @@ interface AssignmentRow {
   role: string;
 }
 
-export function AssignRestaurantsModal({ isOpen, onClose, userId, currentAssignments, onSaved }: Props) {
+export function AssignRestaurantsModal({
+  isOpen,
+  onClose,
+  userId,
+  currentAssignments,
+  onSaved,
+}: Props) {
   const assignUserRestaurants = useAdminStore((s) => s.assignUserRestaurants);
   const restaurants = useAdminStore((s) => s.restaurants);
   const fetchRestaurants = useAdminStore((s) => s.fetchRestaurants);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { t } = useTranslation();
   const [assignments, setAssignments] = useState<AssignmentRow[]>([]);
 
   useEffect(() => {
     if (isOpen) {
-      fetchRestaurants({ pageSize: 100 });
+      void fetchRestaurants({ pageSize: 100 });
       setAssignments(
         currentAssignments.map((a) => ({
           restaurantId: a.restaurantId,
@@ -40,7 +49,9 @@ export function AssignRestaurantsModal({ isOpen, onClose, userId, currentAssignm
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
-  if (!isOpen) return null;
+  if (!isOpen) {
+    return null;
+  }
 
   const addRow = () => {
     setAssignments((prev) => [...prev, { restaurantId: '', restaurantName: '', role: 'STAFF' }]);
@@ -53,10 +64,12 @@ export function AssignRestaurantsModal({ isOpen, onClose, userId, currentAssignm
   const updateRow = (index: number, field: keyof AssignmentRow, value: string) => {
     setAssignments((prev) =>
       prev.map((row, i) => {
-        if (i !== index) return row;
+        if (i !== index) {
+          return row;
+        }
         if (field === 'restaurantId') {
           const restaurant = restaurants.find((r) => r.id === value);
-          return { ...row, restaurantId: value, restaurantName: restaurant?.name || '' };
+          return { ...row, restaurantId: value, restaurantName: restaurant?.name ?? '' };
         }
         return { ...row, [field]: value };
       })
@@ -71,11 +84,11 @@ export function AssignRestaurantsModal({ isOpen, onClose, userId, currentAssignm
       await assignUserRestaurants(userId, {
         assignments: valid.map((a) => ({ restaurantId: a.restaurantId, role: a.role })),
       });
-      toast.success('Restaurant assignments updated');
+      toast.success(t('admin.assignRestaurants.toast.updated'));
       onSaved();
       onClose();
     } catch {
-      toast.error('Failed to update assignments');
+      toast.error(t('admin.assignRestaurants.toast.updateError'));
     } finally {
       setIsSubmitting(false);
     }
@@ -88,38 +101,58 @@ export function AssignRestaurantsModal({ isOpen, onClose, userId, currentAssignm
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="fixed inset-0 bg-black/50" onClick={onClose} />
       <div className="relative z-10 w-full max-w-2xl bg-white rounded-xl shadow-xl p-6 mx-4 max-h-[90vh] overflow-y-auto">
-        <h3 className="text-lg font-semibold text-gray-900">Assign Restaurants</h3>
-        <p className="text-sm text-gray-500 mt-1">Manage which restaurants this user has access to and their role in each.</p>
+        <h3 className="text-lg font-semibold text-gray-900">
+          {t('admin.assignRestaurants.title')}
+        </h3>
+        <p className="text-sm text-gray-500 mt-1">{t('admin.assignRestaurants.subtitle')}</p>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-3">
           {assignments.map((row, index) => (
             <div key={index} className="flex items-center gap-2">
-              <select
+              <Select
                 value={row.restaurantId}
-                onChange={(e) => updateRow(index, 'restaurantId', e.target.value)}
-                className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                onChange={(e) => {
+                  updateRow(index, 'restaurantId', e.target.value);
+                }}
+                wrapperClassName="flex-1"
               >
-                <option value="">Select restaurant...</option>
+                <option value="">{t('admin.assignRestaurants.selectRestaurant')}</option>
                 {restaurants
                   .filter((r) => r.id === row.restaurantId || !assignedIds.has(r.id))
                   .map((r) => (
-                    <option key={r.id} value={r.id}>{r.name}</option>
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
                   ))}
-              </select>
-              <select
+              </Select>
+              <Select
                 value={row.role}
-                onChange={(e) => updateRow(index, 'role', e.target.value)}
-                className="w-36 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                onChange={(e) => {
+                  updateRow(index, 'role', e.target.value);
+                }}
+                className="w-36"
               >
-                {STAFF_ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
-              </select>
+                {STAFF_ROLES.map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
+              </Select>
               <button
                 type="button"
-                onClick={() => removeRow(index)}
+                onClick={() => {
+                  removeRow(index);
+                }}
                 className="p-2 text-red-500 hover:text-red-700"
                 title="Remove"
               >
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <svg
+                  className="w-5 h-5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                >
                   <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
@@ -131,21 +164,26 @@ export function AssignRestaurantsModal({ isOpen, onClose, userId, currentAssignm
             onClick={addRow}
             className="text-sm text-indigo-600 hover:text-indigo-800 font-medium"
           >
-            + Add Restaurant
+            {t('admin.assignRestaurants.addRestaurant')}
           </button>
 
-          <div className="flex justify-end gap-3 pt-4">
+          <div className="flex flex-col-reverse gap-2 pt-4 sm:flex-row sm:justify-end">
             <button
-              type="button" onClick={onClose} disabled={isSubmitting}
-              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
+              type="button"
+              onClick={onClose}
+              disabled={isSubmitting}
+              className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 sm:w-auto"
             >
-              Cancel
+              {t('admin.form.cancel')}
             </button>
             <button
-              type="submit" disabled={isSubmitting}
-              className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50"
+              type="submit"
+              disabled={isSubmitting}
+              className="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50 sm:w-auto"
             >
-              {isSubmitting ? 'Saving...' : 'Save Assignments'}
+              {isSubmitting
+                ? t('admin.assignRestaurants.saving')
+                : t('admin.assignRestaurants.saveAssignments')}
             </button>
           </div>
         </form>

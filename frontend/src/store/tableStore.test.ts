@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/unbound-method */
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { useTableStore } from './tableStore';
 import { tableService } from '@/services/tableService';
@@ -110,7 +111,7 @@ describe('useTableStore', () => {
       expect(state.error).toBeNull();
     });
 
-    it('should pass filters to service', async () => {
+    it('should fetch all tables without filters (filtering is client-side)', async () => {
       vi.mocked(tableService.list).mockResolvedValue({ tables: [], total: 0 });
 
       useTableStore.setState({ filters: { status: 'occupied', section: 'patio' } });
@@ -118,8 +119,6 @@ describe('useTableStore', () => {
 
       expect(tableService.list).toHaveBeenCalledWith({
         restaurantId: 'rest-1',
-        status: 'occupied',
-        section: 'patio',
       });
     });
 
@@ -177,7 +176,7 @@ describe('useTableStore', () => {
 
       await useTableStore.getState().updateTable('table-1', { capacity: 6 });
 
-      expect(useTableStore.getState().tables[0].capacity).toBe(6);
+      expect(useTableStore.getState().tables[0]!.capacity).toBe(6);
     });
 
     it('should rollback on update error', async () => {
@@ -191,7 +190,7 @@ describe('useTableStore', () => {
       ).rejects.toThrow('Update failed');
 
       // Should rollback to original
-      expect(useTableStore.getState().tables[0].capacity).toBe(4);
+      expect(useTableStore.getState().tables[0]!.capacity).toBe(4);
     });
 
     it('should update selectedTable if it matches', async () => {
@@ -227,9 +226,9 @@ describe('useTableStore', () => {
 
       vi.mocked(tableService.delete).mockRejectedValue(new Error('Delete failed'));
 
-      await expect(
-        useTableStore.getState().deleteTable('table-1')
-      ).rejects.toThrow('Delete failed');
+      await expect(useTableStore.getState().deleteTable('table-1')).rejects.toThrow(
+        'Delete failed'
+      );
 
       // Should rollback
       expect(useTableStore.getState().tables).toHaveLength(1);
@@ -264,23 +263,21 @@ describe('useTableStore', () => {
 
       await useTableStore.getState().updateTableStatus('table-1', 'occupied');
 
-      expect(useTableStore.getState().tables[0].status).toBe('occupied');
+      expect(useTableStore.getState().tables[0]!.status).toBe('occupied');
     });
 
     it('should rollback on status update error', async () => {
       const table = createMockTable({ status: 'available' });
       useTableStore.setState({ tables: [table] });
 
-      vi.mocked(tableService.updateStatus).mockRejectedValue(
-        new Error('Invalid transition')
-      );
+      vi.mocked(tableService.updateStatus).mockRejectedValue(new Error('Invalid transition'));
 
       await expect(
         useTableStore.getState().updateTableStatus('table-1', 'cleaning')
       ).rejects.toThrow('Invalid transition');
 
       // Should rollback to original status
-      expect(useTableStore.getState().tables[0].status).toBe('available');
+      expect(useTableStore.getState().tables[0]!.status).toBe('available');
     });
   });
 
@@ -295,7 +292,7 @@ describe('useTableStore', () => {
 
       await useTableStore.getState().markTableAsClean('table-1');
 
-      const result = useTableStore.getState().tables[0];
+      const result = useTableStore.getState().tables[0]!;
       expect(result.status).toBe('available');
       expect(result.occupiedBy).toBeUndefined();
       expect(result.currentOrderId).toBeUndefined();
@@ -307,11 +304,9 @@ describe('useTableStore', () => {
 
       vi.mocked(tableService.markClean).mockRejectedValue(new Error('Failed'));
 
-      await expect(
-        useTableStore.getState().markTableAsClean('table-1')
-      ).rejects.toThrow('Failed');
+      await expect(useTableStore.getState().markTableAsClean('table-1')).rejects.toThrow('Failed');
 
-      expect(useTableStore.getState().tables[0].status).toBe('cleaning');
+      expect(useTableStore.getState().tables[0]!.status).toBe('cleaning');
     });
   });
 
@@ -326,7 +321,7 @@ describe('useTableStore', () => {
 
       await useTableStore.getState().markTableForCleaning('table-1');
 
-      expect(useTableStore.getState().tables[0].status).toBe('cleaning');
+      expect(useTableStore.getState().tables[0]!.status).toBe('cleaning');
     });
   });
 
@@ -344,7 +339,7 @@ describe('useTableStore', () => {
         partySize: 2,
       });
 
-      expect(useTableStore.getState().tables[0].status).toBe('occupied');
+      expect(useTableStore.getState().tables[0]!.status).toBe('occupied');
     });
 
     it('should rollback on occupy error', async () => {
@@ -353,17 +348,21 @@ describe('useTableStore', () => {
 
       vi.mocked(tableService.occupyTable).mockRejectedValue(new Error('Table not available'));
 
-      await expect(
-        useTableStore.getState().occupyTable('table-1')
-      ).rejects.toThrow('Table not available');
+      await expect(useTableStore.getState().occupyTable('table-1')).rejects.toThrow(
+        'Table not available'
+      );
 
-      expect(useTableStore.getState().tables[0].status).toBe('available');
+      expect(useTableStore.getState().tables[0]!.status).toBe('available');
     });
   });
 
   describe('releaseTable', () => {
     it('should optimistically release table to cleaning', async () => {
-      const table = createMockTable({ status: 'occupied', occupiedBy: 'John', currentOrderId: 'ord-1' });
+      const table = createMockTable({
+        status: 'occupied',
+        occupiedBy: 'John',
+        currentOrderId: 'ord-1',
+      });
       const releasedTable = createMockTable({ status: 'cleaning' });
       useTableStore.setState({ tables: [table] });
 
@@ -372,7 +371,7 @@ describe('useTableStore', () => {
 
       await useTableStore.getState().releaseTable('table-1', { needsCleaning: true });
 
-      const result = useTableStore.getState().tables[0];
+      const result = useTableStore.getState().tables[0]!;
       expect(result.status).toBe('cleaning');
     });
 
@@ -386,7 +385,7 @@ describe('useTableStore', () => {
 
       await useTableStore.getState().releaseTable('table-1', { needsCleaning: false });
 
-      expect(useTableStore.getState().tables[0].status).toBe('available');
+      expect(useTableStore.getState().tables[0]!.status).toBe('available');
     });
 
     it('should rollback on release error', async () => {
@@ -395,11 +394,11 @@ describe('useTableStore', () => {
 
       vi.mocked(tableService.releaseTable).mockRejectedValue(new Error('Not occupied'));
 
-      await expect(
-        useTableStore.getState().releaseTable('table-1')
-      ).rejects.toThrow('Not occupied');
+      await expect(useTableStore.getState().releaseTable('table-1')).rejects.toThrow(
+        'Not occupied'
+      );
 
-      expect(useTableStore.getState().tables[0].status).toBe('occupied');
+      expect(useTableStore.getState().tables[0]!.status).toBe('occupied');
     });
   });
 

@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { Card, CardHeader, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import type { RestaurantStaff, StaffRole } from '@/types/restaurant';
@@ -19,7 +21,8 @@ export function StaffManagement({ restaurantId }: StaffManagementProps) {
   const [searchTerm, setSearchTerm] = useState('');
 
   const [removeTarget, setRemoveTarget] = useState<{ userId: string; name: string } | null>(null);
-  const { fetchStaff, removeStaff, assignStaff } = useRestaurantStore();
+  const { fetchStaff, removeStaff } = useRestaurantStore();
+  const { t } = useTranslation();
 
   useEffect(() => {
     const loadStaff = async () => {
@@ -33,17 +36,19 @@ export function StaffManagement({ restaurantId }: StaffManagementProps) {
       }
     };
 
-    loadStaff();
+    void loadStaff();
   }, [restaurantId, fetchStaff]);
 
   const handleRemoveStaff = async () => {
-    if (!removeTarget) return;
+    if (!removeTarget) {
+      return;
+    }
     try {
       await removeStaff(restaurantId, removeTarget.userId);
       setStaff((prev) => prev.filter((s) => s.userId !== removeTarget.userId));
-      toast.success('Staff member removed');
+      toast.success(t('common.staff.removedSuccess'));
     } catch {
-      toast.error('Failed to remove staff member');
+      toast.error(t('common.staff.removedError'));
     } finally {
       setRemoveTarget(null);
     }
@@ -84,9 +89,13 @@ export function StaffManagement({ restaurantId }: StaffManagementProps) {
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold">Staff Members</h2>
-            <Button onClick={() => setShowAddModal(true)}>
-              Add Staff Member
+            <h2 className="text-lg font-semibold">{t('common.staff.title')}</h2>
+            <Button
+              onClick={() => {
+                setShowAddModal(true);
+              }}
+            >
+              {t('common.staff.addMember')}
             </Button>
           </div>
         </CardHeader>
@@ -94,26 +103,23 @@ export function StaffManagement({ restaurantId }: StaffManagementProps) {
           {/* Search */}
           <div className="mb-4">
             <Input
-              placeholder="Search staff..."
+              placeholder={t('common.staff.searchPlaceholder')}
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+              }}
             />
           </div>
 
           {/* Staff List */}
           {filteredStaff.length === 0 ? (
             <div className="py-12 text-center text-gray-500">
-              {staff.length === 0
-                ? 'No staff members assigned yet'
-                : 'No staff members match your search'}
+              {staff.length === 0 ? t('common.staff.noStaffYet') : t('common.staff.noStaffMatch')}
             </div>
           ) : (
             <div className="divide-y divide-gray-200">
               {filteredStaff.map((member) => (
-                <div
-                  key={member.id}
-                  className="flex items-center justify-between py-4"
-                >
+                <div key={member.id} className="flex items-center justify-between py-4">
                   <div className="flex items-center gap-4">
                     {/* Avatar */}
                     <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-200 text-gray-600">
@@ -136,7 +142,7 @@ export function StaffManagement({ restaurantId }: StaffManagementProps) {
                         </span>
                         {member.isPrimary && (
                           <span className="inline-flex items-center rounded-full bg-yellow-100 px-2.5 py-0.5 text-xs font-medium text-yellow-800">
-                            Primary
+                            {t('common.staff.primary')}
                           </span>
                         )}
                       </div>
@@ -147,19 +153,19 @@ export function StaffManagement({ restaurantId }: StaffManagementProps) {
                   {/* Permissions */}
                   <div className="hidden items-center gap-4 md:flex">
                     <PermissionBadge
-                      label="Orders"
+                      label={t('common.staff.permOrders')}
                       enabled={member.canManageOrders}
                     />
                     <PermissionBadge
-                      label="Menu"
+                      label={t('common.staff.permMenu')}
                       enabled={member.canManageMenu}
                     />
                     <PermissionBadge
-                      label="Tables"
+                      label={t('common.staff.permTables')}
                       enabled={member.canManageTables}
                     />
                     <PermissionBadge
-                      label="Reports"
+                      label={t('common.staff.permReports')}
                       enabled={member.canViewReports}
                     />
                   </div>
@@ -169,23 +175,21 @@ export function StaffManagement({ restaurantId }: StaffManagementProps) {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() =>
-                        toast('Staff editing coming soon', { icon: 'i' })
-                      }
+                      onClick={() => toast(t('common.staff.editComingSoon'), { icon: 'i' })}
                     >
-                      Edit
+                      {t('common.edit')}
                     </Button>
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() =>
+                      onClick={() => {
                         setRemoveTarget({
                           userId: member.userId,
                           name: `${member.firstName} ${member.lastName}`,
-                        })
-                      }
+                        });
+                      }}
                     >
-                      Remove
+                      {t('common.staff.remove')}
                     </Button>
                   </div>
                 </div>
@@ -197,22 +201,26 @@ export function StaffManagement({ restaurantId }: StaffManagementProps) {
 
       <ConfirmDialog
         open={!!removeTarget}
-        title="Remove Staff Member"
-        description={`Are you sure you want to remove ${removeTarget?.name} from staff?`}
-        confirmLabel="Remove"
+        title={t('common.staff.removeTitle')}
+        description={t('common.staff.removeDesc', { name: removeTarget?.name })}
+        confirmLabel={t('common.staff.remove')}
         variant="danger"
         onConfirm={handleRemoveStaff}
-        onCancel={() => setRemoveTarget(null)}
+        onCancel={() => {
+          setRemoveTarget(null);
+        }}
       />
 
       {/* Add Staff Modal */}
       {showAddModal && (
         <AddStaffModal
           restaurantId={restaurantId}
-          onClose={() => setShowAddModal(false)}
-          onSuccess={(newStaff) => {
+          onClose={() => {
+            setShowAddModal(false);
+          }}
+          onSuccess={(_newStaff) => {
             // Refresh staff list
-            fetchStaff(restaurantId).then(setStaff);
+            void fetchStaff(restaurantId).then(setStaff);
             setShowAddModal(false);
           }}
         />
@@ -226,17 +234,11 @@ function PermissionBadge({ label, enabled }: { label: string; enabled: boolean }
   return (
     <span
       className={`inline-flex items-center rounded px-2 py-1 text-xs ${
-        enabled
-          ? 'bg-green-100 text-green-700'
-          : 'bg-gray-100 text-gray-400'
+        enabled ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-400'
       }`}
     >
       {enabled && (
-        <svg
-          className="mr-1 h-3 w-3"
-          fill="currentColor"
-          viewBox="0 0 20 20"
-        >
+        <svg className="mr-1 h-3 w-3" fill="currentColor" viewBox="0 0 20 20">
           <path
             fillRule="evenodd"
             d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
@@ -256,7 +258,7 @@ interface AddStaffModalProps {
   onSuccess: (staff: RestaurantStaff) => void;
 }
 
-function AddStaffModal({ restaurantId, onClose, onSuccess }: AddStaffModalProps) {
+function AddStaffModal({ restaurantId, onClose, onSuccess: _onSuccess }: AddStaffModalProps) {
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<StaffRole>('STAFF');
   const [canManageOrders, setCanManageOrders] = useState(true);
@@ -266,6 +268,7 @@ function AddStaffModal({ restaurantId, onClose, onSuccess }: AddStaffModalProps)
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const { assignStaff } = useRestaurantStore();
+  const { t } = useTranslation();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -282,10 +285,10 @@ function AddStaffModal({ restaurantId, onClose, onSuccess }: AddStaffModalProps)
         canManageTables,
         canViewReports,
       });
-      toast.success('Staff member added');
+      toast.success(t('common.staff.addSuccess'));
       onClose();
     } catch {
-      toast.error('Failed to add staff member');
+      toast.error(t('common.staff.addError'));
     } finally {
       setIsSubmitting(false);
     }
@@ -294,82 +297,104 @@ function AddStaffModal({ restaurantId, onClose, onSuccess }: AddStaffModalProps)
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
       <div className="mx-4 w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
-        <h3 className="text-lg font-semibold text-gray-900">Add Staff Member</h3>
+        <h3 className="text-lg font-semibold text-gray-900">{t('common.staff.addTitle')}</h3>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           <Input
-            label="Email Address"
+            label={t('common.staff.emailLabel')}
             type="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="staff@example.com"
+            onChange={(e) => {
+              setEmail(e.target.value);
+            }}
+            placeholder={t('common.staff.emailPlaceholder')}
             required
           />
 
           <div>
-            <label className="block text-sm font-medium text-gray-700">Role</label>
-            <select
+            <label className="block text-sm font-medium text-gray-700">
+              {t('common.staff.roleLabel')}
+            </label>
+            <Select
               value={role}
-              onChange={(e) => setRole(e.target.value as StaffRole)}
-              className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
+              onChange={(e) => {
+                setRole(e.target.value as StaffRole);
+              }}
+              className="mt-1"
             >
-              <option value="MANAGER">Manager</option>
-              <option value="STAFF">Staff</option>
-              <option value="KITCHEN">Kitchen</option>
-              <option value="CASHIER">Cashier</option>
-            </select>
+              <option value="MANAGER">{t('common.staff.roleManager')}</option>
+              <option value="STAFF">{t('common.staff.roleStaff')}</option>
+              <option value="KITCHEN">{t('common.staff.roleKitchen')}</option>
+              <option value="CASHIER">{t('common.staff.roleCashier')}</option>
+            </Select>
           </div>
 
           <div className="space-y-2">
             <label className="block text-sm font-medium text-gray-700">
-              Permissions
+              {t('common.staff.permissionsLabel')}
             </label>
             <div className="space-y-2">
               <label className="flex items-center">
                 <input
                   type="checkbox"
                   checked={canManageOrders}
-                  onChange={(e) => setCanManageOrders(e.target.checked)}
+                  onChange={(e) => {
+                    setCanManageOrders(e.target.checked);
+                  }}
                   className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
                 />
-                <span className="ml-2 text-sm text-gray-700">Manage Orders</span>
+                <span className="ml-2 text-sm text-gray-700">
+                  {t('common.staff.permManageOrders')}
+                </span>
               </label>
               <label className="flex items-center">
                 <input
                   type="checkbox"
                   checked={canManageMenu}
-                  onChange={(e) => setCanManageMenu(e.target.checked)}
+                  onChange={(e) => {
+                    setCanManageMenu(e.target.checked);
+                  }}
                   className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
                 />
-                <span className="ml-2 text-sm text-gray-700">Manage Menu</span>
+                <span className="ml-2 text-sm text-gray-700">
+                  {t('common.staff.permManageMenu')}
+                </span>
               </label>
               <label className="flex items-center">
                 <input
                   type="checkbox"
                   checked={canManageTables}
-                  onChange={(e) => setCanManageTables(e.target.checked)}
+                  onChange={(e) => {
+                    setCanManageTables(e.target.checked);
+                  }}
                   className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
                 />
-                <span className="ml-2 text-sm text-gray-700">Manage Tables</span>
+                <span className="ml-2 text-sm text-gray-700">
+                  {t('common.staff.permManageTables')}
+                </span>
               </label>
               <label className="flex items-center">
                 <input
                   type="checkbox"
                   checked={canViewReports}
-                  onChange={(e) => setCanViewReports(e.target.checked)}
+                  onChange={(e) => {
+                    setCanViewReports(e.target.checked);
+                  }}
                   className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
                 />
-                <span className="ml-2 text-sm text-gray-700">View Reports</span>
+                <span className="ml-2 text-sm text-gray-700">
+                  {t('common.staff.permViewReports')}
+                </span>
               </label>
             </div>
           </div>
 
           <div className="flex justify-end gap-3 pt-4">
             <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button type="submit" isLoading={isSubmitting}>
-              Add Staff
+              {t('common.staff.addBtn')}
             </Button>
           </div>
         </form>

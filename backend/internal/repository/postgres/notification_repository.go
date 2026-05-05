@@ -80,22 +80,25 @@ func (r *NotificationRepository) List(ctx context.Context, filter domain.Notific
 	args = append(args, filter.RestaurantID)
 	argIdx++
 
-	// Visibility: user-targeted OR role-targeted (when user_id is NULL)
-	if filter.UserID != nil && filter.UserRole != "" {
-		conditions = append(conditions, fmt.Sprintf(
-			"(n.user_id = $%d OR (n.user_id IS NULL AND n.target_roles && ARRAY[$%d]::text[]))",
-			argIdx, argIdx+1))
-		args = append(args, *filter.UserID, filter.UserRole)
-		argIdx += 2
-	} else if filter.UserID != nil {
-		conditions = append(conditions, fmt.Sprintf("n.user_id = $%d", argIdx))
-		args = append(args, *filter.UserID)
-		argIdx++
-	} else if filter.UserRole != "" {
-		conditions = append(conditions, fmt.Sprintf(
-			"(n.user_id IS NULL AND n.target_roles && ARRAY[$%d]::text[])", argIdx))
-		args = append(args, filter.UserRole)
-		argIdx++
+	// Visibility: OWNER and MANAGER see all restaurant notifications.
+	// Other roles see only notifications targeted to them directly (user_id) or their role.
+	if filter.UserRole != "OWNER" && filter.UserRole != "MANAGER" {
+		if filter.UserID != nil && filter.UserRole != "" {
+			conditions = append(conditions, fmt.Sprintf(
+				"(n.user_id = $%d OR (n.user_id IS NULL AND n.target_roles && ARRAY[$%d]::text[]))",
+				argIdx, argIdx+1))
+			args = append(args, *filter.UserID, filter.UserRole)
+			argIdx += 2
+		} else if filter.UserID != nil {
+			conditions = append(conditions, fmt.Sprintf("n.user_id = $%d", argIdx))
+			args = append(args, *filter.UserID)
+			argIdx++
+		} else if filter.UserRole != "" {
+			conditions = append(conditions, fmt.Sprintf(
+				"(n.user_id IS NULL AND n.target_roles && ARRAY[$%d]::text[])", argIdx))
+			args = append(args, filter.UserRole)
+			argIdx++
+		}
 	}
 
 	if filter.Type != nil {
@@ -218,7 +221,10 @@ func (r *NotificationRepository) DeleteExpired(ctx context.Context) (int, error)
 	if err != nil {
 		return 0, err
 	}
-	n, _ := result.RowsAffected()
+	n, rowsErr := result.RowsAffected()
+	if rowsErr != nil {
+		return 0, rowsErr
+	}
 	return int(n), nil
 }
 

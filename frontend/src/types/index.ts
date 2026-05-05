@@ -2,7 +2,7 @@
 // User Types
 // ============================================================================
 
-export type UserRole = 'SUPER_ADMIN' | 'OWNER' | 'MANAGER' | 'STAFF' | 'CUSTOMER';
+export type UserRole = 'SUPER_ADMIN' | 'OWNER' | 'MANAGER' | 'STAFF' | 'KITCHEN' | 'CUSTOMER';
 
 export interface User {
   id: string;
@@ -132,7 +132,7 @@ export interface MenuItemOption {
 // Order Types
 // ============================================================================
 
-export type OrderStatus = 
+export type OrderStatus =
   | 'PENDING'
   | 'CONFIRMED'
   | 'PREPARING'
@@ -353,6 +353,7 @@ export type NotificationType =
   | 'bill.requested'
   | 'bill.acknowledged'
   | 'table.cleaning'
+  | 'waiter.requested'
   | 'stock.low'
   | 'stock.critical';
 

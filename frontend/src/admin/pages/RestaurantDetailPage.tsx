@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAdminStore } from '../store/adminStore';
 import { RestaurantStatusBadge } from '../components/RestaurantStatusBadge';
 import { RestaurantAccessBadge } from '../components/RestaurantAccessBadge';
@@ -10,6 +11,7 @@ import { AddStaffModal } from '../components/AddStaffModal';
 import { SuspendModal } from '../components/SuspendModal';
 import { EditRestaurantModal } from '../components/EditRestaurantModal';
 import { AccessScheduleEditor } from '../components/AccessScheduleEditor';
+import { BackIconButton } from '../../components/ui/BackIconButton';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import toast from 'react-hot-toast';
 
@@ -18,6 +20,7 @@ type Tab = 'overview' | 'staff' | 'subscription';
 export function RestaurantDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const restaurant = useAdminStore((s) => s.selectedRestaurant);
   const staff = useAdminStore((s) => s.staff);
@@ -39,50 +42,64 @@ export function RestaurantDetailPage() {
 
   useEffect(() => {
     if (id) {
-      fetchRestaurant(id);
-      fetchStaff(id);
+      void fetchRestaurant(id);
+      void fetchStaff(id);
     }
   }, [id, fetchRestaurant, fetchStaff]);
 
   const handleActivate = async () => {
-    if (!id) return;
+    if (!id) {
+      return;
+    }
     try {
       await activateRestaurant(id);
-      toast.success('Restaurant activated');
+      toast.success(t('admin.restaurants.toast.activated'));
     } catch {
-      toast.error('Failed to activate restaurant');
+      toast.error(t('admin.restaurants.toast.activateError'));
     }
   };
 
   const handleDelete = async () => {
-    if (!id || !restaurant) return;
+    if (!id || !restaurant) {
+      return;
+    }
     try {
       await deleteRestaurant(id);
-      toast.success('Restaurant deleted');
+      toast.success(t('admin.restaurants.toast.deleted'));
       navigate('/admin/restaurants');
     } catch {
-      toast.error('Failed to delete restaurant');
+      toast.error(t('admin.restaurants.toast.deleteError'));
     } finally {
       setShowDeleteConfirm(false);
     }
   };
 
-  const handleImpersonate = async (targetUserId: string) => {
-    if (!id) return;
+  const handleImpersonate = async (_targetUserId: string) => {
+    if (!id) {
+      return;
+    }
     try {
-      const token = await createImpersonationToken(id, targetUserId);
+      const token = await createImpersonationToken(id);
       // Open ERP in new tab with impersonation token
       window.open(`/login?impersonate=${token}`, '_blank');
-      toast.success('Impersonation session opened in new tab');
+      toast.success(t('admin.restaurants.toast.impersonationOpened'));
     } catch {
-      toast.error('Failed to create impersonation token');
+      toast.error(t('admin.restaurants.toast.impersonationError'));
     }
   };
 
-  const handleAddStaff = async (data: { email: string; firstName: string; lastName: string; role: string; password: string }) => {
-    if (!id) return;
+  const handleAddStaff = async (data: {
+    email: string;
+    firstName: string;
+    lastName: string;
+    role: string;
+    password: string;
+  }) => {
+    if (!id) {
+      return;
+    }
     await addStaff(id, data);
-    toast.success('Staff member added');
+    toast.success(t('admin.restaurants.toast.staffAdded'));
   };
 
   if (isLoading && !restaurant) {
@@ -94,13 +111,13 @@ export function RestaurantDetailPage() {
   }
 
   if (!restaurant) {
-    return <div className="text-center py-12 text-gray-500">Restaurant not found</div>;
+    return <div className="text-center py-12 text-gray-500">{t('admin.restaurants.notFound')}</div>;
   }
 
   const tabs: { key: Tab; label: string }[] = [
-    { key: 'overview', label: 'Overview' },
-    { key: 'staff', label: 'Staff' },
-    { key: 'subscription', label: 'Subscription' },
+    { key: 'overview', label: t('admin.restaurants.tabOverview') },
+    { key: 'staff', label: t('admin.restaurants.tabStaff') },
+    { key: 'subscription', label: t('admin.restaurants.tabSubscription') },
   ];
 
   return (
@@ -108,15 +125,12 @@ export function RestaurantDetailPage() {
       {/* Header */}
       <div className="flex items-start justify-between">
         <div>
-          <button
-            onClick={() => navigate('/admin/restaurants')}
-            className="text-sm text-gray-500 hover:text-gray-700 mb-2 inline-flex items-center gap-1"
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-            </svg>
-            Back to restaurants
-          </button>
+          <BackIconButton
+            onClick={() => {
+              navigate('/admin/restaurants');
+            }}
+            className="mb-2"
+          />
           <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-3">
             {restaurant.name}
             <RestaurantStatusBadge status={restaurant.status} />
@@ -133,37 +147,53 @@ export function RestaurantDetailPage() {
 
         <div className="flex gap-2">
           <button
-            onClick={() => setShowEditModal(true)}
+            onClick={() => {
+              setShowEditModal(true);
+            }}
             className="px-4 py-2 text-sm font-medium text-indigo-600 bg-white border border-indigo-300 rounded-lg hover:bg-indigo-50"
           >
-            Edit
+            {t('admin.restaurants.edit')}
           </button>
           <button
-            onClick={() => setShowAccessScheduleModal(true)}
+            onClick={() => {
+              setShowAccessScheduleModal(true);
+            }}
             className="px-4 py-2 text-sm font-medium text-indigo-600 bg-white border border-indigo-300 rounded-lg hover:bg-indigo-50"
           >
-            Set Access Schedule
+            {t('admin.restaurants.setAccessSchedule')}
+          </button>
+          <button
+            onClick={() => {
+              void handleImpersonate(restaurant.owner?.id ?? '');
+            }}
+            className="px-4 py-2 text-sm font-medium text-amber-700 bg-amber-50 border border-amber-300 rounded-lg hover:bg-amber-100"
+          >
+            {t('admin.restaurants.impersonate')}
           </button>
           {restaurant.status === 'suspended' ? (
             <button
               onClick={handleActivate}
               className="px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700"
             >
-              Activate
+              {t('admin.restaurants.activate')}
             </button>
           ) : (
             <button
-              onClick={() => setShowSuspendModal(true)}
+              onClick={() => {
+                setShowSuspendModal(true);
+              }}
               className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700"
             >
-              Suspend
+              {t('admin.restaurants.suspend')}
             </button>
           )}
           <button
-            onClick={() => setShowDeleteConfirm(true)}
+            onClick={() => {
+              setShowDeleteConfirm(true);
+            }}
             className="px-4 py-2 text-sm font-medium text-red-600 bg-white border border-red-300 rounded-lg hover:bg-red-50"
           >
-            Delete
+            {t('admin.restaurants.delete')}
           </button>
         </div>
       </div>
@@ -174,7 +204,9 @@ export function RestaurantDetailPage() {
           {tabs.map((tab) => (
             <button
               key={tab.key}
-              onClick={() => setActiveTab(tab.key)}
+              onClick={() => {
+                setActiveTab(tab.key);
+              }}
               className={`pb-3 text-sm font-medium border-b-2 transition-colors ${
                 activeTab === tab.key
                   ? 'border-indigo-600 text-indigo-600'
@@ -191,39 +223,69 @@ export function RestaurantDetailPage() {
       {activeTab === 'overview' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 space-y-4">
-            <h2 className="text-lg font-semibold text-gray-900">Restaurant Info</h2>
+            <h2 className="text-lg font-semibold text-gray-900">
+              {t('admin.restaurants.infoTitle')}
+            </h2>
             <dl className="space-y-3">
-              <InfoRow label="Name" value={restaurant.name} />
-              <InfoRow label="Slug" value={restaurant.slug} />
-              <InfoRow label="Email" value={restaurant.email || '-'} />
-              <InfoRow label="Phone" value={restaurant.phone || '-'} />
-              <InfoRow label="Address" value={restaurant.address || '-'} />
+              <InfoRow label={t('admin.restaurants.labelName')} value={restaurant.name} />
+              <InfoRow label={t('admin.restaurants.labelSlug')} value={restaurant.slug} />
+              <InfoRow label={t('admin.restaurants.labelEmail')} value={restaurant.email || '-'} />
+              <InfoRow label={t('admin.restaurants.labelPhone')} value={restaurant.phone || '-'} />
+              <InfoRow
+                label={t('admin.restaurants.labelAddress')}
+                value={
+                  typeof restaurant.address === 'string'
+                    ? restaurant.address || '-'
+                    : [
+                        restaurant.address.line1,
+                        restaurant.address.city,
+                        restaurant.address.country,
+                      ]
+                        .filter(Boolean)
+                        .join(', ') || '-'
+                }
+              />
             </dl>
           </div>
 
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 space-y-4">
-            <h2 className="text-lg font-semibold text-gray-900">Owner</h2>
+            <h2 className="text-lg font-semibold text-gray-900">
+              {t('admin.restaurants.ownerTitle')}
+            </h2>
             {restaurant.owner ? (
               <dl className="space-y-3">
-                <InfoRow label="Name" value={`${restaurant.owner.firstName} ${restaurant.owner.lastName}`} />
-                <InfoRow label="Email" value={restaurant.owner.email} />
+                <InfoRow
+                  label={t('admin.restaurants.labelName')}
+                  value={`${restaurant.owner.firstName} ${restaurant.owner.lastName}`}
+                />
+                <InfoRow label={t('admin.restaurants.labelEmail')} value={restaurant.owner.email} />
               </dl>
             ) : (
-              <p className="text-sm text-gray-500">No owner assigned</p>
+              <p className="text-sm text-gray-500">{t('admin.restaurants.noOwner')}</p>
             )}
 
-            <h2 className="text-lg font-semibold text-gray-900 pt-4">Subscription</h2>
+            <h2 className="text-lg font-semibold text-gray-900 pt-4">
+              {t('admin.restaurants.subscriptionTitle')}
+            </h2>
             {restaurant.subscription ? (
               <dl className="space-y-3">
                 <div className="flex justify-between">
-                  <dt className="text-sm text-gray-500">Plan</dt>
-                  <dd><SubscriptionBadge planName={restaurant.subscription.planName} /></dd>
+                  <dt className="text-sm text-gray-500">{t('admin.restaurants.labelPlan')}</dt>
+                  <dd>
+                    <SubscriptionBadge planName={restaurant.subscription.planName} />
+                  </dd>
                 </div>
-                <InfoRow label="Status" value={restaurant.subscription.status} />
-                <InfoRow label="Start Date" value={new Date(restaurant.subscription.startDate).toLocaleDateString()} />
+                <InfoRow
+                  label={t('admin.restaurants.labelStatus')}
+                  value={restaurant.subscription.status}
+                />
+                <InfoRow
+                  label={t('admin.restaurants.labelStartDate')}
+                  value={new Date(restaurant.subscription.startDate).toLocaleDateString()}
+                />
               </dl>
             ) : (
-              <p className="text-sm text-gray-500">No subscription</p>
+              <p className="text-sm text-gray-500">{t('admin.restaurants.noSubscription')}</p>
             )}
           </div>
         </div>
@@ -232,16 +294,19 @@ export function RestaurantDetailPage() {
       {activeTab === 'staff' && (
         <div className="space-y-4">
           <div className="flex justify-between items-center">
-            <h2 className="text-lg font-semibold text-gray-900">Staff Members</h2>
+            <h2 className="text-lg font-semibold text-gray-900">{t('admin.staff.title')}</h2>
             <button
-              onClick={() => setShowAddStaffModal(true)}
+              onClick={() => {
+                setShowAddStaffModal(true);
+              }}
               className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700"
             >
-              Add Staff
+              {t('admin.staff.addStaff')}
             </button>
           </div>
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
             <StaffTable
+              // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
               restaurantId={id!}
               staff={staff}
               onImpersonate={handleImpersonate}
@@ -252,8 +317,11 @@ export function RestaurantDetailPage() {
 
       {activeTab === 'subscription' && (
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 max-w-lg">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Manage Subscription</h2>
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">
+            {t('admin.restaurants.manageSubscription')}
+          </h2>
           <SubscriptionEditor
+            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
             restaurantId={id!}
             currentPlanName={restaurant.subscription?.planName}
           />
@@ -264,46 +332,61 @@ export function RestaurantDetailPage() {
       <SuspendModal
         restaurantName={restaurant.name}
         isOpen={showSuspendModal}
-        onClose={() => setShowSuspendModal(false)}
+        onClose={() => {
+          setShowSuspendModal(false);
+        }}
+        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
         onConfirm={(reason) => suspendRestaurant(id!, reason)}
       />
 
       <AddStaffModal
         isOpen={showAddStaffModal}
-        onClose={() => setShowAddStaffModal(false)}
+        onClose={() => {
+          setShowAddStaffModal(false);
+        }}
         onSubmit={(data) => handleAddStaff(data)}
       />
 
+      {/* eslint-disable-next-line @typescript-eslint/no-unnecessary-condition */}
       {restaurant && (
         <EditRestaurantModal
           isOpen={showEditModal}
-          onClose={() => setShowEditModal(false)}
+          onClose={() => {
+            setShowEditModal(false);
+          }}
           restaurant={restaurant}
+          // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
           onSaved={() => fetchRestaurant(id!)}
         />
       )}
 
       <AccessScheduleEditor
+        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
         restaurantId={id!}
         restaurantName={restaurant.name}
         currentActiveFrom={restaurant.activeFrom}
         currentActiveUntil={restaurant.activeUntil}
         isOpen={showAccessScheduleModal}
-        onClose={() => setShowAccessScheduleModal(false)}
+        onClose={() => {
+          setShowAccessScheduleModal(false);
+        }}
         onSaved={() => {
-          fetchRestaurant(id!);
-          toast.success('Access schedule updated');
+          // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+          void fetchRestaurant(id!);
+          toast.success(t('admin.restaurants.toast.accessScheduleUpdated'));
         }}
       />
 
       <ConfirmDialog
         open={showDeleteConfirm}
-        title="Delete Restaurant"
-        description={`Permanently delete "${restaurant.name}"? This cannot be undone.`}
-        confirmLabel="Delete"
+        title={t('admin.restaurants.deleteTitle')}
+        description={t('admin.restaurants.deleteDescription', { name: restaurant.name })}
+        confirmLabel={t('admin.restaurants.delete')}
         variant="danger"
         onConfirm={handleDelete}
-        onCancel={() => setShowDeleteConfirm(false)}
+        onCancel={() => {
+          setShowDeleteConfirm(false);
+        }}
       />
     </div>
   );

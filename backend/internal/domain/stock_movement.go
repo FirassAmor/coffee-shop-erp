@@ -43,7 +43,7 @@ const (
 	MovementTypeReduce MovementType = "REDUCE"
 	// MovementTypeAutoDeduct represents automatic deduction from orders.
 	MovementTypeAutoDeduct MovementType = "AUTO_DEDUCT"
-	// MovementTypeRestore represents restoring stock (e.g., order cancelled).
+	// MovementTypeRestore represents restoring stock (e.g., order canceled).
 	MovementTypeRestore MovementType = "RESTORE"
 )
 
@@ -79,8 +79,8 @@ const (
 	ReasonCorrection MovementReason = "CORRECTION"
 	// ReasonOrder represents stock deducted for an order.
 	ReasonOrder MovementReason = "ORDER"
-	// ReasonOrderCancelled represents stock restored from cancelled order.
-	ReasonOrderCancelled MovementReason = "ORDER_CANCELLED"
+	// ReasonOrderCancelled represents stock restored from canceled order.
+	ReasonOrderCancelled MovementReason = "ORDER_CANCELLED" //nolint:misspell // DB value
 	// ReasonStocktake represents adjustment from physical inventory count.
 	ReasonStocktake MovementReason = "STOCKTAKE"
 	// ReasonInitial represents initial stock setup.
@@ -136,6 +136,8 @@ type StockMovement struct {
 	PerformedBy *uuid.UUID `json:"performedBy,omitempty" db:"performed_by"`
 	// CreatedAt is when the movement was recorded.
 	CreatedAt time.Time `json:"createdAt" db:"created_at"`
+	// ItemName is populated via JOIN in repository queries; not a stored column.
+	ItemName string `json:"itemName,omitempty" db:"item_name"`
 }
 
 // Validate checks if movement data is valid.

@@ -9,6 +9,34 @@ import type { Supply } from '@/types/inventory';
 // Mock the store
 vi.mock('@/store/inventoryStore');
 
+// Mock custom Select to use native <select> for testability
+vi.mock('@/components/ui/Select', () => ({
+  Select: ({
+    id,
+    name,
+    value,
+    defaultValue,
+    onChange,
+    onBlur,
+    disabled,
+    className,
+    children,
+  }: React.SelectHTMLAttributes<HTMLSelectElement>) => (
+    <select
+      id={id}
+      name={name}
+      value={value}
+      defaultValue={defaultValue}
+      onChange={onChange}
+      onBlur={onBlur}
+      disabled={disabled}
+      className={className}
+    >
+      {children}
+    </select>
+  ),
+}));
+
 // Mock navigate
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async () => {
@@ -313,9 +341,9 @@ describe('SupplyForm', () => {
 
     it('shows loading state during submission', async () => {
       const user = userEvent.setup();
-      const mockCreateSupply = vi.fn().mockImplementation(
-        () => new Promise((resolve) => setTimeout(resolve, 100))
-      );
+      const mockCreateSupply = vi
+        .fn()
+        .mockImplementation(() => new Promise((resolve) => setTimeout(resolve, 100)));
 
       vi.mocked(useInventoryStore).mockReturnValue(
         createMockStore({ createSupply: mockCreateSupply }) as ReturnType<typeof useInventoryStore>
@@ -338,7 +366,7 @@ describe('SupplyForm', () => {
     it('calls createSupply when save and add another clicked', async () => {
       const user = userEvent.setup();
       const mockCreateSupply = vi.fn().mockResolvedValue(undefined);
-      
+
       vi.mocked(useInventoryStore).mockReturnValue(
         createMockStore({ createSupply: mockCreateSupply }) as ReturnType<typeof useInventoryStore>
       );
@@ -418,8 +446,7 @@ describe('SupplyForm', () => {
   });
 
   describe('category options', () => {
-    it('displays all category options', async () => {
-      const user = userEvent.setup();
+    it('displays all category options', () => {
       vi.mocked(useInventoryStore).mockReturnValue(
         createMockStore() as ReturnType<typeof useInventoryStore>
       );
@@ -427,7 +454,7 @@ describe('SupplyForm', () => {
       renderWithRouter(<SupplyForm mode="create" />);
 
       const categorySelect = screen.getByLabelText(/category/i);
-      
+
       expect(categorySelect).toContainHTML('Cups');
       expect(categorySelect).toContainHTML('Lids');
       expect(categorySelect).toContainHTML('Napkins');
@@ -461,7 +488,7 @@ describe('SupplyForm', () => {
       renderWithRouter(<SupplyForm mode="create" />);
 
       const unitSelect = screen.getByLabelText(/unit type/i);
-      
+
       expect(unitSelect).toContainHTML('Box');
       expect(unitSelect).toContainHTML('Roll');
       expect(unitSelect).toContainHTML('Case');

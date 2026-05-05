@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Edit2, Trash2, MoreVertical, Star, Eye, EyeOff } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { Edit2, Trash2, MoreVertical, Star } from 'lucide-react';
 import { useMenuStore } from '@/store/menuStore';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { formatPrice } from '@/types/menu';
@@ -15,6 +16,7 @@ interface MenuItemCardProps {
 
 export function MenuItemCard({ item, onEdit, onView, canMake }: MenuItemCardProps) {
   const { deleteItem, toggleItemAvailability } = useMenuStore();
+  const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [isToggling, setIsToggling] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -42,7 +44,9 @@ export function MenuItemCard({ item, onEdit, onView, canMake }: MenuItemCardProp
     >
       {/* Image */}
       <div
-        onClick={() => { onView(item); }}
+        onClick={() => {
+          onView(item);
+        }}
         className="cursor-pointer aspect-video overflow-hidden rounded-t-xl bg-gradient-to-br from-coffee-100 to-coffee-200 relative"
       >
         {item.image ? (
@@ -52,7 +56,9 @@ export function MenuItemCard({ item, onEdit, onView, canMake }: MenuItemCardProp
             className={`h-full w-full object-cover ${!item.isAvailable ? 'grayscale opacity-50' : ''}`}
           />
         ) : (
-          <div className={`flex h-full items-center justify-center text-coffee-300 ${!item.isAvailable ? 'opacity-40' : ''}`}>
+          <div
+            className={`flex h-full items-center justify-center text-coffee-300 ${!item.isAvailable ? 'opacity-40' : ''}`}
+          >
             <span className="text-4xl">☕</span>
           </div>
         )}
@@ -74,23 +80,37 @@ export function MenuItemCard({ item, onEdit, onView, canMake }: MenuItemCardProp
       )}
 
       {/* Availability Toggle */}
-      <button
-        onClick={handleToggleAvailability}
-        disabled={isToggling}
-        className={`absolute right-2 top-2 rounded-full p-1.5 transition-colors ${
-          item.isAvailable
-            ? 'bg-green-100 text-green-600 hover:bg-green-200'
-            : 'bg-gray-200 text-gray-500 hover:bg-gray-300'
-        }`}
-        title={item.isAvailable ? 'Mark as unavailable' : 'Mark as available'}
-        aria-label={item.isAvailable ? 'Mark as unavailable' : 'Mark as available'}
-      >
-        {item.isAvailable ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-      </button>
+      <div className="absolute right-2 top-2">
+        <button
+          onClick={handleToggleAvailability}
+          disabled={isToggling}
+          role="switch"
+          aria-checked={item.isAvailable}
+          title={item.isAvailable ? t('menu.markUnavailable') : t('menu.markAvailable')}
+          aria-label={item.isAvailable ? t('menu.markUnavailable') : t('menu.markAvailable')}
+          className={`relative h-6 w-11 rounded-full transition-colors disabled:opacity-70 ${
+            item.isAvailable ? 'bg-green-500' : 'bg-gray-300'
+          }`}
+        >
+          <span
+            aria-hidden="true"
+            className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
+              item.isAvailable ? 'translate-x-5' : 'translate-x-0'
+            }`}
+          />
+        </button>
+      </div>
 
       {/* Content */}
-      <div className="p-4" onClick={() => { onView(item); }}>
-        <h3 className={`font-semibold cursor-pointer hover:text-primary-600 ${item.isAvailable ? 'text-gray-900' : 'text-gray-400'}`}>
+      <div
+        className="p-4"
+        onClick={() => {
+          onView(item);
+        }}
+      >
+        <h3
+          className={`font-semibold cursor-pointer hover:text-primary-600 ${item.isAvailable ? 'text-gray-900' : 'text-gray-400'}`}
+        >
           {item.name}
         </h3>
         {item.description && (
@@ -116,11 +136,13 @@ export function MenuItemCard({ item, onEdit, onView, canMake }: MenuItemCardProp
 
         {/* Footer */}
         <div className="mt-3 flex items-center justify-between">
-          <span className={`text-lg font-bold ${item.isAvailable ? 'text-primary-600' : 'text-gray-400 line-through'}`}>{formatPrice(item.price)}</span>
+          <span
+            className={`text-lg font-bold ${item.isAvailable ? 'text-primary-600' : 'text-gray-400 line-through'}`}
+          >
+            {formatPrice(item.price)}
+          </span>
           <div className="flex items-center gap-2">
-            {item.prepTime && (
-              <span className="text-xs text-gray-400">{item.prepTime} min</span>
-            )}
+            {item.prepTime && <span className="text-xs text-gray-400">{item.prepTime} min</span>}
             {canMake && !canMake.isUnlimited && (
               <span
                 className={`rounded-full px-2 py-0.5 text-xs font-medium ${
@@ -131,72 +153,84 @@ export function MenuItemCard({ item, onEdit, onView, canMake }: MenuItemCardProp
                       : 'bg-blue-50 text-blue-600'
                 }`}
               >
-                {canMake.canMake === 0 ? 'Out of stock' : `${canMake.canMake} servings`}
+                {canMake.canMake === 0
+                  ? t('menu.outOfStock')
+                  : t('menu.servings', { count: canMake.canMake })}
               </span>
             )}
             <span
               className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                item.isAvailable
-                  ? 'bg-green-50 text-green-600'
-                  : 'bg-red-50 text-red-600'
+                item.isAvailable ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'
               }`}
             >
-              {item.isAvailable ? 'Available' : 'Unavailable'}
+              {item.isAvailable ? t('menu.available') : t('menu.unavailable')}
             </span>
+            {/* Actions — always visible, inline with badges */}
+            <div
+              className="relative"
+              onClick={(e) => {
+                e.stopPropagation();
+              }}
+            >
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setMenuOpen(!menuOpen);
+                }}
+                className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                aria-label={t('menu.itemActionsMenu')}
+              >
+                <MoreVertical className="h-4 w-4" />
+              </button>
+
+              {menuOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-10"
+                    onClick={() => {
+                      setMenuOpen(false);
+                    }}
+                  />
+                  <div className="absolute bottom-full right-0 z-20 mb-1 w-32 rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
+                    <button
+                      onClick={() => {
+                        onEdit(item);
+                        setMenuOpen(false);
+                      }}
+                      className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100"
+                    >
+                      <Edit2 className="h-3.5 w-3.5" />
+                      {t('common.edit')}
+                    </button>
+                    <button
+                      onClick={() => {
+                        setShowDeleteConfirm(true);
+                        setMenuOpen(false);
+                      }}
+                      className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      {t('common.delete')}
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Actions Menu */}
-      <div className="absolute bottom-4 right-4">
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            setMenuOpen(!menuOpen);
-          }}
-          className="rounded p-1 text-gray-400 opacity-0 group-hover:opacity-100 hover:bg-gray-100 hover:text-gray-600"
-          aria-label="Item actions menu"
-        >
-          <MoreVertical className="h-4 w-4" />
-        </button>
-
-        {menuOpen && (
-          <>
-            <div className="fixed inset-0 z-10" onClick={() => { setMenuOpen(false); }} />
-            <div className="absolute bottom-full right-0 z-20 mb-1 w-32 rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
-              <button
-                onClick={() => {
-                  onEdit(item);
-                  setMenuOpen(false);
-                }}
-                className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100"
-              >
-                <Edit2 className="h-3.5 w-3.5" />
-                Edit
-              </button>
-              <button
-                onClick={() => {
-                  setShowDeleteConfirm(true);
-                  setMenuOpen(false);
-                }}
-                className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                Delete
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-
       <ConfirmDialog
         open={showDeleteConfirm}
-        title="Delete Menu Item"
-        description={`Delete "${item.name}"? This action cannot be undone.`}
-        confirmLabel="Delete"
+        title={t('menu.deleteItem')}
+        description={t('menu.deleteItemDescription', { name: item.name })}
+        confirmLabel={t('common.delete')}
+        cancelLabel={t('common.cancel')}
         variant="danger"
         onConfirm={handleDelete}
-        onCancel={() => setShowDeleteConfirm(false)}
+        onCancel={() => {
+          setShowDeleteConfirm(false);
+        }}
       />
     </div>
   );

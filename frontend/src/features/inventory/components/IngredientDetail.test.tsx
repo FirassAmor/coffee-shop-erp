@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter } from 'react-router-dom';
 import { IngredientDetail } from './IngredientDetail';
 import { useInventoryStore } from '@/store/inventoryStore';
 import { useRestaurantStore } from '@/store/restaurantStore';
@@ -51,6 +51,7 @@ const createMockMovement = (overrides: Partial<StockMovement> = {}): StockMoveme
   movementType: 'ADD',
   quantityPortions: 100,
   reason: 'PURCHASE',
+  notes: '',
   createdAt: '2024-01-15T10:00:00Z',
   ...overrides,
 });
@@ -111,8 +112,10 @@ describe('IngredientDetail', () => {
       renderWithRouter(<IngredientDetail />);
 
       expect(screen.getByText('Ingredient not found')).toBeInTheDocument();
-      expect(screen.getByText("The ingredient you're looking for doesn't exist.")).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: /back to ingredients/i })).toBeInTheDocument();
+      expect(
+        screen.getByText("The ingredient you're looking for doesn't exist.")
+      ).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /^back$/i })).toBeInTheDocument();
     });
   });
 
@@ -174,7 +177,7 @@ describe('IngredientDetail', () => {
       const alertValueElements = screen.getAllByText('200');
       expect(alertValueElements.length).toBeGreaterThanOrEqual(1);
       expect(screen.getByText('Cost per Unit')).toBeInTheDocument();
-      expect(screen.getByText('$25.99')).toBeInTheDocument();
+      expect(screen.getByText('25.990 DT')).toBeInTheDocument();
     });
   });
 
@@ -266,8 +269,8 @@ describe('IngredientDetail', () => {
       renderWithRouter(<IngredientDetail />);
 
       expect(screen.getByText('Recent Stock Movements')).toBeInTheDocument();
-      expect(screen.getByText('PURCHASE')).toBeInTheDocument();
-      expect(screen.getByText('WASTE')).toBeInTheDocument();
+      expect(screen.getByText('Purchase')).toBeInTheDocument();
+      expect(screen.getByText('Waste')).toBeInTheDocument();
     });
 
     it('shows empty state when no movements', () => {
@@ -361,13 +364,14 @@ describe('IngredientDetail', () => {
         }) as ReturnType<typeof useInventoryStore>
       );
 
-      // Mock confirm
-      vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
-
       const user = userEvent.setup();
       renderWithRouter(<IngredientDetail />);
 
+      // Click delete to open ConfirmDialog
       await user.click(screen.getByRole('button', { name: /delete/i }));
+      // Click the confirm Delete button in the dialog (last matching button)
+      const deleteButtons = screen.getAllByRole('button', { name: /delete/i });
+      await user.click(deleteButtons[deleteButtons.length - 1]!);
 
       expect(mockDeleteIngredient).toHaveBeenCalledWith(ingredient.id);
     });
@@ -380,12 +384,13 @@ describe('IngredientDetail', () => {
         }) as ReturnType<typeof useInventoryStore>
       );
 
-      vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
-
       const user = userEvent.setup();
       renderWithRouter(<IngredientDetail />);
 
+      // Open dialog then confirm delete
       await user.click(screen.getByRole('button', { name: /delete/i }));
+      const deleteButtons = screen.getAllByRole('button', { name: /delete/i });
+      await user.click(deleteButtons[deleteButtons.length - 1]!);
 
       await waitFor(() => {
         expect(mockNavigate).toHaveBeenCalledWith('/inventory/ingredients');
@@ -428,7 +433,7 @@ describe('IngredientDetail', () => {
       // Find the back button (ArrowLeft icon button)
       const backButtons = screen.getAllByRole('button');
       const backButton = backButtons.find((btn) => btn.querySelector('svg.lucide-arrow-left'));
-      
+
       if (backButton) {
         await user.click(backButton);
         expect(mockNavigate).toHaveBeenCalledWith('/inventory/ingredients');

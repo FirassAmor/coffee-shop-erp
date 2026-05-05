@@ -8,6 +8,34 @@ import type { Ingredient } from '@/types/inventory';
 // Mock the store
 vi.mock('@/store/inventoryStore');
 
+// Mock custom Select to use native <select> for testability
+vi.mock('@/components/ui/Select', () => ({
+  Select: ({
+    id,
+    name,
+    value,
+    defaultValue,
+    onChange,
+    onBlur,
+    disabled,
+    className,
+    children,
+  }: React.SelectHTMLAttributes<HTMLSelectElement>) => (
+    <select
+      id={id}
+      name={name}
+      value={value}
+      defaultValue={defaultValue}
+      onChange={onChange}
+      onBlur={onBlur}
+      disabled={disabled}
+      className={className}
+    >
+      {children}
+    </select>
+  ),
+}));
+
 // ============================================================================
 // Test Utilities
 // ============================================================================
@@ -48,9 +76,7 @@ describe('ReduceStockModal', () => {
   const mockIngredient = createMockIngredient();
 
   beforeEach(() => {
-    vi.mocked(useInventoryStore).mockReturnValue(
-      createMockStore() as unknown as ReturnType<typeof useInventoryStore>
-    );
+    vi.mocked(useInventoryStore).mockReturnValue(createMockStore() as unknown);
   });
 
   afterEach(() => {
@@ -236,10 +262,8 @@ describe('ReduceStockModal', () => {
         />
       );
 
-      const incrementButton = screen.getAllByRole('button').find(
-        btn => btn.textContent === '+'
-      );
-      
+      const incrementButton = screen.getAllByRole('button').find((btn) => btn.textContent === '+');
+
       if (incrementButton) {
         await user.click(incrementButton);
         await waitFor(() => {
@@ -262,10 +286,8 @@ describe('ReduceStockModal', () => {
       // First set to 5
       await user.click(screen.getByRole('button', { name: /5 portions/i }));
 
-      const decrementButton = screen.getAllByRole('button').find(
-        btn => btn.textContent === '-'
-      );
-      
+      const decrementButton = screen.getAllByRole('button').find((btn) => btn.textContent === '-');
+
       if (decrementButton) {
         await user.click(decrementButton);
         await waitFor(() => {
@@ -384,7 +406,7 @@ describe('ReduceStockModal', () => {
 
       const reasonSelect = screen.getByRole('combobox', { name: /reason/i });
       const options = reasonSelect.querySelectorAll('option');
-      
+
       expect(options.length).toBe(4);
     });
   });
@@ -393,7 +415,7 @@ describe('ReduceStockModal', () => {
     it('calls reduceStock on valid submit', async () => {
       const mockReduceStock = vi.fn().mockResolvedValue(undefined);
       vi.mocked(useInventoryStore).mockReturnValue(
-        createMockStore({ reduceStock: mockReduceStock }) as unknown as ReturnType<typeof useInventoryStore>
+        createMockStore({ reduceStock: mockReduceStock }) as unknown
       );
 
       const user = userEvent.setup();
@@ -437,11 +459,11 @@ describe('ReduceStockModal', () => {
     });
 
     it('shows loading state during submission', async () => {
-      const mockReduceStock = vi.fn().mockImplementation(
-        () => new Promise(resolve => setTimeout(resolve, 100))
-      );
+      const mockReduceStock = vi
+        .fn()
+        .mockImplementation(() => new Promise((resolve) => setTimeout(resolve, 100)));
       vi.mocked(useInventoryStore).mockReturnValue(
-        createMockStore({ reduceStock: mockReduceStock }) as unknown as ReturnType<typeof useInventoryStore>
+        createMockStore({ reduceStock: mockReduceStock }) as unknown
       );
 
       const user = userEvent.setup();
@@ -475,8 +497,7 @@ describe('ReduceStockModal', () => {
       expect(portionsInput).toHaveAttribute('max', '500');
     });
 
-    it('disables submit when portions exceeds available', async () => {
-      const user = userEvent.setup();
+    it('disables submit when portions exceeds available', () => {
       render(
         <ReduceStockModal
           ingredient={mockIngredient}
@@ -522,9 +543,9 @@ describe('ReduceStockModal', () => {
       // Find the X button (close icon)
       const closeButtons = screen.getAllByRole('button');
       const xButton = closeButtons.find(
-        btn => btn.querySelector('.lucide-x') || btn.getAttribute('aria-label')?.includes('close')
+        (btn) => btn.querySelector('.lucide-x') ?? btn.getAttribute('aria-label')?.includes('close')
       );
-      
+
       if (xButton) {
         await user.click(xButton);
         expect(mockOnClose).toHaveBeenCalled();
@@ -552,7 +573,7 @@ describe('ReduceStockModal', () => {
   describe('error handling', () => {
     it('displays store error', () => {
       vi.mocked(useInventoryStore).mockReturnValue(
-        createMockStore({ error: 'Failed to reduce stock' }) as unknown as ReturnType<typeof useInventoryStore>
+        createMockStore({ error: 'Failed to reduce stock' }) as unknown
       );
 
       render(

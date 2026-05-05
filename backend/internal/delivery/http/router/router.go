@@ -27,7 +27,7 @@ func WithJWTService(jwtService *security.JWTService) Option {
 }
 
 // New creates and configures a new Gin router with all routes.
-func New(cfg *config.Config, h *handler.Handlers, mw *middleware.Middleware, log *zap.Logger, opts ...Option) *gin.Engine {
+func New(cfg *config.Config, h *handler.Handlers, mw *middleware.Middleware, _ *zap.Logger, opts ...Option) *gin.Engine {
 	var options routerOptions
 	for _, opt := range opts {
 		opt(&options)
@@ -199,6 +199,7 @@ func New(cfg *config.Config, h *handler.Handlers, mw *middleware.Middleware, log
 				orders.PATCH("/:id/payment", h.Order.UpdatePayment)
 				orders.POST("/:id/process-payment", h.Order.ProcessPayment)
 				orders.DELETE("/:id", h.Order.Cancel)
+				// POST cancel is registered outside this group (OptionalAuth) to allow customer cancellations
 				orders.PATCH("/:id/items/:itemId/status", h.Order.UpdateItemStatus)
 				orders.POST("/:id/acknowledge-bill", h.Order.AcknowledgeBillRequest)
 
@@ -264,6 +265,11 @@ func New(cfg *config.Config, h *handler.Handlers, mw *middleware.Middleware, log
 				users.DELETE("/:id", h.User.Delete)
 			}
 		}
+
+		// Order cancel — available to both customers (no auth) and staff (with auth).
+		// OptionalAuth populates user context when a token is present; the handler
+		// checks the role to decide whether staffOverride applies.
+		v1.POST("/orders/:id/cancel", mw.OptionalAuth(), h.Order.Cancel)
 
 		// Analytics routes (owner/manager only)
 		analytics := v1.Group("/analytics")

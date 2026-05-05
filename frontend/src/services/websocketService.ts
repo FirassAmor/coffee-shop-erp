@@ -17,7 +17,10 @@ class WebSocketService {
   }
 
   connect(token: string): void {
-    if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
+    if (
+      this.ws &&
+      (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)
+    ) {
       return;
     }
 
@@ -44,6 +47,7 @@ class WebSocketService {
     if (!this.listeners.has(type)) {
       this.listeners.set(type, new Set());
     }
+    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
     this.listeners.get(type)!.add(handler);
 
     return () => {
@@ -59,7 +63,9 @@ class WebSocketService {
   }
 
   private doConnect(): void {
-    if (!this.token) return;
+    if (!this.token) {
+      return;
+    }
 
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const host = import.meta.env.VITE_WS_URL || `${protocol}//${window.location.host}`;
@@ -73,20 +79,29 @@ class WebSocketService {
     };
 
     this.ws.onmessage = (event) => {
-      try {
-        const msg = JSON.parse(event.data as string) as WebSocketMessage;
-        const handlers = this.listeners.get(msg.type);
-        if (handlers) {
-          handlers.forEach((handler) => {
-            try {
-              handler(typeof msg.payload === 'string' ? JSON.parse(msg.payload as string) : msg.payload);
-            } catch {
-              // Ignore handler errors
-            }
-          });
+      // The server may batch multiple JSON messages in one frame (newline-delimited).
+      // Split and process each line independently so batched frames don't get dropped.
+      const lines = (event.data as string).split('\n');
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) {
+          continue;
         }
-      } catch {
-        // Ignore parse errors
+        try {
+          const msg = JSON.parse(trimmed) as WebSocketMessage;
+          const handlers = this.listeners.get(msg.type);
+          if (handlers) {
+            handlers.forEach((handler) => {
+              try {
+                handler(typeof msg.payload === 'string' ? JSON.parse(msg.payload) : msg.payload);
+              } catch {
+                // Ignore handler errors
+              }
+            });
+          }
+        } catch {
+          // Ignore parse errors
+        }
       }
     };
 
@@ -113,7 +128,9 @@ class WebSocketService {
 
   private setConnected(connected: boolean): void {
     this._isConnected = connected;
-    this.connectionChangeListeners.forEach((handler) => handler(connected));
+    this.connectionChangeListeners.forEach((handler) => {
+      handler(connected);
+    });
   }
 }
 

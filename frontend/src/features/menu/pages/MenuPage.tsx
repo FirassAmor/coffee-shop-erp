@@ -1,5 +1,13 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Plus, Search, RefreshCw, Coffee, AlertTriangle } from 'lucide-react';
+import { Plus, Search, Coffee, AlertTriangle } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import {
+  pageHeaderActionsClass,
+  pageHeaderLayoutClass,
+  pageSubtitleClass,
+  pageTitleClass,
+} from '../../../components/ui/PageHeader';
+import { RefreshButton, ResponsiveButton } from '@/components/ui/ResponsiveButton';
 import { useMenuStore } from '@/store/menuStore';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { useInventoryStore } from '@/store/inventoryStore';
@@ -16,6 +24,7 @@ import type { MenuCategory, MenuItem, CanMakeAllResult } from '@/types/menu';
 // ============================================================================
 
 export default function MenuPage() {
+  const { t } = useTranslation();
   const { currentRestaurant } = useRestaurantStore();
   const {
     categories,
@@ -61,7 +70,13 @@ export default function MenuPage() {
       setInventoryRestaurantId(currentRestaurant.id);
       void fetchIngredients();
     }
-  }, [currentRestaurant?.id, fetchCategories, fetchItems, setInventoryRestaurantId, fetchIngredients]);
+  }, [
+    currentRestaurant?.id,
+    fetchCategories,
+    fetchItems,
+    setInventoryRestaurantId,
+    fetchIngredients,
+  ]);
 
   // Filter items based on category and search
   const filteredItems = useMemo(() => {
@@ -88,7 +103,9 @@ export default function MenuPage() {
 
   // Handlers
   const handleRefresh = async () => {
-    if (!currentRestaurant?.id) {return;}
+    if (!currentRestaurant?.id) {
+      return;
+    }
     setIsRefreshing(true);
     clearError();
     await Promise.all([
@@ -158,29 +175,24 @@ export default function MenuPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className={pageHeaderLayoutClass}>
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Menu Management</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Manage your menu categories and items
-          </p>
+          <h1 className={pageTitleClass}>{t('menu.title')}</h1>
+          <p className={pageSubtitleClass}>{t('menu.subtitle')}</p>
         </div>
-        <div className="flex items-center gap-2">
-          <button
+        <div className={pageHeaderActionsClass}>
+          <RefreshButton
             onClick={handleRefresh}
             disabled={isRefreshing}
-            className="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
-          >
-            <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
-            Refresh
-          </button>
-          <button
+            label={t('common.refresh')}
+            spinning={isRefreshing}
+          />
+          <ResponsiveButton
             onClick={handleAddItem}
-            className="flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary-700"
-          >
-            <Plus className="h-4 w-4" />
-            Add Item
-          </button>
+            label={t('menu.addItem')}
+            icon={<Plus className="h-4 w-4" />}
+            className="shadow-sm"
+          />
         </div>
       </div>
 
@@ -194,7 +206,7 @@ export default function MenuPage() {
               onClick={clearError}
               className="ml-auto text-sm font-medium text-red-600 hover:text-red-700"
             >
-              Dismiss
+              {t('common.cancel')}
             </button>
           </div>
         </div>
@@ -206,9 +218,11 @@ export default function MenuPage() {
           <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
           <input
             type="text"
-            placeholder="Search menu items..."
+            placeholder={t('menu.searchPlaceholder')}
             value={searchQuery}
-            onChange={(e) => { setSearchQuery(e.target.value); }}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+            }}
             className="w-full rounded-lg border border-gray-300 py-2 pl-10 pr-4 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
           />
         </div>
@@ -219,7 +233,7 @@ export default function MenuPage() {
         {/* Categories Sidebar */}
         <div className="lg:col-span-1">
           <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-            <h2 className="mb-4 font-semibold text-gray-900">Categories</h2>
+            <h2 className="mb-4 font-semibold text-gray-900">{t('nav.menu')}</h2>
             <CategorySidebar
               categories={categories}
               selectedCategoryId={selectedCategoryId}
@@ -240,7 +254,10 @@ export default function MenuPage() {
                 {getCategoryName(selectedCategoryId)}
               </h2>
               <span className="text-sm text-gray-500">
-                {filteredItems.length} item{filteredItems.length !== 1 ? 's' : ''}
+                {filteredItems.length}{' '}
+                {filteredItems.length !== 1
+                  ? t('menu.addItem').replace('Add ', '').toLowerCase() + 's'
+                  : t('menu.addItem').replace('Add ', '').toLowerCase()}
               </span>
             </div>
           )}
@@ -266,12 +283,10 @@ export default function MenuPage() {
             <div className="rounded-xl border border-gray-200 bg-white py-16 text-center">
               <Coffee className="mx-auto h-12 w-12 text-gray-400" />
               <h3 className="mt-4 text-lg font-medium text-gray-900">
-                {searchQuery ? 'No items found' : 'No menu items yet'}
+                {searchQuery ? t('menu.noItems') : t('menu.noItemsInCategory')}
               </h3>
               <p className="mt-2 text-gray-500">
-                {searchQuery
-                  ? 'Try adjusting your search or filters'
-                  : 'Add your first menu item to get started'}
+                {searchQuery ? t('common.search') : t('menu.addItem')}
               </p>
               {!searchQuery && (
                 <button
@@ -279,7 +294,7 @@ export default function MenuPage() {
                   className="mt-4 inline-flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
                 >
                   <Plus className="h-4 w-4" />
-                  Add Item
+                  {t('menu.addItem')}
                 </button>
               )}
             </div>

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/unbound-method */
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { useInventoryStore } from './inventoryStore';
 import {
@@ -186,9 +187,7 @@ describe('useInventoryStore', () => {
       });
 
       it('should handle create error', async () => {
-        vi.mocked(ingredientService.create).mockRejectedValue(
-          new Error('Duplicate name')
-        );
+        vi.mocked(ingredientService.create).mockRejectedValue(new Error('Duplicate name'));
 
         await expect(
           useInventoryStore.getState().createIngredient({
@@ -208,9 +207,7 @@ describe('useInventoryStore', () => {
         const ingredient = createMockIngredient();
         useInventoryStore.setState({ ingredients: [ingredient] });
 
-        vi.mocked(ingredientService.update).mockRejectedValue(
-          new Error('Update failed')
-        );
+        vi.mocked(ingredientService.update).mockRejectedValue(new Error('Update failed'));
 
         await expect(
           useInventoryStore.getState().updateIngredient('ing-1', { name: 'New Name' })
@@ -218,13 +215,13 @@ describe('useInventoryStore', () => {
 
         // Should rollback to original
         const state = useInventoryStore.getState();
-        expect(state.ingredients[0].name).toBe('Coffee Beans');
+        expect(state.ingredients[0]!.name).toBe('Coffee Beans');
       });
 
       it('should update ingredient successfully', async () => {
         const ingredient = createMockIngredient();
         const updatedIngredient = { ...ingredient, name: 'Updated Beans' };
-        
+
         useInventoryStore.setState({ ingredients: [ingredient] });
         vi.mocked(ingredientService.update).mockResolvedValue(updatedIngredient);
 
@@ -233,7 +230,7 @@ describe('useInventoryStore', () => {
           .updateIngredient('ing-1', { name: 'Updated Beans' });
 
         expect(result.name).toBe('Updated Beans');
-        expect(useInventoryStore.getState().ingredients[0].name).toBe('Updated Beans');
+        expect(useInventoryStore.getState().ingredients[0]!.name).toBe('Updated Beans');
       });
     });
 
@@ -253,13 +250,11 @@ describe('useInventoryStore', () => {
         const ingredient = createMockIngredient();
         useInventoryStore.setState({ ingredients: [ingredient] });
 
-        vi.mocked(ingredientService.delete).mockRejectedValue(
-          new Error('Delete failed')
-        );
+        vi.mocked(ingredientService.delete).mockRejectedValue(new Error('Delete failed'));
 
-        await expect(
-          useInventoryStore.getState().deleteIngredient('ing-1')
-        ).rejects.toThrow('Delete failed');
+        await expect(useInventoryStore.getState().deleteIngredient('ing-1')).rejects.toThrow(
+          'Delete failed'
+        );
 
         // Should rollback
         expect(useInventoryStore.getState().ingredients).toHaveLength(1);
@@ -281,16 +276,14 @@ describe('useInventoryStore', () => {
 
         // Should update immediately (optimistic)
         // Then confirm with API response
-        expect(useInventoryStore.getState().ingredients[0].currentPortions).toBe(200);
+        expect(useInventoryStore.getState().ingredients[0]!.currentPortions).toBe(200);
       });
 
       it('should rollback on add stock error', async () => {
         const ingredient = createMockIngredient({ currentPortions: 100 });
         useInventoryStore.setState({ ingredients: [ingredient] });
 
-        vi.mocked(ingredientService.addStock).mockRejectedValue(
-          new Error('Add stock failed')
-        );
+        vi.mocked(ingredientService.addStock).mockRejectedValue(new Error('Add stock failed'));
 
         await expect(
           useInventoryStore.getState().addStock('ing-1', {
@@ -300,7 +293,7 @@ describe('useInventoryStore', () => {
         ).rejects.toThrow('Add stock failed');
 
         // Should rollback
-        expect(useInventoryStore.getState().ingredients[0].currentPortions).toBe(100);
+        expect(useInventoryStore.getState().ingredients[0]!.currentPortions).toBe(100);
       });
 
       it('should throw error if ingredient not found', async () => {
@@ -328,16 +321,14 @@ describe('useInventoryStore', () => {
           reason: 'WASTE',
         });
 
-        expect(useInventoryStore.getState().ingredients[0].currentPortions).toBe(150);
+        expect(useInventoryStore.getState().ingredients[0]!.currentPortions).toBe(150);
       });
 
       it('should rollback on reduce stock error', async () => {
         const ingredient = createMockIngredient({ currentPortions: 200 });
         useInventoryStore.setState({ ingredients: [ingredient] });
 
-        vi.mocked(ingredientService.reduceStock).mockRejectedValue(
-          new Error('Insufficient stock')
-        );
+        vi.mocked(ingredientService.reduceStock).mockRejectedValue(new Error('Insufficient stock'));
 
         await expect(
           useInventoryStore.getState().reduceStock('ing-1', {
@@ -347,7 +338,7 @@ describe('useInventoryStore', () => {
         ).rejects.toThrow('Insufficient stock');
 
         // Should rollback
-        expect(useInventoryStore.getState().ingredients[0].currentPortions).toBe(200);
+        expect(useInventoryStore.getState().ingredients[0]!.currentPortions).toBe(200);
       });
     });
 
@@ -414,7 +405,7 @@ describe('useInventoryStore', () => {
           reason: 'PURCHASE',
         });
 
-        expect(useInventoryStore.getState().supplies[0].currentBoxes).toBe(15);
+        expect(useInventoryStore.getState().supplies[0]!.currentBoxes).toBe(15);
       });
 
       it('should rollback on error', async () => {
@@ -430,7 +421,7 @@ describe('useInventoryStore', () => {
           })
         ).rejects.toThrow('Failed');
 
-        expect(useInventoryStore.getState().supplies[0].currentBoxes).toBe(10);
+        expect(useInventoryStore.getState().supplies[0]!.currentBoxes).toBe(10);
       });
     });
 
@@ -447,7 +438,7 @@ describe('useInventoryStore', () => {
           reason: 'WASTE',
         });
 
-        expect(useInventoryStore.getState().supplies[0].currentBoxes).toBe(9);
+        expect(useInventoryStore.getState().supplies[0]!.currentBoxes).toBe(9);
       });
 
       it('should throw error for insufficient stock', async () => {
@@ -606,12 +597,12 @@ describe('Inventory Store Selectors', () => {
 
       useInventoryStore.setState({ ingredients: [inStock, lowStock, outOfStock] });
 
-      const result = useInventoryStore.getState().ingredients.filter(
-        (i) => i.stockStatus === 'LOW_STOCK'
-      );
+      const result = useInventoryStore
+        .getState()
+        .ingredients.filter((i) => i.stockStatus === 'LOW_STOCK');
 
       expect(result).toHaveLength(1);
-      expect(result[0].id).toBe('2');
+      expect(result[0]!.id).toBe('2');
     });
   });
 
@@ -622,12 +613,12 @@ describe('Inventory Store Selectors', () => {
 
       useInventoryStore.setState({ ingredients: [inStock, outOfStock] });
 
-      const result = useInventoryStore.getState().ingredients.filter(
-        (i) => i.stockStatus === 'OUT_OF_STOCK'
-      );
+      const result = useInventoryStore
+        .getState()
+        .ingredients.filter((i) => i.stockStatus === 'OUT_OF_STOCK');
 
       expect(result).toHaveLength(1);
-      expect(result[0].id).toBe('2');
+      expect(result[0]!.id).toBe('2');
     });
   });
 
@@ -638,12 +629,12 @@ describe('Inventory Store Selectors', () => {
 
       useInventoryStore.setState({ ingredients: [coffee, milk] });
 
-      const result = useInventoryStore.getState().ingredients.filter(
-        (i) => i.category === 'COFFEE'
-      );
+      const result = useInventoryStore
+        .getState()
+        .ingredients.filter((i) => i.category === 'COFFEE');
 
       expect(result).toHaveLength(1);
-      expect(result[0].id).toBe('1');
+      expect(result[0]!.id).toBe('1');
     });
   });
 });

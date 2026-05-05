@@ -1,0 +1,38 @@
+{
+  "notifications": {
+    "title": "Notifications",
+    "noNotifications": "No notifications",
+    "markAllAsRead": "Mark all as read",
+    "markAllRead": "Mark all read",
+    "markRead": "Mark as read",
+    "empty": "You're all caught up!",
+    "emptySubtitle": "No new notifications right now"
+  },
+  "waiterRequest": {
+    "title": "Waiter Requested",
+    "acknowledge": "Acknowledge",
+    "table": "Table {{number}}",
+    "toast": {
+      "success": "Waiter request acknowledged",
+      "error": "Failed to acknowledge"
+    }
+  },
+  "billRequest": {
+    "title": "Bill Requested",
+    "acknowledge": "Acknowledge",
+    "table": "Table {{number}}",
+    "toast": {
+      "success": "Bill request acknowledged",
+      "error": "Failed to acknowledge"
+    }
+  },
+  "cleaningRequest": {
+    "title": "Cleaning Required",
+    "acknowledge": "Acknowledge",
+    "table": "Table {{number}}",
+    "toast": {
+      "success": "Table marked as clean",
+      "error": "Failed to mark table as clean"
+    }
+  }
+}

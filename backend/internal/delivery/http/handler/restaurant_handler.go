@@ -136,36 +136,36 @@ type AssignStaffRequest struct {
 
 // RestaurantResponse represents a restaurant in API responses.
 type RestaurantResponse struct {
-	ID                    string                    `json:"id"`
-	OwnerID               string                    `json:"ownerId"`
-	Name                  string                    `json:"name"`
-	Slug                  string                    `json:"slug"`
-	Description           string                    `json:"description,omitempty"`
-	LogoURL               string                    `json:"logoUrl,omitempty"`
-	CoverImageURL         string                    `json:"coverImageUrl,omitempty"`
-	Email                 string                    `json:"email"`
-	Phone                 string                    `json:"phone"`
-	Website               string                    `json:"website,omitempty"`
-	Address               AddressResponse           `json:"address"`
-	Location              *LocationResponse         `json:"location,omitempty"`
-	Timezone              string                    `json:"timezone"`
-	Currency              string                    `json:"currency"`
-	TaxRate               float64                   `json:"taxRate"`
-	ServiceChargeRate     float64                   `json:"serviceChargeRate"`
-	SubscriptionTier      string                    `json:"subscriptionTier"`
-	SubscriptionStatus    string                    `json:"subscriptionStatus"`
-	SubscriptionExpiresAt *string                   `json:"subscriptionExpiresAt,omitempty"`
-	TrialEndsAt           *string                   `json:"trialEndsAt,omitempty"`
-	TableCount            int                       `json:"tableCount"`
-	MaxStaffCount         int                       `json:"maxStaffCount"`
-	IsActive              bool                      `json:"isActive"`
-	OnboardingCompleted   bool                      `json:"onboardingCompleted"`
-	OnboardingStep        int                       `json:"onboardingStep"`
-	FeaturesEnabled       map[string]bool           `json:"featuresEnabled,omitempty"`
-	Settings              *SettingsResponse         `json:"settings,omitempty"`
-	BusinessHours         []BusinessHourResponse    `json:"businessHours,omitempty"`
-	CreatedAt             string                    `json:"createdAt"`
-	UpdatedAt             string                    `json:"updatedAt"`
+	ID                    string                 `json:"id"`
+	OwnerID               string                 `json:"ownerId"`
+	Name                  string                 `json:"name"`
+	Slug                  string                 `json:"slug"`
+	Description           string                 `json:"description,omitempty"`
+	LogoURL               string                 `json:"logoUrl,omitempty"`
+	CoverImageURL         string                 `json:"coverImageUrl,omitempty"`
+	Email                 string                 `json:"email"`
+	Phone                 string                 `json:"phone"`
+	Website               string                 `json:"website,omitempty"`
+	Address               AddressResponse        `json:"address"`
+	Location              *LocationResponse      `json:"location,omitempty"`
+	Timezone              string                 `json:"timezone"`
+	Currency              string                 `json:"currency"`
+	TaxRate               float64                `json:"taxRate"`
+	ServiceChargeRate     float64                `json:"serviceChargeRate"`
+	SubscriptionTier      string                 `json:"subscriptionTier"`
+	SubscriptionStatus    string                 `json:"subscriptionStatus"`
+	SubscriptionExpiresAt *string                `json:"subscriptionExpiresAt,omitempty"`
+	TrialEndsAt           *string                `json:"trialEndsAt,omitempty"`
+	TableCount            int                    `json:"tableCount"`
+	MaxStaffCount         int                    `json:"maxStaffCount"`
+	IsActive              bool                   `json:"isActive"`
+	OnboardingCompleted   bool                   `json:"onboardingCompleted"`
+	OnboardingStep        int                    `json:"onboardingStep"`
+	FeaturesEnabled       map[string]bool        `json:"featuresEnabled,omitempty"`
+	Settings              *SettingsResponse      `json:"settings,omitempty"`
+	BusinessHours         []BusinessHourResponse `json:"businessHours,omitempty"`
+	CreatedAt             string                 `json:"createdAt"`
+	UpdatedAt             string                 `json:"updatedAt"`
 }
 
 // AddressResponse represents an address in API responses.
@@ -252,7 +252,7 @@ func (h *RestaurantHandler) Create(c *gin.Context) {
 		return
 	}
 
-	ownerID, _ := uuid.Parse(req.OwnerID)
+	ownerID, _ := uuid.Parse(req.OwnerID) //nolint:errcheck // validated by binding
 
 	input := &usecase.CreateRestaurantInput{
 		OwnerID:           ownerID,
@@ -415,7 +415,7 @@ func (h *RestaurantHandler) GetStats(c *gin.Context) {
 	prevEnd := dateFrom.Add(-time.Second)
 	prevStart := prevEnd.Add(-dur)
 	if prevStart.Before(prevEnd) {
-		prevStats, _ = h.orderUC.GetStats(c.Request.Context(), id, prevStart, prevEnd)
+		prevStats, _ = h.orderUC.GetStats(c.Request.Context(), id, prevStart, prevEnd) //nolint:errcheck // best-effort comparison stats
 	}
 
 	// Active orders count (real-time, not filtered by date)
@@ -782,7 +782,7 @@ func (h *RestaurantHandler) AssignStaff(c *gin.Context) {
 		return
 	}
 
-	userID, _ := uuid.Parse(req.UserID)
+	userID, _ := uuid.Parse(req.UserID) //nolint:errcheck // validated by binding
 	assignedBy, _ := middleware.GetUserIDFromContext(c)
 
 	input := &usecase.AssignStaffInput{
@@ -861,16 +861,16 @@ func (h *RestaurantHandler) GetMyRestaurants(c *gin.Context) {
 
 func (h *RestaurantHandler) toRestaurantResponse(r *domain.Restaurant) RestaurantResponse {
 	resp := RestaurantResponse{
-		ID:                 r.ID.String(),
-		OwnerID:            uuidPtrToString(r.OwnerID),
-		Name:               r.Name,
-		Slug:               r.Slug,
-		Description:        r.Description,
-		LogoURL:            r.LogoURL,
-		CoverImageURL:      r.CoverImageURL,
-		Email:              r.Email,
-		Phone:              r.Phone,
-		Website:            r.Website,
+		ID:            r.ID.String(),
+		OwnerID:       uuidPtrToString(r.OwnerID),
+		Name:          r.Name,
+		Slug:          r.Slug,
+		Description:   r.Description,
+		LogoURL:       r.LogoURL,
+		CoverImageURL: r.CoverImageURL,
+		Email:         r.Email,
+		Phone:         r.Phone,
+		Website:       r.Website,
 		Address: AddressResponse{
 			Line1:   r.Address.Line1,
 			Line2:   r.Address.Line2,

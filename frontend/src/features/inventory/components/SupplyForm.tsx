@@ -1,14 +1,14 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  ArrowLeft,
-  Save,
-  Plus,
-  AlertTriangle,
-  Box,
-} from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Save, AlertTriangle, Box } from 'lucide-react';
+import { BackIconButton } from '../../../components/ui/BackIconButton';
+import { Select } from '@/components/ui/Select';
 import { useInventoryStore } from '@/store/inventoryStore';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { supplySchema, type SupplyFormValues } from '@/lib/schemas';
 import type {
   Supply,
   SupplyCategory,
@@ -20,38 +20,25 @@ import type {
 // Constants
 // ============================================================================
 
-const CATEGORIES: { value: SupplyCategory; label: string; description: string }[] = [
-  { value: 'CUPS', label: 'Cups', description: 'Disposable cups and containers' },
-  { value: 'LIDS', label: 'Lids', description: 'Cup lids and covers' },
-  { value: 'NAPKINS', label: 'Napkins', description: 'Paper napkins and tissues' },
-  { value: 'STRAWS', label: 'Straws', description: 'Drinking straws' },
-  { value: 'BAGS', label: 'Bags', description: 'Paper and plastic bags' },
-  { value: 'UTENSILS', label: 'Utensils', description: 'Forks, spoons, knives, stirrers' },
-  { value: 'CLEANING', label: 'Cleaning', description: 'Cleaning supplies' },
-  { value: 'OTHER', label: 'Other', description: 'Other supply items' },
+const CATEGORIES: { value: SupplyCategory; tKey: string; descKey: string }[] = [
+  { value: 'CUPS', tKey: 'inventory.catCups', descKey: 'inventory.catCupsDesc' },
+  { value: 'LIDS', tKey: 'inventory.catLids', descKey: 'inventory.catLidsDesc' },
+  { value: 'NAPKINS', tKey: 'inventory.catNapkins', descKey: 'inventory.catNapkinsDesc' },
+  { value: 'STRAWS', tKey: 'inventory.catStraws', descKey: 'inventory.catStrawsDesc' },
+  { value: 'BAGS', tKey: 'inventory.catBags', descKey: 'inventory.catBagsDesc' },
+  { value: 'UTENSILS', tKey: 'inventory.catUtensils', descKey: 'inventory.catUtensilsDesc' },
+  { value: 'CLEANING', tKey: 'inventory.catCleaning', descKey: 'inventory.catCleaningDesc' },
+  { value: 'OTHER', tKey: 'inventory.catOther', descKey: 'inventory.catOtherSupplyDesc' },
 ];
 
-const UNITS = ['Box', 'Roll', 'Case', 'Pack', 'Bag', 'Bundle'];
-
-interface FormData {
-  name: string;
-  category: SupplyCategory | '';
-  unit: string;
-  itemsPerUnit: number | null;
-  currentBoxes: number;
-  minimumAlertBoxes: number;
-  costPerUnit: number;
-}
-
-interface FormErrors {
-  name?: string;
-  category?: string;
-  unit?: string;
-  itemsPerUnit?: string;
-  currentBoxes?: string;
-  minimumAlertBoxes?: string;
-  costPerUnit?: string;
-}
+const UNITS: { value: string; tKey: string }[] = [
+  { value: 'Box', tKey: 'inventory.supUnitBox' },
+  { value: 'Roll', tKey: 'inventory.supUnitRoll' },
+  { value: 'Case', tKey: 'inventory.supUnitCase' },
+  { value: 'Pack', tKey: 'inventory.supUnitPack' },
+  { value: 'Bag', tKey: 'inventory.supUnitBag' },
+  { value: 'Bundle', tKey: 'inventory.supUnitBundle' },
+];
 
 // ============================================================================
 // Sub-Components
@@ -71,14 +58,18 @@ function FormField({ label, htmlFor, error, required, hint, children }: FormFiel
     <div className="space-y-1">
       <label htmlFor={htmlFor} className="block text-sm font-medium text-gray-700">
         {label}
-        {required && <span className="text-red-500 ml-1">*</span>}
+        {required && (
+          <span className="text-red-500 ml-1" aria-hidden="true">
+            *
+          </span>
+        )}
       </label>
       {children}
-      {hint && !error && (
-        <p className="text-xs text-gray-500">{hint}</p>
-      )}
+      {hint && !error && <p className="text-xs text-gray-500">{hint}</p>}
       {error && (
-        <p className="text-xs text-red-600">{error}</p>
+        <p className="text-xs text-red-600" role="alert">
+          {error}
+        </p>
       )}
     </div>
   );
@@ -95,137 +86,84 @@ interface SupplyFormProps {
 
 export function SupplyForm({ mode, supply }: SupplyFormProps) {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const { createSupply, updateSupply, error: storeError, clearError } = useInventoryStore();
+  const submitActionRef = useRef<'create' | 'addAnother'>('create');
 
-  const [formData, setFormData] = useState<FormData>({
-    name: '',
-    category: '',
-    unit: 'Box',
-    itemsPerUnit: null,
-    currentBoxes: 0,
-    minimumAlertBoxes: 0,
-    costPerUnit: 0,
+  const {
+    register,
+    handleSubmit,
+    control,
+    watch,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<SupplyFormValues>({
+    resolver: zodResolver(supplySchema),
+    defaultValues: {
+      name: '',
+      unit: 'Box',
+      itemsPerUnit: null,
+      currentBoxes: undefined,
+      minimumAlertBoxes: undefined,
+      costPerUnit: undefined,
+    },
   });
 
-  const [errors, setErrors] = useState<FormErrors>({});
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [saveAndAddAnother, setSaveAndAddAnother] = useState(false);
+  const watchedCategory = watch('category');
+  const watchedUnit = watch('unit');
 
-  // Initialize form with supply data in edit mode
+  // Initialize form for edit mode
   useEffect(() => {
     if (mode === 'edit' && supply) {
-      setFormData({
+      reset({
         name: supply.name,
         category: supply.category,
         unit: supply.unit,
-        itemsPerUnit: supply.itemsPerUnit || null,
+        itemsPerUnit: supply.itemsPerUnit ?? null,
         currentBoxes: supply.currentBoxes,
         minimumAlertBoxes: supply.minimumAlertBoxes,
         costPerUnit: supply.costPerUnit,
       });
     }
-  }, [mode, supply]);
+  }, [mode, supply, reset]);
 
-  // Clear store error on mount
   useEffect(() => {
     clearError();
   }, [clearError]);
 
-  // Validate form
-  const validate = (): boolean => {
-    const newErrors: FormErrors = {};
-
-    if (!formData.name.trim()) {
-      newErrors.name = 'Name is required';
-    } else if (formData.name.length > 200) {
-      newErrors.name = 'Name must be 200 characters or less';
-    }
-
-    if (!formData.category) {
-      newErrors.category = 'Category is required';
-    }
-
-    if (!formData.unit.trim()) {
-      newErrors.unit = 'Unit is required';
-    }
-
-    if (formData.currentBoxes < 0) {
-      newErrors.currentBoxes = 'Current stock cannot be negative';
-    }
-
-    if (formData.minimumAlertBoxes < 0) {
-      newErrors.minimumAlertBoxes = 'Minimum alert cannot be negative';
-    }
-
-    if (formData.costPerUnit < 0) {
-      newErrors.costPerUnit = 'Cost cannot be negative';
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  // Handle input changes
-  const handleChange = (field: keyof FormData, value: string | number | null) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-
-    // Clear field error when user types
-    if (errors[field]) {
-      setErrors((prev) => ({ ...prev, [field]: undefined }));
-    }
-  };
-
-  // Handle form submission
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!validate()) return;
-
-    setIsSubmitting(true);
-
+  const onSubmit = async (data: SupplyFormValues) => {
     try {
       if (mode === 'create') {
         const input: CreateSupplyInput = {
-          name: formData.name.trim(),
-          category: formData.category as SupplyCategory,
-          unit: formData.unit,
-          itemsPerUnit: formData.itemsPerUnit || undefined,
-          currentBoxes: formData.currentBoxes,
-          minimumAlertBoxes: formData.minimumAlertBoxes,
-          costPerUnit: formData.costPerUnit,
+          name: data.name.trim(),
+          category: data.category as SupplyCategory,
+          unit: data.unit,
+          itemsPerUnit: data.itemsPerUnit ?? undefined,
+          currentBoxes: data.currentBoxes,
+          minimumAlertBoxes: data.minimumAlertBoxes,
+          costPerUnit: data.costPerUnit,
         };
         await createSupply(input);
-
-        if (saveAndAddAnother) {
-          setFormData({
-            name: '',
-            category: formData.category,
-            unit: formData.unit,
-            itemsPerUnit: null,
-            currentBoxes: 0,
-            minimumAlertBoxes: 0,
-            costPerUnit: 0,
-          });
-          setSaveAndAddAnother(false);
+        if (submitActionRef.current === 'addAnother') {
+          reset();
         } else {
           navigate('/inventory/supplies');
         }
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
       } else if (mode === 'edit' && supply) {
         const input: UpdateSupplyInput = {
-          name: formData.name.trim(),
-          category: formData.category as SupplyCategory,
-          unit: formData.unit,
-          itemsPerUnit: formData.itemsPerUnit || undefined,
-          minimumAlertBoxes: formData.minimumAlertBoxes,
-          costPerUnit: formData.costPerUnit,
+          name: data.name.trim(),
+          category: data.category as SupplyCategory,
+          unit: data.unit,
+          itemsPerUnit: data.itemsPerUnit ?? undefined,
+          minimumAlertBoxes: data.minimumAlertBoxes,
+          costPerUnit: data.costPerUnit,
         };
         await updateSupply(supply.id, input);
         navigate(`/inventory/supplies/${supply.id}`);
       }
     } catch {
       // Error is handled by the store
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
@@ -233,55 +171,57 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
     <div className="mx-auto max-w-2xl">
       {/* Header */}
       <div className="mb-6 flex items-center gap-4">
-        <button
-          onClick={() => navigate(-1)}
-          className="rounded-lg p-2 text-gray-600 hover:bg-gray-100"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </button>
+        <BackIconButton
+          onClick={() => {
+            navigate(-1);
+          }}
+        />
         <div>
           <h1 className="text-2xl font-bold text-gray-900">
-            {mode === 'create' ? 'Add Supply' : 'Edit Supply'}
+            {mode === 'create' ? t('inventory.addSupplyTitle') : t('inventory.editSupplyTitle')}
           </h1>
           <p className="text-sm text-gray-500">
             {mode === 'create'
-              ? 'Create a new supply item for your inventory'
-              : `Editing ${supply?.name}`}
+              ? t('inventory.addSupplySubtitle')
+              : t('inventory.editSupplySubtitle', { name: supply?.name })}
           </p>
         </div>
       </div>
 
       {/* Error Alert */}
       {storeError && (
-        <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-red-700">
+        <div
+          className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-red-700"
+          role="alert"
+        >
           <div className="flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5" />
+            <AlertTriangle className="h-5 w-5" aria-hidden="true" />
             <span>{storeError}</span>
           </div>
         </div>
       )}
 
       {/* Form */}
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate>
         <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
           <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-gray-900">
-            <Box className="h-5 w-5 text-purple-600" />
-            Basic Information
+            <Box className="h-5 w-5 text-purple-600" aria-hidden="true" />
+            {t('inventory.basicInfo')}
           </h2>
 
           <div className="space-y-4">
             {/* Name */}
             <FormField
-              label="Supply Name"
+              label={t('inventory.supplyName')}
               htmlFor="name"
-              error={errors.name}
+              error={errors.name?.message}
               required
             >
               <input
                 id="name"
                 type="text"
-                value={formData.name}
-                onChange={(e) => handleChange('name', e.target.value)}
+                aria-invalid={!!errors.name}
+                {...register('name')}
                 placeholder="e.g., 12oz Paper Cups"
                 className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                   errors.name
@@ -293,76 +233,102 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
 
             {/* Category */}
             <FormField
-              label="Category"
+              label={t('common.category')}
               htmlFor="category"
-              error={errors.category}
+              error={errors.category?.message}
               required
             >
-              <select
-                id="category"
-                value={formData.category}
-                onChange={(e) => handleChange('category', e.target.value)}
-                className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
-                  errors.category
-                    ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
-                    : 'border-gray-300 focus:border-primary-500 focus:ring-primary-500'
-                }`}
-              >
-                <option value="">Select a category</option>
-                {CATEGORIES.map((cat) => (
-                  <option key={cat.value} value={cat.value}>
-                    {cat.label}
-                  </option>
-                ))}
-              </select>
-              {formData.category && (
+              <Controller
+                name="category"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    id="category"
+                    value={(field.value as string | undefined) ?? ''}
+                    onChange={(e) => {
+                      field.onChange(e.target.value);
+                    }}
+                    aria-invalid={!!errors.category}
+                    className={
+                      errors.category
+                        ? 'border-red-300 focus:border-red-500 focus:ring-red-500/20'
+                        : undefined
+                    }
+                  >
+                    <option value="">{t('inventory.selectCategory')}</option>
+                    {CATEGORIES.map((cat) => (
+                      <option key={cat.value} value={cat.value}>
+                        {t(cat.tKey)}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              />
+              {(watchedCategory as string | undefined) && (
                 <p className="mt-1 text-xs text-gray-500">
-                  {CATEGORIES.find((c) => c.value === formData.category)?.description}
+                  {t(CATEGORIES.find((c) => c.value === watchedCategory)?.descKey ?? '')}
                 </p>
               )}
             </FormField>
 
             {/* Unit */}
             <FormField
-              label="Unit Type"
+              label={t('inventory.unitTypeLabel')}
               htmlFor="unit"
-              error={errors.unit}
+              error={errors.unit?.message}
               required
-              hint="How is this supply packaged/counted?"
+              hint={t('inventory.unitTypeHint')}
             >
-              <select
-                id="unit"
-                value={formData.unit}
-                onChange={(e) => handleChange('unit', e.target.value)}
-                className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
-                  errors.unit
-                    ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
-                    : 'border-gray-300 focus:border-primary-500 focus:ring-primary-500'
-                }`}
-              >
-                {UNITS.map((unit) => (
-                  <option key={unit} value={unit}>
-                    {unit}
-                  </option>
-                ))}
-              </select>
+              <Controller
+                name="unit"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    id="unit"
+                    value={field.value}
+                    onChange={(e) => {
+                      field.onChange(e.target.value);
+                    }}
+                    aria-invalid={!!errors.unit}
+                    className={
+                      errors.unit
+                        ? 'border-red-300 focus:border-red-500 focus:ring-red-500/20'
+                        : undefined
+                    }
+                  >
+                    {UNITS.map((unit) => (
+                      <option key={unit.value} value={unit.value}>
+                        {t(unit.tKey)}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              />
             </FormField>
 
             {/* Items Per Unit */}
             <FormField
-              label="Items per Unit (optional)"
+              label={t('inventory.itemsPerUnitOptional')}
               htmlFor="itemsPerUnit"
-              error={errors.itemsPerUnit}
-              hint="e.g., 50 cups per box"
+              error={errors.itemsPerUnit?.message}
+              hint={t('inventory.itemsPerUnitHint')}
             >
-              <input
-                id="itemsPerUnit"
-                type="number"
-                min="1"
-                value={formData.itemsPerUnit || ''}
-                onChange={(e) => handleChange('itemsPerUnit', e.target.value ? Number.parseInt(e.target.value, 10) : null)}
-                placeholder="Leave empty if not applicable"
-                className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+              <Controller
+                name="itemsPerUnit"
+                control={control}
+                render={({ field }) => (
+                  <input
+                    id="itemsPerUnit"
+                    type="number"
+                    min="1"
+                    value={field.value ?? ''}
+                    onChange={(e) => {
+                      field.onChange(e.target.value ? Number.parseInt(e.target.value, 10) : null);
+                    }}
+                    placeholder="Leave empty if not applicable"
+                    className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+                  />
+                )}
               />
             </FormField>
           </div>
@@ -370,23 +336,26 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
 
         {/* Stock Settings */}
         <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-          <h2 className="mb-4 text-lg font-semibold text-gray-900">Stock Settings</h2>
+          <h2 className="mb-4 text-lg font-semibold text-gray-900">
+            {t('inventory.stockSettings')}
+          </h2>
 
           <div className="space-y-4">
             {/* Initial Stock (only for create mode) */}
             {mode === 'create' && (
               <FormField
-                label={`Initial Stock (${formData.unit}s)`}
+                label={t('inventory.initialStockUnits', { unit: watchedUnit })}
                 htmlFor="currentBoxes"
-                error={errors.currentBoxes}
-                hint="Starting inventory amount"
+                error={errors.currentBoxes?.message}
+                hint={t('inventory.initialStockHint')}
               >
                 <input
                   id="currentBoxes"
                   type="number"
                   min="0"
-                  value={formData.currentBoxes}
-                  onChange={(e) => handleChange('currentBoxes', Number.parseInt(e.target.value, 10) || 0)}
+                  placeholder="0"
+                  aria-invalid={!!errors.currentBoxes}
+                  {...register('currentBoxes', { valueAsNumber: true })}
                   className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                     errors.currentBoxes
                       ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
@@ -398,17 +367,18 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
 
             {/* Minimum Alert Threshold */}
             <FormField
-              label={`Minimum Alert Threshold (${formData.unit}s)`}
+              label={t('inventory.minimumThresholdUnits', { unit: watchedUnit })}
               htmlFor="minimumAlertBoxes"
-              error={errors.minimumAlertBoxes}
-              hint="You'll be alerted when stock falls below this level"
+              error={errors.minimumAlertBoxes?.message}
+              hint={t('inventory.minimumThresholdHint')}
             >
               <input
                 id="minimumAlertBoxes"
                 type="number"
                 min="0"
-                value={formData.minimumAlertBoxes}
-                onChange={(e) => handleChange('minimumAlertBoxes', Number.parseInt(e.target.value, 10) || 0)}
+                placeholder="0"
+                aria-invalid={!!errors.minimumAlertBoxes}
+                {...register('minimumAlertBoxes', { valueAsNumber: true })}
                 className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                   errors.minimumAlertBoxes
                     ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
@@ -419,10 +389,10 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
 
             {/* Cost per Unit */}
             <FormField
-              label={`Cost per ${formData.unit} ($)`}
+              label={t('inventory.costPerUnitUnitDollar', { unit: watchedUnit })}
               htmlFor="costPerUnit"
-              error={errors.costPerUnit}
-              hint="Purchase cost for reporting"
+              error={errors.costPerUnit?.message}
+              hint={t('inventory.costHint')}
             >
               <div className="relative">
                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500">$</span>
@@ -431,8 +401,9 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
                   type="number"
                   min="0"
                   step="0.01"
-                  value={formData.costPerUnit}
-                  onChange={(e) => handleChange('costPerUnit', Number.parseFloat(e.target.value) || 0)}
+                  placeholder="0.00"
+                  aria-invalid={!!errors.costPerUnit}
+                  {...register('costPerUnit', { valueAsNumber: true })}
                   className={`w-full rounded-lg border py-2 pl-8 pr-4 focus:outline-none focus:ring-1 ${
                     errors.costPerUnit
                       ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
@@ -445,45 +416,48 @@ export function SupplyForm({ mode, supply }: SupplyFormProps) {
         </div>
 
         {/* Actions */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button
             type="button"
-            onClick={() => navigate(-1)}
-            className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            onClick={() => {
+              navigate(-1);
+            }}
+            className="w-full rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 sm:w-auto"
           >
-            Cancel
+            {t('common.cancel')}
           </button>
-
-          <div className="flex items-center gap-3">
-            {mode === 'create' && (
-              <button
-                type="submit"
-                onClick={() => setSaveAndAddAnother(true)}
-                disabled={isSubmitting}
-                className="flex items-center gap-2 rounded-lg border border-primary-300 bg-primary-50 px-4 py-2 text-sm font-medium text-primary-700 hover:bg-primary-100 disabled:opacity-50"
-              >
-                <Plus className="h-4 w-4" />
-                Save & Add Another
-              </button>
-            )}
+          {mode === 'create' && (
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary-700 disabled:opacity-50"
+              onClick={() => {
+                submitActionRef.current = 'addAnother';
+              }}
+              className="flex w-full items-center justify-center gap-2 rounded-lg border border-primary-600 bg-white px-4 py-2 text-sm font-medium text-primary-600 shadow-sm hover:bg-primary-50 disabled:opacity-50 sm:w-auto"
             >
-              {isSubmitting ? (
-                <>
-                  <LoadingSpinner size="sm" />
-                  Saving...
-                </>
-              ) : (
-                <>
-                  <Save className="h-4 w-4" />
-                  {mode === 'create' ? 'Create Supply' : 'Save Changes'}
-                </>
-              )}
+              {t('inventory.saveAndAddAnother')}
             </button>
-          </div>
+          )}
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            onClick={() => {
+              submitActionRef.current = 'create';
+            }}
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary-700 disabled:opacity-50 sm:w-auto"
+          >
+            {isSubmitting ? (
+              <>
+                <LoadingSpinner size="sm" />
+                {t('common.saving')}
+              </>
+            ) : (
+              <>
+                <Save className="h-4 w-4" aria-hidden="true" />
+                {mode === 'create' ? t('inventory.createSupply') : t('inventory.saveChanges')}
+              </>
+            )}
+          </button>
         </div>
       </form>
     </div>

@@ -1,4 +1,5 @@
 import { AlertCircle, AlertTriangle, CheckCircle } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import type { StockStatus } from '@/types/inventory';
 
 interface StockStatusBadgeProps {
@@ -7,32 +8,35 @@ interface StockStatusBadgeProps {
   readonly showIcon?: boolean;
 }
 
-const statusConfig: Record<StockStatus, {
-  bg: string;
-  text: string;
-  border: string;
-  label: string;
-  Icon: typeof CheckCircle;
-}> = {
+const statusConfig: Record<
+  StockStatus,
+  {
+    bg: string;
+    text: string;
+    border: string;
+    tKey: string;
+    Icon: typeof CheckCircle;
+  }
+> = {
   IN_STOCK: {
     bg: 'bg-green-50',
     text: 'text-green-700',
     border: 'border-green-200',
-    label: 'In Stock',
+    tKey: 'inventory.statusInStock',
     Icon: CheckCircle,
   },
   LOW_STOCK: {
     bg: 'bg-yellow-50',
     text: 'text-yellow-700',
     border: 'border-yellow-200',
-    label: 'Low Stock',
+    tKey: 'inventory.statusLowStock',
     Icon: AlertTriangle,
   },
   OUT_OF_STOCK: {
     bg: 'bg-red-50',
     text: 'text-red-700',
     border: 'border-red-200',
-    label: 'Out of Stock',
+    tKey: 'inventory.statusOutOfStock',
     Icon: AlertCircle,
   },
 };
@@ -52,11 +56,8 @@ const sizeConfig = {
   },
 };
 
-export function StockStatusBadge({ 
-  status, 
-  size = 'md', 
-  showIcon = true 
-}: StockStatusBadgeProps) {
+export function StockStatusBadge({ status, size = 'md', showIcon = true }: StockStatusBadgeProps) {
+  const { t } = useTranslation();
   const config = statusConfig[status];
   const sizeStyles = sizeConfig[size];
   const { Icon } = config;
@@ -69,7 +70,7 @@ export function StockStatusBadge({
       `}
     >
       {showIcon && <Icon className={sizeStyles.icon} />}
-      {config.label}
+      {t(config.tKey)}
     </span>
   );
 }

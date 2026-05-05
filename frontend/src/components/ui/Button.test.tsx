@@ -59,7 +59,10 @@ describe('Button', () => {
 
   it('renders with icons', () => {
     render(
-      <Button leftIcon={<span data-testid="left-icon">L</span>} rightIcon={<span data-testid="right-icon">R</span>}>
+      <Button
+        leftIcon={<span data-testid="left-icon">L</span>}
+        rightIcon={<span data-testid="right-icon">R</span>}
+      >
         With Icons
       </Button>
     );

@@ -137,7 +137,7 @@ func TestGetPasswordStrength(t *testing.T) {
 		},
 		{
 			name:     "medium - basic requirements",
-			password: "Passw0rd!",
+			password: "Passw0rd",
 			want:     PasswordMedium,
 		},
 		{

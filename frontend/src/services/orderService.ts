@@ -68,11 +68,15 @@ function toLowerStatus(status: string): string {
   return status.toLowerCase();
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function pick(obj: any, key: string, ...fallbacks: string[]): unknown {
-  if (obj[key] !== undefined) return obj[key];
+function pick(obj: unknown, key: string, ...fallbacks: string[]): unknown {
+  const o = obj as Record<string, unknown>;
+  if (o[key] !== undefined) {
+    return o[key];
+  }
   for (const fb of fallbacks) {
-    if (obj[fb] !== undefined) return obj[fb];
+    if (o[fb] !== undefined) {
+      return o[fb];
+    }
   }
   return undefined;
 }
@@ -84,29 +88,28 @@ function pick(obj: any, key: string, ...fallbacks: string[]): unknown {
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function mapOrder(raw: any): Order {
+  /* eslint-disable @typescript-eslint/no-unsafe-member-access */
   return {
-    id: raw['id'] as string,
+    id: raw.id as string,
     orderNumber: (pick(raw, 'orderNumber', 'order_number') ?? '') as string,
     restaurantId: (pick(raw, 'restaurantId', 'restaurant_id') ?? '') as string,
     tableId: pick(raw, 'tableId', 'table_id') as string | undefined,
     customerId: pick(raw, 'customerId', 'customer_id') as string | undefined,
-    status: normalizeStatus<OrderStatus>(raw['status'] as string),
-    type: normalizeStatus(raw['type'] as string) as Order['type'],
-    items: mapOrderItems(raw['items']),
-    subtotal: (raw['subtotal'] ?? 0) as number,
-    tax: (raw['tax'] ?? 0) as number,
+    status: normalizeStatus<OrderStatus>(raw.status as string),
+    type: normalizeStatus<Order['type']>(raw.type as string),
+    items: mapOrderItems(raw.items),
+    subtotal: (raw.subtotal ?? 0) as number,
+    tax: (raw.tax ?? 0) as number,
     serviceCharge: (pick(raw, 'serviceCharge', 'service_charge') ?? 0) as number,
-    tip: (raw['tip'] ?? 0) as number,
-    total: (raw['total'] ?? 0) as number,
-    paymentStatus: normalizeStatus(
-      (pick(raw, 'paymentStatus', 'payment_status') ?? '') as string
-    ),
+    tip: (raw.tip ?? 0) as number,
+    total: (raw.total ?? 0) as number,
+    paymentStatus: normalizeStatus((pick(raw, 'paymentStatus', 'payment_status') ?? '') as string),
     paymentMethod: pick(raw, 'paymentMethod', 'payment_method')
       ? normalizeStatus<Order['paymentMethod'] & string>(
           (pick(raw, 'paymentMethod', 'payment_method') ?? '') as string
         )
       : undefined,
-    notes: raw['notes'] as string | undefined,
+    notes: raw.notes as string | undefined,
     customerName: pick(raw, 'customerName', 'customer_name') as string | undefined,
     createdAt: (pick(raw, 'createdAt', 'created_at') ?? '') as string,
     updatedAt: (pick(raw, 'updatedAt', 'updated_at') ?? '') as string,
@@ -116,21 +119,24 @@ export function mapOrder(raw: any): Order {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapOrderItems(items: any): OrderItem[] {
-  if (!items || !Array.isArray(items)) return [];
+  /* eslint-disable @typescript-eslint/no-unsafe-member-access */
+  if (!items || !Array.isArray(items)) {
+    return [];
+  }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return items.map((item: any) => ({
-    id: item['id'] as string,
+    id: item.id as string,
     orderId: (pick(item, 'orderId', 'order_id') ?? '') as string,
     menuItemId: (pick(item, 'menuItemId', 'menu_item_id') ?? '') as string,
     menuItemName: (pick(item, 'menuItemName', 'menu_item_name') ?? '') as string,
     variantId: pick(item, 'variantId', 'variant_id') as string | undefined,
     variantName: pick(item, 'variantName', 'variant_name') as string | undefined,
-    quantity: (item['quantity'] ?? 0) as number,
+    quantity: (item.quantity ?? 0) as number,
     unitPrice: (pick(item, 'unitPrice', 'unit_price') ?? 0) as number,
     totalPrice: (pick(item, 'totalPrice', 'total_price') ?? 0) as number,
-    status: normalizeStatus<OrderItemStatus>(item['status'] as string),
-    notes: item['notes'] as string | undefined,
-    options: (item['options'] ?? []) as OrderItem['options'],
+    status: normalizeStatus<OrderItemStatus>(item.status as string),
+    notes: item.notes as string | undefined,
+    options: (item.options ?? []) as OrderItem['options'],
   }));
 }
 
@@ -161,7 +167,9 @@ export const orderService = {
     const response = await api.get<OrderListResponse>('/orders', { params: apiParams });
     const data = response.data;
     return {
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
       orders: (data.orders ?? []).map(mapOrder),
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
       total: data.total ?? 0,
     };
   },
@@ -173,6 +181,7 @@ export const orderService = {
     const response = await api.get<{ orders: Order[] }>('/orders/active', {
       params: { restaurant_id: restaurantId },
     });
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     return (response.data.orders ?? []).map(mapOrder);
   },
 
@@ -211,6 +220,17 @@ export const orderService = {
   },
 
   /**
+   * Cancel an order with an optional reason.
+   * Staff can cancel any active order; customers only pending ones.
+   */
+  async cancelWithReason(orderId: string, reason?: string): Promise<MessageResponse> {
+    const response = await api.post<MessageResponse>(`/orders/${orderId}/cancel`, {
+      reason: reason ?? '',
+    });
+    return response.data;
+  },
+
+  /**
    * Cancel an order
    */
   async cancel(orderId: string): Promise<MessageResponse> {
@@ -226,10 +246,9 @@ export const orderService = {
     itemId: string,
     status: string
   ): Promise<MessageResponse> {
-    const response = await api.patch<MessageResponse>(
-      `/orders/${orderId}/items/${itemId}/status`,
-      { status: toLowerStatus(status) }
-    );
+    const response = await api.patch<MessageResponse>(`/orders/${orderId}/items/${itemId}/status`, {
+      status: toLowerStatus(status),
+    });
     return response.data;
   },
 
@@ -237,9 +256,13 @@ export const orderService = {
    * Get pending bill requests for a restaurant
    */
   async getPendingBillRequests(restaurantId: string): Promise<BillRequestResponse[]> {
-    const response = await api.get<{ data: BillRequestResponse[] }>('/orders/pending-bill-requests', {
-      params: { restaurant_id: restaurantId },
-    });
+    const response = await api.get<{ data: BillRequestResponse[] }>(
+      '/orders/pending-bill-requests',
+      {
+        params: { restaurant_id: restaurantId },
+      }
+    );
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     return response.data.data ?? [];
   },
 
@@ -258,10 +281,7 @@ export const orderService = {
     orderId: string,
     data: { paymentMethod: string; paymentAmount: number }
   ): Promise<MessageResponse> {
-    const response = await api.post<MessageResponse>(
-      `/orders/${orderId}/process-payment`,
-      data
-    );
+    const response = await api.post<MessageResponse>(`/orders/${orderId}/process-payment`, data);
     return response.data;
   },
 
@@ -273,6 +293,7 @@ export const orderService = {
       '/orders/pending-cleaning',
       { params: { restaurant_id: restaurantId } }
     );
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     return response.data.data ?? [];
   },
 };

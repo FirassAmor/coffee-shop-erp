@@ -184,7 +184,7 @@ func (h *OrderHandler) Create(c *gin.Context) {
 		return
 	}
 
-	restaurantID, _ := uuid.Parse(req.RestaurantID)
+	restaurantID, _ := uuid.Parse(req.RestaurantID) //nolint:errcheck // already validated by binding
 
 	input := &usecase.CreateOrderInput{
 		RestaurantID:  restaurantID,
@@ -195,13 +195,13 @@ func (h *OrderHandler) Create(c *gin.Context) {
 	}
 
 	if req.TableID != nil {
-		tableID, _ := uuid.Parse(*req.TableID)
+		tableID, _ := uuid.Parse(*req.TableID) //nolint:errcheck // optional field, best-effort parse
 		input.TableID = &tableID
 	}
 
 	// Convert items
 	for _, itemReq := range req.Items {
-		menuItemID, _ := uuid.Parse(itemReq.MenuItemID)
+		menuItemID, _ := uuid.Parse(itemReq.MenuItemID) //nolint:errcheck // validated by binding
 
 		item := usecase.CreateOrderItemInput{
 			MenuItemID: menuItemID,
@@ -210,12 +210,12 @@ func (h *OrderHandler) Create(c *gin.Context) {
 		}
 
 		if itemReq.VariantID != nil {
-			variantID, _ := uuid.Parse(*itemReq.VariantID)
+			variantID, _ := uuid.Parse(*itemReq.VariantID) //nolint:errcheck // optional, validated by binding
 			item.VariantID = &variantID
 		}
 
 		for _, optReq := range itemReq.Options {
-			optionID, _ := uuid.Parse(optReq.OptionID)
+			optionID, _ := uuid.Parse(optReq.OptionID) //nolint:errcheck // validated by binding
 			item.Options = append(item.Options, usecase.CreateOrderItemOptionInput{
 				OptionID: optionID,
 				Quantity: optReq.Quantity,
@@ -270,8 +270,8 @@ func (h *OrderHandler) List(c *gin.Context) {
 
 	filter := domain.OrderFilter{
 		RestaurantID: &restaurantID,
-		Limit:       50,
-		Offset:      0,
+		Limit:        50,
+		Offset:       0,
 	}
 
 	if s := c.Query("status"); s != "" {
@@ -443,7 +443,7 @@ func (h *OrderHandler) UpdatePayment(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "payment updated"})
 }
 
-// CancelOrderRequest represents the request body for cancelling an order.
+// CancelOrderRequest represents the request body for canceling an order.
 type CancelOrderRequest struct {
 	Reason string `json:"reason"`
 }
@@ -460,15 +460,22 @@ func (h *OrderHandler) Cancel(c *gin.Context) {
 
 	// Get optional reason from request body
 	var req CancelOrderRequest
-	_ = c.ShouldBindJSON(&req) // Ignore errors - reason is optional
+	_ = c.ShouldBindJSON(&req) //nolint:errcheck // reason is optional, ignore bind errors
 
-	// Get user ID from context for audit trail
+	// Determine who is canceling and whether they have staff privileges.
+	// Staff (OWNER, MANAGER, STAFF, KITCHEN) can cancel any active order.
+	// Customers can only cancel pending orders.
 	var performedBy *uuid.UUID
+	staffOverride := false
 	if user, ok := middleware.GetUserFromContext(c); ok {
 		performedBy = &user.ID
+		switch user.Role {
+		case domain.RoleOwner, domain.RoleManager, domain.RoleStaff, domain.RoleKitchen:
+			staffOverride = true
+		}
 	}
 
-	if err := h.useCase.CancelWithReason(c.Request.Context(), orderID, req.Reason, performedBy); err != nil {
+	if err := h.useCase.CancelWithReason(c.Request.Context(), orderID, req.Reason, performedBy, staffOverride); err != nil {
 		h.log.Error("failed to cancel order", zap.Error(err))
 
 		// Check for specific error codes
@@ -476,7 +483,7 @@ func (h *OrderHandler) Cancel(c *gin.Context) {
 		if len(errMsg) >= 18 && errMsg[:18] == "ORDER_CANNOT_CANCEL" {
 			c.JSON(http.StatusBadRequest, gin.H{"error": gin.H{
 				"code":    "ORDER_CANNOT_CANCEL",
-				"message": "Order cannot be cancelled in current status",
+				"message": "Order cannot be canceled in current status",
 			}})
 			return
 		}
@@ -488,7 +495,7 @@ func (h *OrderHandler) Cancel(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"message": "Order cancelled successfully. Stock has been restored."})
+	c.JSON(http.StatusOK, gin.H{"message": "Order canceled successfully. Stock has been restored."})
 }
 
 // GetActive retrieves active orders for a restaurant.

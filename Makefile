@@ -154,9 +154,9 @@ test-integration: ## Run integration tests
 
 lint: lint-backend lint-frontend ## Run all linters
 
-lint-backend: ## Run backend linter (golangci-lint)
+lint-backend: ## Run backend linter (golangci-lint via Docker)
 	@echo "${CYAN}Linting backend...${NC}"
-	@cd $(BACKEND_DIR) && golangci-lint run ./...
+	@docker run --rm -v "$(CURDIR)/backend:/app" -w /app golangci/golangci-lint:v1.55.2 golangci-lint run ./...
 
 lint-frontend: ## Run frontend linter (ESLint)
 	@echo "${CYAN}Linting frontend...${NC}"

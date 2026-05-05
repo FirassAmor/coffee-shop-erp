@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	stderrors "errors"
 	"fmt"
 	"strings"
 	"time"
@@ -96,7 +97,7 @@ func (r *TableRepository) GetByID(id uuid.UUID) (*domain.Table, error) {
 	var table domain.Table
 	err := r.db.GetContext(ctx, &table, query, id)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if stderrors.Is(err, sql.ErrNoRows) {
 			return nil, errors.New(errors.CodeTableNotFound, "table not found")
 		}
 		return nil, errors.Wrap(err, errors.CodeDBQuery, "failed to get table")
@@ -115,7 +116,7 @@ func (r *TableRepository) GetByQRCode(qrCode string) (*domain.Table, error) {
 	var table domain.Table
 	err := r.db.GetContext(ctx, &table, query, qrCode)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if stderrors.Is(err, sql.ErrNoRows) {
 			return nil, errors.New(errors.CodeInvalidQRCode, "invalid QR code")
 		}
 		return nil, errors.Wrap(err, errors.CodeDBQuery, "failed to get table by QR code")
@@ -137,7 +138,7 @@ func (r *TableRepository) GetByNumber(restaurantID uuid.UUID, tableNumber int) (
 	var table domain.Table
 	err := r.db.GetContext(ctx, &table, query, restaurantID, tableNumber)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if stderrors.Is(err, sql.ErrNoRows) {
 			return nil, errors.New(errors.CodeTableNotFound, "table not found")
 		}
 		return nil, errors.Wrap(err, errors.CodeDBQuery, "failed to get table by number")
@@ -285,7 +286,6 @@ func (r *TableRepository) List(filter domain.TableFilter) ([]*domain.Table, erro
 	if filter.IsActive != nil {
 		conditions = append(conditions, fmt.Sprintf("is_active = $%d", argNum))
 		args = append(args, *filter.IsActive)
-		argNum++
 	}
 
 	whereClause := strings.Join(conditions, " AND ")
@@ -432,7 +432,7 @@ func (r *TableRepository) GetActiveSession(tableID uuid.UUID) (*domain.TableSess
 	var session domain.TableSession
 	err := r.db.GetContext(ctx, &session, query, tableID, domain.SessionStatusActive)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if stderrors.Is(err, sql.ErrNoRows) {
 			return nil, nil
 		}
 		return nil, errors.Wrap(err, errors.CodeDBQuery, "failed to get active session")
@@ -451,7 +451,7 @@ func (r *TableRepository) GetSessionByID(sessionID uuid.UUID) (*domain.TableSess
 	var session domain.TableSession
 	err := r.db.GetContext(ctx, &session, query, sessionID)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if stderrors.Is(err, sql.ErrNoRows) {
 			return nil, errors.New(errors.CodeNotFound, "session not found")
 		}
 		return nil, errors.Wrap(err, errors.CodeDBQuery, "failed to get session")
@@ -567,7 +567,6 @@ func (r *TableRepository) ListSessions(filter domain.SessionFilter) ([]*domain.T
 	if filter.MaxDuration != nil {
 		conditions = append(conditions, fmt.Sprintf("duration_minutes <= $%d", argNum))
 		args = append(args, *filter.MaxDuration)
-		argNum++
 	}
 
 	whereClause := ""
@@ -677,7 +676,7 @@ func (r *TableRepository) GetWaiterRequest(id uuid.UUID) (*domain.WaiterRequest,
 	var request domain.WaiterRequest
 	err := r.db.GetContext(ctx, &request, query, id)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if stderrors.Is(err, sql.ErrNoRows) {
 			return nil, errors.New(errors.CodeNotFound, "waiter request not found")
 		}
 		return nil, errors.Wrap(err, errors.CodeDBQuery, "failed to get waiter request")
@@ -716,7 +715,6 @@ func (r *TableRepository) ListWaiterRequests(filter domain.WaiterRequestFilter) 
 	if filter.Type != nil {
 		conditions = append(conditions, fmt.Sprintf("type = $%d", argNum))
 		args = append(args, *filter.Type)
-		argNum++
 	}
 
 	whereClause := ""
@@ -798,7 +796,7 @@ func (r *TableRepository) GetPendingWaiterRequest(tableID uuid.UUID) (*domain.Wa
 	var request domain.WaiterRequest
 	err := r.db.GetContext(ctx, &request, query, tableID, domain.WaiterRequestStatusPending)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if stderrors.Is(err, sql.ErrNoRows) {
 			return nil, nil
 		}
 		return nil, errors.Wrap(err, errors.CodeDBQuery, "failed to get pending waiter request")

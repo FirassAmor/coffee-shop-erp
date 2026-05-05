@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	stderrors "errors"
 	"fmt"
 	"strings"
 	"time"
@@ -173,7 +174,7 @@ func (r *OrderRepository) GetByID(id uuid.UUID) (*domain.Order, error) {
 	var order domain.Order
 	err := r.db.GetContext(ctx, &order, query, id)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if stderrors.Is(err, sql.ErrNoRows) {
 			return nil, errors.New(errors.CodeOrderNotFound, "order not found")
 		}
 		return nil, errors.Wrap(err, errors.CodeDBQuery, "failed to get order")
@@ -245,7 +246,7 @@ func (r *OrderRepository) GetByOrderNumber(restaurantID uuid.UUID, orderNumber s
 	var orderID uuid.UUID
 	err := r.db.GetContext(ctx, &orderID, query, restaurantID, orderNumber)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if stderrors.Is(err, sql.ErrNoRows) {
 			return nil, errors.New(errors.CodeOrderNotFound, "order not found")
 		}
 		return nil, errors.Wrap(err, errors.CodeDBQuery, "failed to get order by number")
@@ -284,7 +285,10 @@ func (r *OrderRepository) Update(order *domain.Order) error {
 		return errors.Wrap(err, errors.CodeDBQuery, "failed to update order")
 	}
 
-	rows, _ := result.RowsAffected()
+	rows, rowsErr := result.RowsAffected()
+	if rowsErr != nil {
+		return errors.Wrap(rowsErr, errors.CodeDBQuery, "failed to get rows affected")
+	}
 	if rows == 0 {
 		return errors.New(errors.CodeOrderNotFound, "order not found")
 	}
@@ -341,7 +345,10 @@ func (r *OrderRepository) Delete(id uuid.UUID) error {
 		return errors.Wrap(err, errors.CodeDBQuery, "failed to delete order")
 	}
 
-	rows, _ := result.RowsAffected()
+	rows, rowsErr := result.RowsAffected()
+	if rowsErr != nil {
+		return errors.Wrap(rowsErr, errors.CodeDBQuery, "failed to get rows affected")
+	}
 	if rows == 0 {
 		return errors.New(errors.CodeOrderNotFound, "order not found")
 	}
@@ -616,7 +623,145 @@ func (r *OrderRepository) UpdateItemStatus(itemID uuid.UUID, status domain.Order
 	return err
 }
 
-// AddItem adds an item to an existing order.
+// ConfirmOrders transitions a batch of "pending" orders to "confirmed".
+func (r *OrderRepository) ConfirmOrders(ids []uuid.UUID) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	ctx, cancel := r.db.QueryContext(context.Background())
+	defer cancel()
+
+	// Build a parameterised ANY($1) using a UUID array.
+	query := `UPDATE orders SET status = 'confirmed', updated_at = $2
+			  WHERE id = ANY($1) AND status = 'pending'`
+	_, err := r.db.ExecContext(ctx, query, ids, time.Now())
+	return err
+}
+
+// PromoteOrderToPreparing sets the parent order's status to "preparing" when an item
+// begins preparation, but only if the order is still in an early state (pending/confirmed).
+// Returns the order UUID if the promotion actually happened, nil otherwise.
+func (r *OrderRepository) PromoteOrderToPreparing(itemID uuid.UUID) (*uuid.UUID, error) {
+	ctx, cancel := r.db.QueryContext(context.Background())
+	defer cancel()
+
+	query := `
+		UPDATE orders SET status = 'preparing', updated_at = $2
+		WHERE id = (SELECT order_id FROM order_items WHERE id = $1)
+		  AND status IN ('pending', 'confirmed')
+		RETURNING id
+	`
+
+	var orderID uuid.UUID
+	err := r.db.GetContext(ctx, &orderID, query, itemID, time.Now())
+	if err != nil {
+		if stderrors.Is(err, sql.ErrNoRows) {
+			// Order already in preparing/ready/served — no promotion needed.
+			return nil, nil
+		}
+		return nil, errors.Wrap(err, errors.CodeDBQuery, "failed to promote order to preparing")
+	}
+	return &orderID, nil
+}
+
+// PromoteOrderToReadyIfAllItemsDone transitions the parent order to "ready" when
+// every non-canceled item has reached "ready" or "served".
+// Returns the order UUID if the promotion actually happened, nil otherwise.
+func (r *OrderRepository) PromoteOrderToReadyIfAllItemsDone(itemID uuid.UUID) (*uuid.UUID, error) {
+	ctx, cancel := r.db.QueryContext(context.Background())
+	defer cancel()
+
+	// Atomically update + return the affected order ID in one round-trip.
+	query := `
+		UPDATE orders SET status = 'ready', updated_at = $2
+		WHERE id = (SELECT order_id FROM order_items WHERE id = $1)
+		  AND status IN ('pending', 'confirmed', 'preparing')
+		  AND NOT EXISTS (
+			SELECT 1 FROM order_items
+			WHERE order_id = (SELECT order_id FROM order_items WHERE id = $1)
+			  AND status NOT IN ('ready', 'served', 'cancelled')
+		  )
+		RETURNING id
+	`
+
+	var orderID uuid.UUID
+	err := r.db.GetContext(ctx, &orderID, query, itemID, time.Now())
+	if err != nil {
+		if stderrors.Is(err, sql.ErrNoRows) {
+			// Condition not met — order not promoted (some items still in progress)
+			return nil, nil
+		}
+		return nil, errors.Wrap(err, errors.CodeDBQuery, "failed to promote order to ready")
+	}
+	return &orderID, nil
+}
+
+// PromoteOrderToServedIfAllItemsServed transitions the parent order to "served" when
+// every non-canceled item has reached "served".
+// Returns the order UUID if the promotion actually happened, nil otherwise.
+func (r *OrderRepository) PromoteOrderToServedIfAllItemsServed(itemID uuid.UUID) (*uuid.UUID, error) {
+	ctx, cancel := r.db.QueryContext(context.Background())
+	defer cancel()
+
+	query := `
+		UPDATE orders SET status = 'served', updated_at = $2
+		WHERE id = (SELECT order_id FROM order_items WHERE id = $1)
+		  AND status IN ('pending', 'confirmed', 'preparing', 'ready')
+		  AND NOT EXISTS (
+			SELECT 1 FROM order_items
+			WHERE order_id = (SELECT order_id FROM order_items WHERE id = $1)
+			  AND status NOT IN ('served', 'cancelled')
+		  )
+		RETURNING id
+	`
+
+	var orderID uuid.UUID
+	err := r.db.GetContext(ctx, &orderID, query, itemID, time.Now())
+	if err != nil {
+		if stderrors.Is(err, sql.ErrNoRows) {
+			return nil, nil
+		}
+		return nil, errors.Wrap(err, errors.CodeDBQuery, "failed to promote order to served")
+	}
+	return &orderID, nil
+}
+
+// UpdateAllOrderItemsToStatus bulk-updates items within an order that are currently
+// in one of fromStatuses, setting them to toStatus.  Used when a staff member
+// advances the order-level status and needs the item list to stay consistent.
+func (r *OrderRepository) UpdateAllOrderItemsToStatus(
+	orderID uuid.UUID,
+	fromStatuses []domain.OrderItemStatus,
+	toStatus domain.OrderItemStatus,
+) error {
+	if len(fromStatuses) == 0 {
+		return nil
+	}
+
+	ctx, cancel := r.db.QueryContext(context.Background())
+	defer cancel()
+
+	// Build the IN-clause placeholders dynamically.
+	placeholders := make([]string, len(fromStatuses))
+	args := []interface{}{orderID, toStatus, time.Now()}
+	for i, s := range fromStatuses {
+		placeholders[i] = fmt.Sprintf("$%d", i+4)
+		args = append(args, string(s))
+	}
+
+	query := fmt.Sprintf(
+		`UPDATE order_items SET status = $2, updated_at = $3
+		 WHERE order_id = $1 AND status IN (%s)`,
+		strings.Join(placeholders, ", "),
+	)
+
+	_, err := r.db.ExecContext(ctx, query, args...)
+	if err != nil {
+		return errors.Wrap(err, errors.CodeDBQuery, "failed to bulk-update order item statuses")
+	}
+	return nil
+}
+
 func (r *OrderRepository) AddItem(item *domain.OrderItem) error {
 	ctx, cancel := r.db.QueryContext(context.Background())
 	defer cancel()
@@ -679,7 +824,7 @@ func (r *OrderRepository) RequestBill(ctx context.Context, orderID uuid.UUID) er
 }
 
 // AcknowledgeBillRequest marks a bill request as acknowledged by a staff member.
-func (r *OrderRepository) AcknowledgeBillRequest(ctx context.Context, orderID uuid.UUID, acknowledgedByID uuid.UUID) error {
+func (r *OrderRepository) AcknowledgeBillRequest(ctx context.Context, orderID, acknowledgedByID uuid.UUID) error {
 	queryCtx, cancel := r.db.QueryContext(ctx)
 	defer cancel()
 

@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	stderrors "errors"
 	"fmt"
 	"regexp"
 	"strings"
@@ -63,7 +64,10 @@ func (r *RestaurantRepository) Create(ctx context.Context, restaurant *domain.Re
 		longitude = &restaurant.Location.Longitude
 	}
 
-	featuresJSON, _ := json.Marshal(restaurant.FeaturesEnabled)
+	featuresJSON, jsonErr := json.Marshal(restaurant.FeaturesEnabled)
+	if jsonErr != nil {
+		return errors.Wrap(jsonErr, "failed to marshal restaurant features")
+	}
 
 	// Build full address string for the legacy 'address' column
 	fullAddress := restaurant.Address.Line1
@@ -152,7 +156,7 @@ func (r *RestaurantRepository) GetByID(ctx context.Context, id uuid.UUID) (*doma
 
 	restaurant, err := r.scanRestaurant(ctx, query, id)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if stderrors.Is(err, sql.ErrNoRows) {
 			return nil, errors.NotFound("restaurant", "id", id.String())
 		}
 		return nil, errors.Wrap(err, "failed to get restaurant")
@@ -171,7 +175,7 @@ func (r *RestaurantRepository) GetBySlug(ctx context.Context, slug string) (*dom
 
 	restaurant, err := r.scanRestaurant(ctx, query, slug)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if stderrors.Is(err, sql.ErrNoRows) {
 			return nil, errors.NotFound("restaurant", "slug", slug)
 		}
 		return nil, errors.Wrap(err, "failed to get restaurant by slug")
@@ -208,7 +212,7 @@ func (r *RestaurantRepository) GetByOwnerID(ctx context.Context, ownerID uuid.UU
 }
 
 // List retrieves restaurants with filters and pagination.
-func (r *RestaurantRepository) List(ctx context.Context, filter *domain.RestaurantFilter) ([]*domain.Restaurant, int, error) {
+func (r *RestaurantRepository) List(ctx context.Context, filter *domain.RestaurantFilter) ([]*domain.Restaurant, int, error) { //nolint:gocyclo,gocognit
 	baseQuery := `
 		FROM restaurants
 		WHERE deleted_at IS NULL
@@ -256,7 +260,6 @@ func (r *RestaurantRepository) List(ctx context.Context, filter *domain.Restaura
 	if filter.Search != "" {
 		baseQuery += fmt.Sprintf(" AND (name ILIKE $%d OR email ILIKE $%d OR slug ILIKE $%d)", argIndex, argIndex, argIndex)
 		args = append(args, "%"+filter.Search+"%")
-		argIndex++
 	}
 
 	// Count total
@@ -330,7 +333,10 @@ func (r *RestaurantRepository) Update(ctx context.Context, restaurant *domain.Re
 		longitude = &restaurant.Location.Longitude
 	}
 
-	featuresJSON, _ := json.Marshal(restaurant.FeaturesEnabled)
+	featuresJSON, jsonErr := json.Marshal(restaurant.FeaturesEnabled)
+	if jsonErr != nil {
+		return errors.Wrap(jsonErr, "failed to marshal restaurant features")
+	}
 
 	restaurantType := restaurant.Type
 	if restaurantType == "" {
@@ -377,7 +383,10 @@ func (r *RestaurantRepository) Update(ctx context.Context, restaurant *domain.Re
 		return errors.Wrap(err, "failed to update restaurant")
 	}
 
-	rowsAffected, _ := result.RowsAffected()
+	rowsAffected, rowsErr := result.RowsAffected()
+	if rowsErr != nil {
+		return errors.Wrap(rowsErr, "failed to get rows affected")
+	}
 	if rowsAffected == 0 {
 		return errors.NotFound("restaurant", "id", restaurant.ID.String())
 	}
@@ -394,7 +403,10 @@ func (r *RestaurantRepository) Delete(ctx context.Context, id uuid.UUID) error {
 		return errors.Wrap(err, "failed to delete restaurant")
 	}
 
-	rowsAffected, _ := result.RowsAffected()
+	rowsAffected, rowsErr := result.RowsAffected()
+	if rowsErr != nil {
+		return errors.Wrap(rowsErr, "failed to get rows affected")
+	}
 	if rowsAffected == 0 {
 		return errors.NotFound("restaurant", "id", id.String())
 	}
@@ -488,7 +500,9 @@ func (r *RestaurantRepository) GetSettings(ctx context.Context, restaurantID uui
 	}
 
 	if tipPercentagesJSON != nil {
-		json.Unmarshal(tipPercentagesJSON, &settings.SuggestedTipPercentages)
+		if umErr := json.Unmarshal(tipPercentagesJSON, &settings.SuggestedTipPercentages); umErr != nil {
+			return nil, errors.Wrap(umErr, "failed to unmarshal tip percentages")
+		}
 	}
 
 	return &settings, nil
@@ -496,7 +510,10 @@ func (r *RestaurantRepository) GetSettings(ctx context.Context, restaurantID uui
 
 // UpdateSettings updates restaurant settings.
 func (r *RestaurantRepository) UpdateSettings(ctx context.Context, settings *domain.RestaurantSettings) error {
-	tipPercentagesJSON, _ := json.Marshal(settings.SuggestedTipPercentages)
+	tipPercentagesJSON, jsonErr := json.Marshal(settings.SuggestedTipPercentages)
+	if jsonErr != nil {
+		return errors.Wrap(jsonErr, "failed to marshal tip percentages")
+	}
 
 	query := `
 		UPDATE restaurant_settings SET
@@ -578,7 +595,8 @@ func (r *RestaurantRepository) SetBusinessHours(ctx context.Context, restaurantI
 		}
 
 		// Insert new hours
-		for _, h := range hours {
+		for i := range hours {
+			h := &hours[i]
 			if h.ID == uuid.Nil {
 				h.ID = uuid.New()
 			}
@@ -669,12 +687,10 @@ func (r *RestaurantRepository) GetStaff(ctx context.Context, restaurantID uuid.U
 	query := `
 		SELECT rs.id, rs.restaurant_id, rs.user_id, rs.role, rs.permissions,
 			rs.is_primary, rs.can_manage_orders, rs.can_manage_menu, rs.can_manage_tables,
-			rs.can_view_reports, rs.assigned_at, rs.assigned_by, rs.notes, rs.created_at, rs.updated_at,
-			u.id, u.email, u.first_name, u.last_name, u.role, u.phone, u.is_active
+			rs.can_view_reports, rs.assigned_at, rs.assigned_by, COALESCE(rs.notes, ''), rs.created_at, rs.updated_at
 		FROM restaurant_staff rs
-		JOIN users u ON u.id = rs.user_id
-		WHERE rs.restaurant_id = $1 AND u.deleted_at IS NULL
-		ORDER BY rs.role, u.first_name
+		WHERE rs.restaurant_id = $1
+		ORDER BY rs.role, rs.created_at
 	`
 
 	rows, err := r.db.QueryxContext(ctx, query, restaurantID)
@@ -686,24 +702,23 @@ func (r *RestaurantRepository) GetStaff(ctx context.Context, restaurantID uuid.U
 	var staff []*domain.RestaurantStaff
 	for rows.Next() {
 		var s domain.RestaurantStaff
-		var u domain.User
 		var permissionsJSON []byte
 
 		err := rows.Scan(
 			&s.ID, &s.RestaurantID, &s.UserID, &s.Role, &permissionsJSON,
 			&s.IsPrimary, &s.CanManageOrders, &s.CanManageMenu, &s.CanManageTables,
 			&s.CanViewReports, &s.AssignedAt, &s.AssignedBy, &s.Notes, &s.CreatedAt, &s.UpdatedAt,
-			&u.ID, &u.Email, &u.FirstName, &u.LastName, &u.Role, &u.Phone, &u.IsActive,
 		)
 		if err != nil {
 			return nil, errors.Wrap(err, "failed to scan staff")
 		}
 
 		if permissionsJSON != nil {
-			json.Unmarshal(permissionsJSON, &s.Permissions)
+			if umErr := json.Unmarshal(permissionsJSON, &s.Permissions); umErr != nil {
+				return nil, errors.Wrap(umErr, "failed to unmarshal staff permissions")
+			}
 		}
 
-		s.User = &u
 		staff = append(staff, &s)
 	}
 
@@ -736,7 +751,9 @@ func (r *RestaurantRepository) GetStaffByUserID(ctx context.Context, restaurantI
 	}
 
 	if permissionsJSON != nil {
-		json.Unmarshal(permissionsJSON, &s.Permissions)
+		if umErr := json.Unmarshal(permissionsJSON, &s.Permissions); umErr != nil {
+			return nil, errors.Wrap(umErr, "failed to unmarshal staff permissions")
+		}
 	}
 
 	return &s, nil
@@ -751,7 +768,10 @@ func (r *RestaurantRepository) AssignStaff(ctx context.Context, staff *domain.Re
 	staff.CreatedAt = time.Now()
 	staff.UpdatedAt = time.Now()
 
-	permissionsJSON, _ := json.Marshal(staff.Permissions)
+	permissionsJSON, jsonErr := json.Marshal(staff.Permissions)
+	if jsonErr != nil {
+		return errors.Wrap(jsonErr, "failed to marshal staff permissions")
+	}
 
 	query := `
 		INSERT INTO restaurant_staff (id, restaurant_id, user_id, role, permissions,
@@ -778,7 +798,10 @@ func (r *RestaurantRepository) AssignStaff(ctx context.Context, staff *domain.Re
 // UpdateStaff updates a staff assignment.
 func (r *RestaurantRepository) UpdateStaff(ctx context.Context, staff *domain.RestaurantStaff) error {
 	staff.UpdatedAt = time.Now()
-	permissionsJSON, _ := json.Marshal(staff.Permissions)
+	permissionsJSON, jsonErr := json.Marshal(staff.Permissions)
+	if jsonErr != nil {
+		return errors.Wrap(jsonErr, "failed to marshal staff permissions")
+	}
 
 	query := `
 		UPDATE restaurant_staff SET
@@ -970,77 +993,9 @@ func (r *RestaurantRepository) scanRestaurantFromRow(row *sql.Row) (*domain.Rest
 	}
 
 	if featuresJSON != nil {
-		json.Unmarshal(featuresJSON, &restaurant.FeaturesEnabled)
-	}
-
-	return &restaurant, nil
-}
-
-func (r *RestaurantRepository) scanRestaurantFromRows(rows *sql.Rows) (*domain.Restaurant, error) {
-	var restaurant domain.Restaurant
-	var ownerID sql.NullString
-	var latitude, longitude sql.NullFloat64
-	var featuresJSON []byte
-	var description, logoURL, coverImageURL, email, website, addressLine1, addressLine2, city, state, zipCode sql.NullString
-	var restaurantType sql.NullString
-	var activeFrom, activeUntil, lastAccessCheck sql.NullTime
-
-	err := rows.Scan(
-		&restaurant.ID, &ownerID, &restaurant.Name, &restaurant.Slug,
-		&restaurantType, &restaurant.Status,
-		&description, &logoURL, &coverImageURL, &email, &restaurant.Phone,
-		&website, &addressLine1, &addressLine2, &city,
-		&state, &zipCode, &restaurant.Address.Country,
-		&latitude, &longitude, &restaurant.Timezone, &restaurant.Currency,
-		&restaurant.TaxRate, &restaurant.ServiceChargeRate, &restaurant.SubscriptionTier,
-		&restaurant.SubscriptionStatus, &restaurant.SubscriptionExpiresAt, &restaurant.TrialEndsAt,
-		&restaurant.TableCount, &restaurant.MaxStaffCount, &restaurant.IsActive,
-		&restaurant.OnboardingCompleted, &restaurant.OnboardingStep,
-		&featuresJSON, &activeFrom, &activeUntil, &lastAccessCheck,
-		&restaurant.CreatedAt, &restaurant.UpdatedAt,
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	if ownerID.Valid {
-		parsed, err := uuid.Parse(ownerID.String)
-		if err == nil {
-			restaurant.OwnerID = &parsed
+		if umErr := json.Unmarshal(featuresJSON, &restaurant.FeaturesEnabled); umErr != nil {
+			return nil, errors.Wrap(umErr, "failed to unmarshal restaurant features")
 		}
-	}
-
-	restaurant.Type = restaurantType.String
-	restaurant.Description = description.String
-	restaurant.LogoURL = logoURL.String
-	restaurant.CoverImageURL = coverImageURL.String
-	restaurant.Email = email.String
-	restaurant.Website = website.String
-	restaurant.Address.Line1 = addressLine1.String
-	restaurant.Address.Line2 = addressLine2.String
-	restaurant.Address.City = city.String
-	restaurant.Address.State = state.String
-	restaurant.Address.ZipCode = zipCode.String
-
-	if latitude.Valid && longitude.Valid {
-		restaurant.Location = &domain.Location{
-			Latitude:  latitude.Float64,
-			Longitude: longitude.Float64,
-		}
-	}
-
-	if activeFrom.Valid {
-		restaurant.ActiveFrom = &activeFrom.Time
-	}
-	if activeUntil.Valid {
-		restaurant.ActiveUntil = &activeUntil.Time
-	}
-	if lastAccessCheck.Valid {
-		restaurant.LastAccessCheck = &lastAccessCheck.Time
-	}
-
-	if featuresJSON != nil {
-		json.Unmarshal(featuresJSON, &restaurant.FeaturesEnabled)
 	}
 
 	return &restaurant, nil
@@ -1111,7 +1066,9 @@ func (r *RestaurantRepository) scanRestaurantFromSqlxRows(rows *sqlx.Rows) (*dom
 	}
 
 	if featuresJSON != nil {
-		json.Unmarshal(featuresJSON, &restaurant.FeaturesEnabled)
+		if umErr := json.Unmarshal(featuresJSON, &restaurant.FeaturesEnabled); umErr != nil {
+			return nil, errors.Wrap(umErr, "failed to unmarshal restaurant features")
+		}
 	}
 
 	return &restaurant, nil
@@ -1166,7 +1123,10 @@ func (r *RestaurantRepository) CreateWithTx(ctx context.Context, tx *sqlx.Tx, re
 		longitude = &restaurant.Location.Longitude
 	}
 
-	featuresJSON, _ := json.Marshal(restaurant.FeaturesEnabled)
+	featuresJSON, jsonErr := json.Marshal(restaurant.FeaturesEnabled)
+	if jsonErr != nil {
+		return errors.Wrap(jsonErr, "failed to marshal restaurant features")
+	}
 
 	fullAddress := restaurant.Address.Line1
 	if restaurant.Address.Line2 != "" {
@@ -1263,7 +1223,8 @@ func (r *RestaurantRepository) UpdateLastAccessCheck(ctx context.Context, id uui
 }
 
 func isUniqueViolation(err error) bool {
-	if pqErr, ok := err.(*pq.Error); ok {
+	var pqErr *pq.Error
+	if stderrors.As(err, &pqErr) {
 		return pqErr.Code == "23505" // unique_violation
 	}
 	return false

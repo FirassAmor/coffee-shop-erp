@@ -5,9 +5,42 @@ import { BrowserRouter } from 'react-router-dom';
 import { IngredientList } from './IngredientList';
 import { useInventoryStore } from '@/store/inventoryStore';
 import type { Ingredient } from '@/types/inventory';
+import type * as SelectModule from '@/components/ui/Select';
 
 // Mock the store
 vi.mock('@/store/inventoryStore');
+
+// Mock custom Select to use native <select> for testability; keep real MultiSelectFilter
+vi.mock('@/components/ui/Select', async (importOriginal) => {
+  const actual = await importOriginal<typeof SelectModule>();
+  return {
+    ...actual,
+    Select: ({
+      id,
+      name,
+      value,
+      defaultValue,
+      onChange,
+      onBlur,
+      disabled,
+      className,
+      children,
+    }: React.SelectHTMLAttributes<HTMLSelectElement>) => (
+      <select
+        id={id}
+        name={name}
+        value={value}
+        defaultValue={defaultValue}
+        onChange={onChange}
+        onBlur={onBlur}
+        disabled={disabled}
+        className={className}
+      >
+        {children}
+      </select>
+    ),
+  };
+});
 
 // Mock navigate
 const mockNavigate = vi.fn();
@@ -261,12 +294,12 @@ describe('IngredientList', () => {
 
       // Open status filter
       const statusButtons = screen.getAllByRole('button', { name: /status/i });
-      await user.click(statusButtons[0]);
+      await user.click(statusButtons[0]!);
 
       // Select LOW_STOCK from dropdown (use getAllByText to handle multiple matches)
       const lowStockOptions = screen.getAllByText('Low Stock');
       // The first one in the dropdown should be the filter option
-      await user.click(lowStockOptions[0]);
+      await user.click(lowStockOptions[0]!);
 
       // Wait for filter to apply
       await waitFor(() => {
@@ -291,7 +324,7 @@ describe('IngredientList', () => {
 
       // Initially sorted by name ascending, so Alpha should be first
       const rows = screen.getAllByRole('row');
-      expect(within(rows[1]).getByText('Alpha Milk')).toBeInTheDocument();
+      expect(within(rows[1]!).getByText('Alpha Milk')).toBeInTheDocument();
 
       // Click to sort descending
       const nameHeader = screen.getByRole('columnheader', { name: /name/i });
@@ -299,7 +332,7 @@ describe('IngredientList', () => {
 
       // Zebra should now be first
       const updatedRows = screen.getAllByRole('row');
-      expect(within(updatedRows[1]).getByText('Zebra Coffee')).toBeInTheDocument();
+      expect(within(updatedRows[1]!).getByText('Zebra Coffee')).toBeInTheDocument();
     });
   });
 
@@ -319,7 +352,7 @@ describe('IngredientList', () => {
 
       const checkboxes = screen.getAllByRole('checkbox');
       // First checkbox is "select all", second and third are for rows
-      await user.click(checkboxes[1]);
+      await user.click(checkboxes[1]!);
 
       expect(screen.getByText('1 selected')).toBeInTheDocument();
     });
@@ -338,7 +371,7 @@ describe('IngredientList', () => {
       renderWithRouter(<IngredientList />);
 
       const checkboxes = screen.getAllByRole('checkbox');
-      await user.click(checkboxes[0]); // Select all
+      await user.click(checkboxes[0]!); // Select all
 
       expect(screen.getByText('2 selected')).toBeInTheDocument();
     });
@@ -424,7 +457,7 @@ describe('IngredientList', () => {
       );
 
       // Mock confirm
-      vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
+      // Note: component uses ConfirmDialog, not window.confirm
 
       const user = userEvent.setup();
       renderWithRouter(<IngredientList />);
@@ -433,8 +466,12 @@ describe('IngredientList', () => {
       const moreButton = screen.getByRole('button', { name: '' });
       await user.click(moreButton);
 
-      // Click delete
+      // Click delete from menu (opens ConfirmDialog)
       await user.click(screen.getByText('Delete'));
+
+      // Click confirm in the ConfirmDialog
+      const deleteButtons = screen.getAllByRole('button', { name: /delete/i });
+      await user.click(deleteButtons[deleteButtons.length - 1]!);
 
       expect(mockDeleteIngredient).toHaveBeenCalledWith(ingredient.id);
     });

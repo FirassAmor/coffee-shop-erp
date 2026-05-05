@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Plus, Trash2, FlaskConical } from 'lucide-react';
 import { IngredientSelector } from './IngredientSelector';
 import type { Ingredient } from '@/types/inventory';
@@ -17,12 +18,9 @@ interface RecipeBuilderProps {
   readonly availableIngredients: Ingredient[];
 }
 
-export function RecipeBuilder({
-  ingredients,
-  onChange,
-  availableIngredients,
-}: RecipeBuilderProps) {
+export function RecipeBuilder({ ingredients, onChange, availableIngredients }: RecipeBuilderProps) {
   const [showSelector, setShowSelector] = useState(false);
+  const { t } = useTranslation();
 
   const handleAddIngredient = (ingredient: Ingredient) => {
     const newRow: RecipeRow = {
@@ -42,9 +40,7 @@ export function RecipeBuilder({
   const handlePortionsChange = (ingredientId: string, value: number) => {
     onChange(
       ingredients.map((i) =>
-        i.ingredientId === ingredientId
-          ? { ...i, portionsRequired: Math.max(1, value) }
-          : i
+        i.ingredientId === ingredientId ? { ...i, portionsRequired: Math.max(1, value) } : i
       )
     );
   };
@@ -64,8 +60,8 @@ export function RecipeBuilder({
       {ingredients.length === 0 ? (
         <div className="rounded-lg border border-dashed border-gray-300 py-6 text-center">
           <FlaskConical className="mx-auto h-8 w-8 text-gray-300" />
-          <p className="mt-2 text-sm text-gray-500">No ingredients added yet</p>
-          <p className="text-xs text-gray-400">Add ingredients to define this item&apos;s recipe</p>
+          <p className="mt-2 text-sm text-gray-500">{t('inventory.recipeNoIngredients')}</p>
+          <p className="text-xs text-gray-400">{t('inventory.recipeAddHint')}</p>
         </div>
       ) : (
         <div className="space-y-2">
@@ -76,11 +72,9 @@ export function RecipeBuilder({
             >
               {/* Name */}
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-gray-900 truncate">
-                  {row.ingredientName}
-                </p>
+                <p className="text-sm font-medium text-gray-900 truncate">{row.ingredientName}</p>
                 <p className="text-xs text-gray-500">
-                  {row.currentStock} portions in stock
+                  {t('inventory.portionsInStock', { count: row.currentStock })}
                 </p>
               </div>
 
@@ -98,7 +92,7 @@ export function RecipeBuilder({
                   }}
                   className="w-16 rounded border border-gray-300 px-2 py-1 text-center text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                 />
-                <span className="text-xs text-gray-500">portions</span>
+                <span className="text-xs text-gray-500">{t('inventory.portionsUnit')}</span>
               </div>
 
               {/* Optional */}
@@ -106,16 +100,20 @@ export function RecipeBuilder({
                 <input
                   type="checkbox"
                   checked={row.isOptional}
-                  onChange={() => { handleOptionalToggle(row.ingredientId); }}
+                  onChange={() => {
+                    handleOptionalToggle(row.ingredientId);
+                  }}
                   className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
                 />
-                Optional
+                {t('inventory.optionalLabel')}
               </label>
 
               {/* Remove */}
               <button
                 type="button"
-                onClick={() => { handleRemove(row.ingredientId); }}
+                onClick={() => {
+                  handleRemove(row.ingredientId);
+                }}
                 className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-500"
               >
                 <Trash2 className="h-4 w-4" />
@@ -128,17 +126,21 @@ export function RecipeBuilder({
       {/* Add button */}
       <button
         type="button"
-        onClick={() => { setShowSelector(true); }}
+        onClick={() => {
+          setShowSelector(true);
+        }}
         className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-gray-300 py-2 text-sm text-gray-600 hover:border-primary-400 hover:text-primary-600"
       >
         <Plus className="h-4 w-4" />
-        Add Ingredient
+        {t('inventory.addIngredientBtn')}
       </button>
 
       {/* Selector modal */}
       <IngredientSelector
         isOpen={showSelector}
-        onClose={() => { setShowSelector(false); }}
+        onClose={() => {
+          setShowSelector(false);
+        }}
         onSelect={handleAddIngredient}
         ingredients={availableIngredients}
         excludeIds={excludeIds}

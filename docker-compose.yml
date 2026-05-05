@@ -91,6 +91,8 @@ services:
     environment:
       - VITE_API_URL=${VITE_API_URL:-http://localhost:8083/api/v1}
       - VITE_WS_URL=${VITE_WS_URL:-ws://localhost:8083}
+      - CHOKIDAR_USEPOLLING=true
+      - WATCHPACK_POLLING=true
     volumes:
       - ./frontend:/app
       - /app/node_modules

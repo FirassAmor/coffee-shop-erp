@@ -21,7 +21,7 @@ type DashboardAnalytics struct {
 	TotalOrders       int   `db:"total_orders"`
 	AverageOrderValue int64 `db:"avg_order_value"`
 	CompletedOrders   int   `db:"completed_orders"`
-	CancelledOrders   int   `db:"cancelled_orders"`
+	CancelledOrders   int   `db:"cancelled_orders"` //nolint:misspell // API/DB compatibility
 
 	// Table metrics
 	TotalTableSessions int     `db:"-"`

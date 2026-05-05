@@ -25,6 +25,11 @@ export default defineConfig({
   server: {
     port: 5173,
     host: true, // Listen on all addresses (needed for Docker)
+    watch: {
+      // Required for HMR inside Docker on Windows — native fs events don't work
+      usePolling: true,
+      interval: 300,
+    },
     proxy: {
       // Proxy API requests to backend during development (when using relative URLs)
       '/api': {
@@ -49,7 +54,7 @@ export default defineConfig({
   // Build configuration
   build: {
     outDir: 'dist',
-    sourcemap: true,
+    sourcemap: false,
     // Rollup options for code splitting
     rollupOptions: {
       output: {

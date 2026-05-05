@@ -90,42 +90,42 @@ func (r *StockMovementRepository) List(ctx context.Context, filters *domain.Move
 	argNum := 1
 
 	// Restaurant ID is required
-	conditions = append(conditions, fmt.Sprintf("restaurant_id = $%d", argNum))
+	conditions = append(conditions, fmt.Sprintf("sm.restaurant_id = $%d", argNum))
 	args = append(args, filters.RestaurantID)
 	argNum++
 
 	if filters.ItemType != nil {
-		conditions = append(conditions, fmt.Sprintf("item_type = $%d", argNum))
+		conditions = append(conditions, fmt.Sprintf("sm.item_type = $%d", argNum))
 		args = append(args, *filters.ItemType)
 		argNum++
 	}
 
 	if filters.ItemID != nil {
-		conditions = append(conditions, fmt.Sprintf("item_id = $%d", argNum))
+		conditions = append(conditions, fmt.Sprintf("sm.item_id = $%d", argNum))
 		args = append(args, *filters.ItemID)
 		argNum++
 	}
 
 	if filters.MovementType != nil {
-		conditions = append(conditions, fmt.Sprintf("movement_type = $%d", argNum))
+		conditions = append(conditions, fmt.Sprintf("sm.movement_type = $%d", argNum))
 		args = append(args, *filters.MovementType)
 		argNum++
 	}
 
 	if filters.Reason != nil {
-		conditions = append(conditions, fmt.Sprintf("reason = $%d", argNum))
+		conditions = append(conditions, fmt.Sprintf("sm.reason = $%d", argNum))
 		args = append(args, *filters.Reason)
 		argNum++
 	}
 
 	if filters.StartDate != nil {
-		conditions = append(conditions, fmt.Sprintf("created_at >= $%d", argNum))
+		conditions = append(conditions, fmt.Sprintf("sm.created_at >= $%d", argNum))
 		args = append(args, *filters.StartDate)
 		argNum++
 	}
 
 	if filters.EndDate != nil {
-		conditions = append(conditions, fmt.Sprintf("created_at <= $%d", argNum))
+		conditions = append(conditions, fmt.Sprintf("sm.created_at <= $%d", argNum))
 		args = append(args, *filters.EndDate)
 		argNum++
 	}
@@ -133,7 +133,7 @@ func (r *StockMovementRepository) List(ctx context.Context, filters *domain.Move
 	whereClause := strings.Join(conditions, " AND ")
 
 	// Count total
-	countQuery := fmt.Sprintf("SELECT COUNT(*) FROM stock_movements WHERE %s", whereClause)
+	countQuery := fmt.Sprintf("SELECT COUNT(*) FROM stock_movements sm WHERE %s", whereClause)
 	var total int
 	if err := r.exec.QueryRowxContext(ctx, countQuery, args...).Scan(&total); err != nil {
 		return nil, nil, fmt.Errorf("failed to count stock movements: %w", err)
@@ -155,13 +155,20 @@ func (r *StockMovementRepository) List(ctx context.Context, filters *domain.Move
 
 	// Fetch with pagination
 	query := fmt.Sprintf(`
-		SELECT id, restaurant_id, item_type, item_id, movement_type,
-			   quantity_units, quantity_portions, quantity_boxes,
-			   reason, reference_type, reference_id, notes, cost,
-			   performed_by, created_at
-		FROM stock_movements
+		SELECT sm.id, sm.restaurant_id, sm.item_type, sm.item_id, sm.movement_type,
+			   sm.quantity_units, sm.quantity_portions, sm.quantity_boxes,
+			   sm.reason, sm.reference_type, sm.reference_id, sm.notes, sm.cost,
+			   sm.performed_by, sm.created_at,
+			   COALESCE(
+				   CASE WHEN sm.item_type = 'INGREDIENT' THEN i.name
+				        WHEN sm.item_type = 'SUPPLY' THEN s.name
+				   END, ''
+			   ) AS item_name
+		FROM stock_movements sm
+		LEFT JOIN ingredients i ON sm.item_type = 'INGREDIENT' AND sm.item_id = i.id
+		LEFT JOIN supplies s ON sm.item_type = 'SUPPLY' AND sm.item_id = s.id
 		WHERE %s
-		ORDER BY created_at DESC
+		ORDER BY sm.created_at DESC
 		LIMIT $%d OFFSET $%d
 	`, whereClause, argNum, argNum+1)
 
@@ -210,13 +217,20 @@ func (r *StockMovementRepository) GetByItem(ctx context.Context, itemType domain
 	}
 
 	query := `
-		SELECT id, restaurant_id, item_type, item_id, movement_type,
-			   quantity_units, quantity_portions, quantity_boxes,
-			   reason, reference_type, reference_id, notes, cost,
-			   performed_by, created_at
-		FROM stock_movements
-		WHERE item_type = $1 AND item_id = $2
-		ORDER BY created_at DESC
+		SELECT sm.id, sm.restaurant_id, sm.item_type, sm.item_id, sm.movement_type,
+			   sm.quantity_units, sm.quantity_portions, sm.quantity_boxes,
+			   sm.reason, sm.reference_type, sm.reference_id, sm.notes, sm.cost,
+			   sm.performed_by, sm.created_at,
+			   COALESCE(
+				   CASE WHEN sm.item_type = 'INGREDIENT' THEN i.name
+				        WHEN sm.item_type = 'SUPPLY' THEN s.name
+				   END, ''
+			   ) AS item_name
+		FROM stock_movements sm
+		LEFT JOIN ingredients i ON sm.item_type = 'INGREDIENT' AND sm.item_id = i.id
+		LEFT JOIN supplies s ON sm.item_type = 'SUPPLY' AND sm.item_id = s.id
+		WHERE sm.item_type = $1 AND sm.item_id = $2
+		ORDER BY sm.created_at DESC
 		LIMIT $3
 	`
 
@@ -244,13 +258,20 @@ func (r *StockMovementRepository) GetByReference(ctx context.Context, referenceT
 	defer cancel()
 
 	query := `
-		SELECT id, restaurant_id, item_type, item_id, movement_type,
-			   quantity_units, quantity_portions, quantity_boxes,
-			   reason, reference_type, reference_id, notes, cost,
-			   performed_by, created_at
-		FROM stock_movements
-		WHERE reference_type = $1 AND reference_id = $2
-		ORDER BY created_at ASC
+		SELECT sm.id, sm.restaurant_id, sm.item_type, sm.item_id, sm.movement_type,
+			   sm.quantity_units, sm.quantity_portions, sm.quantity_boxes,
+			   sm.reason, sm.reference_type, sm.reference_id, sm.notes, sm.cost,
+			   sm.performed_by, sm.created_at,
+			   COALESCE(
+				   CASE WHEN sm.item_type = 'INGREDIENT' THEN i.name
+				        WHEN sm.item_type = 'SUPPLY' THEN s.name
+				   END, ''
+			   ) AS item_name
+		FROM stock_movements sm
+		LEFT JOIN ingredients i ON sm.item_type = 'INGREDIENT' AND sm.item_id = i.id
+		LEFT JOIN supplies s ON sm.item_type = 'SUPPLY' AND sm.item_id = s.id
+		WHERE sm.reference_type = $1 AND sm.reference_id = $2
+		ORDER BY sm.created_at ASC
 	`
 
 	rows, err := r.exec.QueryxContext(ctx, query, referenceType, referenceID)

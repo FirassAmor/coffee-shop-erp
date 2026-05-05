@@ -35,7 +35,7 @@ const (
 	SubscriptionActive    SubscriptionStatus = "ACTIVE"
 	SubscriptionTrial     SubscriptionStatus = "TRIAL"
 	SubscriptionSuspended SubscriptionStatus = "SUSPENDED"
-	SubscriptionCancelled SubscriptionStatus = "CANCELLED"
+	SubscriptionCancelled SubscriptionStatus = "CANCELLED" //nolint:misspell // DB value
 )
 
 // StaffRole represents a staff member's role within a restaurant.
@@ -246,22 +246,22 @@ type SpecialHour struct {
 
 // RestaurantStaff represents a staff member assigned to a restaurant.
 type RestaurantStaff struct {
-	ID              uuid.UUID         `json:"id" db:"id"`
-	RestaurantID    uuid.UUID         `json:"restaurantId" db:"restaurant_id"`
-	UserID          uuid.UUID         `json:"userId" db:"user_id"`
-	Role            StaffRole         `json:"role" db:"role"`
-	Permissions     map[string]bool   `json:"permissions" db:"permissions"`
-	IsPrimary       bool              `json:"isPrimary" db:"is_primary"`
-	CanManageOrders bool              `json:"canManageOrders" db:"can_manage_orders"`
-	CanManageMenu   bool              `json:"canManageMenu" db:"can_manage_menu"`
-	CanManageTables bool              `json:"canManageTables" db:"can_manage_tables"`
-	CanViewReports  bool              `json:"canViewReports" db:"can_view_reports"`
-	AssignedAt      time.Time         `json:"assignedAt" db:"assigned_at"`
-	AssignedBy      *uuid.UUID        `json:"assignedBy,omitempty" db:"assigned_by"`
-	Notes           string            `json:"notes,omitempty" db:"notes"`
-	User            *User             `json:"user,omitempty"` // Populated on queries
-	CreatedAt       time.Time         `json:"createdAt" db:"created_at"`
-	UpdatedAt       time.Time         `json:"updatedAt" db:"updated_at"`
+	ID              uuid.UUID       `json:"id" db:"id"`
+	RestaurantID    uuid.UUID       `json:"restaurantId" db:"restaurant_id"`
+	UserID          uuid.UUID       `json:"userId" db:"user_id"`
+	Role            StaffRole       `json:"role" db:"role"`
+	Permissions     map[string]bool `json:"permissions" db:"permissions"`
+	IsPrimary       bool            `json:"isPrimary" db:"is_primary"`
+	CanManageOrders bool            `json:"canManageOrders" db:"can_manage_orders"`
+	CanManageMenu   bool            `json:"canManageMenu" db:"can_manage_menu"`
+	CanManageTables bool            `json:"canManageTables" db:"can_manage_tables"`
+	CanViewReports  bool            `json:"canViewReports" db:"can_view_reports"`
+	AssignedAt      time.Time       `json:"assignedAt" db:"assigned_at"`
+	AssignedBy      *uuid.UUID      `json:"assignedBy,omitempty" db:"assigned_by"`
+	Notes           string          `json:"notes,omitempty" db:"notes"`
+	User            *User           `json:"user,omitempty"` // Populated on queries
+	CreatedAt       time.Time       `json:"createdAt" db:"created_at"`
+	UpdatedAt       time.Time       `json:"updatedAt" db:"updated_at"`
 }
 
 // StaffInvitation represents a pending staff invitation.
@@ -289,15 +289,15 @@ func (i *StaffInvitation) IsAccepted() bool {
 
 // SubscriptionLimits represents the limits for a subscription tier.
 type SubscriptionLimits struct {
-	Tier               SubscriptionTier `json:"tier" db:"tier"`
-	MaxTables          int              `json:"maxTables" db:"max_tables"`
-	MaxStaff           int              `json:"maxStaff" db:"max_staff"`
-	MaxMenuItems       int              `json:"maxMenuItems" db:"max_menu_items"`
-	MaxOrdersPerMonth  *int             `json:"maxOrdersPerMonth,omitempty" db:"max_orders_per_month"`
-	MaxStorageMB       int              `json:"maxStorageMb" db:"max_storage_mb"`
-	Features           map[string]bool  `json:"features" db:"features"`
-	PriceMonthly       float64          `json:"priceMonthly" db:"price_monthly"`
-	PriceYearly        float64          `json:"priceYearly" db:"price_yearly"`
+	Tier              SubscriptionTier `json:"tier" db:"tier"`
+	MaxTables         int              `json:"maxTables" db:"max_tables"`
+	MaxStaff          int              `json:"maxStaff" db:"max_staff"`
+	MaxMenuItems      int              `json:"maxMenuItems" db:"max_menu_items"`
+	MaxOrdersPerMonth *int             `json:"maxOrdersPerMonth,omitempty" db:"max_orders_per_month"`
+	MaxStorageMB      int              `json:"maxStorageMb" db:"max_storage_mb"`
+	Features          map[string]bool  `json:"features" db:"features"`
+	PriceMonthly      float64          `json:"priceMonthly" db:"price_monthly"`
+	PriceYearly       float64          `json:"priceYearly" db:"price_yearly"`
 }
 
 // GetTierLimits returns the limits for a subscription tier.
@@ -305,11 +305,11 @@ func GetTierLimits(tier SubscriptionTier) *SubscriptionLimits {
 	// Default limits - in production, these would come from the database
 	limits := map[SubscriptionTier]*SubscriptionLimits{
 		TierFree: {
-			Tier:          TierFree,
-			MaxTables:     5,
-			MaxStaff:      2,
-			MaxMenuItems:  25,
-			MaxStorageMB:  50,
+			Tier:         TierFree,
+			MaxTables:    5,
+			MaxStaff:     2,
+			MaxMenuItems: 25,
+			MaxStorageMB: 50,
 			Features: map[string]bool{
 				"online_ordering":  false,
 				"delivery":         false,
@@ -323,11 +323,11 @@ func GetTierLimits(tier SubscriptionTier) *SubscriptionLimits {
 			PriceYearly:  0,
 		},
 		TierBasic: {
-			Tier:          TierBasic,
-			MaxTables:     20,
-			MaxStaff:      10,
-			MaxMenuItems:  100,
-			MaxStorageMB:  500,
+			Tier:         TierBasic,
+			MaxTables:    20,
+			MaxStaff:     10,
+			MaxMenuItems: 100,
+			MaxStorageMB: 500,
 			Features: map[string]bool{
 				"online_ordering":  true,
 				"delivery":         false,
@@ -341,11 +341,11 @@ func GetTierLimits(tier SubscriptionTier) *SubscriptionLimits {
 			PriceYearly:  299.99,
 		},
 		TierPremium: {
-			Tier:          TierPremium,
-			MaxTables:     100,
-			MaxStaff:      50,
-			MaxMenuItems:  500,
-			MaxStorageMB:  2000,
+			Tier:         TierPremium,
+			MaxTables:    100,
+			MaxStaff:     50,
+			MaxMenuItems: 500,
+			MaxStorageMB: 2000,
 			Features: map[string]bool{
 				"online_ordering":  true,
 				"delivery":         true,
@@ -359,11 +359,11 @@ func GetTierLimits(tier SubscriptionTier) *SubscriptionLimits {
 			PriceYearly:  799.99,
 		},
 		TierEnterprise: {
-			Tier:          TierEnterprise,
-			MaxTables:     -1, // Unlimited
-			MaxStaff:      -1,
-			MaxMenuItems:  -1,
-			MaxStorageMB:  -1,
+			Tier:         TierEnterprise,
+			MaxTables:    -1, // Unlimited
+			MaxStaff:     -1,
+			MaxMenuItems: -1,
+			MaxStorageMB: -1,
 			Features: map[string]bool{
 				"online_ordering":  true,
 				"delivery":         true,

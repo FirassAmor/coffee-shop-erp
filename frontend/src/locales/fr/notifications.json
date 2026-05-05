@@ -1,0 +1,38 @@
+{
+  "notifications": {
+    "title": "Notifications",
+    "noNotifications": "Aucune notification",
+    "markAllAsRead": "Tout marquer comme lu",
+    "markAllRead": "Tout marquer comme lu",
+    "markRead": "Marquer comme lu",
+    "empty": "Vous êtes à jour !",
+    "emptySubtitle": "Aucune nouvelle notification pour l'instant"
+  },
+  "waiterRequest": {
+    "title": "Serveur demandé",
+    "acknowledge": "Accusé réception",
+    "table": "Table {{number}}",
+    "toast": {
+      "success": "Demande de serveur prise en compte",
+      "error": "Impossible d'accuser réception"
+    }
+  },
+  "billRequest": {
+    "title": "Addition demandée",
+    "acknowledge": "Accusé réception",
+    "table": "Table {{number}}",
+    "toast": {
+      "success": "Demande d'addition prise en compte",
+      "error": "Impossible d'accuser réception"
+    }
+  },
+  "cleaningRequest": {
+    "title": "Nettoyage requis",
+    "acknowledge": "Accusé réception",
+    "table": "Table {{number}}",
+    "toast": {
+      "success": "Table marquée propre",
+      "error": "Impossible de marquer la table comme propre"
+    }
+  }
+}

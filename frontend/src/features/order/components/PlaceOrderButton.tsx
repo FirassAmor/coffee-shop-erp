@@ -1,4 +1,5 @@
 import { ShoppingCart, Receipt, Bell, MessageSquareWarning, Loader2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface PlaceOrderButtonProps {
   cartCount: number;
@@ -29,6 +30,7 @@ export function PlaceOrderButton({
   waiterAcknowledged,
   isRequesting,
 }: PlaceOrderButtonProps) {
+  const { t } = useTranslation();
   const hasCart = cartCount > 0;
 
   return (
@@ -46,7 +48,7 @@ export function PlaceOrderButton({
                 {cartCount}
               </span>
             </span>
-            <span className="text-base">View Order</span>
+            <span className="text-base">{t('customerOrder.actions.viewOrder')}</span>
             <span className="font-bold">{formatPrice(total)}</span>
           </button>
         )}
@@ -56,6 +58,7 @@ export function PlaceOrderButton({
           {/* Request Bill */}
           <button
             onClick={onRequestBill}
+            // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
             disabled={isRequesting || billPending || billAcknowledged}
             className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-medium transition-all active:scale-[0.97] ${
               billAcknowledged
@@ -72,10 +75,10 @@ export function PlaceOrderButton({
             )}
             <span>
               {billAcknowledged
-                ? 'Bill Coming'
+                ? t('customerOrder.actions.billComing')
                 : billPending
-                  ? 'Bill Requested'
-                  : 'Get Bill'}
+                  ? t('customerOrder.actions.billRequested')
+                  : t('customerOrder.actions.getBill')}
             </span>
           </button>
 
@@ -98,10 +101,10 @@ export function PlaceOrderButton({
             )}
             <span>
               {waiterAcknowledged
-                ? 'On the Way'
+                ? t('customerOrder.actions.onTheWay')
                 : waiterPending
-                  ? 'Waiter Called'
-                  : 'Call Waiter'}
+                  ? t('customerOrder.actions.waiterCalled')
+                  : t('customerOrder.actions.callWaiter')}
             </span>
           </button>
 
@@ -111,7 +114,7 @@ export function PlaceOrderButton({
             className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-sm font-medium bg-gray-50 text-gray-600 border-2 border-gray-200 hover:bg-gray-100 transition-all active:scale-[0.97]"
           >
             <MessageSquareWarning className="h-4 w-4" />
-            <span className="hidden min-[380px]:inline">Feedback</span>
+            <span className="hidden min-[380px]:inline">{t('customerOrder.actions.feedback')}</span>
           </button>
         </div>
       </div>

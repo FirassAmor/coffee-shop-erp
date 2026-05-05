@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
 
@@ -26,28 +27,28 @@ func NewClaimHandler(useCase *usecase.ClaimUseCase, log *zap.Logger) *ClaimHandl
 // -- Response types --
 
 type claimResponse struct {
-	ID              string  `json:"id"`
-	RestaurantID    string  `json:"restaurantId"`
-	OrderID         *string `json:"orderId,omitempty"`
-	MenuItemID      *string `json:"menuItemId,omitempty"`
-	MenuItemName    string  `json:"menuItemName,omitempty"`
-	ClaimType       string  `json:"claimType"`
-	Category        string  `json:"category"`
-	Priority        string  `json:"priority"`
-	Status          string  `json:"status"`
-	CustomerName    string  `json:"customerName"`
-	CustomerEmail   string  `json:"customerEmail"`
-	CustomerPhone   string  `json:"customerPhone"`
-	Title           string  `json:"title"`
-	Description     string  `json:"description"`
-	Images          []string `json:"images"`
-	AssignedToID    *string `json:"assignedToId,omitempty"`
-	AssignedToName  string  `json:"assignedToName,omitempty"`
-	ResolvedAt      *string `json:"resolvedAt,omitempty"`
-	ResolutionNotes string  `json:"resolutionNotes,omitempty"`
-	OrderNumber     string  `json:"orderNumber,omitempty"`
-	CreatedAt       string  `json:"createdAt"`
-	UpdatedAt       string  `json:"updatedAt"`
+	ID              string              `json:"id"`
+	RestaurantID    string              `json:"restaurantId"`
+	OrderID         *string             `json:"orderId,omitempty"`
+	MenuItemID      *string             `json:"menuItemId,omitempty"`
+	MenuItemName    string              `json:"menuItemName,omitempty"`
+	ClaimType       string              `json:"claimType"`
+	Category        string              `json:"category"`
+	Priority        string              `json:"priority"`
+	Status          string              `json:"status"`
+	CustomerName    string              `json:"customerName"`
+	CustomerEmail   string              `json:"customerEmail"`
+	CustomerPhone   string              `json:"customerPhone"`
+	Title           string              `json:"title"`
+	Description     string              `json:"description"`
+	Images          []string            `json:"images"`
+	AssignedToID    *string             `json:"assignedToId,omitempty"`
+	AssignedToName  string              `json:"assignedToName,omitempty"`
+	ResolvedAt      *string             `json:"resolvedAt,omitempty"`
+	ResolutionNotes string              `json:"resolutionNotes,omitempty"`
+	OrderNumber     string              `json:"orderNumber,omitempty"`
+	CreatedAt       string              `json:"createdAt"`
+	UpdatedAt       string              `json:"updatedAt"`
 	Responses       []claimResponseItem `json:"responses,omitempty"`
 }
 
@@ -248,10 +249,10 @@ func (h *ClaimHandler) List(c *gin.Context) {
 		filter.Search = search
 	}
 
-	if l, err := strconv.Atoi(c.DefaultQuery("limit", "20")); err == nil {
+	if l, convErr := strconv.Atoi(c.DefaultQuery("limit", "20")); convErr == nil {
 		filter.Limit = l
 	}
-	if o, err := strconv.Atoi(c.DefaultQuery("offset", "0")); err == nil {
+	if o, convErr := strconv.Atoi(c.DefaultQuery("offset", "0")); convErr == nil {
 		filter.Offset = o
 	}
 
@@ -288,7 +289,7 @@ func (h *ClaimHandler) Get(c *gin.Context) {
 
 	claim, err := h.useCase.GetByID(c.Request.Context(), id)
 	if err != nil {
-		if err == domain.ErrClaimNotFound {
+		if errors.Is(err, domain.ErrClaimNotFound) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "claim not found"})
 			return
 		}
@@ -315,7 +316,7 @@ func (h *ClaimHandler) UpdateStatus(c *gin.Context) {
 	}
 
 	if err := h.useCase.UpdateStatus(c.Request.Context(), id, domain.ClaimStatus(req.Status)); err != nil {
-		if err == domain.ErrClaimNotFound {
+		if errors.Is(err, domain.ErrClaimNotFound) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "claim not found"})
 			return
 		}
@@ -348,7 +349,7 @@ func (h *ClaimHandler) Assign(c *gin.Context) {
 	}
 
 	if err := h.useCase.Assign(c.Request.Context(), id, userID); err != nil {
-		if err == domain.ErrClaimNotFound {
+		if errors.Is(err, domain.ErrClaimNotFound) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "claim not found"})
 			return
 		}
@@ -375,7 +376,7 @@ func (h *ClaimHandler) Resolve(c *gin.Context) {
 	}
 
 	if err := h.useCase.Resolve(c.Request.Context(), id, req.Notes); err != nil {
-		if err == domain.ErrClaimNotFound {
+		if errors.Is(err, domain.ErrClaimNotFound) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "claim not found"})
 			return
 		}
@@ -441,7 +442,7 @@ func (h *ClaimHandler) Delete(c *gin.Context) {
 	}
 
 	if err := h.useCase.Delete(c.Request.Context(), id); err != nil {
-		if err == domain.ErrClaimNotFound {
+		if errors.Is(err, domain.ErrClaimNotFound) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "claim not found"})
 			return
 		}

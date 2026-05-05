@@ -4,6 +4,7 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"time"
 
@@ -19,7 +20,7 @@ type DB struct {
 }
 
 // NewConnection creates a new database connection pool.
-func NewConnection(cfg config.DatabaseConfig) (*DB, error) {
+func NewConnection(cfg *config.DatabaseConfig) (*DB, error) {
 	db, err := sqlx.Connect("postgres", cfg.DSN())
 	if err != nil {
 		return nil, fmt.Errorf("failed to connect to database: %w", err)
@@ -60,14 +61,17 @@ func (db *DB) InTransaction(ctx context.Context, fn func(*sqlx.Tx) error) error 
 
 	defer func() {
 		if p := recover(); p != nil {
-			_ = tx.Rollback()
+			if rbErr := tx.Rollback(); rbErr != nil {
+				// ignore rollback error during panic recovery
+				_ = rbErr
+			}
 			panic(p)
 		}
 	}()
 
 	if err := fn(tx); err != nil {
 		if rbErr := tx.Rollback(); rbErr != nil {
-			return fmt.Errorf("tx error: %v, rollback error: %w", err, rbErr)
+			return fmt.Errorf("tx error: %w; rollback error: %w", err, rbErr)
 		}
 		return err
 	}
@@ -81,7 +85,7 @@ func (db *DB) InTransaction(ctx context.Context, fn func(*sqlx.Tx) error) error 
 
 // IsNotFound checks if an error is a "no rows" error.
 func IsNotFound(err error) bool {
-	return err == sql.ErrNoRows
+	return errors.Is(err, sql.ErrNoRows)
 }
 
 // NullString converts a *string to sql.NullString.

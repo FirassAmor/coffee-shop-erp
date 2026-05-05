@@ -24,16 +24,22 @@ import (
 const migrationsPath = "file://migrations"
 
 func main() {
+	if err := run(); err != nil {
+		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
 	if len(os.Args) < 2 {
 		printUsage()
-		os.Exit(1)
+		return fmt.Errorf("no command specified")
 	}
 
 	// Load configuration
 	cfg, err := config.Load()
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error loading config: %v\n", err)
-		os.Exit(1)
+		return fmt.Errorf("loading config: %w", err)
 	}
 
 	// Build database URL
@@ -64,42 +70,32 @@ func main() {
 	// Create migrate instance
 	m, err := migrate.New(migrationsPath, dbURL)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error creating migrate instance: %v\n", err)
-		os.Exit(1)
+		return fmt.Errorf("creating migrate instance: %w", err)
 	}
 	defer m.Close()
 
 	// Execute command
-	command := os.Args[1]
-	switch command {
+	switch command := os.Args[1]; command {
 	case "up":
-		err = runUp(m)
+		return runUp(m)
 	case "down":
-		err = runDown(m)
+		return runDown(m)
 	case "down-all":
-		err = runDownAll(m)
+		return runDownAll(m)
 	case "status":
-		err = runStatus(m)
+		return runStatus(m)
 	case "force":
 		if len(os.Args) < 3 {
-			fmt.Fprintln(os.Stderr, "Error: force requires a version number")
-			os.Exit(1)
+			return fmt.Errorf("force requires a version number")
 		}
 		version, parseErr := strconv.Atoi(os.Args[2])
 		if parseErr != nil {
-			fmt.Fprintf(os.Stderr, "Error: invalid version number: %s\n", os.Args[2])
-			os.Exit(1)
+			return fmt.Errorf("invalid version number: %s", os.Args[2])
 		}
-		err = runForce(m, version)
+		return runForce(m, version)
 	default:
-		fmt.Fprintf(os.Stderr, "Unknown command: %s\n", command)
 		printUsage()
-		os.Exit(1)
-	}
-
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
-		os.Exit(1)
+		return fmt.Errorf("unknown command: %s", command)
 	}
 }
 

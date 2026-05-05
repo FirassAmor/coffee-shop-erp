@@ -36,7 +36,7 @@ func NewKitchenUseCase(
 // --- Station CRUD ---
 
 // CreateStation creates a new kitchen station.
-func (uc *KitchenUseCase) CreateStation(ctx context.Context, station *domain.KitchenStation) error {
+func (uc *KitchenUseCase) CreateStation(_ context.Context, station *domain.KitchenStation) error {
 	if err := uc.kitchenRepo.CreateStation(station); err != nil {
 		uc.log.Error("failed to create kitchen station", zap.Error(err))
 		return err
@@ -54,17 +54,17 @@ func (uc *KitchenUseCase) CreateStation(ctx context.Context, station *domain.Kit
 }
 
 // GetStation retrieves a kitchen station by ID.
-func (uc *KitchenUseCase) GetStation(ctx context.Context, id uuid.UUID) (*domain.KitchenStation, error) {
+func (uc *KitchenUseCase) GetStation(_ context.Context, id uuid.UUID) (*domain.KitchenStation, error) {
 	return uc.kitchenRepo.GetStation(id)
 }
 
 // ListStations retrieves all kitchen stations for a restaurant.
-func (uc *KitchenUseCase) ListStations(ctx context.Context, restaurantID uuid.UUID) ([]*domain.KitchenStation, error) {
+func (uc *KitchenUseCase) ListStations(_ context.Context, restaurantID uuid.UUID) ([]*domain.KitchenStation, error) {
 	return uc.kitchenRepo.ListStations(restaurantID)
 }
 
 // UpdateStation updates a kitchen station.
-func (uc *KitchenUseCase) UpdateStation(ctx context.Context, station *domain.KitchenStation) error {
+func (uc *KitchenUseCase) UpdateStation(_ context.Context, station *domain.KitchenStation) error {
 	if err := uc.kitchenRepo.UpdateStation(station); err != nil {
 		uc.log.Error("failed to update kitchen station", zap.Error(err))
 		return err
@@ -81,24 +81,27 @@ func (uc *KitchenUseCase) UpdateStation(ctx context.Context, station *domain.Kit
 }
 
 // DeleteStation deletes a kitchen station.
-func (uc *KitchenUseCase) DeleteStation(ctx context.Context, id uuid.UUID) error {
+func (uc *KitchenUseCase) DeleteStation(_ context.Context, id uuid.UUID) error {
 	return uc.kitchenRepo.DeleteStation(id)
 }
 
 // --- Kitchen Order Operations ---
 
 // GetKitchenOrders retrieves active orders for the kitchen display.
-func (uc *KitchenUseCase) GetKitchenOrders(ctx context.Context, restaurantID uuid.UUID, stationID *uuid.UUID) ([]*domain.Order, error) {
+// Only confirmed/preparing/ready orders are shown — pending orders are not
+// visible until staff confirms them.
+func (uc *KitchenUseCase) GetKitchenOrders(_ context.Context, restaurantID uuid.UUID, stationID *uuid.UUID) ([]*domain.Order, error) {
 	orders, err := uc.kitchenRepo.GetKitchenOrders(restaurantID, stationID)
 	if err != nil {
 		uc.log.Error("failed to get kitchen orders", zap.Error(err))
 		return nil, err
 	}
+
 	return orders, nil
 }
 
 // StartPreparing marks an order item as "preparing" and sets started_at.
-func (uc *KitchenUseCase) StartPreparing(ctx context.Context, restaurantID uuid.UUID, itemID uuid.UUID) error {
+func (uc *KitchenUseCase) StartPreparing(_ context.Context, restaurantID, itemID uuid.UUID) error {
 	now := time.Now()
 
 	if err := uc.orderRepo.UpdateItemStatus(itemID, domain.OrderItemStatusPreparing); err != nil {
@@ -110,13 +113,29 @@ func (uc *KitchenUseCase) StartPreparing(ctx context.Context, restaurantID uuid.
 		uc.log.Warn("failed to set item started_at", zap.Error(err))
 	}
 
+	// Promote the parent order to "preparing" so both the Orders page and kitchen
+	// immediately reflect the status change without waiting for the next poll.
+	promotedOrderID, err := uc.orderRepo.PromoteOrderToPreparing(itemID)
+	if err != nil {
+		uc.log.Warn("failed to promote order to preparing", zap.Error(err))
+	} else if promotedOrderID != nil {
+		if uc.wsHub != nil {
+			uc.wsHub.Broadcast(restaurantID.String(), websocket.MessageTypeOrderStatusChanged, map[string]interface{}{
+				"orderId": promotedOrderID.String(),
+				"status":  string(domain.OrderStatusPreparing),
+			})
+		}
+	}
+
 	uc.broadcastItemUpdate(restaurantID, itemID, string(domain.OrderItemStatusPreparing))
 
 	return nil
 }
 
 // MarkItemReady marks an order item as "ready" and sets completed_at.
-func (uc *KitchenUseCase) MarkItemReady(ctx context.Context, restaurantID uuid.UUID, itemID uuid.UUID) error {
+// When this is the last non-canceled item to become ready, the parent order
+// is automatically promoted to OrderStatusReady and a WS broadcast is sent.
+func (uc *KitchenUseCase) MarkItemReady(_ context.Context, restaurantID, itemID uuid.UUID) error {
 	now := time.Now()
 
 	if err := uc.orderRepo.UpdateItemStatus(itemID, domain.OrderItemStatusReady); err != nil {
@@ -130,11 +149,26 @@ func (uc *KitchenUseCase) MarkItemReady(ctx context.Context, restaurantID uuid.U
 
 	uc.broadcastItemUpdate(restaurantID, itemID, string(domain.OrderItemStatusReady))
 
+	// Auto-promote the parent order to READY when all items are done.
+	promotedOrderID, err := uc.orderRepo.PromoteOrderToReadyIfAllItemsDone(itemID)
+	if err != nil {
+		uc.log.Warn("failed to check/promote order to ready", zap.Error(err))
+	} else if promotedOrderID != nil {
+		if uc.wsHub != nil {
+			uc.wsHub.Broadcast(restaurantID.String(), websocket.MessageTypeOrderStatusChanged, map[string]interface{}{
+				"orderId": promotedOrderID.String(),
+				"status":  string(domain.OrderStatusReady),
+			})
+		}
+	}
+
 	return nil
 }
 
 // MarkItemServed marks an order item as "served".
-func (uc *KitchenUseCase) MarkItemServed(ctx context.Context, restaurantID uuid.UUID, itemID uuid.UUID) error {
+// When this is the last non-canceled item to become served, the parent order
+// is automatically promoted to OrderStatusServed and a WS broadcast is sent.
+func (uc *KitchenUseCase) MarkItemServed(_ context.Context, restaurantID, itemID uuid.UUID) error {
 	if err := uc.orderRepo.UpdateItemStatus(itemID, domain.OrderItemStatusServed); err != nil {
 		uc.log.Error("failed to mark item served", zap.Error(err))
 		return err
@@ -142,12 +176,37 @@ func (uc *KitchenUseCase) MarkItemServed(ctx context.Context, restaurantID uuid.
 
 	uc.broadcastItemUpdate(restaurantID, itemID, string(domain.OrderItemStatusServed))
 
+	// Auto-promote the parent order to SERVED when all items are served.
+	promotedOrderID, err := uc.orderRepo.PromoteOrderToServedIfAllItemsServed(itemID)
+	if err != nil {
+		uc.log.Warn("failed to check/promote order to served", zap.Error(err))
+	} else if promotedOrderID != nil {
+		if uc.wsHub != nil {
+			uc.wsHub.Broadcast(restaurantID.String(), websocket.MessageTypeOrderStatusChanged, map[string]interface{}{
+				"orderId": promotedOrderID.String(),
+				"status":  string(domain.OrderStatusServed),
+			})
+		}
+	}
+
 	return nil
 }
 
-// CompleteOrder marks an order as "ready" (all items done, ready for pickup/service).
-func (uc *KitchenUseCase) CompleteOrder(ctx context.Context, restaurantID uuid.UUID, orderID uuid.UUID) error {
-	if err := uc.orderRepo.UpdateStatus(orderID, domain.OrderStatusReady); err != nil {
+// CompleteOrder marks an order as "completed" (all items done, picked up/served).
+func (uc *KitchenUseCase) CompleteOrder(_ context.Context, restaurantID, orderID uuid.UUID) error {
+	// Cascade any active items (pending/preparing/ready) to served so the
+	// Orders page shows them correctly without a manual intermediate step.
+	activeStatuses := []domain.OrderItemStatus{
+		domain.OrderItemStatusPending,
+		domain.OrderItemStatusPreparing,
+		domain.OrderItemStatusReady,
+	}
+	if err := uc.orderRepo.UpdateAllOrderItemsToStatus(orderID, activeStatuses, domain.OrderItemStatusServed); err != nil {
+		uc.log.Warn("failed to cascade items to served on complete", zap.Error(err))
+		// Non-fatal: continue to mark the order itself as completed.
+	}
+
+	if err := uc.orderRepo.UpdateStatus(orderID, domain.OrderStatusCompleted); err != nil {
 		uc.log.Error("failed to complete order", zap.Error(err))
 		return err
 	}
@@ -155,14 +214,14 @@ func (uc *KitchenUseCase) CompleteOrder(ctx context.Context, restaurantID uuid.U
 	if uc.wsHub != nil {
 		uc.wsHub.Broadcast(restaurantID.String(), websocket.MessageTypeOrderStatusChanged, map[string]interface{}{
 			"orderId": orderID.String(),
-			"status":  string(domain.OrderStatusReady),
+			"status":  string(domain.OrderStatusCompleted),
 		})
 	}
 
 	return nil
 }
 
-func (uc *KitchenUseCase) broadcastItemUpdate(restaurantID uuid.UUID, itemID uuid.UUID, status string) {
+func (uc *KitchenUseCase) broadcastItemUpdate(restaurantID, itemID uuid.UUID, status string) {
 	if uc.wsHub != nil {
 		uc.wsHub.Broadcast(restaurantID.String(), websocket.MessageTypeItemStatusChanged, map[string]interface{}{
 			"itemId": itemID.String(),

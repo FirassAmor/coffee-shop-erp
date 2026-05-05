@@ -4,7 +4,9 @@ import { Bell } from 'lucide-react';
 export function NotificationBadge() {
   const count = useNotificationStore((s) => s.billRequests.length);
 
-  if (count === 0) return null;
+  if (count === 0) {
+    return null;
+  }
 
   return (
     <div className="relative">

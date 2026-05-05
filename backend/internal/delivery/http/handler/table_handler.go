@@ -6,6 +6,7 @@ import (
 
 	"github.com/coffee-shop-erp/backend/internal/delivery/http/dto"
 	"github.com/coffee-shop-erp/backend/internal/domain"
+	"github.com/coffee-shop-erp/backend/internal/middleware"
 	"github.com/coffee-shop-erp/backend/internal/usecase"
 	"github.com/coffee-shop-erp/backend/pkg/errors"
 	"github.com/gin-gonic/gin"
@@ -115,7 +116,7 @@ func (h *TableHandler) Create(c *gin.Context) {
 		return
 	}
 
-	restaurantID, _ := uuid.Parse(req.RestaurantID)
+	restaurantID, _ := uuid.Parse(req.RestaurantID) //nolint:errcheck
 
 	input := &usecase.CreateTableInput{
 		RestaurantID: restaurantID,
@@ -354,7 +355,7 @@ func (h *TableHandler) ReleaseTable(c *gin.Context) {
 	}
 
 	var req dto.ReleaseTableRequest
-	c.ShouldBindJSON(&req)
+	c.ShouldBindJSON(&req) //nolint:errcheck
 
 	needsCleaning := true
 	if req.NeedsCleaning != nil {
@@ -785,7 +786,7 @@ func (h *TableHandler) RequestWaiter(c *gin.Context) {
 		Type  string `json:"type"`
 		Notes string `json:"notes"`
 	}
-	c.ShouldBindJSON(&req)
+	c.ShouldBindJSON(&req) //nolint:errcheck
 
 	requestType := domain.WaiterRequestTypeAssistance
 	if req.Type != "" {
@@ -839,7 +840,7 @@ func (h *TableHandler) CancelWaiterRequest(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"message": "waiter request cancelled"})
+	c.JSON(http.StatusOK, gin.H{"message": "waiter request canceled"})
 }
 
 // GetWaiterRequestStatus godoc
@@ -857,7 +858,7 @@ func (h *TableHandler) GetWaiterRequestStatus(c *gin.Context) {
 		return
 	}
 
-	request, _ := h.useCase.GetPendingWaiterRequest(c.Request.Context(), tableID)
+	request, _ := h.useCase.GetPendingWaiterRequest(c.Request.Context(), tableID) //nolint:errcheck
 	if request == nil {
 		c.JSON(http.StatusOK, gin.H{"request": nil})
 		return
@@ -922,12 +923,13 @@ func (h *TableHandler) AcknowledgeWaiterRequest(c *gin.Context) {
 		return
 	}
 
-	userID := uuid.Nil
-	if uid := getUserIDFromContext(c); uid != nil {
-		userID = *uid
+	user, ok := middleware.GetUserFromContext(c)
+	if !ok {
+		respondError(c, http.StatusUnauthorized, "UNAUTHORIZED", "user not found in context")
+		return
 	}
 
-	if err := h.useCase.AcknowledgeWaiterRequest(c.Request.Context(), requestID, userID); err != nil {
+	if err := h.useCase.AcknowledgeWaiterRequest(c.Request.Context(), requestID, user.ID); err != nil {
 		h.respondTableError(c, err)
 		return
 	}

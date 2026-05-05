@@ -79,7 +79,6 @@ interface TableState {
 // ============================================================================
 
 let pollingInterval: ReturnType<typeof setInterval> | null = null;
-let pollingRestaurantId: string | null = null;
 
 // ============================================================================
 // Store
@@ -106,14 +105,13 @@ export const useTableStore = create<TableState>()(
       fetchTables: async (restaurantId: string) => {
         set({ isLoading: true, error: null });
         try {
-          const { filters } = get();
           const response = await tableService.list({
             restaurantId,
-            ...filters,
           });
           set({
-            tables: response.tables || [],
-            total: response.total || 0,
+            tables: response.tables,
+            // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+            total: response.total ?? 0,
             isLoading: false,
           });
         } catch (error) {
@@ -144,7 +142,7 @@ export const useTableStore = create<TableState>()(
             isLoading: false,
           }));
           // Refresh stats after table creation
-          get().fetchStats();
+          void get().fetchStats();
           return newTable;
         } catch (error) {
           const message = error instanceof Error ? error.message : 'Failed to create table';
@@ -157,19 +155,14 @@ export const useTableStore = create<TableState>()(
         // Optimistic update
         const previousTables = get().tables;
         set((state) => ({
-          tables: state.tables.map((t) =>
-            t.id === id ? { ...t, ...data } : t
-          ),
+          tables: state.tables.map((t) => (t.id === id ? { ...t, ...data } : t)),
         }));
 
         try {
           const response = await tableService.update(id, data);
           set((state) => ({
-            tables: state.tables.map((t) =>
-              t.id === id ? response.table : t
-            ),
-            selectedTable:
-              state.selectedTable?.id === id ? response.table : state.selectedTable,
+            tables: state.tables.map((t) => (t.id === id ? response.table : t)),
+            selectedTable: state.selectedTable?.id === id ? response.table : state.selectedTable,
           }));
         } catch (error) {
           // Rollback on error
@@ -193,7 +186,7 @@ export const useTableStore = create<TableState>()(
 
         try {
           await tableService.delete(id);
-          get().fetchStats();
+          void get().fetchStats();
         } catch (error) {
           // Rollback on error
           set({ tables: previousTables, total: previousTotal });
@@ -211,21 +204,16 @@ export const useTableStore = create<TableState>()(
         // Optimistic update
         const previousTables = get().tables;
         set((state) => ({
-          tables: state.tables.map((t) =>
-            t.id === id ? { ...t, status } : t
-          ),
+          tables: state.tables.map((t) => (t.id === id ? { ...t, status } : t)),
         }));
 
         try {
           const response = await tableService.updateStatus(id, status);
           set((state) => ({
-            tables: state.tables.map((t) =>
-              t.id === id ? response.table : t
-            ),
-            selectedTable:
-              state.selectedTable?.id === id ? response.table : state.selectedTable,
+            tables: state.tables.map((t) => (t.id === id ? response.table : t)),
+            selectedTable: state.selectedTable?.id === id ? response.table : state.selectedTable,
           }));
-          get().fetchStats();
+          void get().fetchStats();
         } catch (error) {
           // Rollback on error
           set({ tables: previousTables });
@@ -247,13 +235,10 @@ export const useTableStore = create<TableState>()(
         try {
           const response = await tableService.occupyTable(id, data);
           set((state) => ({
-            tables: state.tables.map((t) =>
-              t.id === id ? response.table : t
-            ),
-            selectedTable:
-              state.selectedTable?.id === id ? response.table : state.selectedTable,
+            tables: state.tables.map((t) => (t.id === id ? response.table : t)),
+            selectedTable: state.selectedTable?.id === id ? response.table : state.selectedTable,
           }));
-          get().fetchStats();
+          void get().fetchStats();
         } catch (error) {
           set({ tables: previousTables });
           const message = error instanceof Error ? error.message : 'Failed to occupy table';
@@ -283,13 +268,10 @@ export const useTableStore = create<TableState>()(
         try {
           const response = await tableService.releaseTable(id, data);
           set((state) => ({
-            tables: state.tables.map((t) =>
-              t.id === id ? response.table : t
-            ),
-            selectedTable:
-              state.selectedTable?.id === id ? response.table : state.selectedTable,
+            tables: state.tables.map((t) => (t.id === id ? response.table : t)),
+            selectedTable: state.selectedTable?.id === id ? response.table : state.selectedTable,
           }));
-          get().fetchStats();
+          void get().fetchStats();
         } catch (error) {
           set({ tables: previousTables });
           const message = error instanceof Error ? error.message : 'Failed to release table';
@@ -318,13 +300,10 @@ export const useTableStore = create<TableState>()(
         try {
           const response = await tableService.markClean(id);
           set((state) => ({
-            tables: state.tables.map((t) =>
-              t.id === id ? response.table : t
-            ),
-            selectedTable:
-              state.selectedTable?.id === id ? response.table : state.selectedTable,
+            tables: state.tables.map((t) => (t.id === id ? response.table : t)),
+            selectedTable: state.selectedTable?.id === id ? response.table : state.selectedTable,
           }));
-          get().fetchStats();
+          void get().fetchStats();
         } catch (error) {
           set({ tables: previousTables });
           const message = error instanceof Error ? error.message : 'Failed to mark table as clean';
@@ -345,13 +324,10 @@ export const useTableStore = create<TableState>()(
         try {
           const response = await tableService.markForCleaning(id);
           set((state) => ({
-            tables: state.tables.map((t) =>
-              t.id === id ? response.table : t
-            ),
-            selectedTable:
-              state.selectedTable?.id === id ? response.table : state.selectedTable,
+            tables: state.tables.map((t) => (t.id === id ? response.table : t)),
+            selectedTable: state.selectedTable?.id === id ? response.table : state.selectedTable,
           }));
-          get().fetchStats();
+          void get().fetchStats();
         } catch (error) {
           set({ tables: previousTables });
           const message = error instanceof Error ? error.message : 'Failed to mark for cleaning';
@@ -370,8 +346,7 @@ export const useTableStore = create<TableState>()(
           const response = await tableService.startSession(id);
           set((state) => ({
             tables: state.tables.map((t) => (t.id === id ? response.table : t)),
-            selectedTable:
-              state.selectedTable?.id === id ? response.table : state.selectedTable,
+            selectedTable: state.selectedTable?.id === id ? response.table : state.selectedTable,
             isLoading: false,
           }));
         } catch (error) {
@@ -387,8 +362,7 @@ export const useTableStore = create<TableState>()(
           const response = await tableService.endSession(id);
           set((state) => ({
             tables: state.tables.map((t) => (t.id === id ? response.table : t)),
-            selectedTable:
-              state.selectedTable?.id === id ? response.table : state.selectedTable,
+            selectedTable: state.selectedTable?.id === id ? response.table : state.selectedTable,
             isLoading: false,
           }));
         } catch (error) {
@@ -465,12 +439,11 @@ export const useTableStore = create<TableState>()(
       startPolling: (restaurantId: string, intervalMs = 30000) => {
         // Stop existing polling
         get().stopPolling();
-        pollingRestaurantId = restaurantId;
 
         // Start new polling
         pollingInterval = setInterval(() => {
-          get().fetchTables(restaurantId);
-          get().fetchStats();
+          void get().fetchTables(restaurantId);
+          void get().fetchStats();
         }, intervalMs);
       },
 
@@ -478,7 +451,6 @@ export const useTableStore = create<TableState>()(
         if (pollingInterval) {
           clearInterval(pollingInterval);
           pollingInterval = null;
-          pollingRestaurantId = null;
         }
       },
 
@@ -486,7 +458,9 @@ export const useTableStore = create<TableState>()(
       // Helpers
       // ======================================================================
 
-      clearError: () => set({ error: null }),
+      clearError: () => {
+        set({ error: null });
+      },
 
       reset: () => {
         get().stopPolling();

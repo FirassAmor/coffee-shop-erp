@@ -23,6 +23,7 @@ interface NotificationState {
   // Actions — persistent notifications
   fetchNotifications: (restaurantId: string) => Promise<void>;
   fetchUnreadCount: (restaurantId: string) => Promise<void>;
+  refreshNotifications: () => Promise<void>;
   addNotification: (notification: Notification) => void;
   markRead: (id: string) => Promise<void>;
   markAllRead: (restaurantId: string) => Promise<void>;
@@ -32,9 +33,11 @@ interface NotificationState {
   fetchBillRequests: (restaurantId: string) => Promise<void>;
   fetchCleaningRequests: (restaurantId: string) => Promise<void>;
   fetchWaiterRequests: (restaurantId: string) => Promise<void>;
+  removeCleaningRequest: (tableId: string) => void;
   acknowledgeBillRequest: (orderId: string) => Promise<void>;
   acknowledgeWaiterRequest: (id: string) => Promise<void>;
   refreshBillRequests: () => void;
+  refreshCleaningRequests: () => void;
   refreshWaiterRequests: () => void;
   startPolling: (restaurantId: string, intervalMs?: number) => void;
   stopPolling: () => void;
@@ -66,6 +69,7 @@ export const useNotificationStore = create<NotificationState>()(
             limit: 50,
           });
           set({
+            // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
             notifications: data.notifications ?? [],
             total: data.total,
             loading: false,
@@ -85,11 +89,23 @@ export const useNotificationStore = create<NotificationState>()(
         }
       },
 
+      refreshNotifications: async () => {
+        if (pollingRestaurantId) {
+          await get().fetchNotifications(pollingRestaurantId);
+          await get().fetchUnreadCount(pollingRestaurantId);
+        }
+      },
+
       addNotification: (notification: Notification) => {
-        set((state) => ({
-          notifications: [notification, ...state.notifications],
-          unreadCount: state.unreadCount + 1,
-        }));
+        set((state) => {
+          if (state.notifications.some((n) => n.id === notification.id)) {
+            return {};
+          }
+          return {
+            notifications: [notification, ...state.notifications],
+            unreadCount: state.unreadCount + 1,
+          };
+        });
       },
 
       markRead: async (id: string) => {
@@ -118,7 +134,7 @@ export const useNotificationStore = create<NotificationState>()(
           notifications: state.notifications.map((n) => ({
             ...n,
             isRead: true,
-            readAt: n.readAt || new Date().toISOString(),
+            readAt: n.readAt ?? new Date().toISOString(),
           })),
           unreadCount: 0,
         }));
@@ -166,6 +182,12 @@ export const useNotificationStore = create<NotificationState>()(
         }
       },
 
+      removeCleaningRequest: (tableId: string) => {
+        set((state) => ({
+          cleaningRequests: state.cleaningRequests.filter((r) => r.tableId !== tableId),
+        }));
+      },
+
       fetchWaiterRequests: async (restaurantId: string) => {
         try {
           const requests = await tableService.listWaiterRequests(restaurantId, 'pending');
@@ -209,6 +231,12 @@ export const useNotificationStore = create<NotificationState>()(
         }
       },
 
+      refreshCleaningRequests: () => {
+        if (pollingRestaurantId) {
+          void get().fetchCleaningRequests(pollingRestaurantId);
+        }
+      },
+
       refreshWaiterRequests: () => {
         if (pollingRestaurantId) {
           void get().fetchWaiterRequests(pollingRestaurantId);
@@ -228,6 +256,7 @@ export const useNotificationStore = create<NotificationState>()(
 
         pollingInterval = setInterval(() => {
           if (pollingRestaurantId) {
+            void get().fetchNotifications(pollingRestaurantId);
             void get().fetchUnreadCount(pollingRestaurantId);
             void get().fetchBillRequests(pollingRestaurantId);
             void get().fetchCleaningRequests(pollingRestaurantId);

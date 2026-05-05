@@ -3,9 +3,11 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '@/store/authStore';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { pageSubtitleClass, pageTitleClass } from '../../../components/ui/PageHeader';
 
 const forgotPasswordSchema = z.object({
   email: z.string().email('Please enter a valid email address'),
@@ -14,6 +16,7 @@ const forgotPasswordSchema = z.object({
 type ForgotPasswordFormData = z.infer<typeof forgotPasswordSchema>;
 
 export function ForgotPasswordPage() {
+  const { t } = useTranslation();
   const [isSubmitted, setIsSubmitted] = useState(false);
   const { requestPasswordReset, isLoading, error } = useAuthStore();
 
@@ -53,25 +56,24 @@ export function ForgotPasswordPage() {
             />
           </svg>
         </div>
-        <h2 className="text-2xl font-bold text-gray-900">Check your email</h2>
+        <h2 className="text-2xl font-bold text-gray-900">{t('auth.forgotPassword.checkEmail')}</h2>
         <p className="mt-2 text-gray-600">
-          If an account exists for {getValues('email')}, we've sent password reset instructions.
+          {t('auth.forgotPassword.emailSent', { email: getValues('email') })}
         </p>
         <p className="mt-4 text-sm text-gray-500">
-          Didn't receive the email? Check your spam folder or{' '}
+          {t('auth.forgotPassword.didntReceive')}{' '}
           <button
-            onClick={() => setIsSubmitted(false)}
+            onClick={() => {
+              setIsSubmitted(false);
+            }}
             className="text-primary-600 hover:text-primary-700 font-medium"
           >
-            try again
+            {t('auth.forgotPassword.tryAgain')}
           </button>
         </p>
         <div className="mt-6">
-          <Link
-            to="/login"
-            className="text-primary-600 hover:text-primary-700 font-medium"
-          >
-            Back to sign in
+          <Link to="/login" className="text-primary-600 hover:text-primary-700 font-medium">
+            {t('auth.forgotPassword.backToSignIn')}
           </Link>
         </div>
       </div>
@@ -80,42 +82,29 @@ export function ForgotPasswordPage() {
 
   return (
     <div>
-      <h2 className="text-2xl font-bold text-gray-900">Forgot password?</h2>
-      <p className="mt-2 text-gray-600">
-        No worries, we'll send you reset instructions.
-      </p>
+      <h2 className={pageTitleClass}>{t('auth.forgotPassword.title')}</h2>
+      <p className={pageSubtitleClass}>{t('auth.forgotPassword.subtitle')}</p>
 
       <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-6">
-        {error && (
-          <div className="rounded-lg bg-red-50 p-4 text-sm text-red-600">
-            {error}
-          </div>
-        )}
+        {error && <div className="rounded-lg bg-red-50 p-4 text-sm text-red-600">{error}</div>}
 
         <Input
-          label="Email"
+          label={t('auth.email')}
           type="email"
-          placeholder="Enter your email"
+          placeholder={t('auth.emailPlaceholder')}
           autoComplete="email"
           error={errors.email?.message}
           {...register('email')}
         />
 
-        <Button
-          type="submit"
-          className="w-full"
-          isLoading={isLoading}
-        >
-          Send reset instructions
+        <Button type="submit" className="w-full" isLoading={isLoading}>
+          {t('auth.forgotPassword.sendInstructions')}
         </Button>
 
         <div className="text-center">
-          <Link
-            to="/login"
-            className="text-sm text-gray-600 hover:text-gray-900"
-          >
+          <Link to="/login" className="text-sm text-gray-600 hover:text-gray-900">
             <span className="mr-1">←</span>
-            Back to sign in
+            {t('auth.forgotPassword.backToSignIn')}
           </Link>
         </div>
       </form>

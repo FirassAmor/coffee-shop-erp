@@ -1,6 +1,7 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 
@@ -27,6 +28,7 @@ interface TableFormProps {
 }
 
 export function TableForm({ mode, initialData, onSubmit, onCancel }: TableFormProps) {
+  const { t } = useTranslation();
   const {
     register,
     handleSubmit,
@@ -43,7 +45,7 @@ export function TableForm({ mode, initialData, onSubmit, onCancel }: TableFormPr
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       <Input
-        label="Table Number"
+        label={t('tables.form.tableNumber')}
         type="number"
         min={1}
         placeholder="e.g. 1"
@@ -51,7 +53,7 @@ export function TableForm({ mode, initialData, onSubmit, onCancel }: TableFormPr
         {...register('tableNumber')}
       />
       <Input
-        label="Capacity (seats)"
+        label={t('tables.form.capacity')}
         type="number"
         min={1}
         max={50}
@@ -60,17 +62,17 @@ export function TableForm({ mode, initialData, onSubmit, onCancel }: TableFormPr
         {...register('capacity')}
       />
       <Input
-        label="Location (optional)"
+        label={t('tables.form.location')}
         placeholder="e.g. Patio, Window, Bar"
         error={errors.location?.message}
         {...register('location')}
       />
       <div className="flex justify-end gap-3 pt-2">
         <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
-          Cancel
+          {t('common.cancel')}
         </Button>
         <Button type="submit" isLoading={isSubmitting}>
-          {mode === 'create' ? 'Add Table' : 'Save Changes'}
+          {mode === 'create' ? t('tables.addTable') : t('tables.form.saveChanges')}
         </Button>
       </div>
     </form>

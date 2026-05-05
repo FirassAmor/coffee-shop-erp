@@ -262,9 +262,9 @@ func TestSupplyRepository_GetLowStock(t *testing.T) {
 	repo := NewSupplyRepository(db)
 	restaurantID := createTestRestaurant(t, db)
 
-	_ = createTestSupplyWithStockLevels(t, repo, restaurantID, 20, 5) // Above minimum
-	lowStock := createTestSupplyWithStockLevels(t, repo, restaurantID, 3, 5)  // Below minimum
-	_ = createTestSupplyWithStockLevels(t, repo, restaurantID, 0, 5)  // Out of stock
+	_ = createTestSupplyWithStockLevels(t, repo, restaurantID, 20, 5)        // Above minimum
+	lowStock := createTestSupplyWithStockLevels(t, repo, restaurantID, 3, 5) // Below minimum
+	_ = createTestSupplyWithStockLevels(t, repo, restaurantID, 0, 5)         // Out of stock
 
 	t.Run("returns only low stock supplies", func(t *testing.T) {
 		supplies, err := repo.GetLowStock(context.Background(), restaurantID)

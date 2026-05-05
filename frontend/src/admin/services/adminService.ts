@@ -1,4 +1,5 @@
-import axios, { AxiosResponse } from 'axios';
+import type { AxiosResponse } from 'axios';
+import axios from 'axios';
 
 // Admin API base URL — use same backend origin as the main API
 const getAdminApiBaseUrl = (): string => {
@@ -23,8 +24,8 @@ adminApi.interceptors.request.use((config) => {
   const raw = localStorage.getItem('admin-store');
   if (raw) {
     try {
-      const parsed = JSON.parse(raw);
-      const token = parsed?.state?.token;
+      const parsed = JSON.parse(raw) as { state?: { token?: string } };
+      const token = parsed.state?.token;
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
       }
@@ -38,15 +39,16 @@ adminApi.interceptors.request.use((config) => {
 // Handle 401 — redirect to admin login
 adminApi.interceptors.response.use(
   (res) => res,
-  (error) => {
-    if (error.response?.status === 401) {
+  (error: unknown) => {
+    const axErr = error as { response?: { status?: number } };
+    if (axErr.response?.status === 401) {
       const url = window.location.pathname;
       if (url.startsWith('/admin') && url !== '/admin/login') {
         localStorage.removeItem('admin-store');
         window.location.href = '/admin/login';
       }
     }
-    return Promise.reject(error);
+    return Promise.reject(error instanceof Error ? error : new Error(String(error)));
   }
 );
 
@@ -62,9 +64,9 @@ export interface DashboardStats {
   totalRestaurants: number;
   activeRestaurants: number;
   suspendedRestaurants: number;
+  pendingRestaurants: number;
   totalUsers: number;
-  recentSignups: number;
-  subscriptionBreakdown: Record<string, number>;
+  planDistribution: Record<string, number>;
 }
 
 export interface Restaurant {
@@ -75,7 +77,16 @@ export interface Restaurant {
   status: string;
   phone: string;
   email: string;
-  address: string;
+  address:
+    | {
+        line1?: string;
+        line2?: string;
+        city?: string;
+        state?: string;
+        zipCode?: string;
+        country?: string;
+      }
+    | string;
   activeFrom?: string;
   activeUntil?: string;
   createdAt: string;
@@ -248,15 +259,31 @@ export const adminService = {
     adminApi.post<AdminLoginResponse>('/auth/login', { email, password }).then(extract),
 
   // Dashboard
-  getDashboardStats: () =>
-    adminApi.get<DashboardStats>('/dashboard/stats').then(extract),
+  getDashboardStats: () => adminApi.get<DashboardStats>('/dashboard/stats').then(extract),
 
   // Restaurants
-  listRestaurants: (params: { page?: number; pageSize?: number; status?: string; search?: string }) =>
-    adminApi.get<PaginatedResponse<Restaurant>>('/restaurants', { params }).then(extract),
+  listRestaurants: (params: {
+    page?: number;
+    pageSize?: number;
+    status?: string;
+    search?: string;
+  }) => adminApi.get<PaginatedResponse<Restaurant>>('/restaurants', { params }).then(extract),
 
   getRestaurant: (id: string) =>
-    adminApi.get<Restaurant>(`/restaurants/${id}`).then(extract),
+    adminApi
+      .get<{
+        restaurant: Restaurant;
+        owner?: Restaurant['owner'];
+        subscription?: Subscription;
+      }>(`/restaurants/${id}`)
+      .then((res) => {
+        const { restaurant, owner, subscription } = res.data;
+        return {
+          ...restaurant,
+          owner: owner ?? restaurant.owner,
+          subscription: subscription ?? restaurant.subscription,
+        } as Restaurant;
+      }),
 
   createRestaurant: (data: CreateRestaurantData) =>
     adminApi.post<{ restaurant: Restaurant }>('/restaurants', data).then(extract),
@@ -267,65 +294,74 @@ export const adminService = {
   suspendRestaurant: (id: string, reason: string) =>
     adminApi.post(`/restaurants/${id}/suspend`, { reason }),
 
-  activateRestaurant: (id: string) =>
-    adminApi.post(`/restaurants/${id}/activate`),
+  activateRestaurant: (id: string) => adminApi.post(`/restaurants/${id}/activate`),
 
-  deleteRestaurant: (id: string) =>
-    adminApi.delete(`/restaurants/${id}`),
+  deleteRestaurant: (id: string) => adminApi.delete(`/restaurants/${id}`),
 
   // Subscription
   getSubscriptionPlans: () =>
-    adminApi.get<SubscriptionPlan[]>('/subscriptions/plans').then(extract),
+    adminApi
+      .get<{ plans: SubscriptionPlan[] }>('/subscription-plans')
+      .then((res) => res.data.plans),
 
   updateSubscription: (restaurantId: string, planId: string) =>
     adminApi.put(`/restaurants/${restaurantId}/subscription`, { planId }),
 
   // Staff
   listStaff: (restaurantId: string) =>
-    adminApi.get<StaffMember[]>(`/restaurants/${restaurantId}/staff`).then(extract),
+    adminApi
+      .get<{ staff: StaffMember[] }>(`/restaurants/${restaurantId}/staff`)
+      .then((res) => res.data.staff),
 
-  addStaff: (restaurantId: string, data: { email: string; firstName: string; lastName: string; role: string; password: string }) =>
-    adminApi.post(`/restaurants/${restaurantId}/staff`, data),
+  addStaff: (
+    restaurantId: string,
+    data: { email: string; firstName: string; lastName: string; role: string; password: string }
+  ) => adminApi.post(`/restaurants/${restaurantId}/staff`, data),
 
   removeStaff: (restaurantId: string, userId: string) =>
     adminApi.delete(`/restaurants/${restaurantId}/staff/${userId}`),
 
   changeStaffRole: (restaurantId: string, userId: string, role: string) =>
-    adminApi.put(`/restaurants/${restaurantId}/staff/${userId}/role`, { role }),
+    adminApi.patch(`/restaurants/${restaurantId}/staff/${userId}/role`, { role }),
 
   // Access scheduling
-  setAccessSchedule: (restaurantId: string, data: { activeFrom?: string | null; activeUntil?: string | null; notes?: string }) =>
-    adminApi.put(`/restaurants/${restaurantId}/access-schedule`, data),
+  setAccessSchedule: (
+    restaurantId: string,
+    data: { activeFrom?: string | null; activeUntil?: string | null; notes?: string }
+  ) => adminApi.put(`/restaurants/${restaurantId}/access-schedule`, data),
 
   getAccessStatus: (restaurantId: string) =>
     adminApi.get<AccessStatusResponse>(`/restaurants/${restaurantId}/access-status`).then(extract),
 
   // Impersonation
-  createImpersonationToken: (restaurantId: string, targetUserId: string) =>
-    adminApi.post<{ token: string; expiresAt: string }>(`/impersonation/create`, { restaurantId, targetUserId }).then(extract),
+  createImpersonationToken: (restaurantId: string) =>
+    adminApi
+      .post<{ token: string; expiresAt: string }>(`/restaurants/${restaurantId}/impersonate`)
+      .then(extract),
 
   // Users
   listUsers: (params: { page?: number; pageSize?: number; search?: string; role?: string }) =>
     adminApi.get<PaginatedResponse<AdminUserListItem>>('/users', { params }).then(extract),
 
-  getUser: (id: string) =>
-    adminApi.get<UserDetail>(`/users/${id}`).then(extract),
+  getUser: (id: string) => adminApi.get<UserDetail>(`/users/${id}`).then(extract),
 
   createUser: (data: CreateUserData) =>
     adminApi.post<{ user: UserDetail['user'] }>('/users', data).then(extract),
 
-  updateUser: (id: string, data: UpdateUserData) =>
-    adminApi.put(`/users/${id}`, data),
+  updateUser: (id: string, data: UpdateUserData) => adminApi.put(`/users/${id}`, data),
 
-  deleteUser: (id: string) =>
-    adminApi.delete(`/users/${id}`),
+  deleteUser: (id: string) => adminApi.delete(`/users/${id}`),
 
   assignUserRestaurants: (userId: string, data: AssignRestaurantsData) =>
     adminApi.put(`/users/${userId}/restaurants`, data),
 
   // Audit
-  getAuditLogs: (params: { page?: number; pageSize?: number; action?: string; targetType?: string }) =>
-    adminApi.get<PaginatedResponse<AuditLog>>('/audit-logs', { params }).then(extract),
+  getAuditLogs: (params: {
+    page?: number;
+    pageSize?: number;
+    action?: string;
+    targetType?: string;
+  }) => adminApi.get<PaginatedResponse<AuditLog>>('/audit-logs', { params }).then(extract),
 };
 
 export default adminService;

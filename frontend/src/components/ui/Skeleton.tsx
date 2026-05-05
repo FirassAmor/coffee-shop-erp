@@ -8,13 +8,7 @@ interface SkeletonProps {
   count?: number;
 }
 
-export function Skeleton({
-  variant = 'text',
-  width,
-  height,
-  className,
-  count = 1,
-}: SkeletonProps) {
+export function Skeleton({ variant = 'text', width, height, className, count = 1 }: SkeletonProps) {
   const baseClasses = 'animate-pulse bg-gray-200 rounded';
 
   const variantClasses = {
@@ -32,7 +26,9 @@ export function Skeleton({
     />
   ));
 
-  if (count === 1) return elements[0];
+  if (count === 1) {
+    return elements[0];
+  }
   return <div className="space-y-3">{elements}</div>;
 }
 

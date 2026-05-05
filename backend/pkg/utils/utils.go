@@ -26,7 +26,7 @@ func GenerateRandomString(length int) (string, error) {
 }
 
 // GenerateQRCode generates a unique QR code string for a table.
-func GenerateQRCode(restaurantID uuid.UUID, tableNumber int) string {
+func GenerateQRCode(restaurantID uuid.UUID, _ int) string {
 	return strings.ToUpper(restaurantID.String()[:8]) + "-T" + strings.ToUpper(uuid.New().String()[:6])
 }
 
@@ -38,7 +38,7 @@ func ValidateEmail(email string) bool {
 
 // ValidatePassword checks if a password meets minimum requirements.
 // Requirements: at least 8 characters, one uppercase, one lowercase, one number.
-func ValidatePassword(password string) (bool, string) {
+func ValidatePassword(password string) (valid bool, reason string) {
 	if len(password) < 8 {
 		return false, "password must be at least 8 characters long"
 	}

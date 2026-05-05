@@ -66,15 +66,15 @@ export const publicService = {
 
   // Get public menu for a restaurant
   async getPublicMenu(slug: string): Promise<PublicMenuResponse> {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const response = await api.get<any>(`/public/restaurants/${slug}/menu`);
+    /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return */
+    const response = await api.get(`/public/restaurants/${slug}/menu`);
     const data = response.data;
     // Map backend field names (snake_case) to frontend types (camelCase)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const categories = (data.categories || []).map((cat: any) => ({
+    const categories = (data.categories ?? []).map((cat: any) => ({
       ...cat,
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      items: (cat.items || []).map((item: any) => ({
+      items: (cat.items ?? []).map((item: any) => ({
         ...item,
         categoryId: item.category_id ?? item.categoryId,
         imageUrl: item.image ?? item.imageUrl,
@@ -87,11 +87,15 @@ export const publicService = {
       })),
     }));
     return { categories } as PublicMenuResponse;
+    /* eslint-enable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return */
   },
 
   // Claim a table (start a session)
   async claimTable(tableId: string, data?: ClaimTableRequest): Promise<ClaimTableResponse> {
-    const response = await api.post<ClaimTableResponse>(`/public/tables/${tableId}/claim`, data || {});
+    const response = await api.post<ClaimTableResponse>(
+      `/public/tables/${tableId}/claim`,
+      data ?? {}
+    );
     return response.data;
   },
 
@@ -102,15 +106,25 @@ export const publicService = {
   },
 
   // Request a waiter
-  async requestWaiter(tableId: string, data?: RequestWaiterRequest): Promise<WaiterRequestResponse> {
-    const response = await api.post<WaiterRequestResponse>(`/public/tables/${tableId}/request-waiter`, data || {});
+  async requestWaiter(
+    tableId: string,
+    data?: RequestWaiterRequest
+  ): Promise<WaiterRequestResponse> {
+    const response = await api.post<WaiterRequestResponse>(
+      `/public/tables/${tableId}/request-waiter`,
+      data ?? {}
+    );
     return response.data;
   },
 
   // Get waiter request status
   async getWaiterRequestStatus(tableId: string): Promise<WaiterRequestResponse | null> {
-    const response = await api.get<{ request: WaiterRequestResponse['request'] | null }>(`/public/tables/${tableId}/waiter-request`);
-    if (!response.data.request) return null;
+    const response = await api.get<{ request: WaiterRequestResponse['request'] | null }>(
+      `/public/tables/${tableId}/waiter-request`
+    );
+    if (!response.data.request) {
+      return null;
+    }
     return { request: response.data.request };
   },
 
@@ -125,6 +139,12 @@ export const publicService = {
     return response.data;
   },
 
+  // Get order status (public, no auth required)
+  async getOrderStatus(orderId: string): Promise<{ status: string }> {
+    const response = await api.get<{ status: string }>(`/orders/${orderId}/status`);
+    return response.data;
+  },
+
   // Get bill status for an order (public, no auth required)
   async getBillStatus(orderId: string): Promise<{
     billRequested: boolean;
@@ -136,6 +156,14 @@ export const publicService = {
       billAcknowledged: boolean;
       billAcknowledgedAt?: string;
     }>(`/orders/${orderId}/bill-status`);
+    return response.data;
+  },
+
+  // Cancel an order (public, no auth — only works for pending orders)
+  async cancelOrder(orderId: string, reason?: string): Promise<{ message: string }> {
+    const response = await api.post<{ message: string }>(`/orders/${orderId}/cancel`, {
+      reason: reason ?? '',
+    });
     return response.data;
   },
 };

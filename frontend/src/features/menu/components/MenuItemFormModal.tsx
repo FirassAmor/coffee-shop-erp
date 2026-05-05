@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { X, Coffee, Clock, Flame, Star, FlaskConical } from 'lucide-react';
+import { Select } from '@/components/ui/Select';
 import { useMenuStore } from '@/store/menuStore';
 import { useInventoryStore } from '@/store/inventoryStore';
 import { useRestaurantStore } from '@/store/restaurantStore';
@@ -49,8 +51,13 @@ export function MenuItemFormModal({
 }: MenuItemFormModalProps) {
   const { createItem, updateItem, error: storeError, clearError } = useMenuStore();
   const { currentRestaurant } = useRestaurantStore();
-  const { ingredients: availableIngredients, fetchIngredients, setRestaurantId } = useInventoryStore();
+  const {
+    ingredients: availableIngredients,
+    fetchIngredients,
+    setRestaurantId,
+  } = useInventoryStore();
   const isEditing = !!item;
+  const { t } = useTranslation();
 
   const [formData, setFormData] = useState<FormData>({
     name: '',
@@ -87,16 +94,13 @@ export function MenuItemFormModal({
     try {
       const recipe = await recipeService.getRecipe(menuItemId);
       setRecipeIngredients(
-        recipe.ingredients.map((ing) => {
-          const inventoryItem = availableIngredients.find((a) => a.id === ing.ingredientId);
-          return {
-            ingredientId: ing.ingredientId,
-            ingredientName: ing.ingredientName,
-            portionsRequired: ing.portionsRequired,
-            isOptional: ing.isOptional,
-            currentStock: inventoryItem?.currentPortions ?? 0,
-          };
-        })
+        recipe.ingredients.map((ing) => ({
+          ingredientId: ing.ingredient.id,
+          ingredientName: ing.ingredient.name,
+          portionsRequired: ing.portionsRequired,
+          isOptional: ing.isOptional,
+          currentStock: ing.ingredient.currentPortions,
+        }))
       );
     } catch {
       // No recipe assigned yet — that's fine
@@ -104,7 +108,7 @@ export function MenuItemFormModal({
     } finally {
       setRecipeLoading(false);
     }
-  }, [availableIngredients]);
+  }, []);
 
   // Initialize form
   useEffect(() => {
@@ -127,7 +131,7 @@ export function MenuItemFormModal({
       setFormData({
         name: '',
         description: '',
-        categoryId: defaultCategoryId ?? (categories[0]?.id ?? ''),
+        categoryId: defaultCategoryId ?? categories[0]?.id ?? '',
         price: '',
         image: '',
         isAvailable: true,
@@ -147,18 +151,18 @@ export function MenuItemFormModal({
     const newErrors: FormErrors = {};
 
     if (!formData.name.trim()) {
-      newErrors.name = 'Item name is required';
+      newErrors.name = t('menu.form.nameRequired');
     } else if (formData.name.length > 200) {
-      newErrors.name = 'Name must be 200 characters or less';
+      newErrors.name = t('menu.form.nameTooLong');
     }
 
     if (!formData.categoryId) {
-      newErrors.categoryId = 'Category is required';
+      newErrors.categoryId = t('menu.form.categoryRequired');
     }
 
     const price = Number.parseFloat(formData.price);
     if (!formData.price || Number.isNaN(price) || price < 0) {
-      newErrors.price = 'Valid price is required';
+      newErrors.price = t('menu.form.priceRequired');
     }
 
     setErrors(newErrors);
@@ -193,7 +197,7 @@ export function MenuItemFormModal({
     const calories = formData.calories ? Number.parseInt(formData.calories, 10) : undefined;
     const tags = formData.tags
       .split(',')
-      .map((t) => t.trim())
+      .map((tag) => tag.trim())
       .filter(Boolean);
     const allergens = formData.allergens
       .split(',')
@@ -256,7 +260,7 @@ export function MenuItemFormModal({
               <Coffee className="h-5 w-5 text-primary-600" />
             </div>
             <h2 className="text-lg font-semibold text-gray-900">
-              {isEditing ? 'Edit Menu Item' : 'Add Menu Item'}
+              {isEditing ? t('menu.form.editItem') : t('menu.form.addItem')}
             </h2>
           </div>
           <button
@@ -278,20 +282,22 @@ export function MenuItemFormModal({
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Basic Info */}
           <div className="space-y-4">
-            <h3 className="text-sm font-medium text-gray-900">Basic Information</h3>
+            <h3 className="text-sm font-medium text-gray-900">{t('menu.form.basicInfo')}</h3>
 
             <div className="grid gap-4 sm:grid-cols-2">
               {/* Name */}
               <div className="sm:col-span-2">
                 <label htmlFor="name" className="mb-1 block text-sm font-medium text-gray-700">
-                  Item Name <span className="text-red-500">*</span>
+                  {t('menu.form.itemName')} <span className="text-red-500">*</span>
                 </label>
                 <input
                   id="name"
                   type="text"
                   value={formData.name}
-                  onChange={(e) => { setFormData({ ...formData, name: e.target.value }); }}
-                  placeholder="e.g., Espresso"
+                  onChange={(e) => {
+                    setFormData({ ...formData, name: e.target.value });
+                  }}
+                  placeholder={t('menu.form.namePlaceholder')}
                   className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                     errors.name
                       ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
@@ -303,43 +309,54 @@ export function MenuItemFormModal({
 
               {/* Category */}
               <div>
-                <label htmlFor="categoryId" className="mb-1 block text-sm font-medium text-gray-700">
-                  Category <span className="text-red-500">*</span>
+                <label
+                  htmlFor="categoryId"
+                  className="mb-1 block text-sm font-medium text-gray-700"
+                >
+                  {t('menu.category')} <span className="text-red-500">*</span>
                 </label>
-                <select
+                <Select
                   id="categoryId"
                   value={formData.categoryId}
-                  onChange={(e) => { setFormData({ ...formData, categoryId: e.target.value }); }}
-                  className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
+                  onChange={(e) => {
+                    setFormData({ ...formData, categoryId: e.target.value });
+                  }}
+                  className={
                     errors.categoryId
-                      ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
-                      : 'border-gray-300 focus:border-primary-500 focus:ring-primary-500'
-                  }`}
+                      ? 'border-red-300 focus:border-red-500 focus:ring-red-500/20'
+                      : undefined
+                  }
                 >
-                  <option value="">Select category</option>
+                  <option value="">{t('menu.form.selectCategory')}</option>
                   {categories.map((cat) => (
                     <option key={cat.id} value={cat.id}>
                       {cat.name}
                     </option>
                   ))}
-                </select>
-                {errors.categoryId && <p className="mt-1 text-xs text-red-600">{errors.categoryId}</p>}
+                </Select>
+                {errors.categoryId && (
+                  <p className="mt-1 text-xs text-red-600">{errors.categoryId}</p>
+                )}
               </div>
 
               {/* Price */}
               <div>
                 <label htmlFor="price" className="mb-1 block text-sm font-medium text-gray-700">
-                  Price <span className="text-red-500">*</span>
+                  {t('menu.price')} <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium text-gray-400">DT</span>
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium text-gray-400">
+                    DT
+                  </span>
                   <input
                     id="price"
                     type="number"
                     step="0.01"
                     min="0"
                     value={formData.price}
-                    onChange={(e) => { setFormData({ ...formData, price: e.target.value }); }}
+                    onChange={(e) => {
+                      setFormData({ ...formData, price: e.target.value });
+                    }}
                     placeholder="0.00"
                     className={`w-full rounded-lg border py-2 pl-10 pr-4 focus:outline-none focus:ring-1 ${
                       errors.price
@@ -355,13 +372,15 @@ export function MenuItemFormModal({
             {/* Description */}
             <div>
               <label htmlFor="description" className="mb-1 block text-sm font-medium text-gray-700">
-                Description
+                {t('menu.form.description')}
               </label>
               <textarea
                 id="description"
                 value={formData.description}
-                onChange={(e) => { setFormData({ ...formData, description: e.target.value }); }}
-                placeholder="Describe this menu item"
+                onChange={(e) => {
+                  setFormData({ ...formData, description: e.target.value });
+                }}
+                placeholder={t('menu.form.descriptionPlaceholder')}
                 rows={3}
                 className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
               />
@@ -370,19 +389,21 @@ export function MenuItemFormModal({
             {/* Image Upload */}
             <ImageUpload
               value={formData.image}
-              onChange={(url) => { setFormData({ ...formData, image: url }); }}
+              onChange={(url) => {
+                setFormData({ ...formData, image: url });
+              }}
             />
           </div>
 
           {/* Details */}
           <div className="space-y-4 border-t border-gray-200 pt-6">
-            <h3 className="text-sm font-medium text-gray-900">Details</h3>
+            <h3 className="text-sm font-medium text-gray-900">{t('menu.form.details')}</h3>
 
             <div className="grid gap-4 sm:grid-cols-2">
               {/* Prep Time */}
               <div>
                 <label htmlFor="prepTime" className="mb-1 block text-sm font-medium text-gray-700">
-                  Prep Time (minutes)
+                  {t('menu.form.prepTime')}
                 </label>
                 <div className="relative">
                   <Clock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
@@ -391,7 +412,9 @@ export function MenuItemFormModal({
                     type="number"
                     min="0"
                     value={formData.prepTime}
-                    onChange={(e) => { setFormData({ ...formData, prepTime: e.target.value }); }}
+                    onChange={(e) => {
+                      setFormData({ ...formData, prepTime: e.target.value });
+                    }}
                     placeholder="5"
                     className="w-full rounded-lg border border-gray-300 py-2 pl-10 pr-4 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                   />
@@ -401,7 +424,7 @@ export function MenuItemFormModal({
               {/* Calories */}
               <div>
                 <label htmlFor="calories" className="mb-1 block text-sm font-medium text-gray-700">
-                  Calories
+                  {t('menu.form.calories')}
                 </label>
                 <div className="relative">
                   <Flame className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
@@ -410,7 +433,9 @@ export function MenuItemFormModal({
                     type="number"
                     min="0"
                     value={formData.calories}
-                    onChange={(e) => { setFormData({ ...formData, calories: e.target.value }); }}
+                    onChange={(e) => {
+                      setFormData({ ...formData, calories: e.target.value });
+                    }}
                     placeholder="100"
                     className="w-full rounded-lg border border-gray-300 py-2 pl-10 pr-4 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                   />
@@ -420,33 +445,37 @@ export function MenuItemFormModal({
               {/* Tags */}
               <div>
                 <label htmlFor="tags" className="mb-1 block text-sm font-medium text-gray-700">
-                  Tags
+                  {t('menu.form.tags')}
                 </label>
                 <input
                   id="tags"
                   type="text"
                   value={formData.tags}
-                  onChange={(e) => { setFormData({ ...formData, tags: e.target.value }); }}
-                  placeholder="vegan, popular, new"
+                  onChange={(e) => {
+                    setFormData({ ...formData, tags: e.target.value });
+                  }}
+                  placeholder={t('menu.form.tagsPlaceholder')}
                   className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                 />
-                <p className="mt-1 text-xs text-gray-500">Separate with commas</p>
+                <p className="mt-1 text-xs text-gray-500">{t('menu.form.separateWithCommas')}</p>
               </div>
 
               {/* Allergens */}
               <div>
                 <label htmlFor="allergens" className="mb-1 block text-sm font-medium text-gray-700">
-                  Allergens
+                  {t('menu.form.allergens')}
                 </label>
                 <input
                   id="allergens"
                   type="text"
                   value={formData.allergens}
-                  onChange={(e) => { setFormData({ ...formData, allergens: e.target.value }); }}
-                  placeholder="dairy, nuts, gluten"
+                  onChange={(e) => {
+                    setFormData({ ...formData, allergens: e.target.value });
+                  }}
+                  placeholder={t('menu.form.allergensPlaceholder')}
                   className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                 />
-                <p className="mt-1 text-xs text-gray-500">Separate with commas</p>
+                <p className="mt-1 text-xs text-gray-500">{t('menu.form.separateWithCommas')}</p>
               </div>
             </div>
           </div>
@@ -455,13 +484,13 @@ export function MenuItemFormModal({
           <div className="space-y-4 border-t border-gray-200 pt-6">
             <div className="flex items-center gap-2">
               <FlaskConical className="h-4 w-4 text-gray-600" />
-              <h3 className="text-sm font-medium text-gray-900">Recipe</h3>
+              <h3 className="text-sm font-medium text-gray-900">{t('menu.form.recipe')}</h3>
             </div>
 
             {recipeLoading ? (
               <div className="flex items-center justify-center py-4">
                 <LoadingSpinner size="sm" />
-                <span className="ml-2 text-sm text-gray-500">Loading recipe...</span>
+                <span className="ml-2 text-sm text-gray-500">{t('menu.form.loadingRecipe')}</span>
               </div>
             ) : (
               <RecipeBuilder
@@ -479,7 +508,7 @@ export function MenuItemFormModal({
 
           {/* Toggles */}
           <div className="space-y-3 border-t border-gray-200 pt-6">
-            <h3 className="text-sm font-medium text-gray-900">Settings</h3>
+            <h3 className="text-sm font-medium text-gray-900">{t('menu.form.settings')}</h3>
 
             {/* Available Toggle */}
             <div className="flex items-center justify-between rounded-lg border border-gray-200 p-3">
@@ -488,20 +517,22 @@ export function MenuItemFormModal({
                   <Coffee className="h-4 w-4 text-green-600" />
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-gray-700">Available</p>
-                  <p className="text-xs text-gray-500">Show this item on the menu</p>
+                  <p className="text-sm font-medium text-gray-700">{t('menu.available')}</p>
+                  <p className="text-xs text-gray-500">{t('menu.form.availableDesc')}</p>
                 </div>
               </div>
               <button
                 type="button"
-                onClick={() => { setFormData({ ...formData, isAvailable: !formData.isAvailable }); }}
+                onClick={() => {
+                  setFormData({ ...formData, isAvailable: !formData.isAvailable });
+                }}
                 className={`relative h-6 w-11 rounded-full transition-colors ${
                   formData.isAvailable ? 'bg-green-600' : 'bg-gray-300'
                 }`}
               >
                 <span
-                  className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
-                    formData.isAvailable ? 'translate-x-5' : 'translate-x-0.5'
+                  className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
+                    formData.isAvailable ? 'translate-x-5' : 'translate-x-0'
                   }`}
                 />
               </button>
@@ -514,20 +545,24 @@ export function MenuItemFormModal({
                   <Star className="h-4 w-4 text-yellow-600" />
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-gray-700">Featured</p>
-                  <p className="text-xs text-gray-500">Highlight this item on the menu</p>
+                  <p className="text-sm font-medium text-gray-700">
+                    {t('menu.form.featuredLabel')}
+                  </p>
+                  <p className="text-xs text-gray-500">{t('menu.form.featuredDesc')}</p>
                 </div>
               </div>
               <button
                 type="button"
-                onClick={() => { setFormData({ ...formData, isFeatured: !formData.isFeatured }); }}
+                onClick={() => {
+                  setFormData({ ...formData, isFeatured: !formData.isFeatured });
+                }}
                 className={`relative h-6 w-11 rounded-full transition-colors ${
                   formData.isFeatured ? 'bg-yellow-500' : 'bg-gray-300'
                 }`}
               >
                 <span
-                  className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
-                    formData.isFeatured ? 'translate-x-5' : 'translate-x-0.5'
+                  className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
+                    formData.isFeatured ? 'translate-x-5' : 'translate-x-0'
                   }`}
                 />
               </button>
@@ -535,28 +570,28 @@ export function MenuItemFormModal({
           </div>
 
           {/* Actions */}
-          <div className="flex gap-3 border-t border-gray-200 pt-6">
+          <div className="flex flex-col-reverse gap-2 border-t border-gray-200 pt-6 sm:flex-row sm:justify-end">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+              className="w-full rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 sm:w-auto"
             >
-              Cancel
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50 sm:w-auto"
             >
               {isSubmitting ? (
                 <>
                   <LoadingSpinner size="sm" />
-                  Saving...
+                  {t('common.saving')}
                 </>
               ) : isEditing ? (
-                'Save Changes'
+                t('menu.form.saveChanges')
               ) : (
-                'Create Item'
+                t('menu.form.createItem')
               )}
             </button>
           </div>

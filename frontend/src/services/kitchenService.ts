@@ -51,6 +51,7 @@ export const kitchenService = {
     const response = await api.get<KitchenOrdersResponse>('/kitchen/orders', { params });
     const data = response.data;
     return {
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
       orders: (data.orders ?? []).map(mapOrder),
     };
   },
@@ -89,20 +90,14 @@ export const kitchenService = {
   },
 
   async completeOrder(orderId: string): Promise<MessageResponse> {
-    const response = await api.post<MessageResponse>(
-      `/kitchen/orders/${orderId}/complete`
-    );
+    const response = await api.post<MessageResponse>(`/kitchen/orders/${orderId}/complete`);
     return response.data;
   },
 
-  async updateOrderStatus(
-    orderId: string,
-    status: string
-  ): Promise<UpdateOrderStatusResponse> {
-    const response = await api.patch<UpdateOrderStatusResponse>(
-      `/orders/${orderId}/status`,
-      { status }
-    );
+  async updateOrderStatus(orderId: string, status: string): Promise<UpdateOrderStatusResponse> {
+    const response = await api.patch<UpdateOrderStatusResponse>(`/orders/${orderId}/status`, {
+      status,
+    });
     return response.data;
   },
 
@@ -134,7 +129,13 @@ export const kitchenService = {
 
   async updateStation(
     id: string,
-    data: { name?: string; displayOrder?: number; color?: string; isActive?: boolean; categoryIds?: string[] }
+    data: {
+      name?: string;
+      displayOrder?: number;
+      color?: string;
+      isActive?: boolean;
+      categoryIds?: string[];
+    }
   ): Promise<KitchenStation> {
     const response = await api.put<KitchenStation>(`/kitchen/stations/${id}`, data);
     return response.data;

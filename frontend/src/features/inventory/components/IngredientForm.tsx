@@ -1,15 +1,14 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  ArrowLeft,
-  Save,
-  Plus,
-  AlertTriangle,
-  Package,
-  Info,
-} from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Save, AlertTriangle, Package, Info } from 'lucide-react';
+import { BackIconButton } from '../../../components/ui/BackIconButton';
+import { Select } from '@/components/ui/Select';
 import { useInventoryStore } from '@/store/inventoryStore';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { ingredientSchema, type IngredientFormValues } from '@/lib/schemas';
 import type {
   Ingredient,
   IngredientCategory,
@@ -22,46 +21,26 @@ import type {
 // Constants
 // ============================================================================
 
-const CATEGORIES: { value: IngredientCategory; label: string; description: string }[] = [
-  { value: 'COFFEE', label: 'Coffee', description: 'Coffee beans, grounds, and espresso' },
-  { value: 'MILK', label: 'Milk', description: 'Dairy and non-dairy milks' },
-  { value: 'SYRUP', label: 'Syrup', description: 'Flavoring syrups and sauces' },
-  { value: 'PASTRY', label: 'Pastry', description: 'Baked goods and pastries' },
-  { value: 'PRODUCE', label: 'Produce', description: 'Fresh fruits and vegetables' },
-  { value: 'CONDIMENT', label: 'Condiment', description: 'Toppings and condiments' },
-  { value: 'OTHER', label: 'Other', description: 'Other ingredients' },
+const CATEGORIES: { value: IngredientCategory; tKey: string; descKey: string }[] = [
+  { value: 'COFFEE', tKey: 'inventory.catCoffee', descKey: 'inventory.catCoffeeDesc' },
+  { value: 'MILK', tKey: 'inventory.catMilk', descKey: 'inventory.catMilkDesc' },
+  { value: 'SYRUP', tKey: 'inventory.catSyrup', descKey: 'inventory.catSyrupDesc' },
+  { value: 'PASTRY', tKey: 'inventory.catPastry', descKey: 'inventory.catPastryDesc' },
+  { value: 'PRODUCE', tKey: 'inventory.catProduce', descKey: 'inventory.catProduceDesc' },
+  { value: 'CONDIMENT', tKey: 'inventory.catCondiment', descKey: 'inventory.catCondimentDesc' },
+  { value: 'OTHER', tKey: 'inventory.catOther', descKey: 'inventory.catOtherDesc' },
 ];
 
-const PURCHASE_UNITS: { value: PurchaseUnit; label: string; example: string }[] = [
-  { value: 'Bag', label: 'Bag', example: 'e.g., 2lb bag of coffee' },
-  { value: 'Bottle', label: 'Bottle', example: 'e.g., 750ml syrup bottle' },
-  { value: 'Box', label: 'Box', example: 'e.g., box of tea bags' },
-  { value: 'Gallon', label: 'Gallon', example: 'e.g., gallon of milk' },
-  { value: 'Kilogram', label: 'Kilogram', example: 'e.g., 1kg sugar' },
-  { value: 'Liter', label: 'Liter', example: 'e.g., 1L oat milk' },
-  { value: 'Case', label: 'Case', example: 'e.g., case of cups' },
-  { value: 'Piece', label: 'Piece', example: 'e.g., individual items' },
+const PURCHASE_UNITS: { value: PurchaseUnit; tKey: string; exKey: string }[] = [
+  { value: 'Bag', tKey: 'inventory.unitBag', exKey: 'inventory.unitBagEx' },
+  { value: 'Bottle', tKey: 'inventory.unitBottle', exKey: 'inventory.unitBottleEx' },
+  { value: 'Box', tKey: 'inventory.unitBox', exKey: 'inventory.unitBoxEx' },
+  { value: 'Gallon', tKey: 'inventory.unitGallon', exKey: 'inventory.unitGallonEx' },
+  { value: 'Kilogram', tKey: 'inventory.unitKilogram', exKey: 'inventory.unitKilogramEx' },
+  { value: 'Liter', tKey: 'inventory.unitLiter', exKey: 'inventory.unitLiterEx' },
+  { value: 'Case', tKey: 'inventory.unitCase', exKey: 'inventory.unitCaseEx' },
+  { value: 'Piece', tKey: 'inventory.unitPiece', exKey: 'inventory.unitPieceEx' },
 ];
-
-interface FormData {
-  name: string;
-  category: IngredientCategory | '';
-  purchaseUnit: PurchaseUnit | '';
-  portionsPerUnit: number;
-  currentPortions: number;
-  minimumAlertPortions: number;
-  costPerUnit: number;
-}
-
-interface FormErrors {
-  name?: string;
-  category?: string;
-  purchaseUnit?: string;
-  portionsPerUnit?: string;
-  currentPortions?: string;
-  minimumAlertPortions?: string;
-  costPerUnit?: string;
-}
 
 // ============================================================================
 // Sub-Components
@@ -81,14 +60,18 @@ function FormField({ label, htmlFor, error, required, hint, children }: FormFiel
     <div className="space-y-1">
       <label htmlFor={htmlFor} className="block text-sm font-medium text-gray-700">
         {label}
-        {required && <span className="text-red-500 ml-1">*</span>}
+        {required && (
+          <span className="text-red-500 ml-1" aria-hidden="true">
+            *
+          </span>
+        )}
       </label>
       {children}
-      {hint && !error && (
-        <p className="text-xs text-gray-500">{hint}</p>
-      )}
+      {hint && !error && <p className="text-xs text-gray-500">{hint}</p>}
       {error && (
-        <p className="text-xs text-red-600">{error}</p>
+        <p className="text-xs text-red-600" role="alert">
+          {error}
+        </p>
       )}
     </div>
   );
@@ -101,18 +84,21 @@ interface UnitPreviewProps {
 }
 
 function UnitPreview({ purchaseUnit, portionsPerUnit, category }: UnitPreviewProps) {
-  if (!purchaseUnit || portionsPerUnit <= 0) return null;
+  const { t } = useTranslation();
+  if (!purchaseUnit || portionsPerUnit <= 0) {
+    return null;
+  }
 
   const getExampleText = () => {
     switch (category) {
       case 'COFFEE':
-        return `1 ${purchaseUnit} = ${portionsPerUnit} espresso shots`;
+        return t('inventory.unitPreviewCoffee', { unit: purchaseUnit, count: portionsPerUnit });
       case 'MILK':
-        return `1 ${purchaseUnit} = ${portionsPerUnit} drink servings`;
+        return t('inventory.unitPreviewMilk', { unit: purchaseUnit, count: portionsPerUnit });
       case 'SYRUP':
-        return `1 ${purchaseUnit} = ${portionsPerUnit} pumps`;
+        return t('inventory.unitPreviewSyrup', { unit: purchaseUnit, count: portionsPerUnit });
       default:
-        return `1 ${purchaseUnit} = ${portionsPerUnit} portions`;
+        return t('inventory.unitPreviewDefault', { unit: purchaseUnit, count: portionsPerUnit });
     }
   };
 
@@ -120,7 +106,7 @@ function UnitPreview({ purchaseUnit, portionsPerUnit, category }: UnitPreviewPro
     <div className="rounded-lg bg-blue-50 border border-blue-200 p-3">
       <div className="flex items-center gap-2 text-blue-700">
         <Info className="h-4 w-4" />
-        <span className="text-sm font-medium">Unit Preview</span>
+        <span className="text-sm font-medium">{t('inventory.unitPreviewTitle')}</span>
       </div>
       <p className="mt-1 text-sm text-blue-600">{getExampleText()}</p>
     </div>
@@ -138,27 +124,40 @@ interface IngredientFormProps {
 
 export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const { createIngredient, updateIngredient, error: storeError, clearError } = useInventoryStore();
+  const submitActionRef = useRef<'create' | 'addAnother'>('create');
 
-  const [formData, setFormData] = useState<FormData>({
-    name: '',
-    category: '',
-    purchaseUnit: '',
-    portionsPerUnit: 1,
-    currentPortions: 0,
-    minimumAlertPortions: 0,
-    costPerUnit: 0,
+  const {
+    register,
+    handleSubmit,
+    control,
+    watch,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<IngredientFormValues>({
+    resolver: zodResolver(ingredientSchema),
+    defaultValues: {
+      name: '',
+      portionsPerUnit: undefined,
+      currentPortions: undefined,
+      minimumAlertPortions: undefined,
+      costPerUnit: undefined,
+    },
   });
 
-  const [errors, setErrors] = useState<FormErrors>({});
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showPortionsWarning, setShowPortionsWarning] = useState(false);
-  const [saveAndAddAnother, setSaveAndAddAnother] = useState(false);
+  const watchedCategory = watch('category');
+  const watchedPurchaseUnit = watch('purchaseUnit');
+  const watchedPortionsPerUnit = watch('portionsPerUnit');
+  const showPortionsWarning =
+    mode === 'edit' && ingredient !== undefined
+      ? watchedPortionsPerUnit !== ingredient.portionsPerUnit
+      : false;
 
-  // Initialize form with ingredient data in edit mode
+  // Initialize form for edit mode
   useEffect(() => {
     if (mode === 'edit' && ingredient) {
-      setFormData({
+      reset({
         name: ingredient.name,
         category: ingredient.category,
         purchaseUnit: ingredient.purchaseUnit,
@@ -168,117 +167,46 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
         costPerUnit: ingredient.costPerUnit,
       });
     }
-  }, [mode, ingredient]);
+  }, [mode, ingredient, reset]);
 
   // Clear store error on mount
   useEffect(() => {
     clearError();
   }, [clearError]);
 
-  // Validate form
-  const validate = (): boolean => {
-    const newErrors: FormErrors = {};
-
-    if (!formData.name.trim()) {
-      newErrors.name = 'Name is required';
-    } else if (formData.name.length > 200) {
-      newErrors.name = 'Name must be 200 characters or less';
-    }
-
-    if (!formData.category) {
-      newErrors.category = 'Category is required';
-    }
-
-    if (!formData.purchaseUnit) {
-      newErrors.purchaseUnit = 'Purchase unit is required';
-    }
-
-    if (formData.portionsPerUnit < 1) {
-      newErrors.portionsPerUnit = 'Portions per unit must be at least 1';
-    }
-
-    if (formData.currentPortions < 0) {
-      newErrors.currentPortions = 'Current portions cannot be negative';
-    }
-
-    if (formData.minimumAlertPortions < 0) {
-      newErrors.minimumAlertPortions = 'Minimum alert cannot be negative';
-    }
-
-    if (formData.costPerUnit < 0) {
-      newErrors.costPerUnit = 'Cost cannot be negative';
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  // Handle input changes
-  const handleChange = (field: keyof FormData, value: string | number) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-    
-    // Clear field error when user types
-    if (errors[field]) {
-      setErrors((prev) => ({ ...prev, [field]: undefined }));
-    }
-
-    // Show warning when changing portions per unit in edit mode
-    if (mode === 'edit' && field === 'portionsPerUnit' && ingredient) {
-      setShowPortionsWarning(value !== ingredient.portionsPerUnit);
-    }
-  };
-
-  // Handle form submission
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!validate()) return;
-
-    setIsSubmitting(true);
-
+  // RHF submit handler
+  const onSubmit = async (data: IngredientFormValues) => {
     try {
       if (mode === 'create') {
         const input: CreateIngredientInput = {
-          name: formData.name.trim(),
-          category: formData.category as IngredientCategory,
-          purchaseUnit: formData.purchaseUnit as PurchaseUnit,
-          portionsPerUnit: formData.portionsPerUnit,
-          currentPortions: formData.currentPortions,
-          minimumAlertPortions: formData.minimumAlertPortions,
-          costPerUnit: formData.costPerUnit,
+          name: data.name.trim(),
+          category: data.category as IngredientCategory,
+          purchaseUnit: data.purchaseUnit as PurchaseUnit,
+          portionsPerUnit: data.portionsPerUnit,
+          currentPortions: data.currentPortions,
+          minimumAlertPortions: data.minimumAlertPortions,
+          costPerUnit: data.costPerUnit,
         };
         await createIngredient(input);
-
-        if (saveAndAddAnother) {
-          // Reset form
-          setFormData({
-            name: '',
-            category: formData.category, // Keep category for convenience
-            purchaseUnit: '',
-            portionsPerUnit: 1,
-            currentPortions: 0,
-            minimumAlertPortions: 0,
-            costPerUnit: 0,
-          });
-          setSaveAndAddAnother(false);
+        if (submitActionRef.current === 'addAnother') {
+          reset();
         } else {
           navigate('/inventory/ingredients');
         }
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
       } else if (mode === 'edit' && ingredient) {
         const input: UpdateIngredientInput = {
-          name: formData.name.trim(),
-          category: formData.category as IngredientCategory,
-          portionsPerUnit: formData.portionsPerUnit,
-          minimumAlertPortions: formData.minimumAlertPortions,
-          costPerUnit: formData.costPerUnit,
+          name: data.name.trim(),
+          category: data.category as IngredientCategory,
+          portionsPerUnit: data.portionsPerUnit,
+          minimumAlertPortions: data.minimumAlertPortions,
+          costPerUnit: data.costPerUnit,
         };
         await updateIngredient(ingredient.id, input);
         navigate(`/inventory/ingredients/${ingredient.id}`);
       }
     } catch {
       // Error is handled by the store
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
@@ -286,56 +214,59 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
     <div className="mx-auto max-w-2xl">
       {/* Header */}
       <div className="mb-6 flex items-center gap-4">
-        <button
-          onClick={() => navigate(-1)}
-          className="rounded-lg p-2 text-gray-600 hover:bg-gray-100"
-          aria-label="Go back"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </button>
+        <BackIconButton
+          onClick={() => {
+            navigate(-1);
+          }}
+        />
         <div>
           <h1 className="text-2xl font-bold text-gray-900">
-            {mode === 'create' ? 'Add Ingredient' : 'Edit Ingredient'}
+            {mode === 'create'
+              ? t('inventory.addIngredientTitle')
+              : t('inventory.editIngredientTitle')}
           </h1>
           <p className="text-sm text-gray-500">
             {mode === 'create'
-              ? 'Create a new ingredient for your inventory'
-              : `Editing ${ingredient?.name}`}
+              ? t('inventory.addIngredientSubtitle')
+              : t('inventory.editIngredientSubtitle', { name: ingredient?.name })}
           </p>
         </div>
       </div>
 
       {/* Error Alert */}
       {storeError && (
-        <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-red-700">
+        <div
+          className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-red-700"
+          role="alert"
+        >
           <div className="flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5" />
+            <AlertTriangle className="h-5 w-5" aria-hidden="true" />
             <span>{storeError}</span>
           </div>
         </div>
       )}
 
       {/* Form */}
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate>
         <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
           <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-gray-900">
-            <Package className="h-5 w-5 text-primary-600" />
-            Basic Information
+            <Package className="h-5 w-5 text-primary-600" aria-hidden="true" />
+            {t('inventory.basicInfo')}
           </h2>
 
           <div className="space-y-4">
             {/* Name */}
             <FormField
-              label="Ingredient Name"
+              label={t('inventory.ingredientName')}
               htmlFor="name"
-              error={errors.name}
+              error={errors.name?.message}
               required
             >
               <input
                 id="name"
                 type="text"
-                value={formData.name}
-                onChange={(e) => handleChange('name', e.target.value)}
+                aria-invalid={!!errors.name}
+                {...register('name')}
                 placeholder="e.g., Espresso Beans"
                 className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                   errors.name
@@ -347,64 +278,82 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
 
             {/* Category */}
             <FormField
-              label="Category"
+              label={t('common.category')}
               htmlFor="category"
-              error={errors.category}
+              error={errors.category?.message}
               required
             >
-              <select
-                id="category"
-                value={formData.category}
-                onChange={(e) => handleChange('category', e.target.value)}
-                className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
-                  errors.category
-                    ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
-                    : 'border-gray-300 focus:border-primary-500 focus:ring-primary-500'
-                }`}
-              >
-                <option value="">Select a category</option>
-                {CATEGORIES.map((cat) => (
-                  <option key={cat.value} value={cat.value}>
-                    {cat.label}
-                  </option>
-                ))}
-              </select>
-              {formData.category && (
+              <Controller
+                name="category"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    id="category"
+                    value={(field.value as string | undefined) ?? ''}
+                    onChange={(e) => {
+                      field.onChange(e.target.value);
+                    }}
+                    aria-invalid={!!errors.category}
+                    className={
+                      errors.category
+                        ? 'border-red-300 focus:border-red-500 focus:ring-red-500/20'
+                        : undefined
+                    }
+                  >
+                    <option value="">{t('inventory.selectCategory')}</option>
+                    {CATEGORIES.map((cat) => (
+                      <option key={cat.value} value={cat.value}>
+                        {t(cat.tKey)}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              />
+              {(watchedCategory as string | undefined) && (
                 <p className="mt-1 text-xs text-gray-500">
-                  {CATEGORIES.find((c) => c.value === formData.category)?.description}
+                  {t(CATEGORIES.find((c) => c.value === watchedCategory)?.descKey ?? '')}
                 </p>
               )}
             </FormField>
 
             {/* Purchase Unit */}
             <FormField
-              label="Purchase Unit"
+              label={t('inventory.purchaseUnitLabel')}
               htmlFor="purchaseUnit"
-              error={errors.purchaseUnit}
+              error={errors.purchaseUnit?.message}
               required
-              hint="How is this ingredient purchased?"
+              hint={t('inventory.purchaseUnitHint')}
             >
-              <select
-                id="purchaseUnit"
-                value={formData.purchaseUnit}
-                onChange={(e) => handleChange('purchaseUnit', e.target.value)}
-                disabled={mode === 'edit'}
-                className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
-                  errors.purchaseUnit
-                    ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
-                    : 'border-gray-300 focus:border-primary-500 focus:ring-primary-500'
-                } ${mode === 'edit' ? 'bg-gray-100 cursor-not-allowed' : ''}`}
-              >
-                <option value="">Select a unit</option>
-                {PURCHASE_UNITS.map((unit) => (
-                  <option key={unit.value} value={unit.value}>
-                    {unit.label}
-                  </option>
-                ))}
-              </select>
-              {formData.purchaseUnit && (
+              <Controller
+                name="purchaseUnit"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    id="purchaseUnit"
+                    value={(field.value as string | undefined) ?? ''}
+                    onChange={(e) => {
+                      field.onChange(e.target.value);
+                    }}
+                    disabled={mode === 'edit'}
+                    aria-invalid={!!errors.purchaseUnit}
+                    className={
+                      errors.purchaseUnit
+                        ? 'border-red-300 focus:border-red-500 focus:ring-red-500/20'
+                        : undefined
+                    }
+                  >
+                    <option value="">{t('inventory.selectUnit')}</option>
+                    {PURCHASE_UNITS.map((unit) => (
+                      <option key={unit.value} value={unit.value}>
+                        {t(unit.tKey)}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              />
+              {(watchedPurchaseUnit as string | undefined) && (
                 <p className="mt-1 text-xs text-gray-500">
-                  {PURCHASE_UNITS.find((u) => u.value === formData.purchaseUnit)?.example}
+                  {t(PURCHASE_UNITS.find((u) => u.value === watchedPurchaseUnit)?.exKey ?? '')}
                 </p>
               )}
             </FormField>
@@ -413,23 +362,25 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
 
         {/* Stock Settings */}
         <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-          <h2 className="mb-4 text-lg font-semibold text-gray-900">Stock Settings</h2>
+          <h2 className="mb-4 text-lg font-semibold text-gray-900">
+            {t('inventory.stockSettings')}
+          </h2>
 
           <div className="space-y-4">
             {/* Portions per Unit */}
             <FormField
-              label="Portions per Unit"
+              label={t('inventory.portionsPerUnitLabel')}
               htmlFor="portionsPerUnit"
-              error={errors.portionsPerUnit}
+              error={errors.portionsPerUnit?.message}
               required
-              hint="How many portions/servings does 1 unit provide?"
+              hint={t('inventory.portionsPerUnitHint')}
             >
               <input
                 id="portionsPerUnit"
                 type="number"
                 min="1"
-                value={formData.portionsPerUnit}
-                onChange={(e) => handleChange('portionsPerUnit', Number.parseInt(e.target.value, 10) || 0)}
+                aria-invalid={!!errors.portionsPerUnit}
+                {...register('portionsPerUnit', { valueAsNumber: true })}
                 className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                   errors.portionsPerUnit
                     ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
@@ -440,39 +391,37 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
 
             {/* Portions Warning */}
             {showPortionsWarning && (
-              <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-3">
+              <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-3" role="alert">
                 <div className="flex items-center gap-2 text-yellow-700">
-                  <AlertTriangle className="h-4 w-4" />
-                  <span className="text-sm font-medium">Warning</span>
+                  <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                  <span className="text-sm font-medium">{t('inventory.portionsWarningTitle')}</span>
                 </div>
-                <p className="mt-1 text-sm text-yellow-600">
-                  Changing portions per unit will affect how stock is calculated. 
-                  This may impact menu item availability calculations.
-                </p>
+                <p className="mt-1 text-sm text-yellow-600">{t('inventory.portionsWarningText')}</p>
               </div>
             )}
 
             {/* Unit Preview */}
             <UnitPreview
-              purchaseUnit={formData.purchaseUnit}
-              portionsPerUnit={formData.portionsPerUnit}
-              category={formData.category}
+              purchaseUnit={(watchedPurchaseUnit as PurchaseUnit | undefined) ?? ''}
+              portionsPerUnit={(watchedPortionsPerUnit as number | undefined) ?? 0}
+              category={(watchedCategory as IngredientCategory | undefined) ?? ''}
             />
 
             {/* Initial Stock (only for create mode) */}
             {mode === 'create' && (
               <FormField
-                label="Initial Stock (Portions)"
+                label={t('inventory.initialStockPortions')}
                 htmlFor="currentPortions"
-                error={errors.currentPortions}
-                hint="Starting inventory amount in portions"
+                error={errors.currentPortions?.message}
+                hint={t('inventory.initialStockHint')}
               >
                 <input
                   id="currentPortions"
                   type="number"
                   min="0"
-                  value={formData.currentPortions}
-                  onChange={(e) => handleChange('currentPortions', Number.parseInt(e.target.value, 10) || 0)}
+                  placeholder="0"
+                  aria-invalid={!!errors.currentPortions}
+                  {...register('currentPortions', { valueAsNumber: true })}
                   className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                     errors.currentPortions
                       ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
@@ -484,17 +433,18 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
 
             {/* Minimum Alert Threshold */}
             <FormField
-              label="Minimum Alert Threshold (Portions)"
+              label={t('inventory.minimumThresholdPortions')}
               htmlFor="minimumAlertPortions"
-              error={errors.minimumAlertPortions}
-              hint="You'll be alerted when stock falls below this level"
+              error={errors.minimumAlertPortions?.message}
+              hint={t('inventory.minimumThresholdHint')}
             >
               <input
                 id="minimumAlertPortions"
                 type="number"
                 min="0"
-                value={formData.minimumAlertPortions}
-                onChange={(e) => handleChange('minimumAlertPortions', Number.parseInt(e.target.value, 10) || 0)}
+                placeholder="0"
+                aria-invalid={!!errors.minimumAlertPortions}
+                {...register('minimumAlertPortions', { valueAsNumber: true })}
                 className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                   errors.minimumAlertPortions
                     ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
@@ -505,10 +455,10 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
 
             {/* Cost per Unit */}
             <FormField
-              label="Cost per Unit ($)"
+              label={t('inventory.costPerUnitDollar')}
               htmlFor="costPerUnit"
-              error={errors.costPerUnit}
-              hint="Purchase cost per unit for reporting"
+              error={errors.costPerUnit?.message}
+              hint={t('inventory.costHint')}
             >
               <div className="relative">
                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500">$</span>
@@ -517,8 +467,9 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
                   type="number"
                   min="0"
                   step="0.01"
-                  value={formData.costPerUnit}
-                  onChange={(e) => handleChange('costPerUnit', Number.parseFloat(e.target.value) || 0)}
+                  placeholder="0.00"
+                  aria-invalid={!!errors.costPerUnit}
+                  {...register('costPerUnit', { valueAsNumber: true })}
                   className={`w-full rounded-lg border py-2 pl-8 pr-4 focus:outline-none focus:ring-1 ${
                     errors.costPerUnit
                       ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
@@ -531,45 +482,48 @@ export function IngredientForm({ mode, ingredient }: IngredientFormProps) {
         </div>
 
         {/* Actions */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button
             type="button"
-            onClick={() => navigate(-1)}
-            className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            onClick={() => {
+              navigate(-1);
+            }}
+            className="w-full rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 sm:w-auto"
           >
-            Cancel
+            {t('common.cancel')}
           </button>
-
-          <div className="flex items-center gap-3">
-            {mode === 'create' && (
-              <button
-                type="submit"
-                onClick={() => setSaveAndAddAnother(true)}
-                disabled={isSubmitting}
-                className="flex items-center gap-2 rounded-lg border border-primary-300 bg-primary-50 px-4 py-2 text-sm font-medium text-primary-700 hover:bg-primary-100 disabled:opacity-50"
-              >
-                <Plus className="h-4 w-4" />
-                Save & Add Another
-              </button>
-            )}
+          {mode === 'create' && (
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary-700 disabled:opacity-50"
+              onClick={() => {
+                submitActionRef.current = 'addAnother';
+              }}
+              className="flex w-full items-center justify-center gap-2 rounded-lg border border-primary-600 bg-white px-4 py-2 text-sm font-medium text-primary-600 shadow-sm hover:bg-primary-50 disabled:opacity-50 sm:w-auto"
             >
-              {isSubmitting ? (
-                <>
-                  <LoadingSpinner size="sm" />
-                  Saving...
-                </>
-              ) : (
-                <>
-                  <Save className="h-4 w-4" />
-                  {mode === 'create' ? 'Create Ingredient' : 'Save Changes'}
-                </>
-              )}
+              {t('inventory.saveAndAddAnother')}
             </button>
-          </div>
+          )}
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            onClick={() => {
+              submitActionRef.current = 'create';
+            }}
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary-700 disabled:opacity-50 sm:w-auto"
+          >
+            {isSubmitting ? (
+              <>
+                <LoadingSpinner size="sm" />
+                {t('common.saving')}
+              </>
+            ) : (
+              <>
+                <Save className="h-4 w-4" aria-hidden="true" />
+                {mode === 'create' ? t('inventory.createIngredient') : t('inventory.saveChanges')}
+              </>
+            )}
+          </button>
         </div>
       </form>
     </div>

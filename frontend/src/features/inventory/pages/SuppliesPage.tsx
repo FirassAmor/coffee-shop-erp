@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   Plus,
   Search,
@@ -14,6 +15,8 @@ import {
   AlertCircle,
   ChevronDown,
 } from 'lucide-react';
+import { pageSubtitleClass, pageTitleClass } from '../../../components/ui/PageHeader';
+import { Select } from '@/components/ui/Select';
 import { useInventoryStore } from '@/store/inventoryStore';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
@@ -24,15 +27,15 @@ import type { Supply, SupplyCategory } from '@/types/inventory';
 // Constants
 // ============================================================================
 
-const CATEGORIES: { value: SupplyCategory; label: string }[] = [
-  { value: 'CUPS', label: 'Cups' },
-  { value: 'LIDS', label: 'Lids' },
-  { value: 'NAPKINS', label: 'Napkins' },
-  { value: 'STRAWS', label: 'Straws' },
-  { value: 'BAGS', label: 'Bags' },
-  { value: 'UTENSILS', label: 'Utensils' },
-  { value: 'CLEANING', label: 'Cleaning' },
-  { value: 'OTHER', label: 'Other' },
+const CATEGORIES: { value: SupplyCategory; tKey: string }[] = [
+  { value: 'CUPS', tKey: 'inventory.catCups' },
+  { value: 'LIDS', tKey: 'inventory.catLids' },
+  { value: 'NAPKINS', tKey: 'inventory.catNapkins' },
+  { value: 'STRAWS', tKey: 'inventory.catStraws' },
+  { value: 'BAGS', tKey: 'inventory.catBags' },
+  { value: 'UTENSILS', tKey: 'inventory.catUtensils' },
+  { value: 'CLEANING', tKey: 'inventory.catCleaning' },
+  { value: 'OTHER', tKey: 'inventory.catOther' },
 ];
 
 // ============================================================================
@@ -49,11 +52,20 @@ interface SupplyRowProps {
 
 function SupplyRow({ supply, onEdit, onDelete, onAddBoxes, onUseBox }: SupplyRowProps) {
   const [showMenu, setShowMenu] = useState(false);
+  const { t } = useTranslation();
 
   const statusConfig = {
-    IN_STOCK: { bg: 'bg-green-100', text: 'text-green-700', label: 'In Stock' },
-    LOW_STOCK: { bg: 'bg-yellow-100', text: 'text-yellow-700', label: 'Low Stock' },
-    OUT_OF_STOCK: { bg: 'bg-red-100', text: 'text-red-700', label: 'Out of Stock' },
+    IN_STOCK: { bg: 'bg-green-100', text: 'text-green-700', label: t('inventory.statusInStock') },
+    LOW_STOCK: {
+      bg: 'bg-yellow-100',
+      text: 'text-yellow-700',
+      label: t('inventory.statusLowStock'),
+    },
+    OUT_OF_STOCK: {
+      bg: 'bg-red-100',
+      text: 'text-red-700',
+      label: t('inventory.statusOutOfStock'),
+    },
   };
 
   const status = statusConfig[supply.stockStatus];
@@ -73,48 +85,55 @@ function SupplyRow({ supply, onEdit, onDelete, onAddBoxes, onUseBox }: SupplyRow
       </td>
       <td className="whitespace-nowrap px-6 py-4">
         <p className="font-medium text-gray-900">
-          {supply.currentBoxes} {supply.unit}{supply.currentBoxes !== 1 ? 's' : ''}
+          {supply.currentBoxes} {supply.unit}
+          {supply.currentBoxes !== 1 ? 's' : ''}
         </p>
         {supply.itemsPerUnit && (
           <p className="text-sm text-gray-500">
-            ~{supply.currentBoxes * supply.itemsPerUnit} items
+            ~{supply.currentBoxes * supply.itemsPerUnit} {t('inventory.itemsSuffix')}
           </p>
         )}
       </td>
       <td className="whitespace-nowrap px-6 py-4">
-        <p className="text-gray-900">{supply.minimumAlertBoxes} {supply.unit}s</p>
+        <p className="text-gray-900">
+          {supply.minimumAlertBoxes} {supply.unit}s
+        </p>
       </td>
       <td className="whitespace-nowrap px-6 py-4">
-        <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${status.bg} ${status.text}`}>
-          {supply.stockStatus === 'OUT_OF_STOCK' && (
-            <AlertCircle className="mr-1 h-3 w-3" />
-          )}
-          {supply.stockStatus === 'LOW_STOCK' && (
-            <AlertTriangle className="mr-1 h-3 w-3" />
-          )}
+        <span
+          className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${status.bg} ${status.text}`}
+        >
+          {supply.stockStatus === 'OUT_OF_STOCK' && <AlertCircle className="mr-1 h-3 w-3" />}
+          {supply.stockStatus === 'LOW_STOCK' && <AlertTriangle className="mr-1 h-3 w-3" />}
           {status.label}
         </span>
       </td>
       <td className="whitespace-nowrap px-6 py-4">
         <div className="flex items-center gap-2">
           <button
-            onClick={() => onAddBoxes(supply)}
+            onClick={() => {
+              onAddBoxes(supply);
+            }}
             className="rounded-lg border border-green-300 bg-green-50 p-2 text-green-600 hover:bg-green-100"
-            title="Add Boxes"
+            title={t('inventory.addBoxesTooltip')}
           >
             <TrendingUp className="h-4 w-4" />
           </button>
           <button
-            onClick={() => onUseBox(supply)}
+            onClick={() => {
+              onUseBox(supply);
+            }}
             className="rounded-lg border border-red-300 bg-red-50 p-2 text-red-600 hover:bg-red-100"
-            title="Use Box"
+            title={t('inventory.useBoxTooltip')}
             disabled={supply.currentBoxes === 0}
           >
             <TrendingDown className="h-4 w-4" />
           </button>
           <div className="relative">
             <button
-              onClick={() => setShowMenu(!showMenu)}
+              onClick={() => {
+                setShowMenu(!showMenu);
+              }}
               className="rounded-lg border border-gray-300 bg-white p-2 text-gray-600 hover:bg-gray-50"
             >
               <MoreVertical className="h-4 w-4" />
@@ -123,7 +142,9 @@ function SupplyRow({ supply, onEdit, onDelete, onAddBoxes, onUseBox }: SupplyRow
               <>
                 <div
                   className="fixed inset-0 z-10"
-                  onClick={() => setShowMenu(false)}
+                  onClick={() => {
+                    setShowMenu(false);
+                  }}
                 />
                 <div className="absolute right-0 z-20 mt-1 w-36 rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
                   <button
@@ -134,7 +155,7 @@ function SupplyRow({ supply, onEdit, onDelete, onAddBoxes, onUseBox }: SupplyRow
                     className="flex w-full items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
                   >
                     <Edit className="h-4 w-4" />
-                    Edit
+                    {t('common.edit')}
                   </button>
                   <button
                     onClick={() => {
@@ -144,7 +165,7 @@ function SupplyRow({ supply, onEdit, onDelete, onAddBoxes, onUseBox }: SupplyRow
                     className="flex w-full items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50"
                   >
                     <Trash2 className="h-4 w-4" />
-                    Delete
+                    {t('common.delete')}
                   </button>
                 </div>
               </>
@@ -162,6 +183,7 @@ function SupplyRow({ supply, onEdit, onDelete, onAddBoxes, onUseBox }: SupplyRow
 
 export function SuppliesPage() {
   const [deleteTarget, setDeleteTarget] = useState<Supply | null>(null);
+  const { t } = useTranslation();
   const { currentRestaurant } = useRestaurantStore();
   const {
     supplies,
@@ -182,14 +204,14 @@ export function SuppliesPage() {
   useEffect(() => {
     if (currentRestaurant?.id) {
       setRestaurantId(currentRestaurant.id);
-      fetchSupplies();
+      void fetchSupplies();
     }
   }, [currentRestaurant?.id, setRestaurantId, fetchSupplies]);
 
   // Filter supplies
   const filteredSupplies = supplies.filter((supply) => {
-    const matchesSearch = searchQuery === '' ||
-      supply.name.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesSearch =
+      searchQuery === '' || supply.name.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesCategory = categoryFilter === '' || supply.category === categoryFilter;
     const matchesStatus = statusFilter === '' || supply.stockStatus === statusFilter;
     return matchesSearch && matchesCategory && matchesStatus;
@@ -197,40 +219,42 @@ export function SuppliesPage() {
 
   // Handlers
   const handleEdit = (supply: Supply) => {
+    // eslint-disable-next-line no-console
     console.log('Edit:', supply);
   };
 
   const handleDelete = async () => {
-    if (!deleteTarget) return;
+    if (!deleteTarget) {
+      return;
+    }
     await deleteSupply(deleteTarget.id);
     setDeleteTarget(null);
   };
 
   const handleAddBoxes = (supply: Supply) => {
+    // eslint-disable-next-line no-console
     console.log('Add boxes:', supply);
   };
 
   const handleUseBox = async (supply: Supply) => {
     const store = useInventoryStore.getState();
-    await store.useBox(supply.id, { boxes: 1 });
+    await store.useBox(supply.id, { boxes: 1, reason: 'WASTE' });
   };
 
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Supplies</h1>
-          <p className="mt-1 text-gray-500">
-            Manage non-recipe supplies like cups, lids, and napkins
-          </p>
+          <h1 className={pageTitleClass}>{t('inventory.suppliesTitle')}</h1>
+          <p className={pageSubtitleClass}>{t('inventory.suppliesSubtitle')}</p>
         </div>
         <Link
           to="/inventory/supplies/new"
-          className="flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary-700"
+          className="flex-shrink-0 flex items-center gap-2 rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary-700"
         >
           <Plus className="h-4 w-4" />
-          Add Supply
+          {t('inventory.addSupply')}
         </Link>
       </div>
 
@@ -250,27 +274,35 @@ export function SuppliesPage() {
       )}
 
       {/* Search and Filters */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative flex-1 max-w-md">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
           <input
             type="text"
-            placeholder="Search supplies..."
+            placeholder={t('inventory.searchSupplies')}
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+            }}
             className="w-full rounded-lg border border-gray-300 py-2 pl-10 pr-4 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
           />
         </div>
         <div className="flex gap-2">
           <button
-            onClick={() => setShowFilters(!showFilters)}
-            className={`flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium ${
-              showFilters ? 'border-primary-300 bg-primary-50 text-primary-700' : 'border-gray-300 bg-white text-gray-700'
+            onClick={() => {
+              setShowFilters(!showFilters);
+            }}
+            className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium ${
+              showFilters
+                ? 'border-primary-300 bg-primary-50 text-primary-700'
+                : 'border-gray-300 bg-white text-gray-700'
             }`}
           >
             <Filter className="h-4 w-4" />
-            Filters
-            <ChevronDown className={`h-4 w-4 transition-transform ${showFilters ? 'rotate-180' : ''}`} />
+            {t('common.filters')}
+            <ChevronDown
+              className={`h-4 w-4 transition-transform ${showFilters ? 'rotate-180' : ''}`}
+            />
           </button>
         </div>
       </div>
@@ -280,32 +312,46 @@ export function SuppliesPage() {
         <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="supply-category-filter" className="mb-1 block text-sm font-medium text-gray-700">Category</label>
-              <select
+              <label
+                htmlFor="supply-category-filter"
+                className="mb-1 block text-sm font-medium text-gray-700"
+              >
+                {t('common.category')}
+              </label>
+              <Select
                 id="supply-category-filter"
                 value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value)}
-                className="w-full rounded-lg border border-gray-300 py-2 px-3 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+                onChange={(e) => {
+                  setCategoryFilter(e.target.value);
+                }}
               >
-                <option value="">All Categories</option>
+                <option value="">{t('common.allCategories')}</option>
                 {CATEGORIES.map((cat) => (
-                  <option key={cat.value} value={cat.value}>{cat.label}</option>
+                  <option key={cat.value} value={cat.value}>
+                    {t(cat.tKey)}
+                  </option>
                 ))}
-              </select>
+              </Select>
             </div>
             <div>
-              <label htmlFor="supply-status-filter" className="mb-1 block text-sm font-medium text-gray-700">Stock Status</label>
-              <select
+              <label
+                htmlFor="supply-status-filter"
+                className="mb-1 block text-sm font-medium text-gray-700"
+              >
+                {t('common.stockStatus')}
+              </label>
+              <Select
                 id="supply-status-filter"
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="w-full rounded-lg border border-gray-300 py-2 px-3 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                }}
               >
-                <option value="">All Statuses</option>
-                <option value="IN_STOCK">In Stock</option>
-                <option value="LOW_STOCK">Low Stock</option>
-                <option value="OUT_OF_STOCK">Out of Stock</option>
-              </select>
+                <option value="">{t('common.allStatuses')}</option>
+                <option value="IN_STOCK">{t('inventory.statusInStock')}</option>
+                <option value="LOW_STOCK">{t('inventory.statusLowStock')}</option>
+                <option value="OUT_OF_STOCK">{t('inventory.statusOutOfStock')}</option>
+              </Select>
             </div>
           </div>
         </div>
@@ -317,24 +363,24 @@ export function SuppliesPage() {
           <LoadingSpinner size="lg" />
         </div>
       ) : filteredSupplies.length > 0 ? (
-        <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+        <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                  Supply
+                  {t('inventory.colSupply')}
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                  Current Stock
+                  {t('inventory.colCurrentStock')}
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                  Min. Alert
+                  {t('inventory.colMinAlert')}
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                  Status
+                  {t('common.status')}
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                  Actions
+                  {t('common.actions')}
                 </th>
               </tr>
             </thead>
@@ -344,7 +390,9 @@ export function SuppliesPage() {
                   key={supply.id}
                   supply={supply}
                   onEdit={handleEdit}
-                  onDelete={(supply: Supply) => setDeleteTarget(supply)}
+                  onDelete={(supply: Supply) => {
+                    setDeleteTarget(supply);
+                  }}
                   onAddBoxes={handleAddBoxes}
                   onUseBox={handleUseBox}
                 />
@@ -355,11 +403,13 @@ export function SuppliesPage() {
       ) : (
         <div className="rounded-xl border border-gray-200 bg-white p-12 text-center">
           <Box className="mx-auto h-12 w-12 text-gray-400" />
-          <h3 className="mt-4 text-lg font-medium text-gray-900">No supplies found</h3>
+          <h3 className="mt-4 text-lg font-medium text-gray-900">
+            {t('inventory.noSuppliesFound')}
+          </h3>
           <p className="mt-2 text-gray-500">
             {searchQuery || categoryFilter || statusFilter
-              ? 'Try adjusting your filters'
-              : 'Get started by adding your first supply'}
+              ? t('common.tryAdjustingFilters')
+              : t('inventory.addFirstSupply')}
           </p>
           {!searchQuery && !categoryFilter && !statusFilter && (
             <Link
@@ -367,7 +417,7 @@ export function SuppliesPage() {
               className="mt-4 inline-flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
             >
               <Plus className="h-4 w-4" />
-              Add Supply
+              {t('inventory.addSupply')}
             </Link>
           )}
         </div>
@@ -375,22 +425,29 @@ export function SuppliesPage() {
 
       {/* Stats Footer */}
       {filteredSupplies.length > 0 && (
-        <div className="flex items-center justify-between rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-600">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-600">
           <span>
-            Showing {filteredSupplies.length} of {supplies.length} supplies
+            {t('inventory.showingCount', {
+              shown: filteredSupplies.length,
+              total: supplies.length,
+              type: t('inventory.suppliesTitle').toLowerCase(),
+            })}
           </span>
-          <div className="flex gap-4">
+          <div className="flex flex-wrap gap-3">
             <span className="flex items-center gap-1">
               <span className="h-2 w-2 rounded-full bg-green-500" />
-              {supplies.filter((s) => s.stockStatus === 'IN_STOCK').length} In Stock
+              {supplies.filter((s) => s.stockStatus === 'IN_STOCK').length}{' '}
+              {t('inventory.statusInStock')}
             </span>
             <span className="flex items-center gap-1">
               <span className="h-2 w-2 rounded-full bg-yellow-500" />
-              {supplies.filter((s) => s.stockStatus === 'LOW_STOCK').length} Low
+              {supplies.filter((s) => s.stockStatus === 'LOW_STOCK').length}{' '}
+              {t('inventory.statusLowStock')}
             </span>
             <span className="flex items-center gap-1">
               <span className="h-2 w-2 rounded-full bg-red-500" />
-              {supplies.filter((s) => s.stockStatus === 'OUT_OF_STOCK').length} Out
+              {supplies.filter((s) => s.stockStatus === 'OUT_OF_STOCK').length}{' '}
+              {t('inventory.statusOutOfStock')}
             </span>
           </div>
         </div>
@@ -398,12 +455,14 @@ export function SuppliesPage() {
 
       <ConfirmDialog
         open={!!deleteTarget}
-        title="Delete Supply"
-        description={`Are you sure you want to delete "${deleteTarget?.name}"?`}
-        confirmLabel="Delete"
+        title={t('inventory.deleteSupply')}
+        description={t('inventory.deleteSupplyDesc', { name: deleteTarget?.name })}
+        confirmLabel={t('common.delete')}
         variant="danger"
         onConfirm={handleDelete}
-        onCancel={() => setDeleteTarget(null)}
+        onCancel={() => {
+          setDeleteTarget(null);
+        }}
       />
     </div>
   );

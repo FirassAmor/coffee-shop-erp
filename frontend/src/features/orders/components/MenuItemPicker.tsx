@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { MenuItem } from '@/types/menu';
 
 interface CartItem {
@@ -21,11 +22,12 @@ function formatCurrency(cents: number): string {
 }
 
 export function MenuItemPicker({ items, cartItems, onAdd }: MenuItemPickerProps) {
+  const { t } = useTranslation();
   if (items.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-center">
-        <p className="text-base font-semibold text-gray-900">No items found</p>
-        <p className="mt-1 text-sm text-gray-500">Try a different category or search</p>
+        <p className="text-base font-semibold text-gray-900">{t('orders.noItemsFound')}</p>
+        <p className="mt-1 text-sm text-gray-500">{t('orders.noItemsFoundDesc')}</p>
       </div>
     );
   }
@@ -59,20 +61,14 @@ export function MenuItemPicker({ items, cartItems, onAdd }: MenuItemPickerProps)
             }}
           >
             <div className="flex-1">
-              <p className="font-semibold text-sm text-gray-900 leading-tight">
-                {item.name}
-              </p>
+              <p className="font-semibold text-sm text-gray-900 leading-tight">{item.name}</p>
               {item.description && (
-                <p className="text-xs text-gray-400 mt-0.5 line-clamp-2">
-                  {item.description}
-                </p>
+                <p className="text-xs text-gray-400 mt-0.5 line-clamp-2">{item.description}</p>
               )}
             </div>
 
             <div className="flex items-center justify-between">
-              <span className="text-sm font-bold text-amber-700">
-                {formatCurrency(item.price)}
-              </span>
+              <span className="text-sm font-bold text-amber-700">{formatCurrency(item.price)}</span>
               {qty > 0 && (
                 <span className="text-xs font-bold bg-amber-600 text-white w-6 h-6 rounded-full flex items-center justify-center">
                   {qty}

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { X, FolderPlus } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useMenuStore } from '@/store/menuStore';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import type { MenuCategory, CreateCategoryInput, UpdateCategoryInput } from '@/types/menu';
@@ -23,6 +24,7 @@ interface FormErrors {
 
 export function CategoryFormModal({ isOpen, onClose, category }: CategoryFormModalProps) {
   const { createCategory, updateCategory, error: storeError, clearError } = useMenuStore();
+  const { t } = useTranslation();
   const isEditing = !!category;
 
   const [formData, setFormData] = useState<FormData>({
@@ -39,8 +41,8 @@ export function CategoryFormModal({ isOpen, onClose, category }: CategoryFormMod
     if (category) {
       setFormData({
         name: category.name,
-        description: category.description || '',
-        image: category.image || '',
+        description: category.description ?? '',
+        image: category.image ?? '',
         isActive: category.isActive,
       });
     } else {
@@ -59,9 +61,9 @@ export function CategoryFormModal({ isOpen, onClose, category }: CategoryFormMod
     const newErrors: FormErrors = {};
 
     if (!formData.name.trim()) {
-      newErrors.name = 'Category name is required';
+      newErrors.name = t('menu.categoryForm.categoryNameRequired');
     } else if (formData.name.length > 100) {
-      newErrors.name = 'Name must be 100 characters or less';
+      newErrors.name = t('menu.categoryForm.categoryNameTooLong');
     }
 
     setErrors(newErrors);
@@ -71,11 +73,14 @@ export function CategoryFormModal({ isOpen, onClose, category }: CategoryFormMod
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!validate()) return;
+    if (!validate()) {
+      return;
+    }
 
     setIsSubmitting(true);
 
     try {
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
       if (isEditing && category) {
         const data: UpdateCategoryInput = {
           name: formData.name.trim(),
@@ -101,11 +106,13 @@ export function CategoryFormModal({ isOpen, onClose, category }: CategoryFormMod
     }
   };
 
-  if (!isOpen) return null;
+  if (!isOpen) {
+    return null;
+  }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="relative w-full max-w-md rounded-xl bg-white p-6 shadow-lg">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div className="relative w-full max-w-md rounded-xl bg-white p-6 shadow-lg max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="mb-6 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -113,7 +120,7 @@ export function CategoryFormModal({ isOpen, onClose, category }: CategoryFormMod
               <FolderPlus className="h-5 w-5 text-primary-600" />
             </div>
             <h2 className="text-lg font-semibold text-gray-900">
-              {isEditing ? 'Edit Category' : 'Add Category'}
+              {isEditing ? t('menu.editCategory') : t('menu.addCategory')}
             </h2>
           </div>
           <button
@@ -137,14 +144,16 @@ export function CategoryFormModal({ isOpen, onClose, category }: CategoryFormMod
           {/* Name */}
           <div>
             <label htmlFor="name" className="mb-1 block text-sm font-medium text-gray-700">
-              Category Name <span className="text-red-500">*</span>
+              {t('menu.categoryForm.categoryName')} <span className="text-red-500">*</span>
             </label>
             <input
               id="name"
               type="text"
               value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              placeholder="e.g., Hot Drinks"
+              onChange={(e) => {
+                setFormData({ ...formData, name: e.target.value });
+              }}
+              placeholder={t('menu.categoryForm.categoryNamePlaceholder')}
               className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                 errors.name
                   ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
@@ -157,13 +166,15 @@ export function CategoryFormModal({ isOpen, onClose, category }: CategoryFormMod
           {/* Description */}
           <div>
             <label htmlFor="description" className="mb-1 block text-sm font-medium text-gray-700">
-              Description
+              {t('menu.categoryForm.description')}
             </label>
             <textarea
               id="description"
               value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              placeholder="Optional description for this category"
+              onChange={(e) => {
+                setFormData({ ...formData, description: e.target.value });
+              }}
+              placeholder={t('menu.categoryForm.descriptionPlaceholder')}
               rows={3}
               className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
             />
@@ -172,14 +183,16 @@ export function CategoryFormModal({ isOpen, onClose, category }: CategoryFormMod
           {/* Image URL */}
           <div>
             <label htmlFor="image" className="mb-1 block text-sm font-medium text-gray-700">
-              Image URL
+              {t('menu.categoryForm.imageUrl')}
             </label>
             <input
               id="image"
               type="url"
               value={formData.image}
-              onChange={(e) => setFormData({ ...formData, image: e.target.value })}
-              placeholder="https://example.com/image.jpg"
+              onChange={(e) => {
+                setFormData({ ...formData, image: e.target.value });
+              }}
+              placeholder={t('menu.categoryForm.imageUrlPlaceholder')}
               className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
             />
           </div>
@@ -187,47 +200,49 @@ export function CategoryFormModal({ isOpen, onClose, category }: CategoryFormMod
           {/* Active Toggle */}
           <div className="flex items-center justify-between rounded-lg border border-gray-200 p-3">
             <div>
-              <p className="text-sm font-medium text-gray-700">Active</p>
-              <p className="text-xs text-gray-500">Show this category on the menu</p>
+              <p className="text-sm font-medium text-gray-700">{t('menu.categoryForm.active')}</p>
+              <p className="text-xs text-gray-500">{t('menu.categoryForm.activeDesc')}</p>
             </div>
             <button
               type="button"
-              onClick={() => setFormData({ ...formData, isActive: !formData.isActive })}
+              onClick={() => {
+                setFormData({ ...formData, isActive: !formData.isActive });
+              }}
               className={`relative h-6 w-11 rounded-full transition-colors ${
                 formData.isActive ? 'bg-primary-600' : 'bg-gray-300'
               }`}
             >
               <span
-                className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
-                  formData.isActive ? 'translate-x-5' : 'translate-x-0.5'
+                className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
+                  formData.isActive ? 'translate-x-5' : 'translate-x-0'
                 }`}
               />
             </button>
           </div>
 
           {/* Actions */}
-          <div className="flex gap-3 pt-2">
+          <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+              className="w-full rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 sm:w-auto"
             >
-              Cancel
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50 sm:w-auto"
             >
               {isSubmitting ? (
                 <>
                   <LoadingSpinner size="sm" />
-                  Saving...
+                  {t('menu.categoryForm.saving')}
                 </>
               ) : isEditing ? (
-                'Save Changes'
+                t('menu.categoryForm.saveChanges')
               ) : (
-                'Create Category'
+                t('menu.categoryForm.createCategory')
               )}
             </button>
           </div>

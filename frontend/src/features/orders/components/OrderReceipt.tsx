@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import type { Order } from '@/types';
 import type { Restaurant } from '@/types/restaurant';
 
@@ -16,6 +17,7 @@ interface OrderReceiptProps {
 
 export const OrderReceipt = React.forwardRef<HTMLDivElement, OrderReceiptProps>(
   function OrderReceipt({ order, restaurant, tableNumber }, ref) {
+    const { t } = useTranslation();
     const settings = restaurant?.settings;
     const showAddress = settings?.receiptShowAddress !== false;
 
@@ -30,8 +32,7 @@ export const OrderReceipt = React.forwardRef<HTMLDivElement, OrderReceiptProps>(
                 <p>{restaurant.address.line1}</p>
                 {restaurant.address.line2 && <p>{restaurant.address.line2}</p>}
                 <p>
-                  {restaurant.address.city}, {restaurant.address.state}{' '}
-                  {restaurant.address.zipCode}
+                  {restaurant.address.city}, {restaurant.address.state} {restaurant.address.zipCode}
                 </p>
               </div>
             )}
@@ -46,26 +47,26 @@ export const OrderReceipt = React.forwardRef<HTMLDivElement, OrderReceiptProps>(
           {/* Order Info */}
           <div className="receipt-order-info">
             <div className="receipt-row">
-              <span>Order #</span>
+              <span>{t('orders.receipt.orderNum')}</span>
               <span>{order.orderNumber}</span>
             </div>
             <div className="receipt-row">
-              <span>Date</span>
+              <span>{t('orders.receipt.date')}</span>
               <span>{new Date(order.createdAt).toLocaleString()}</span>
             </div>
             <div className="receipt-row">
-              <span>Type</span>
+              <span>{t('orders.type')}</span>
               <span>{order.type.replace('_', ' ')}</span>
             </div>
             {tableNumber && (
               <div className="receipt-row">
-                <span>Table</span>
+                <span>{t('orders.table')}</span>
                 <span>{tableNumber}</span>
               </div>
             )}
             {order.customerName && (
               <div className="receipt-row">
-                <span>Customer</span>
+                <span>{t('orders.customer')}</span>
                 <span>{order.customerName}</span>
               </div>
             )}
@@ -77,13 +78,13 @@ export const OrderReceipt = React.forwardRef<HTMLDivElement, OrderReceiptProps>(
           <table className="receipt-items">
             <thead>
               <tr>
-                <th className="receipt-item-qty">Qty</th>
-                <th className="receipt-item-name">Item</th>
-                <th className="receipt-item-price">Price</th>
+                <th className="receipt-item-qty">{t('orders.receipt.qty')}</th>
+                <th className="receipt-item-name">{t('orders.receipt.item')}</th>
+                <th className="receipt-item-price">{t('orders.receipt.price')}</th>
               </tr>
             </thead>
             <tbody>
-              {order.items?.map((item) => (
+              {order.items.map((item) => (
                 <React.Fragment key={item.id}>
                   <tr>
                     <td className="receipt-item-qty">{item.quantity}</td>
@@ -108,7 +109,7 @@ export const OrderReceipt = React.forwardRef<HTMLDivElement, OrderReceiptProps>(
                     <tr className="receipt-option-row">
                       <td />
                       <td colSpan={2} className="receipt-note">
-                        Note: {item.notes}
+                        {t('orders.receipt.notePrefix')} {item.notes}
                       </td>
                     </tr>
                   )}
@@ -122,30 +123,30 @@ export const OrderReceipt = React.forwardRef<HTMLDivElement, OrderReceiptProps>(
           {/* Totals */}
           <div className="receipt-totals">
             <div className="receipt-row">
-              <span>Subtotal</span>
+              <span>{t('orders.subtotal')}</span>
               <span>{formatCurrency(order.subtotal)}</span>
             </div>
             {order.tax > 0 && (
               <div className="receipt-row">
-                <span>Tax</span>
+                <span>{t('orders.tax')}</span>
                 <span>{formatCurrency(order.tax)}</span>
               </div>
             )}
             {order.serviceCharge > 0 && (
               <div className="receipt-row">
-                <span>Service Charge</span>
+                <span>{t('orders.serviceCharge')}</span>
                 <span>{formatCurrency(order.serviceCharge)}</span>
               </div>
             )}
             {order.tip > 0 && (
               <div className="receipt-row">
-                <span>Tip</span>
+                <span>{t('orders.tip')}</span>
                 <span>{formatCurrency(order.tip)}</span>
               </div>
             )}
             <div className="receipt-divider-thin" />
             <div className="receipt-row receipt-total">
-              <span>TOTAL</span>
+              <span>{t('orders.receipt.total')}</span>
               <span>{formatCurrency(order.total)}</span>
             </div>
           </div>
@@ -156,12 +157,12 @@ export const OrderReceipt = React.forwardRef<HTMLDivElement, OrderReceiptProps>(
               <div className="receipt-divider" />
               <div className="receipt-payment">
                 <div className="receipt-row">
-                  <span>Payment</span>
+                  <span>{t('orders.receipt.payment')}</span>
                   <span>{order.paymentMethod}</span>
                 </div>
                 <div className="receipt-row">
-                  <span>Status</span>
-                  <span>PAID</span>
+                  <span>{t('orders.status')}</span>
+                  <span>{t('orders.receipt.paid')}</span>
                 </div>
               </div>
             </>
@@ -173,7 +174,7 @@ export const OrderReceipt = React.forwardRef<HTMLDivElement, OrderReceiptProps>(
             {settings?.receiptFooterText ? (
               <p>{settings.receiptFooterText}</p>
             ) : (
-              <p>Thank you for your visit!</p>
+              <p>{t('orders.receipt.thankYou')}</p>
             )}
           </div>
         </div>

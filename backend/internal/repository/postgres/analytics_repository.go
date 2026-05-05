@@ -33,11 +33,11 @@ func (r *AnalyticsRepository) GetDashboardAnalytics(
 	// 1. Revenue metrics
 	revenueQuery := `
 		SELECT
-			COALESCE(SUM(total), 0) AS total_revenue,
+			COALESCE(SUM(CASE WHEN status = 'completed' THEN total ELSE 0 END), 0) AS total_revenue,
 			COUNT(*) AS total_orders,
-			COALESCE(AVG(total)::bigint, 0) AS avg_order_value,
+			COALESCE(AVG(CASE WHEN status = 'completed' THEN total END)::bigint, 0) AS avg_order_value,
 			COUNT(*) FILTER (WHERE status = 'completed') AS completed_orders,
-			COUNT(*) FILTER (WHERE status = 'cancelled') AS cancelled_orders
+			COUNT(*) FILTER (WHERE status = 'cancelled') AS cancelled_orders -- nolint:misspell (DB value uses British spelling)
 		FROM orders
 		WHERE restaurant_id = $1
 		  AND created_at >= $2
@@ -108,7 +108,7 @@ func (r *AnalyticsRepository) GetDashboardAnalytics(
 		  AND o.created_at >= $2
 		  AND o.created_at < $3
 		  AND o.deleted_at IS NULL
-		  AND o.status != 'cancelled'
+		  AND o.status = 'completed'
 		GROUP BY mi.id, mi.name, mc.name
 		ORDER BY quantity_sold DESC
 		LIMIT 10
@@ -133,7 +133,7 @@ func (r *AnalyticsRepository) GetDashboardAnalytics(
 		  AND o.created_at >= $2
 		  AND o.created_at < $3
 		  AND o.deleted_at IS NULL
-		  AND o.status != 'cancelled'
+		  AND o.status = 'completed'
 		GROUP BY mc.name
 		ORDER BY revenue DESC
 	`
@@ -153,7 +153,7 @@ func (r *AnalyticsRepository) GetDashboardAnalytics(
 		WHERE restaurant_id = $1
 		  AND created_at >= $2
 		  AND created_at < $3
-		  AND status != 'cancelled'
+		  AND status = 'completed'
 		  AND deleted_at IS NULL
 		GROUP BY DATE(created_at)
 		ORDER BY date ASC
@@ -174,7 +174,7 @@ func (r *AnalyticsRepository) GetDashboardAnalytics(
 		WHERE restaurant_id = $1
 		  AND created_at >= $2
 		  AND created_at < $3
-		  AND status != 'cancelled'
+		  AND status = 'completed'
 		  AND deleted_at IS NULL
 		GROUP BY EXTRACT(HOUR FROM created_at)
 		ORDER BY hour ASC
@@ -194,6 +194,7 @@ func (r *AnalyticsRepository) GetDashboardAnalytics(
 		WHERE restaurant_id = $1
 		  AND created_at >= $2
 		  AND created_at < $3
+		  AND status = 'completed'
 		  AND deleted_at IS NULL
 		GROUP BY EXTRACT(HOUR FROM created_at)
 		ORDER BY order_count DESC
@@ -217,7 +218,7 @@ func (r *AnalyticsRepository) GetDashboardAnalytics(
 		WHERE restaurant_id = $1
 		  AND created_at >= $2
 		  AND created_at < $3
-		  AND status != 'cancelled'
+		  AND status = 'completed'
 		  AND deleted_at IS NULL
 	`
 	err = r.db.GetContext(ctx, &prevRevenue, prevRevenueQuery,
@@ -289,7 +290,8 @@ func (r *AnalyticsRepository) ExportOrdersCSV(
 		return nil, fmt.Errorf("CSV header write failed: %w", err)
 	}
 
-	for _, row := range rows {
+	for i := range rows { //nolint:gocritic // row copy is small in context of CSV export
+		row := &rows[i]
 		record := []string{
 			row.ID.String(),
 			row.CreatedAtStr,

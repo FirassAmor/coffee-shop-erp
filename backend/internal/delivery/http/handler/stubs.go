@@ -287,7 +287,7 @@ func (h *MenuHandler) CreateItem(c *gin.Context) {
 		return
 	}
 
-	categoryID, _ := uuid.Parse(req.CategoryID)
+	categoryID, _ := uuid.Parse(req.CategoryID) //nolint:errcheck
 
 	isAvailable := true
 	if req.IsAvailable != nil {

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Download, Copy, CheckCircle2, ExternalLink, AlertCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { useQRCode } from '../hooks/useQRCode';
 import type { Table } from '@/types';
@@ -12,32 +13,29 @@ interface QRCodeCardProps {
   showActions?: boolean;
 }
 
-export function QRCodeCard({
-  table,
-  orderUrl,
-  size = 240,
-  showActions = true,
-}: QRCodeCardProps) {
-  const { dataUrl, loading, error, regenerate, download, copyToClipboard } =
-    useQRCode(orderUrl, { size });
+export function QRCodeCard({ table, orderUrl, size = 240, showActions = true }: QRCodeCardProps) {
+  const { dataUrl, loading, error, regenerate, download, copyToClipboard } = useQRCode(orderUrl, {
+    size,
+  });
 
+  const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
 
   const handleDownload = () => {
     download(`table-${table.tableNumber}-qr`);
-    toast.success(`QR code downloaded for Table ${table.tableNumber}`);
+    toast.success(t('tables.toast.qrDownloaded'));
   };
 
   const handleCopy = async () => {
     try {
       await copyToClipboard();
       setCopied(true);
-      toast.success('QR code copied to clipboard');
+      toast.success(t('tables.toast.qrCopied'));
       setTimeout(() => {
         setCopied(false);
       }, 2000);
     } catch {
-      toast.error('Failed to copy — try downloading instead');
+      toast.error(t('tables.toast.qrCopyError'));
     }
   };
 
@@ -67,13 +65,13 @@ export function QRCodeCard({
               onClick={regenerate}
               className="border-red-300 text-red-600"
             >
-              Try Again
+              {t('common.retry')}
             </Button>
           </div>
         ) : dataUrl ? (
           <img
             src={dataUrl}
-            alt={`QR Code for Table ${table.tableNumber}`}
+            alt={t('tables.tableNumber', { number: table.tableNumber })}
             className="rounded-2xl border-2 border-gray-200 shadow-sm"
             style={{ width: size, height: size }}
           />
@@ -83,14 +81,10 @@ export function QRCodeCard({
       {/* Table label */}
       <div className="text-center">
         <p className="font-bold text-gray-900 text-lg">
-          Table {table.tableNumber}
+          {t('tables.tableNumber', { number: table.tableNumber })}
         </p>
-        {table.location && (
-          <p className="text-sm text-gray-500">{table.location}</p>
-        )}
-        <p className="text-xs text-gray-400 mt-1 font-mono break-all max-w-xs">
-          {orderUrl}
-        </p>
+        {table.location && <p className="text-sm text-gray-500">{table.location}</p>}
+        <p className="text-xs text-gray-400 mt-1 font-mono break-all max-w-xs">{orderUrl}</p>
       </div>
 
       {/* Action buttons */}
@@ -102,7 +96,7 @@ export function QRCodeCard({
             disabled={!dataUrl}
             leftIcon={<Download className="w-4 h-4" />}
           >
-            Download PNG
+            {t('tables.downloadPng')}
           </Button>
 
           <Button
@@ -120,7 +114,7 @@ export function QRCodeCard({
               )
             }
           >
-            {copied ? 'Copied!' : 'Copy Image'}
+            {copied ? t('tables.copied') : t('tables.copyImage')}
           </Button>
 
           <Button
@@ -129,7 +123,7 @@ export function QRCodeCard({
             onClick={handleOpenLink}
             leftIcon={<ExternalLink className="w-4 h-4" />}
           >
-            Test Link
+            {t('tables.testLink')}
           </Button>
         </div>
       )}

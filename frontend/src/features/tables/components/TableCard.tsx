@@ -25,10 +25,14 @@ const statusIcons: Record<TableStatus, { icon: React.ReactNode }> = {
 };
 
 function getOccupiedDuration(occupiedAt?: string): string | null {
-  if (!occupiedAt) {return null;}
+  if (!occupiedAt) {
+    return null;
+  }
   const diff = Date.now() - new Date(occupiedAt).getTime();
   const mins = Math.floor(diff / 60000);
-  if (mins < 60) {return `${mins}m`;}
+  if (mins < 60) {
+    return `${mins}m`;
+  }
   const hrs = Math.floor(mins / 60);
   return `${hrs}h ${mins % 60}m`;
 }

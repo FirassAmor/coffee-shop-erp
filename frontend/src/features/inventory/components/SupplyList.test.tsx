@@ -5,9 +5,42 @@ import { BrowserRouter } from 'react-router-dom';
 import { SupplyList } from './SupplyList';
 import { useInventoryStore } from '@/store/inventoryStore';
 import type { Supply } from '@/types/inventory';
+import type * as SelectModule from '@/components/ui/Select';
 
 // Mock the store
 vi.mock('@/store/inventoryStore');
+
+// Mock custom Select for testability; keep real MultiSelectFilter
+vi.mock('@/components/ui/Select', async (importOriginal) => {
+  const actual = await importOriginal<typeof SelectModule>();
+  return {
+    ...actual,
+    Select: ({
+      id,
+      name,
+      value,
+      defaultValue,
+      onChange,
+      onBlur,
+      disabled,
+      className,
+      children,
+    }: React.SelectHTMLAttributes<HTMLSelectElement>) => (
+      <select
+        id={id}
+        name={name}
+        value={value}
+        defaultValue={defaultValue}
+        onChange={onChange}
+        onBlur={onBlur}
+        disabled={disabled}
+        className={className}
+      >
+        {children}
+      </select>
+    ),
+  };
+});
 
 // Mock navigate
 const mockNavigate = vi.fn();
@@ -150,7 +183,7 @@ describe('SupplyList', () => {
       // StockStatusBadge renders these - check all 3 rows exist
       const rows = screen.getAllByRole('row');
       expect(rows.length).toBe(4); // header + 3 data rows
-      
+
       // Each row should have a StockStatusBadge
       const badges = document.querySelectorAll('[class*="rounded-full"][class*="border"]');
       expect(badges.length).toBeGreaterThanOrEqual(3);
@@ -242,6 +275,9 @@ describe('SupplyList', () => {
       const cupsOption = screen.getByRole('button', { name: /^cups$/i });
       await user.click(cupsOption);
 
+      // Close dropdown before asserting (prevent "Napkins" option matching supply name)
+      await user.click(categoryButton);
+
       await waitFor(() => {
         expect(screen.getByText('Paper Cups')).toBeInTheDocument();
         expect(screen.getByText('More Cups')).toBeInTheDocument();
@@ -318,7 +354,7 @@ describe('SupplyList', () => {
       renderWithRouter(<SupplyList />);
 
       const stockHeader = screen.getByText('Current Stock');
-      
+
       // First click - ascending
       await user.click(stockHeader);
       // Second click - descending
@@ -383,7 +419,7 @@ describe('SupplyList', () => {
       renderWithRouter(<SupplyList />);
 
       const checkboxes = screen.getAllByRole('checkbox');
-      await user.click(checkboxes[1]); // First supply checkbox
+      await user.click(checkboxes[1]!); // First supply checkbox
 
       await waitFor(() => {
         expect(screen.getByText('1 selected')).toBeInTheDocument();
@@ -403,7 +439,7 @@ describe('SupplyList', () => {
 
       renderWithRouter(<SupplyList />);
 
-      const headerCheckbox = screen.getAllByRole('checkbox')[0];
+      const headerCheckbox = screen.getAllByRole('checkbox')[0]!;
       await user.click(headerCheckbox);
 
       await waitFor(() => {
@@ -496,8 +532,7 @@ describe('SupplyList', () => {
         }) as ReturnType<typeof useInventoryStore>
       );
 
-      // Mock confirm
-      vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
+      // Note: component uses ConfirmDialog, not window.confirm
 
       renderWithRouter(<SupplyList />);
 
@@ -505,9 +540,13 @@ describe('SupplyList', () => {
       const menuButton = screen.getByRole('button', { name: '' });
       await user.click(menuButton);
 
-      // Click delete
+      // Click delete from dropdown menu (opens ConfirmDialog)
       const deleteButton = screen.getByText('Delete');
       await user.click(deleteButton);
+
+      // Click confirm in the ConfirmDialog
+      const confirmDeleteButtons = screen.getAllByRole('button', { name: /delete/i });
+      await user.click(confirmDeleteButtons[confirmDeleteButtons.length - 1]!);
 
       await waitFor(() => {
         expect(mockDeleteSupply).toHaveBeenCalledWith('sup-1');

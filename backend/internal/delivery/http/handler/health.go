@@ -14,16 +14,16 @@ import (
 // HealthHandler handles health check endpoints.
 type HealthHandler struct {
 	baseHandler
-	db    *postgres.DB
-	redis *redis.Client
+	db          *postgres.DB
+	redisClient *redis.Client
 }
 
 // NewHealthHandler creates a new HealthHandler.
-func NewHealthHandler(db *postgres.DB, redis *redis.Client, log *zap.Logger) *HealthHandler {
+func NewHealthHandler(db *postgres.DB, redisClient *redis.Client, log *zap.Logger) *HealthHandler {
 	return &HealthHandler{
 		baseHandler: newBaseHandler(log),
 		db:          db,
-		redis:       redis,
+		redisClient: redisClient,
 	}
 }
 
@@ -61,7 +61,7 @@ func (h *HealthHandler) Ready(c *gin.Context) {
 	}
 
 	// Check Redis
-	if err := h.redis.Ping(ctx).Err(); err != nil {
+	if err := h.redisClient.Ping(ctx).Err(); err != nil {
 		services["redis"] = "unhealthy: " + err.Error()
 		allHealthy = false
 	} else {

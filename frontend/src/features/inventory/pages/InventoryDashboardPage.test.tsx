@@ -5,7 +5,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { InventoryDashboardPage } from './InventoryDashboardPage';
 import { useInventoryStore } from '@/store/inventoryStore';
 import { useRestaurantStore } from '@/store/restaurantStore';
-import type { Ingredient, Supply, StockMovement, StockAlert } from '@/types/inventory';
+import type { Ingredient, Supply, StockMovement, StockAlerts } from '@/types/inventory';
 
 // Mock the stores
 vi.mock('@/store/inventoryStore');
@@ -25,6 +25,7 @@ const mockIngredient = (overrides: Partial<Ingredient> = {}): Ingredient => ({
   minimumAlertPortions: 200,
   stockStatus: 'IN_STOCK',
   isActive: true,
+  costPerUnit: 0,
   createdAt: '2024-01-01T00:00:00Z',
   updatedAt: '2024-01-01T00:00:00Z',
   ...overrides,
@@ -41,6 +42,7 @@ const mockSupply = (overrides: Partial<Supply> = {}): Supply => ({
   minimumAlertBoxes: 5,
   stockStatus: 'IN_STOCK',
   isActive: true,
+  costPerUnit: 0,
   createdAt: '2024-01-01T00:00:00Z',
   updatedAt: '2024-01-01T00:00:00Z',
   ...overrides,
@@ -55,6 +57,7 @@ const mockMovement = (overrides: Partial<StockMovement> = {}): StockMovement => 
   movementType: 'ADD',
   quantityPortions: 100,
   reason: 'PURCHASE',
+  notes: '',
   createdAt: '2024-01-15T10:00:00Z',
   ...overrides,
 });
@@ -248,17 +251,21 @@ describe('InventoryDashboardPage', () => {
 
   describe('alerts section', () => {
     it('displays critical alerts when present', () => {
-      const alerts: StockAlert = {
+      const alerts: StockAlerts = {
         critical: [
           {
             id: 'ing-1',
             name: 'Coffee Beans',
+            category: 'COFFEE',
             currentPortions: 0,
             minimumPortions: 200,
+            currentUnits: 0,
+            purchaseUnit: 'Bag',
             affectedItems: ['Espresso', 'Latte'],
           },
         ],
         low: [],
+        summary: { totalCritical: 1, totalLow: 0 },
       };
 
       vi.mocked(useInventoryStore).mockReturnValue(
@@ -277,23 +284,27 @@ describe('InventoryDashboardPage', () => {
     });
 
     it('displays low stock warnings when present', () => {
-      const alerts: StockAlert = {
+      const alerts: StockAlerts = {
         critical: [],
         low: [
           {
             id: 'ing-2',
             name: 'Whole Milk',
+            category: 'MILK',
             currentPortions: 50,
             minimumPortions: 100,
+            currentUnits: 0,
+            purchaseUnit: 'Gallon',
             affectedItems: [],
           },
         ],
+        summary: { totalCritical: 0, totalLow: 1 },
       };
 
       vi.mocked(useInventoryStore).mockReturnValue(
         createMockStore({
           dashboard: { summary: {} },
-          ingredients: [mockIngredient({ stockStatus: 'LOW_STOCK' })],
+          ingredients: [mockIngredient({ name: 'Whole Milk', stockStatus: 'LOW_STOCK' })],
           alerts,
         }) as ReturnType<typeof useInventoryStore>
       );
@@ -406,7 +417,11 @@ describe('InventoryDashboardPage', () => {
 
       renderWithRouter(<InventoryDashboardPage />);
 
-      const viewAllLink = screen.getByRole('link', { name: /view all/i });
+      const viewAllLinks = screen.getAllByRole('link', { name: /view all/i });
+      const viewAllLink = viewAllLinks.find(
+        (l) => l.getAttribute('href') === '/inventory/movements'
+      );
+      expect(viewAllLink).toBeInTheDocument();
       expect(viewAllLink).toHaveAttribute('href', '/inventory/movements');
     });
 
@@ -448,9 +463,7 @@ describe('InventoryDashboardPage', () => {
       vi.mocked(useInventoryStore).mockReturnValue(
         createMockStore({
           dashboard: { summary: {} },
-          ingredients: [
-            mockIngredient({ category: 'COFFEE', stockStatus: 'LOW_STOCK' }),
-          ],
+          ingredients: [mockIngredient({ category: 'COFFEE', stockStatus: 'LOW_STOCK' })],
         }) as ReturnType<typeof useInventoryStore>
       );
 
@@ -497,9 +510,7 @@ describe('InventoryDashboardPage', () => {
 
       renderWithRouter(<InventoryDashboardPage />);
 
-      expect(
-        screen.queryByText('Failed to load inventory data')
-      ).not.toBeInTheDocument();
+      expect(screen.queryByText('Failed to load inventory data')).not.toBeInTheDocument();
     });
   });
 

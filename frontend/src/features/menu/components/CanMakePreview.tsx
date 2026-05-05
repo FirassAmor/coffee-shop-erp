@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Package } from 'lucide-react';
 import { recipeService } from '@/services/recipeService';
 import type { CanMakeResult } from '@/types/menu';
@@ -9,6 +10,7 @@ interface CanMakePreviewProps {
 }
 
 export function CanMakePreview({ menuItemId, refreshKey }: CanMakePreviewProps) {
+  const { t } = useTranslation();
   const [data, setData] = useState<CanMakeResult | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -35,13 +37,15 @@ export function CanMakePreview({ menuItemId, refreshKey }: CanMakePreviewProps) 
     }
 
     void fetch();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [menuItemId, refreshKey]);
 
   if (loading) {
     return (
       <div className="rounded-lg border border-gray-200 bg-gray-50 p-3 text-center">
-        <p className="text-xs text-gray-500">Calculating availability...</p>
+        <p className="text-xs text-gray-500">{t('inventory.calculatingAvailability')}</p>
       </div>
     );
   }
@@ -80,7 +84,8 @@ export function CanMakePreview({ menuItemId, refreshKey }: CanMakePreviewProps) 
           </p>
           {data.limitingFactor && !data.isUnlimited && (
             <p className="text-xs text-gray-500">
-              Limited by {data.limitingFactor.ingredientName} ({data.limitingFactor.available} available)
+              Limited by {data.limitingFactor.ingredientName} ({data.limitingFactor.available}{' '}
+              available)
             </p>
           )}
         </div>

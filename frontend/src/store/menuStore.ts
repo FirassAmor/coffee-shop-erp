@@ -43,6 +43,7 @@ interface MenuState {
   createCategory: (data: CreateCategoryInput) => Promise<MenuCategory>;
   updateCategory: (id: string, data: UpdateCategoryInput) => Promise<MenuCategory>;
   deleteCategory: (id: string) => Promise<void>;
+  reorderCategories: (orderedIds: string[]) => Promise<void>;
   setSelectedCategory: (category: MenuCategory | null) => void;
 
   // Item Actions
@@ -113,8 +114,10 @@ export const useMenuStore = create<MenuState>()(
 
       createCategory: async (data: CreateCategoryInput) => {
         const { restaurantId } = get();
-        if (!restaurantId) throw new Error('Restaurant ID not set');
-        
+        if (!restaurantId) {
+          throw new Error('Restaurant ID not set');
+        }
+
         set({ error: null });
         try {
           const category = await categoryService.create(restaurantId, data);
@@ -131,13 +134,21 @@ export const useMenuStore = create<MenuState>()(
 
       updateCategory: async (id: string, data: UpdateCategoryInput) => {
         const { restaurantId } = get();
-        if (!restaurantId) throw new Error('Restaurant ID not set');
-        
+        if (!restaurantId) {
+          throw new Error('Restaurant ID not set');
+        }
+
         const category = get().categories.find((c) => c.id === id);
-        if (!category) throw new Error('Category not found');
+        if (!category) {
+          throw new Error('Category not found');
+        }
 
         // Optimistic update
-        const optimistic: MenuCategory = { ...category, ...data, updatedAt: new Date().toISOString() };
+        const optimistic: MenuCategory = {
+          ...category,
+          ...data,
+          updatedAt: new Date().toISOString(),
+        };
         set((state) => ({
           categories: state.categories.map((c) => (c.id === id ? optimistic : c)),
           selectedCategory: state.selectedCategory?.id === id ? optimistic : state.selectedCategory,
@@ -165,11 +176,15 @@ export const useMenuStore = create<MenuState>()(
 
       deleteCategory: async (id: string) => {
         const { restaurantId } = get();
-        if (!restaurantId) throw new Error('Restaurant ID not set');
-        
+        if (!restaurantId) {
+          throw new Error('Restaurant ID not set');
+        }
+
         const categories = get().categories;
         const category = categories.find((c) => c.id === id);
-        if (!category) throw new Error('Category not found');
+        if (!category) {
+          throw new Error('Category not found');
+        }
 
         // Optimistic delete
         set((state) => ({
@@ -193,6 +208,24 @@ export const useMenuStore = create<MenuState>()(
         set({ selectedCategory: category });
       },
 
+      reorderCategories: async (orderedIds: string[]) => {
+        const previous = get().categories;
+        // Optimistic: reorder in place
+        const reordered = orderedIds
+          .map((id) => previous.find((c) => c.id === id))
+          .filter((c): c is MenuCategory => c !== undefined);
+        set({ categories: reordered, error: null });
+        try {
+          await categoryService.reorder(orderedIds);
+        } catch (error) {
+          // Rollback
+          set({ categories: previous });
+          const message = error instanceof Error ? error.message : 'Failed to reorder categories';
+          set({ error: message });
+          throw error;
+        }
+      },
+
       // ========================================================================
       // Item Actions
       // ========================================================================
@@ -210,8 +243,10 @@ export const useMenuStore = create<MenuState>()(
 
       createItem: async (data: CreateItemInput) => {
         const { restaurantId } = get();
-        if (!restaurantId) throw new Error('Restaurant ID not set');
-        
+        if (!restaurantId) {
+          throw new Error('Restaurant ID not set');
+        }
+
         set({ error: null });
         try {
           const item = await menuItemService.create(restaurantId, data);
@@ -229,10 +264,14 @@ export const useMenuStore = create<MenuState>()(
 
       updateItem: async (id: string, data: UpdateItemInput) => {
         const { restaurantId } = get();
-        if (!restaurantId) throw new Error('Restaurant ID not set');
-        
+        if (!restaurantId) {
+          throw new Error('Restaurant ID not set');
+        }
+
         const item = get().items.find((i) => i.id === id);
-        if (!item) throw new Error('Item not found');
+        if (!item) {
+          throw new Error('Item not found');
+        }
 
         // Optimistic update
         const optimistic: MenuItem = { ...item, ...data, updatedAt: new Date().toISOString() };
@@ -263,11 +302,15 @@ export const useMenuStore = create<MenuState>()(
 
       deleteItem: async (id: string) => {
         const { restaurantId } = get();
-        if (!restaurantId) throw new Error('Restaurant ID not set');
-        
+        if (!restaurantId) {
+          throw new Error('Restaurant ID not set');
+        }
+
         const items = get().items;
         const item = items.find((i) => i.id === id);
-        if (!item) throw new Error('Item not found');
+        if (!item) {
+          throw new Error('Item not found');
+        }
 
         // Optimistic delete
         set((state) => ({
@@ -290,18 +333,20 @@ export const useMenuStore = create<MenuState>()(
 
       toggleItemAvailability: async (id: string) => {
         const { restaurantId } = get();
-        if (!restaurantId) throw new Error('Restaurant ID not set');
-        
+        if (!restaurantId) {
+          throw new Error('Restaurant ID not set');
+        }
+
         const item = get().items.find((i) => i.id === id);
-        if (!item) throw new Error('Item not found');
+        if (!item) {
+          throw new Error('Item not found');
+        }
 
         const newAvailability = !item.isAvailable;
 
         // Optimistic update
         set((state) => ({
-          items: state.items.map((i) =>
-            i.id === id ? { ...i, isAvailable: newAvailability } : i
-          ),
+          items: state.items.map((i) => (i.id === id ? { ...i, isAvailable: newAvailability } : i)),
           selectedItem:
             state.selectedItem?.id === id
               ? { ...state.selectedItem, isAvailable: newAvailability }

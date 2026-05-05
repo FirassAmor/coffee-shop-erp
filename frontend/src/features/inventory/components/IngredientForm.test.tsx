@@ -9,6 +9,34 @@ import type { Ingredient } from '@/types/inventory';
 // Mock the store
 vi.mock('@/store/inventoryStore');
 
+// Mock custom Select to use native <select> for testability
+vi.mock('@/components/ui/Select', () => ({
+  Select: ({
+    id,
+    name,
+    value,
+    defaultValue,
+    onChange,
+    onBlur,
+    disabled,
+    className,
+    children,
+  }: React.SelectHTMLAttributes<HTMLSelectElement>) => (
+    <select
+      id={id}
+      name={name}
+      value={value}
+      defaultValue={defaultValue}
+      onChange={onChange}
+      onBlur={onBlur}
+      disabled={disabled}
+      className={className}
+    >
+      {children}
+    </select>
+  ),
+}));
+
 // Mock navigate
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async () => {
@@ -338,6 +366,8 @@ describe('IngredientForm', () => {
       await user.type(screen.getByLabelText(/ingredient name/i), 'New Coffee');
       await user.selectOptions(screen.getByLabelText(/category/i), 'COFFEE');
       await user.selectOptions(screen.getByLabelText(/purchase unit/i), 'Bag');
+      await user.clear(screen.getByLabelText(/portions per unit/i));
+      await user.type(screen.getByLabelText(/portions per unit/i), '100');
 
       await user.click(screen.getByRole('button', { name: /create ingredient/i }));
 
@@ -413,6 +443,8 @@ describe('IngredientForm', () => {
       await user.type(screen.getByLabelText(/ingredient name/i), 'New Coffee');
       await user.selectOptions(screen.getByLabelText(/category/i), 'COFFEE');
       await user.selectOptions(screen.getByLabelText(/purchase unit/i), 'Bag');
+      await user.clear(screen.getByLabelText(/portions per unit/i));
+      await user.type(screen.getByLabelText(/portions per unit/i), '100');
 
       await user.click(screen.getByRole('button', { name: /create ingredient/i }));
 
@@ -442,6 +474,8 @@ describe('IngredientForm', () => {
       await user.type(screen.getByLabelText(/ingredient name/i), 'New Coffee');
       await user.selectOptions(screen.getByLabelText(/category/i), 'COFFEE');
       await user.selectOptions(screen.getByLabelText(/purchase unit/i), 'Bag');
+      await user.clear(screen.getByLabelText(/portions per unit/i));
+      await user.type(screen.getByLabelText(/portions per unit/i), '100');
 
       await user.click(screen.getByRole('button', { name: /create ingredient/i }));
 

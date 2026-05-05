@@ -1,10 +1,25 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { adminService, type DashboardStats, type Restaurant, type SubscriptionPlan, type StaffMember, type AuditLog, type AdminUserListItem, type UserDetail, type CreateRestaurantData, type UpdateRestaurantData, type CreateUserData, type UpdateUserData, type AssignRestaurantsData } from '../services/adminService';
+import {
+  adminService,
+  type DashboardStats,
+  type Restaurant,
+  type SubscriptionPlan,
+  type StaffMember,
+  type AuditLog,
+  type AdminUserListItem,
+  type UserDetail,
+  type CreateRestaurantData,
+  type UpdateRestaurantData,
+  type CreateUserData,
+  type UpdateUserData,
+  type AssignRestaurantsData,
+} from '../services/adminService';
 
 interface AdminState {
   // Auth
   token: string | null;
+  tokenExpiresAt: string | null;
   admin: { id: string; email: string; fullName: string } | null;
   isAuthenticated: boolean;
   isLoading: boolean;
@@ -29,7 +44,12 @@ interface AdminState {
   setError: (error: string | null) => void;
 
   fetchStats: () => Promise<void>;
-  fetchRestaurants: (params?: { page?: number; pageSize?: number; status?: string; search?: string }) => Promise<void>;
+  fetchRestaurants: (params?: {
+    page?: number;
+    pageSize?: number;
+    status?: string;
+    search?: string;
+  }) => Promise<void>;
   fetchRestaurant: (id: string) => Promise<void>;
   createRestaurant: (data: CreateRestaurantData) => Promise<void>;
   updateRestaurant: (id: string, data: UpdateRestaurantData) => Promise<void>;
@@ -41,20 +61,33 @@ interface AdminState {
   updateSubscription: (restaurantId: string, planId: string) => Promise<void>;
 
   fetchStaff: (restaurantId: string) => Promise<void>;
-  addStaff: (restaurantId: string, data: { email: string; firstName: string; lastName: string; role: string; password: string }) => Promise<void>;
+  addStaff: (
+    restaurantId: string,
+    data: { email: string; firstName: string; lastName: string; role: string; password: string }
+  ) => Promise<void>;
   removeStaff: (restaurantId: string, userId: string) => Promise<void>;
   changeStaffRole: (restaurantId: string, userId: string, role: string) => Promise<void>;
 
-  fetchUsers: (params?: { page?: number; pageSize?: number; search?: string; role?: string }) => Promise<void>;
+  fetchUsers: (params?: {
+    page?: number;
+    pageSize?: number;
+    search?: string;
+    role?: string;
+  }) => Promise<void>;
   fetchUser: (id: string) => Promise<void>;
   createUser: (data: CreateUserData) => Promise<void>;
   updateUser: (id: string, data: UpdateUserData) => Promise<void>;
   deleteUser: (id: string) => Promise<void>;
   assignUserRestaurants: (userId: string, data: AssignRestaurantsData) => Promise<void>;
 
-  fetchAuditLogs: (params?: { page?: number; pageSize?: number; action?: string; targetType?: string }) => Promise<void>;
+  fetchAuditLogs: (params?: {
+    page?: number;
+    pageSize?: number;
+    action?: string;
+    targetType?: string;
+  }) => Promise<void>;
 
-  createImpersonationToken: (restaurantId: string, targetUserId: string) => Promise<string>;
+  createImpersonationToken: (restaurantId: string) => Promise<string>;
 }
 
 export const useAdminStore = create<AdminState>()(
@@ -62,6 +95,7 @@ export const useAdminStore = create<AdminState>()(
     (set, get) => ({
       // Initial state
       token: null,
+      tokenExpiresAt: null,
       admin: null,
       isAuthenticated: false,
       isLoading: false,
@@ -78,7 +112,9 @@ export const useAdminStore = create<AdminState>()(
       auditLogs: [],
       auditTotal: 0,
 
-      setError: (error) => set({ error }),
+      setError: (error) => {
+        set({ error });
+      },
 
       login: async (email, password) => {
         set({ isLoading: true, error: null });
@@ -86,6 +122,7 @@ export const useAdminStore = create<AdminState>()(
           const res = await adminService.login(email, password);
           set({
             token: res.token,
+            tokenExpiresAt: res.expiresAt,
             admin: res.admin,
             isAuthenticated: true,
             error: null,
@@ -102,6 +139,7 @@ export const useAdminStore = create<AdminState>()(
       logout: () => {
         set({
           token: null,
+          tokenExpiresAt: null,
           admin: null,
           isAuthenticated: false,
           stats: null,
@@ -135,7 +173,7 @@ export const useAdminStore = create<AdminState>()(
       fetchRestaurants: async (params) => {
         set({ isLoading: true });
         try {
-          const res = await adminService.listRestaurants(params || {});
+          const res = await adminService.listRestaurants(params ?? {});
           set({ restaurants: res.data, restaurantTotal: res.total });
         } catch (err: unknown) {
           const message = err instanceof Error ? err.message : 'Failed to fetch restaurants';
@@ -218,7 +256,8 @@ export const useAdminStore = create<AdminState>()(
           set((state) => ({
             restaurants: state.restaurants.filter((r) => r.id !== id),
             restaurantTotal: state.restaurantTotal - 1,
-            selectedRestaurant: state.selectedRestaurant?.id === id ? null : state.selectedRestaurant,
+            selectedRestaurant:
+              state.selectedRestaurant?.id === id ? null : state.selectedRestaurant,
           }));
         } catch (err: unknown) {
           const message = err instanceof Error ? err.message : 'Failed to delete restaurant';
@@ -299,7 +338,7 @@ export const useAdminStore = create<AdminState>()(
       fetchUsers: async (params) => {
         set({ isLoading: true });
         try {
-          const res = await adminService.listUsers(params || {});
+          const res = await adminService.listUsers(params ?? {});
           set({ users: res.data, userTotal: res.total });
         } catch (err: unknown) {
           const message = err instanceof Error ? err.message : 'Failed to fetch users';
@@ -337,7 +376,7 @@ export const useAdminStore = create<AdminState>()(
         try {
           await adminService.updateUser(id, data);
           const { selectedUser } = get();
-          if (selectedUser?.user?.id === id) {
+          if (selectedUser?.user.id === id) {
             await get().fetchUser(id);
           }
         } catch (err: unknown) {
@@ -353,7 +392,7 @@ export const useAdminStore = create<AdminState>()(
           set((state) => ({
             users: state.users.filter((u) => u.id !== id),
             userTotal: state.userTotal - 1,
-            selectedUser: state.selectedUser?.user?.id === id ? null : state.selectedUser,
+            selectedUser: state.selectedUser?.user.id === id ? null : state.selectedUser,
           }));
         } catch (err: unknown) {
           const message = err instanceof Error ? err.message : 'Failed to delete user';
@@ -366,7 +405,7 @@ export const useAdminStore = create<AdminState>()(
         try {
           await adminService.assignUserRestaurants(userId, data);
           const { selectedUser } = get();
-          if (selectedUser?.user?.id === userId) {
+          if (selectedUser?.user.id === userId) {
             await get().fetchUser(userId);
           }
         } catch (err: unknown) {
@@ -379,7 +418,7 @@ export const useAdminStore = create<AdminState>()(
       fetchAuditLogs: async (params) => {
         set({ isLoading: true });
         try {
-          const res = await adminService.getAuditLogs(params || {});
+          const res = await adminService.getAuditLogs(params ?? {});
           set({ auditLogs: res.data, auditTotal: res.total });
         } catch (err: unknown) {
           const message = err instanceof Error ? err.message : 'Failed to fetch audit logs';
@@ -389,8 +428,8 @@ export const useAdminStore = create<AdminState>()(
         }
       },
 
-      createImpersonationToken: async (restaurantId, targetUserId) => {
-        const res = await adminService.createImpersonationToken(restaurantId, targetUserId);
+      createImpersonationToken: async (restaurantId) => {
+        const res = await adminService.createImpersonationToken(restaurantId);
         return res.token;
       },
     }),
@@ -399,6 +438,7 @@ export const useAdminStore = create<AdminState>()(
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         token: state.token,
+        tokenExpiresAt: state.tokenExpiresAt,
         admin: state.admin,
         isAuthenticated: state.isAuthenticated,
       }),

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { AuditLog } from '../services/adminService';
 
 interface Props {
@@ -9,6 +10,7 @@ interface Props {
 }
 
 export function AuditLogTable({ logs, total, page, pageSize, onPageChange }: Props) {
+  const { t } = useTranslation();
   const totalPages = Math.ceil(total / pageSize);
 
   return (
@@ -17,17 +19,29 @@ export function AuditLogTable({ logs, total, page, pageSize, onPageChange }: Pro
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Time</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Action</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Target</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">IP Address</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Details</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                {t('admin.auditLogs.colTime')}
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                {t('admin.auditLogs.colAction')}
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                {t('admin.auditLogs.colTarget')}
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                {t('admin.auditLogs.colIpAddress')}
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                {t('admin.auditLogs.colDetails')}
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-200">
             {logs.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-6 py-12 text-center text-gray-500">No audit logs found</td>
+                <td colSpan={5} className="px-6 py-12 text-center text-gray-500">
+                  {t('admin.auditLogs.noFound')}
+                </td>
               </tr>
             ) : (
               logs.map((log) => (
@@ -43,11 +57,13 @@ export function AuditLogTable({ logs, total, page, pageSize, onPageChange }: Pro
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                     <span className="font-medium">{log.targetType}</span>
                     {log.targetId && (
-                      <span className="text-gray-400 ml-1 text-xs">({log.targetId.slice(0, 8)}...)</span>
+                      <span className="text-gray-400 ml-1 text-xs">
+                        ({log.targetId.slice(0, 8)}...)
+                      </span>
                     )}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 font-mono">
-                    {log.ipAddress || '-'}
+                    {log.ipAddress ?? '-'}
                   </td>
                   <td className="px-6 py-4 text-sm text-gray-500 max-w-xs truncate">
                     {log.afterState ? JSON.stringify(log.afterState).slice(0, 60) : '-'}
@@ -62,22 +78,30 @@ export function AuditLogTable({ logs, total, page, pageSize, onPageChange }: Pro
       {totalPages > 1 && (
         <div className="flex items-center justify-between px-6 py-3 border-t border-gray-200 bg-gray-50">
           <p className="text-sm text-gray-600">
-            Showing {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)} of {total}
+            {t('admin.pagination.showing', {
+              from: (page - 1) * pageSize + 1,
+              to: Math.min(page * pageSize, total),
+              total,
+            })}
           </p>
           <div className="flex gap-2">
             <button
-              onClick={() => onPageChange(page - 1)}
+              onClick={() => {
+                onPageChange(page - 1);
+              }}
               disabled={page <= 1}
               className="px-3 py-1.5 text-sm rounded-md border border-gray-300 bg-white text-gray-700 disabled:opacity-50 hover:bg-gray-50"
             >
-              Previous
+              {t('admin.pagination.previous')}
             </button>
             <button
-              onClick={() => onPageChange(page + 1)}
+              onClick={() => {
+                onPageChange(page + 1);
+              }}
               disabled={page >= totalPages}
               className="px-3 py-1.5 text-sm rounded-md border border-gray-300 bg-white text-gray-700 disabled:opacity-50 hover:bg-gray-50"
             >
-              Next
+              {t('admin.pagination.next')}
             </button>
           </div>
         </div>

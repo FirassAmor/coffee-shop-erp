@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { X, Package, Calculator } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { Select } from '@/components/ui/Select';
 import { useInventoryStore } from '@/store/inventoryStore';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import type { Supply, MovementReason } from '@/types/inventory';
@@ -25,10 +27,10 @@ interface FormData {
 // Constants
 // ============================================================================
 
-const REASON_OPTIONS: { value: MovementReason; label: string }[] = [
-  { value: 'PURCHASE', label: 'Purchase' },
-  { value: 'DONATION', label: 'Donation' },
-  { value: 'CORRECTION', label: 'Correction' },
+const REASON_OPTIONS: { value: MovementReason; tKey: string }[] = [
+  { value: 'PURCHASE', tKey: 'inventory.reasonPurchase' },
+  { value: 'DONATION', tKey: 'inventory.reasonDonation' },
+  { value: 'CORRECTION', tKey: 'inventory.reasonCorrection' },
 ];
 
 // ============================================================================
@@ -37,6 +39,7 @@ const REASON_OPTIONS: { value: MovementReason; label: string }[] = [
 
 export function AddBoxesModal({ supply, onClose, onSuccess }: AddBoxesModalProps) {
   const { addBoxes } = useInventoryStore();
+  const { t } = useTranslation();
 
   const [formData, setFormData] = useState<FormData>({
     boxes: 1,
@@ -63,7 +66,7 @@ export function AddBoxesModal({ supply, onClose, onSuccess }: AddBoxesModalProps
     e.preventDefault();
 
     if (formData.boxes <= 0) {
-      setError('Quantity must be at least 1');
+      setError(t('inventory.quantityMin1Error'));
       return;
     }
 
@@ -79,15 +82,15 @@ export function AddBoxesModal({ supply, onClose, onSuccess }: AddBoxesModalProps
       });
       onSuccess();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to add boxes');
+      setError(err instanceof Error ? err.message : t('inventory.failedToAddBoxes'));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="relative w-full max-w-md rounded-xl bg-white p-6 shadow-lg">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div className="relative w-full max-w-md rounded-xl bg-white p-6 shadow-lg max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="mb-6 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -95,7 +98,9 @@ export function AddBoxesModal({ supply, onClose, onSuccess }: AddBoxesModalProps
               <Package className="h-5 w-5 text-green-600" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-gray-900">Add {supply.unit}s</h2>
+              <h2 className="text-lg font-semibold text-gray-900">
+                {t('inventory.addUnitsTitle', { unit: supply.unit })}
+              </h2>
               <p className="text-sm text-gray-500">{supply.name}</p>
             </div>
           </div>
@@ -109,14 +114,14 @@ export function AddBoxesModal({ supply, onClose, onSuccess }: AddBoxesModalProps
 
         {/* Current Stock */}
         <div className="mb-6 rounded-lg bg-gray-50 p-4">
-          <div className="text-sm text-gray-500">Current Stock</div>
+          <div className="text-sm text-gray-500">{t('inventory.currentStockLabel')}</div>
           <div className="text-2xl font-bold text-gray-900">
             {supply.currentBoxes}
             <span className="ml-1 text-sm font-normal text-gray-500">{supply.unit}s</span>
           </div>
           {supply.itemsPerUnit && (
             <div className="text-sm text-gray-500">
-              ~{supply.currentBoxes * supply.itemsPerUnit} items
+              ~{supply.currentBoxes * supply.itemsPerUnit} {t('inventory.itemsSuffix')}
             </div>
           )}
         </div>
@@ -126,14 +131,17 @@ export function AddBoxesModal({ supply, onClose, onSuccess }: AddBoxesModalProps
           {/* Quantity */}
           <div>
             <label htmlFor="boxes" className="mb-1 block text-sm font-medium text-gray-700">
-              Quantity ({supply.unit}s) <span className="text-red-500">*</span>
+              {t('inventory.quantityLabel', { unit: supply.unit })}{' '}
+              <span className="text-red-500">*</span>
             </label>
             <input
               id="boxes"
               type="number"
               min="1"
               value={formData.boxes}
-              onChange={(e) => handleChange('boxes', Number.parseInt(e.target.value, 10) || 0)}
+              onChange={(e) => {
+                handleChange('boxes', Number.parseInt(e.target.value, 10) || 0);
+              }}
               className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
             />
           </div>
@@ -143,24 +151,34 @@ export function AddBoxesModal({ supply, onClose, onSuccess }: AddBoxesModalProps
             <div className="flex items-start gap-2">
               <Calculator className="mt-0.5 h-5 w-5 text-blue-600" />
               <div className="flex-1">
-                <div className="mb-2 text-sm font-medium text-blue-900">Stock Preview</div>
+                <div className="mb-2 text-sm font-medium text-blue-900">
+                  {t('inventory.stockPreview')}
+                </div>
                 <div className="space-y-1 text-sm text-blue-800">
                   <div className="flex justify-between">
-                    <span>Current stock:</span>
-                    <span>{supply.currentBoxes} {supply.unit}s</span>
+                    <span>{t('inventory.currentStockPreview')}</span>
+                    <span>
+                      {supply.currentBoxes} {supply.unit}s
+                    </span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Adding:</span>
-                    <span className="text-green-600">+{formData.boxes} {supply.unit}s</span>
+                    <span>{t('inventory.addingPreview')}</span>
+                    <span className="text-green-600">
+                      +{formData.boxes} {supply.unit}s
+                    </span>
                   </div>
                   <div className="flex justify-between border-t border-blue-200 pt-1 font-medium">
-                    <span>New stock:</span>
-                    <span>{newBoxes} {supply.unit}s</span>
+                    <span>{t('inventory.newStockPreview')}</span>
+                    <span>
+                      {newBoxes} {supply.unit}s
+                    </span>
                   </div>
                   {newItems !== null && (
                     <div className="flex justify-between text-blue-600">
-                      <span>Estimated items:</span>
-                      <span>~{newItems} items</span>
+                      <span>{t('inventory.estimatedItems')}</span>
+                      <span>
+                        ~{newItems} {t('inventory.itemsSuffix')}
+                      </span>
                     </div>
                   )}
                 </div>
@@ -171,43 +189,48 @@ export function AddBoxesModal({ supply, onClose, onSuccess }: AddBoxesModalProps
           {/* Reason */}
           <div>
             <label htmlFor="reason" className="mb-1 block text-sm font-medium text-gray-700">
-              Reason <span className="text-red-500">*</span>
+              {t('common.reasonLabel')} <span className="text-red-500">*</span>
             </label>
-            <select
+            <Select
               id="reason"
               value={formData.reason}
-              onChange={(e) => handleChange('reason', e.target.value as MovementReason)}
-              className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+              onChange={(e) => {
+                handleChange('reason', e.target.value as MovementReason);
+              }}
             >
               {REASON_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {option.label}
+                  {t(option.tKey)}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Cost (for purchases) */}
           {formData.reason === 'PURCHASE' && (
             <div>
               <label htmlFor="cost" className="mb-1 block text-sm font-medium text-gray-700">
-                Cost per {supply.unit} (DT)
+                {t('inventory.costPerUnitDt', { unit: supply.unit })}
               </label>
               <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium text-gray-400">DT</span>
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium text-gray-400">
+                  DT
+                </span>
                 <input
                   id="cost"
                   type="number"
                   min="0"
                   step="0.01"
                   value={formData.cost}
-                  onChange={(e) => handleChange('cost', Number.parseFloat(e.target.value) || 0)}
+                  onChange={(e) => {
+                    handleChange('cost', Number.parseFloat(e.target.value) || 0);
+                  }}
                   className="w-full rounded-lg border border-gray-300 py-2 pl-10 pr-4 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                 />
               </div>
               {formData.boxes > 0 && formData.cost > 0 && (
                 <p className="mt-1 text-sm text-gray-500">
-                  Total cost: ${totalCost.toFixed(2)}
+                  {t('inventory.totalCostDisplay', { cost: totalCost.toFixed(2) })}
                 </p>
               )}
             </div>
@@ -216,12 +239,14 @@ export function AddBoxesModal({ supply, onClose, onSuccess }: AddBoxesModalProps
           {/* Notes */}
           <div>
             <label htmlFor="notes" className="mb-1 block text-sm font-medium text-gray-700">
-              Notes (optional)
+              {t('common.noteOptional')}
             </label>
             <textarea
               id="notes"
               value={formData.notes}
-              onChange={(e) => handleChange('notes', e.target.value)}
+              onChange={(e) => {
+                handleChange('notes', e.target.value);
+              }}
               placeholder="e.g., Supplier: Office Depot"
               rows={2}
               className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
@@ -236,26 +261,31 @@ export function AddBoxesModal({ supply, onClose, onSuccess }: AddBoxesModalProps
           )}
 
           {/* Actions */}
-          <div className="flex gap-3 pt-2">
+          <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+              className="w-full rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 sm:w-auto"
             >
-              Cancel
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
               disabled={isSubmitting || formData.boxes <= 0}
-              className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50 sm:w-auto"
             >
               {isSubmitting ? (
                 <>
                   <LoadingSpinner size="sm" />
-                  Adding...
+                  {t('inventory.adding')}
                 </>
               ) : (
-                <>Add {formData.boxes} {supply.unit}{formData.boxes !== 1 ? 's' : ''}</>
+                <>
+                  {t('inventory.addConfirmBtn', {
+                    count: formData.boxes,
+                    unit: formData.boxes !== 1 ? supply.unit + 's' : supply.unit,
+                  })}
+                </>
               )}
             </button>
           </div>

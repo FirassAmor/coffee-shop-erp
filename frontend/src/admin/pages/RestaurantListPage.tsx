@@ -1,9 +1,12 @@
 import { useEffect, useState, useCallback } from 'react';
+import { Select } from '@/components/ui/Select';
+import { useTranslation } from 'react-i18next';
 import { useAdminStore } from '../store/adminStore';
 import { RestaurantTable } from '../components/RestaurantTable';
 import { CreateRestaurantModal } from '../components/CreateRestaurantModal';
 
 export function RestaurantListPage() {
+  const { t } = useTranslation();
   const restaurants = useAdminStore((s) => s.restaurants);
   const total = useAdminStore((s) => s.restaurantTotal);
   const isLoading = useAdminStore((s) => s.isLoading);
@@ -16,7 +19,7 @@ export function RestaurantListPage() {
   const pageSize = 20;
 
   const loadData = useCallback(() => {
-    fetchRestaurants({
+    void fetchRestaurants({
       page,
       pageSize,
       status: statusFilter || undefined,
@@ -43,14 +46,16 @@ export function RestaurantListPage() {
     <div className="space-y-6">
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Restaurants</h1>
-          <p className="text-sm text-gray-500 mt-1">Manage all restaurants on the platform</p>
+          <h1 className="text-2xl font-bold text-gray-900">{t('admin.restaurants.title')}</h1>
+          <p className="text-sm text-gray-500 mt-1">{t('admin.restaurants.subtitle')}</p>
         </div>
         <button
-          onClick={() => setShowCreateModal(true)}
+          onClick={() => {
+            setShowCreateModal(true);
+          }}
           className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700"
         >
-          Create Restaurant
+          {t('admin.restaurants.createRestaurant')}
         </button>
       </div>
 
@@ -58,21 +63,24 @@ export function RestaurantListPage() {
       <div className="flex flex-col sm:flex-row gap-3">
         <input
           type="text"
-          placeholder="Search restaurants..."
+          placeholder={t('admin.restaurants.searchPlaceholder')}
           value={search}
-          onChange={(e) => handleSearch(e.target.value)}
+          onChange={(e) => {
+            handleSearch(e.target.value);
+          }}
           className="px-3 py-2 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm w-full sm:w-72"
         />
-        <select
+        <Select
           value={statusFilter}
-          onChange={(e) => handleStatusChange(e.target.value)}
-          className="px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+          onChange={(e) => {
+            handleStatusChange(e.target.value);
+          }}
         >
-          <option value="">All Statuses</option>
-          <option value="active">Active</option>
-          <option value="suspended">Suspended</option>
-          <option value="pending">Pending</option>
-        </select>
+          <option value="">{t('admin.restaurants.allStatuses')}</option>
+          <option value="active">{t('admin.restaurants.statusActive')}</option>
+          <option value="suspended">{t('admin.restaurants.statusSuspended')}</option>
+          <option value="pending">{t('admin.restaurants.statusPending')}</option>
+        </Select>
       </div>
 
       {/* Table */}
@@ -92,7 +100,9 @@ export function RestaurantListPage() {
 
       <CreateRestaurantModal
         isOpen={showCreateModal}
-        onClose={() => setShowCreateModal(false)}
+        onClose={() => {
+          setShowCreateModal(false);
+        }}
         onCreated={loadData}
       />
     </div>

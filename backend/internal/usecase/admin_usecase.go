@@ -12,6 +12,11 @@ import (
 	"go.uber.org/zap"
 )
 
+const (
+	restaurantStatusSuspended = "suspended"
+	restaurantStatusActive    = "active"
+)
+
 // AdminUseCase handles super admin business logic.
 type AdminUseCase struct {
 	adminRepo         domain.AdminRepository
@@ -72,7 +77,7 @@ func (uc *AdminUseCase) AdminLogin(ctx context.Context, email, password, ipAddre
 		return nil, errors.Forbidden("admin account is disabled")
 	}
 
-	if err := security.CheckPassword(password, admin.PasswordHash); err != nil {
+	if checkErr := security.CheckPassword(password, admin.PasswordHash); checkErr != nil {
 		return nil, errors.InvalidCredentials()
 	}
 
@@ -151,7 +156,10 @@ func (uc *AdminUseCase) ListRestaurants(ctx context.Context, filter *domain.Rest
 			}
 		}
 
-		sub, _ := uc.subscriptionRepo.GetByRestaurantID(ctx, r.ID)
+		sub, subErr := uc.subscriptionRepo.GetByRestaurantID(ctx, r.ID)
+		if subErr != nil {
+			uc.log.Warn("failed to get subscription for restaurant", zap.Error(subErr))
+		}
 		planName := string(r.SubscriptionTier)
 		subStatus := string(r.SubscriptionStatus)
 		if sub != nil {
@@ -189,7 +197,12 @@ func (uc *AdminUseCase) GetRestaurant(ctx context.Context, restaurantID uuid.UUI
 
 	var owner *domain.User
 	if restaurant.OwnerID != nil {
-		owner, _ = uc.userRepo.GetByID(ctx, *restaurant.OwnerID)
+		ownerUser, ownerErr := uc.userRepo.GetByID(ctx, *restaurant.OwnerID)
+		if ownerErr != nil {
+			uc.log.Warn("failed to get restaurant owner", zap.Error(ownerErr))
+		} else {
+			owner = ownerUser
+		}
 	}
 	// If no owner_id, try to find OWNER from restaurant_staff
 	if owner == nil {
@@ -204,8 +217,14 @@ func (uc *AdminUseCase) GetRestaurant(ctx context.Context, restaurantID uuid.UUI
 		}
 	}
 
-	sub, _ := uc.subscriptionRepo.GetByRestaurantID(ctx, restaurantID)
-	staffCount, _ := uc.restaurantRepo.CountStaff(ctx, restaurantID)
+	sub, subErr := uc.subscriptionRepo.GetByRestaurantID(ctx, restaurantID)
+	if subErr != nil {
+		uc.log.Warn("failed to get subscription", zap.Error(subErr))
+	}
+	staffCount, staffCountErr := uc.restaurantRepo.CountStaff(ctx, restaurantID)
+	if staffCountErr != nil {
+		uc.log.Warn("failed to get staff count", zap.Error(staffCountErr))
+	}
 
 	return &RestaurantDetail{
 		Restaurant:   restaurant,
@@ -281,7 +300,7 @@ func (uc *AdminUseCase) CreateRestaurant(ctx context.Context, adminID uuid.UUID,
 		SubscriptionStatus: domain.SubscriptionTrial,
 		TableCount:         domain.GetTierLimits(tier).MaxTables,
 		MaxStaffCount:      domain.GetTierLimits(tier).MaxStaff,
-		Status:             "active",
+		Status:             restaurantStatusActive,
 		IsActive:           true,
 		FeaturesEnabled:    domain.GetTierLimits(tier).Features,
 		CreatedAt:          time.Now(),
@@ -320,7 +339,7 @@ type AdminUpdateRestaurantInput struct {
 }
 
 // UpdateRestaurant performs a partial update of a restaurant from the admin panel.
-func (uc *AdminUseCase) UpdateRestaurant(ctx context.Context, adminID, restaurantID uuid.UUID, input *AdminUpdateRestaurantInput, ipAddress, userAgent string) error {
+func (uc *AdminUseCase) UpdateRestaurant(ctx context.Context, adminID, restaurantID uuid.UUID, input *AdminUpdateRestaurantInput, ipAddress, userAgent string) error { //nolint:gocyclo,gocognit
 	restaurant, err := uc.restaurantRepo.GetByID(ctx, restaurantID)
 	if err != nil {
 		return err
@@ -390,19 +409,19 @@ func (uc *AdminUseCase) SuspendRestaurant(ctx context.Context, adminID, restaura
 		return err
 	}
 
-	if restaurant.Status == "suspended" {
+	if restaurant.Status == restaurantStatusSuspended {
 		return errors.BadRequest("restaurant is already suspended")
 	}
 
 	beforeState := map[string]interface{}{"status": restaurant.Status}
 
-	restaurant.Status = "suspended"
+	restaurant.Status = restaurantStatusSuspended
 	restaurant.IsActive = false
 	if err := uc.restaurantRepo.Update(ctx, restaurant); err != nil {
 		return err
 	}
 
-	afterState := map[string]interface{}{"status": "suspended", "reason": reason}
+	afterState := map[string]interface{}{"status": restaurantStatusSuspended, "reason": reason}
 	uc.logAudit(ctx, &adminID, "restaurant.suspend", "RESTAURANT", &restaurantID, beforeState, afterState, ipAddress, userAgent)
 
 	return nil
@@ -415,19 +434,19 @@ func (uc *AdminUseCase) ActivateRestaurant(ctx context.Context, adminID, restaur
 		return err
 	}
 
-	if restaurant.Status == "active" {
+	if restaurant.Status == restaurantStatusActive {
 		return errors.BadRequest("restaurant is already active")
 	}
 
 	beforeState := map[string]interface{}{"status": restaurant.Status}
 
-	restaurant.Status = "active"
+	restaurant.Status = restaurantStatusActive
 	restaurant.IsActive = true
 	if err := uc.restaurantRepo.Update(ctx, restaurant); err != nil {
 		return err
 	}
 
-	afterState := map[string]interface{}{"status": "active"}
+	afterState := map[string]interface{}{"status": restaurantStatusActive}
 	uc.logAudit(ctx, &adminID, "restaurant.activate", "RESTAURANT", &restaurantID, beforeState, afterState, ipAddress, userAgent)
 
 	return nil
@@ -457,7 +476,7 @@ func (uc *AdminUseCase) DeleteRestaurant(ctx context.Context, adminID, restauran
 // ════════════════════════════════════════════
 
 // UpdateSubscription updates a restaurant's subscription plan.
-func (uc *AdminUseCase) UpdateSubscription(ctx context.Context, adminID, restaurantID, planID uuid.UUID, status string, ipAddress, userAgent string) error {
+func (uc *AdminUseCase) UpdateSubscription(ctx context.Context, adminID, restaurantID, planID uuid.UUID, status, ipAddress, userAgent string) error {
 	plan, err := uc.subscriptionRepo.GetPlanByID(ctx, planID)
 	if err != nil {
 		return err
@@ -507,11 +526,12 @@ func (uc *AdminUseCase) GetSubscriptionPlans(ctx context.Context) ([]*domain.Sub
 
 // StaffMember represents a staff member in admin views.
 type StaffMember struct {
-	UserID    uuid.UUID `json:"userId"`
+	ID        uuid.UUID `json:"id"`
 	Email     string    `json:"email"`
-	FullName  string    `json:"fullName"`
+	FirstName string    `json:"firstName"`
+	LastName  string    `json:"lastName"`
 	Role      string    `json:"role"`
-	IsActive  bool      `json:"isActive"`
+	Status    string    `json:"status"`
 	CreatedAt time.Time `json:"createdAt"`
 }
 
@@ -531,11 +551,12 @@ func (uc *AdminUseCase) ListStaff(ctx context.Context, restaurantID uuid.UUID) (
 		}
 
 		members = append(members, &StaffMember{
-			UserID:    user.ID,
+			ID:        user.ID,
 			Email:     user.Email,
-			FullName:  user.FullName(),
+			FirstName: user.FirstName,
+			LastName:  user.LastName,
 			Role:      string(s.Role),
-			IsActive:  user.IsActive,
+			Status:    map[bool]string{true: "active", false: "inactive"}[user.IsActive],
 			CreatedAt: s.CreatedAt,
 		})
 	}
@@ -570,7 +591,9 @@ func (uc *AdminUseCase) AddStaff(ctx context.Context, adminID, restaurantID uuid
 		restaurant, err := uc.restaurantRepo.GetByID(ctx, restaurantID)
 		if err == nil {
 			restaurant.OwnerID = &user.ID
-			_ = uc.restaurantRepo.Update(ctx, restaurant)
+			if updateErr := uc.restaurantRepo.Update(ctx, restaurant); updateErr != nil {
+				uc.log.Warn("failed to update restaurant owner_id", zap.Error(updateErr))
+			}
 		}
 	}
 
@@ -669,8 +692,23 @@ type AdminUserListItem struct {
 
 // AdminUserDetail represents a detailed user view.
 type AdminUserDetail struct {
-	User        *domain.User                `json:"user"`
+	User        *AdminUserView              `json:"user"`
 	Restaurants []*UserRestaurantAssignment `json:"restaurants"`
+}
+
+// AdminUserView is a camelCase DTO for a user in admin responses.
+type AdminUserView struct {
+	ID          string     `json:"id"`
+	Email       string     `json:"email"`
+	FirstName   string     `json:"firstName"`
+	LastName    string     `json:"lastName"`
+	Phone       *string    `json:"phone,omitempty"`
+	Role        string     `json:"role"`
+	Status      string     `json:"status"`
+	IsActive    bool       `json:"isActive"`
+	CreatedAt   time.Time  `json:"createdAt"`
+	UpdatedAt   time.Time  `json:"updatedAt"`
+	LastLoginAt *time.Time `json:"lastLoginAt,omitempty"`
 }
 
 // UserRestaurantAssignment represents a user's restaurant assignment.
@@ -690,7 +728,10 @@ func (uc *AdminUseCase) ListUsers(ctx context.Context, filter domain.UserFilter)
 	items := make([]*AdminUserListItem, 0, len(users))
 	for _, u := range users {
 		// Count restaurants assigned to this user
-		restaurants, _ := uc.restaurantRepo.GetUserRestaurants(ctx, u.ID)
+		restaurants, restErr := uc.restaurantRepo.GetUserRestaurants(ctx, u.ID)
+		if restErr != nil {
+			uc.log.Warn("failed to get user restaurants", zap.Error(restErr))
+		}
 		restaurantCount := len(restaurants)
 
 		items = append(items, &AdminUserListItem{
@@ -718,10 +759,16 @@ func (uc *AdminUseCase) GetUser(ctx context.Context, userID uuid.UUID) (*AdminUs
 	}
 
 	// Get restaurant assignments from restaurant_staff
-	restaurants, _ := uc.restaurantRepo.GetUserRestaurants(ctx, userID)
+	restaurants, restErr := uc.restaurantRepo.GetUserRestaurants(ctx, userID)
+	if restErr != nil {
+		uc.log.Warn("failed to get user restaurants", zap.Error(restErr))
+	}
 	var assignments []*UserRestaurantAssignment
 	for _, r := range restaurants {
-		staff, _ := uc.restaurantRepo.GetStaffByUserID(ctx, r.ID, userID)
+		staff, staffErr := uc.restaurantRepo.GetStaffByUserID(ctx, r.ID, userID)
+		if staffErr != nil {
+			uc.log.Warn("failed to get staff assignment", zap.Error(staffErr))
+		}
 		role := "OWNER" // fallback if user is the owner
 		if staff != nil {
 			role = string(staff.Role)
@@ -734,7 +781,19 @@ func (uc *AdminUseCase) GetUser(ctx context.Context, userID uuid.UUID) (*AdminUs
 	}
 
 	return &AdminUserDetail{
-		User:        user,
+		User: &AdminUserView{
+			ID:          user.ID.String(),
+			Email:       user.Email,
+			FirstName:   user.FirstName,
+			LastName:    user.LastName,
+			Phone:       user.Phone,
+			Role:        string(user.Role),
+			Status:      string(user.Status),
+			IsActive:    user.IsActive,
+			CreatedAt:   user.CreatedAt,
+			UpdatedAt:   user.UpdatedAt,
+			LastLoginAt: user.LastLoginAt,
+		},
 		Restaurants: assignments,
 	}, nil
 }
@@ -756,11 +815,17 @@ func (uc *AdminUseCase) CreateUser(ctx context.Context, adminID uuid.UUID, input
 	// If creating a super_admin, use admin_users table
 	if input.Role == "super_admin" {
 		// Check uniqueness across both tables
-		adminExists, _ := uc.adminRepo.ExistsByEmail(ctx, email)
+		adminExists, adminExErr := uc.adminRepo.ExistsByEmail(ctx, email)
+		if adminExErr != nil {
+			return nil, errors.Wrap(adminExErr, "failed to check admin existence")
+		}
 		if adminExists {
 			return nil, errors.Conflict("user", "email", email)
 		}
-		userExists, _ := uc.userRepo.ExistsByEmail(ctx, email)
+		userExists, userExErr := uc.userRepo.ExistsByEmail(ctx, email)
+		if userExErr != nil {
+			return nil, errors.Wrap(userExErr, "failed to check user existence")
+		}
 		if userExists {
 			return nil, errors.Conflict("user", "email", email)
 		}
@@ -800,11 +865,17 @@ func (uc *AdminUseCase) CreateUser(ctx context.Context, adminID uuid.UUID, input
 	}
 
 	// Regular user creation
-	adminExists, _ := uc.adminRepo.ExistsByEmail(ctx, email)
+	adminExists, adminExErr := uc.adminRepo.ExistsByEmail(ctx, email)
+	if adminExErr != nil {
+		return nil, errors.Wrap(adminExErr, "failed to check admin existence")
+	}
 	if adminExists {
 		return nil, errors.Conflict("user", "email", email)
 	}
-	userExists, _ := uc.userRepo.ExistsByEmail(ctx, email)
+	userExists, userExErr := uc.userRepo.ExistsByEmail(ctx, email)
+	if userExErr != nil {
+		return nil, errors.Wrap(userExErr, "failed to check user existence")
+	}
 	if userExists {
 		return nil, errors.Conflict("user", "email", email)
 	}
@@ -932,22 +1003,29 @@ type RestaurantRoleAssignment struct {
 }
 
 // AssignUserRestaurants replaces all restaurant assignments for a user.
-func (uc *AdminUseCase) AssignUserRestaurants(ctx context.Context, adminID, userID uuid.UUID, input *AssignRestaurantsInput, ipAddress, userAgent string) error {
+func (uc *AdminUseCase) AssignUserRestaurants(ctx context.Context, adminID, userID uuid.UUID, input *AssignRestaurantsInput, ipAddress, userAgent string) error { //nolint:gocognit,gocyclo
 	user, err := uc.userRepo.GetByID(ctx, userID)
 	if err != nil {
 		return err
 	}
 
 	// Get current assignments
-	currentRestaurants, _ := uc.restaurantRepo.GetUserRestaurants(ctx, userID)
+	currentRestaurants, curRestErr := uc.restaurantRepo.GetUserRestaurants(ctx, userID)
+	if curRestErr != nil {
+		uc.log.Warn("failed to get current restaurant assignments", zap.Error(curRestErr))
+	}
 
 	// Remove all existing assignments
 	for _, r := range currentRestaurants {
-		_ = uc.restaurantRepo.RemoveStaff(ctx, r.ID, userID)
+		if removeErr := uc.restaurantRepo.RemoveStaff(ctx, r.ID, userID); removeErr != nil {
+			uc.log.Warn("failed to remove staff assignment", zap.Error(removeErr))
+		}
 		// Clear owner_id if this user was the owner
 		if r.OwnerID != nil && *r.OwnerID == userID {
 			r.OwnerID = nil
-			_ = uc.restaurantRepo.Update(ctx, r)
+			if updateErr := uc.restaurantRepo.Update(ctx, r); updateErr != nil {
+				uc.log.Warn("failed to clear restaurant owner_id", zap.Error(updateErr))
+			}
 		}
 	}
 
@@ -971,10 +1049,12 @@ func (uc *AdminUseCase) AssignUserRestaurants(ctx context.Context, adminID, user
 
 		// Backward compat: set owner_id if role is OWNER
 		if domain.StaffRole(a.Role) == domain.StaffRoleOwner {
-			restaurant, err := uc.restaurantRepo.GetByID(ctx, a.RestaurantID)
-			if err == nil {
+			restaurant, getErr := uc.restaurantRepo.GetByID(ctx, a.RestaurantID)
+			if getErr == nil {
 				restaurant.OwnerID = &userID
-				_ = uc.restaurantRepo.Update(ctx, restaurant)
+				if updateErr := uc.restaurantRepo.Update(ctx, restaurant); updateErr != nil {
+					uc.log.Warn("failed to update restaurant owner_id", zap.Error(updateErr))
+				}
 			}
 		}
 	}
@@ -1028,9 +1108,9 @@ func (uc *AdminUseCase) CreateImpersonationToken(ctx context.Context, adminID, r
 			return nil, err
 		}
 	} else {
-		staff, err := uc.restaurantRepo.GetStaff(ctx, restaurantID)
-		if err != nil {
-			return nil, err
+		staff, staffErr := uc.restaurantRepo.GetStaff(ctx, restaurantID)
+		if staffErr != nil {
+			return nil, staffErr
 		}
 		for _, s := range staff {
 			if s.Role == domain.StaffRoleOwner {
@@ -1097,8 +1177,8 @@ func (uc *AdminUseCase) UseImpersonationToken(ctx context.Context, tokenStr stri
 	}
 
 	// Mark token as used
-	if err := uc.impersonationRepo.MarkUsed(ctx, impToken.ID); err != nil {
-		uc.log.Error("failed to mark impersonation token as used", zap.Error(err))
+	if markErr := uc.impersonationRepo.MarkUsed(ctx, impToken.ID); markErr != nil {
+		uc.log.Error("failed to mark impersonation token as used", zap.Error(markErr))
 	}
 
 	// Generate a regular user access token
@@ -1144,14 +1224,14 @@ func (uc *AdminUseCase) GetDashboardStats(ctx context.Context) (*DashboardStats,
 	}
 	stats.TotalRestaurants = total
 
-	activeStatus := "active"
+	activeStatus := restaurantStatusActive
 	activeFilter := &domain.RestaurantFilter{Status: &activeStatus, PageSize: 1, Page: 1}
 	_, activeTotal, err := uc.restaurantRepo.List(ctx, activeFilter)
 	if err == nil {
 		stats.ActiveRestaurants = activeTotal
 	}
 
-	suspendedStatus := "suspended"
+	suspendedStatus := restaurantStatusSuspended
 	suspendedFilter := &domain.RestaurantFilter{Status: &suspendedStatus, PageSize: 1, Page: 1}
 	_, suspendedTotal, err := uc.restaurantRepo.List(ctx, suspendedFilter)
 	if err == nil {
@@ -1244,7 +1324,7 @@ func (uc *AdminUseCase) GetAccessStatus(ctx context.Context, restaurantID uuid.U
 }
 
 // logAudit creates an audit log entry asynchronously.
-func (uc *AdminUseCase) logAudit(ctx context.Context, adminID *uuid.UUID, action, targetType string, targetID *uuid.UUID, beforeState, afterState map[string]interface{}, ipAddress, userAgent string) {
+func (uc *AdminUseCase) logAudit(_ context.Context, adminID *uuid.UUID, action, targetType string, targetID *uuid.UUID, beforeState, afterState map[string]interface{}, ipAddress, userAgent string) {
 	go func() {
 		bgCtx := context.Background()
 		log := &domain.AuditLog{

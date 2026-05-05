@@ -34,8 +34,9 @@ spec:
                 sleep 2
               done
               ./migrate up
+              ./seed
               exit_code=$?
-              echo "Migration finished with exit code $exit_code. Signaling proxy to exit..."
+              echo "Migration and seed finished with exit code $exit_code. Signaling proxy to exit..."
               curl -X POST http://localhost:9091/quitquitquit
               exit $exit_code
           envFrom:

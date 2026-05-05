@@ -1,0 +1,74 @@
+{
+  "dashboard": {
+    "title": "Analyses du tableau de bord",
+    "subtitle": "Indicateurs de performance et insights pour {{restaurant}}",
+    "refresh": "Actualiser",
+    "exportCsv": "Exporter CSV",
+    "exporting": "Exportation...",
+    "exportFilename": "commandes",
+    "loadingAnalytics": "Chargement des analyses...",
+    "refreshing": "Actualisation...",
+    "noDataTitle": "Aucune donnée disponible",
+    "noDataSubtitle": "Essayez de sélectionner une autre période",
+    "charts": {
+      "revenueByCategory": "Revenus par catégorie",
+      "uncategorized": "Non catégorisé",
+      "noCategoryData": "Aucune donnée de catégorie disponible",
+      "revenueTrend": "Tendance des revenus",
+      "noRevenueData": "Aucune donnée de revenus disponible",
+      "revenue": "Revenus",
+      "orders": "Commandes",
+      "revenueByHour": "Revenus par heure",
+      "noHourlyData": "Aucune donnée horaire disponible",
+      "topSellingItems": "Articles les plus vendus",
+      "top": "Top {{count}}",
+      "revenueSubtitle": "Revenus et commandes dans le temps",
+      "noSalesData": "Aucune donnée de vente disponible",
+      "quantitySold": "{{count}} vendu(s)"
+    },
+    "dateRange": {
+      "today": "Aujourd'hui",
+      "last7Days": "7 derniers jours",
+      "last30Days": "30 derniers jours",
+      "thisWeek": "Cette semaine",
+      "thisMonth": "Ce mois-ci",
+      "to": "à",
+      "selectStart": "Sélectionner la date de début",
+      "selectEnd": "Sélectionner la date de fin"
+    },
+    "metrics": {
+      "totalRevenue": "Revenu total",
+      "totalOrders": "Commandes totales",
+      "avgOrderValue": "Valeur moyenne des commandes",
+      "tableOccupancy": "Occupation des tables",
+      "avgSessionTime": "Temps moyen de session",
+      "completionRate": "Taux de complétion",
+      "completed": "{{count}} terminées",
+      "ofTotal": "sur {{count}} au total",
+      "sessions": "{{count}} sessions",
+      "tables": "{{count}} tables",
+      "cancelled": "{{count}} annulées",
+      "min": "min"
+    },
+    "claimsWidget": {
+      "pendingClaims": "Réclamations en attente",
+      "highPriority": "{{count}} haute priorité",
+      "total": "{{count}} total",
+      "resolved": "{{count}} résolues"
+    },
+    "toast": {
+      "exported": "Commandes exportées avec succès"
+    },
+    "csv": {
+      "orderId": "ID Commande",
+      "createdAt": "Créée le",
+      "table": "Table",
+      "customer": "Client",
+      "status": "Statut",
+      "source": "Source",
+      "total": "Total",
+      "paymentMethod": "Moyen de paiement",
+      "paidAt": "Payée le"
+    }
+  }
+}

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import { Card, CardHeader, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -11,6 +12,7 @@ interface BusinessHoursEditorProps {
 }
 
 export function BusinessHoursEditor({ restaurantId }: BusinessHoursEditorProps) {
+  const { t } = useTranslation();
   const [hours, setHours] = useState<BusinessHour[]>(DEFAULT_BUSINESS_HOURS);
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -31,27 +33,17 @@ export function BusinessHoursEditor({ restaurantId }: BusinessHoursEditorProps) 
       }
     };
 
-    loadHours();
+    void loadHours();
   }, [restaurantId, fetchBusinessHours]);
 
   const handleToggleDay = (dayOfWeek: number) => {
     setHours((prev) =>
-      prev.map((h) =>
-        h.dayOfWeek === dayOfWeek ? { ...h, isOpen: !h.isOpen } : h
-      )
+      prev.map((h) => (h.dayOfWeek === dayOfWeek ? { ...h, isOpen: !h.isOpen } : h))
     );
   };
 
-  const handleTimeChange = (
-    dayOfWeek: number,
-    field: 'openTime' | 'closeTime',
-    value: string
-  ) => {
-    setHours((prev) =>
-      prev.map((h) =>
-        h.dayOfWeek === dayOfWeek ? { ...h, [field]: value } : h
-      )
-    );
+  const handleTimeChange = (dayOfWeek: number, field: 'openTime' | 'closeTime', value: string) => {
+    setHours((prev) => prev.map((h) => (h.dayOfWeek === dayOfWeek ? { ...h, [field]: value } : h)));
   };
 
   const handleSave = async () => {
@@ -68,7 +60,9 @@ export function BusinessHoursEditor({ restaurantId }: BusinessHoursEditorProps) 
 
   const handleCopyToAll = (sourceDay: number) => {
     const source = hours.find((h) => h.dayOfWeek === sourceDay);
-    if (!source) return;
+    if (!source) {
+      return;
+    }
 
     setHours((prev) =>
       prev.map((h) => ({
@@ -116,27 +110,31 @@ export function BusinessHoursEditor({ restaurantId }: BusinessHoursEditorProps) 
   return (
     <div className="space-y-6">
       <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold">Business Hours</h2>
+        <CardHeader
+          title={t('common.businessHours')}
+          action={
             <div className="flex gap-2">
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => handleApplyPreset('weekdays')}
+                onClick={() => {
+                  handleApplyPreset('weekdays');
+                }}
               >
                 Mon-Fri 9-5
               </Button>
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => handleApplyPreset('everyday')}
+                onClick={() => {
+                  handleApplyPreset('everyday');
+                }}
               >
                 Everyday 9-9
               </Button>
             </div>
-          </div>
-        </CardHeader>
+          }
+        />
         <CardContent>
           <div className="space-y-4">
             {hours.map((hour) => (
@@ -150,7 +148,11 @@ export function BusinessHoursEditor({ restaurantId }: BusinessHoursEditorProps) 
                 <div className="w-32 flex items-center gap-3">
                   <button
                     type="button"
-                    onClick={() => handleToggleDay(hour.dayOfWeek)}
+                    role="switch"
+                    aria-checked={hour.isOpen}
+                    onClick={() => {
+                      handleToggleDay(hour.dayOfWeek);
+                    }}
                     className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 ${
                       hour.isOpen ? 'bg-green-500' : 'bg-gray-200'
                     }`}
@@ -161,9 +163,7 @@ export function BusinessHoursEditor({ restaurantId }: BusinessHoursEditorProps) 
                       }`}
                     />
                   </button>
-                  <span className="font-medium text-gray-900">
-                    {DAY_NAMES[hour.dayOfWeek]}
-                  </span>
+                  <span className="font-medium text-gray-900">{DAY_NAMES[hour.dayOfWeek]}</span>
                 </div>
 
                 {/* Time inputs */}
@@ -173,18 +173,18 @@ export function BusinessHoursEditor({ restaurantId }: BusinessHoursEditorProps) 
                       <input
                         type="time"
                         value={hour.openTime}
-                        onChange={(e) =>
-                          handleTimeChange(hour.dayOfWeek, 'openTime', e.target.value)
-                        }
+                        onChange={(e) => {
+                          handleTimeChange(hour.dayOfWeek, 'openTime', e.target.value);
+                        }}
                         className="rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
                       />
                       <span className="text-gray-500">to</span>
                       <input
                         type="time"
                         value={hour.closeTime}
-                        onChange={(e) =>
-                          handleTimeChange(hour.dayOfWeek, 'closeTime', e.target.value)
-                        }
+                        onChange={(e) => {
+                          handleTimeChange(hour.dayOfWeek, 'closeTime', e.target.value);
+                        }}
                         className="rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
                       />
                     </div>
@@ -192,14 +192,16 @@ export function BusinessHoursEditor({ restaurantId }: BusinessHoursEditorProps) 
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => handleCopyToAll(hour.dayOfWeek)}
-                      title="Copy to all days"
+                      onClick={() => {
+                        handleCopyToAll(hour.dayOfWeek);
+                      }}
+                      title={t('common.copyToAll')}
                     >
-                      Copy to all
+                      {t('common.copyToAll')}
                     </Button>
                   </div>
                 ) : (
-                  <span className="text-gray-500">Closed</span>
+                  <span className="text-gray-500">{t('common.closed')}</span>
                 )}
               </div>
             ))}

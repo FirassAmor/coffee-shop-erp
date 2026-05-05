@@ -113,12 +113,49 @@ func (m *MockOrderRepository) RemoveItem(itemID uuid.UUID) error {
 	return args.Error(0)
 }
 
+func (m *MockOrderRepository) PromoteOrderToPreparing(itemID uuid.UUID) (*uuid.UUID, error) {
+	args := m.Called(itemID)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	v := args.Get(0).(uuid.UUID)
+	return &v, args.Error(1)
+}
+
+func (m *MockOrderRepository) PromoteOrderToReadyIfAllItemsDone(itemID uuid.UUID) (*uuid.UUID, error) {
+	args := m.Called(itemID)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	v := args.Get(0).(uuid.UUID)
+	return &v, args.Error(1)
+}
+
+func (m *MockOrderRepository) PromoteOrderToServedIfAllItemsServed(itemID uuid.UUID) (*uuid.UUID, error) {
+	args := m.Called(itemID)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	v := args.Get(0).(uuid.UUID)
+	return &v, args.Error(1)
+}
+
+func (m *MockOrderRepository) UpdateAllOrderItemsToStatus(orderID uuid.UUID, fromStatuses []domain.OrderItemStatus, toStatus domain.OrderItemStatus) error {
+	args := m.Called(orderID, fromStatuses, toStatus)
+	return args.Error(0)
+}
+
+func (m *MockOrderRepository) ConfirmOrders(ids []uuid.UUID) error {
+	args := m.Called(ids)
+	return args.Error(0)
+}
+
 func (m *MockOrderRepository) RequestBill(ctx context.Context, orderID uuid.UUID) error {
 	args := m.Called(ctx, orderID)
 	return args.Error(0)
 }
 
-func (m *MockOrderRepository) AcknowledgeBillRequest(ctx context.Context, orderID uuid.UUID, acknowledgedByID uuid.UUID) error {
+func (m *MockOrderRepository) AcknowledgeBillRequest(ctx context.Context, orderID, acknowledgedByID uuid.UUID) error {
 	args := m.Called(ctx, orderID, acknowledgedByID)
 	return args.Error(0)
 }
@@ -619,7 +656,7 @@ func TestOrderCancel_ReleasesTable(t *testing.T) {
 	tableRepo.On("SetCurrentOrder", tableID, (*uuid.UUID)(nil)).Return(nil)
 	tableRepo.On("UpdateStatus", tableID, domain.TableStatusAvailable).Return(nil)
 
-	err := uc.CancelWithReason(context.Background(), order.ID, "customer changed mind", nil)
+	err := uc.CancelWithReason(context.Background(), order.ID, "customer changed mind", nil, false)
 	require.NoError(t, err)
 
 	tableRepo.AssertCalled(t, "UpdateStatus", tableID, domain.TableStatusAvailable)
@@ -650,7 +687,7 @@ func TestOrderCancel_SkipsTableIfDifferentOrder(t *testing.T) {
 	orderRepo.On("UpdateStatus", order.ID, domain.OrderStatusCancelled).Return(nil)
 	tableRepo.On("GetByID", tableID).Return(occupiedTable, nil)
 
-	err := uc.CancelWithReason(context.Background(), order.ID, "test", nil)
+	err := uc.CancelWithReason(context.Background(), order.ID, "test", nil, false)
 	require.NoError(t, err)
 
 	// Table should NOT be released since it belongs to a different order
@@ -671,9 +708,9 @@ func TestOrderCancel_CannotCancelCompletedOrder(t *testing.T) {
 
 	orderRepo.On("GetByID", order.ID).Return(order, nil)
 
-	err := uc.CancelWithReason(context.Background(), order.ID, "test", nil)
+	err := uc.CancelWithReason(context.Background(), order.ID, "test", nil, false)
 	assert.Error(t, err)
-	assert.Contains(t, err.Error(), "cannot be cancelled")
+	assert.Contains(t, err.Error(), "cannot be canceled")
 
 	// No table operations
 	tableRepo.AssertNotCalled(t, "GetByID", mock.Anything)

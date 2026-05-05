@@ -8,14 +8,14 @@ import (
 
 // KitchenStation represents a station in the kitchen (e.g., "Grill", "Bar", "Desserts").
 type KitchenStation struct {
-	ID           uuid.UUID  `db:"id" json:"id"`
-	RestaurantID uuid.UUID  `db:"restaurant_id" json:"restaurant_id"`
-	Name         string     `db:"name" json:"name"`
-	DisplayOrder int        `db:"display_order" json:"display_order"`
-	Color        string     `db:"color" json:"color"`
-	IsActive     bool       `db:"is_active" json:"is_active"`
-	CreatedAt    time.Time  `db:"created_at" json:"created_at"`
-	UpdatedAt    time.Time  `db:"updated_at" json:"updated_at"`
+	ID           uuid.UUID `db:"id" json:"id"`
+	RestaurantID uuid.UUID `db:"restaurant_id" json:"restaurant_id"`
+	Name         string    `db:"name" json:"name"`
+	DisplayOrder int       `db:"display_order" json:"display_order"`
+	Color        string    `db:"color" json:"color"`
+	IsActive     bool      `db:"is_active" json:"is_active"`
+	CreatedAt    time.Time `db:"created_at" json:"created_at"`
+	UpdatedAt    time.Time `db:"updated_at" json:"updated_at"`
 
 	// Loaded via joins
 	CategoryIDs []uuid.UUID `db:"-" json:"category_ids,omitempty"`

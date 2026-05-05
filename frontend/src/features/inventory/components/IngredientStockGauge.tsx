@@ -1,4 +1,5 @@
 import { clsx } from 'clsx';
+import { useTranslation } from 'react-i18next';
 
 // ============================================================================
 // Types
@@ -34,6 +35,7 @@ export function IngredientStockGauge({
   showLabel = true,
   className,
 }: IngredientStockGaugeProps) {
+  const { t } = useTranslation();
   // Calculate a reasonable max for the gauge
   const maxDisplay = maxCapacity ?? Math.max(minimumAlertPortions * 2, portionsPerUnit * 5);
   const percentage = Math.min((currentPortions / maxDisplay) * 100, 100);
@@ -41,14 +43,11 @@ export function IngredientStockGauge({
 
   // Determine bar color based on stock level
   let barColor = 'bg-green-500';
-  let barBgColor = 'bg-green-50';
-  
+
   if (currentPortions === 0) {
     barColor = 'bg-red-500';
-    barBgColor = 'bg-red-50';
   } else if (currentPortions < minimumAlertPortions) {
     barColor = 'bg-yellow-500';
-    barBgColor = 'bg-yellow-50';
   }
 
   // Size variants
@@ -78,20 +77,15 @@ export function IngredientStockGauge({
       {showLabel && (
         <div className="flex items-center justify-between">
           <span className={clsx('text-gray-600 font-medium', sizes.text)}>
-            Stock Level
+            {t('inventory.stockLevel')}
           </span>
-          <span className={clsx('font-semibold', sizes.text)}>
-            {Math.round(percentage)}%
-          </span>
+          <span className={clsx('font-semibold', sizes.text)}>{Math.round(percentage)}%</span>
         </div>
       )}
 
       {/* Progress bar */}
       <div
-        className={clsx(
-          'relative w-full overflow-hidden rounded-full bg-gray-200',
-          sizes.bar
-        )}
+        className={clsx('relative w-full overflow-hidden rounded-full bg-gray-200', sizes.bar)}
         role="progressbar"
         aria-valuenow={currentPortions}
         aria-valuemin={0}
@@ -100,10 +94,7 @@ export function IngredientStockGauge({
       >
         {/* Fill */}
         <div
-          className={clsx(
-            'h-full transition-all duration-300 ease-out',
-            barColor
-          )}
+          className={clsx('h-full transition-all duration-300 ease-out', barColor)}
           style={{ width: `${percentage}%` }}
           data-testid="stock-gauge-fill"
         />
@@ -111,10 +102,7 @@ export function IngredientStockGauge({
         {/* Threshold marker */}
         {minimumAlertPortions > 0 && (
           <div
-            className={clsx(
-              'absolute top-0 h-full bg-gray-600',
-              sizes.marker
-            )}
+            className={clsx('absolute top-0 h-full bg-gray-600', sizes.marker)}
             style={{ left: `${thresholdPercent}%` }}
             data-testid="stock-gauge-threshold"
             aria-hidden="true"
@@ -126,11 +114,8 @@ export function IngredientStockGauge({
       <div className={clsx('flex items-center justify-between text-gray-500', sizes.text)}>
         <span>0</span>
         <span className="flex items-center gap-1">
-          <span
-            className="inline-block h-2 w-2 rounded-full bg-gray-600"
-            aria-hidden="true"
-          />
-          Alert ({minimumAlertPortions})
+          <span className="inline-block h-2 w-2 rounded-full bg-gray-600" aria-hidden="true" />
+          {t('inventory.alertAt', { count: minimumAlertPortions })}
         </span>
         <span>{maxDisplay}+</span>
       </div>

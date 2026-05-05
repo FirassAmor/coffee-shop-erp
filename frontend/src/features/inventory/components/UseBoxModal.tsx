@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Select } from '@/components/ui/Select';
 import { X, Package, AlertTriangle, Calculator } from 'lucide-react';
 import { useInventoryStore } from '@/store/inventoryStore';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
@@ -24,11 +26,11 @@ interface FormData {
 // Constants
 // ============================================================================
 
-const REASON_OPTIONS: { value: MovementReason; label: string }[] = [
-  { value: 'WASTE', label: 'Waste / Expired' },
-  { value: 'DAMAGED', label: 'Damaged' },
-  { value: 'THEFT', label: 'Theft / Missing' },
-  { value: 'CORRECTION', label: 'Inventory Correction' },
+const REASON_OPTIONS: { value: MovementReason; tKey: string }[] = [
+  { value: 'WASTE', tKey: 'inventory.useBoxReasonWaste' },
+  { value: 'DAMAGED', tKey: 'inventory.useBoxReasonDamaged' },
+  { value: 'THEFT', tKey: 'inventory.useBoxReasonTheft' },
+  { value: 'CORRECTION', tKey: 'inventory.useBoxReasonCorrection' },
 ];
 
 // ============================================================================
@@ -37,6 +39,7 @@ const REASON_OPTIONS: { value: MovementReason; label: string }[] = [
 
 export function UseBoxModal({ supply, onClose, onSuccess }: UseBoxModalProps) {
   const store = useInventoryStore();
+  const { t } = useTranslation();
 
   const [formData, setFormData] = useState<FormData>({
     boxes: 1,
@@ -72,12 +75,12 @@ export function UseBoxModal({ supply, onClose, onSuccess }: UseBoxModalProps) {
     e.preventDefault();
 
     if (formData.boxes <= 0) {
-      setError('Quantity must be at least 1');
+      setError(t('inventory.quantityMin1Error'));
       return;
     }
 
     if (isInvalidQuantity) {
-      setError(`Cannot use more than ${supply.currentBoxes} ${supply.unit}s`);
+      setError(t('inventory.cannotUseMoreThan', { count: supply.currentBoxes, unit: supply.unit }));
       return;
     }
 
@@ -100,8 +103,8 @@ export function UseBoxModal({ supply, onClose, onSuccess }: UseBoxModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="relative w-full max-w-md rounded-xl bg-white p-6 shadow-lg">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div className="relative w-full max-w-md rounded-xl bg-white p-6 shadow-lg max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="mb-6 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -109,7 +112,9 @@ export function UseBoxModal({ supply, onClose, onSuccess }: UseBoxModalProps) {
               <Package className="h-5 w-5 text-red-600" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-gray-900">Use {supply.unit}s</h2>
+              <h2 className="text-lg font-semibold text-gray-900">
+                {t('inventory.useUnitsTitle', { unit: supply.unit })}
+              </h2>
               <p className="text-sm text-gray-500">{supply.name}</p>
             </div>
           </div>
@@ -123,14 +128,14 @@ export function UseBoxModal({ supply, onClose, onSuccess }: UseBoxModalProps) {
 
         {/* Current Stock */}
         <div className="mb-6 rounded-lg bg-gray-50 p-4">
-          <div className="text-sm text-gray-500">Current Stock</div>
+          <div className="text-sm text-gray-500">{t('inventory.currentStockLabel')}</div>
           <div className="text-2xl font-bold text-gray-900">
             {supply.currentBoxes}
             <span className="ml-1 text-sm font-normal text-gray-500">{supply.unit}s</span>
           </div>
           {supply.itemsPerUnit && (
             <div className="text-sm text-gray-500">
-              ~{supply.currentBoxes * supply.itemsPerUnit} items
+              {t('inventory.itemsCount', { count: supply.currentBoxes * supply.itemsPerUnit })}
             </div>
           )}
         </div>
@@ -140,7 +145,8 @@ export function UseBoxModal({ supply, onClose, onSuccess }: UseBoxModalProps) {
           {/* Quantity */}
           <div>
             <label htmlFor="boxes" className="mb-1 block text-sm font-medium text-gray-700">
-              Quantity ({supply.unit}s to use) <span className="text-red-500">*</span>
+              {t('inventory.quantityToUseLabel', { unit: supply.unit })}{' '}
+              <span className="text-red-500">*</span>
             </label>
             <input
               id="boxes"
@@ -148,7 +154,9 @@ export function UseBoxModal({ supply, onClose, onSuccess }: UseBoxModalProps) {
               min="1"
               max={supply.currentBoxes}
               value={formData.boxes}
-              onChange={(e) => handleChange('boxes', Number.parseInt(e.target.value, 10) || 0)}
+              onChange={(e) => {
+                handleChange('boxes', Number.parseInt(e.target.value, 10) || 0);
+              }}
               className={`w-full rounded-lg border px-4 py-2 focus:outline-none focus:ring-1 ${
                 isInvalidQuantity
                   ? 'border-red-300 focus:border-red-500 focus:ring-red-500'
@@ -157,7 +165,10 @@ export function UseBoxModal({ supply, onClose, onSuccess }: UseBoxModalProps) {
             />
             {isInvalidQuantity && (
               <p className="mt-1 text-xs text-red-600">
-                Cannot exceed current stock of {supply.currentBoxes} {supply.unit}s
+                {t('inventory.cannotExceedStock', {
+                  count: supply.currentBoxes,
+                  unit: supply.unit,
+                })}
               </p>
             )}
           </div>
@@ -165,14 +176,16 @@ export function UseBoxModal({ supply, onClose, onSuccess }: UseBoxModalProps) {
           {/* Quick Select */}
           <fieldset className="border-0 p-0 m-0">
             <legend className="mb-2 block text-sm font-medium text-gray-700">
-              Quick Select
+              {t('inventory.quickSelect')}
             </legend>
             <div className="flex flex-wrap gap-2">
               {[1, 2, 5, 10].map((num) => (
                 <button
                   key={num}
                   type="button"
-                  onClick={() => handleQuickSelect(num)}
+                  onClick={() => {
+                    handleQuickSelect(num);
+                  }}
                   disabled={num > supply.currentBoxes}
                   className={`rounded-lg px-3 py-1 text-sm font-medium ${
                     formData.boxes === num
@@ -185,7 +198,9 @@ export function UseBoxModal({ supply, onClose, onSuccess }: UseBoxModalProps) {
               ))}
               <button
                 type="button"
-                onClick={() => handleQuickSelect(supply.currentBoxes)}
+                onClick={() => {
+                  handleQuickSelect(supply.currentBoxes);
+                }}
                 className={`rounded-lg px-3 py-1 text-sm font-medium ${
                   formData.boxes === supply.currentBoxes
                     ? 'bg-red-600 text-white'
@@ -228,10 +243,10 @@ export function UseBoxModal({ supply, onClose, onSuccess }: UseBoxModalProps) {
                   }`}
                 >
                   {willBeOutOfStock
-                    ? 'Warning: This will empty your stock!'
+                    ? t('inventory.stockWillBeEmpty')
                     : willBeLowStock
-                      ? 'Warning: Stock will be below minimum!'
-                      : 'Stock Preview'}
+                      ? t('inventory.stockWillBeBelowMin')
+                      : t('inventory.stockPreviewTitle')}
                 </div>
                 <div
                   className={`space-y-1 text-sm ${
@@ -243,12 +258,16 @@ export function UseBoxModal({ supply, onClose, onSuccess }: UseBoxModalProps) {
                   }`}
                 >
                   <div className="flex justify-between">
-                    <span>Current stock:</span>
-                    <span>{supply.currentBoxes} {supply.unit}s</span>
+                    <span>{t('inventory.currentStockColonLabel')}</span>
+                    <span>
+                      {supply.currentBoxes} {supply.unit}s
+                    </span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Using:</span>
-                    <span className="text-red-600">-{formData.boxes} {supply.unit}s</span>
+                    <span>{t('inventory.usingLabel')}</span>
+                    <span className="text-red-600">
+                      -{formData.boxes} {supply.unit}s
+                    </span>
                   </div>
                   <div
                     className={`flex justify-between border-t pt-1 font-medium ${
@@ -259,13 +278,17 @@ export function UseBoxModal({ supply, onClose, onSuccess }: UseBoxModalProps) {
                           : 'border-blue-200'
                     }`}
                   >
-                    <span>New stock:</span>
-                    <span>{Math.max(0, newBoxes)} {supply.unit}s</span>
+                    <span>{t('inventory.newStockLabel')}</span>
+                    <span>
+                      {Math.max(0, newBoxes)} {supply.unit}s
+                    </span>
                   </div>
                   {newItems !== null && (
                     <div className="flex justify-between opacity-75">
-                      <span>Estimated items:</span>
-                      <span>~{Math.max(0, newItems)} items</span>
+                      <span>{t('inventory.estimatedItemsLabel')}</span>
+                      <span>
+                        ~{Math.max(0, newItems)} {t('inventory.itemsSuffix')}
+                      </span>
                     </div>
                   )}
                 </div>
@@ -276,31 +299,34 @@ export function UseBoxModal({ supply, onClose, onSuccess }: UseBoxModalProps) {
           {/* Reason */}
           <div>
             <label htmlFor="reason" className="mb-1 block text-sm font-medium text-gray-700">
-              Reason <span className="text-red-500">*</span>
+              {t('common.reasonLabel')} <span className="text-red-500">*</span>
             </label>
-            <select
+            <Select
               id="reason"
               value={formData.reason}
-              onChange={(e) => handleChange('reason', e.target.value as MovementReason)}
-              className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+              onChange={(e) => {
+                handleChange('reason', e.target.value as MovementReason);
+              }}
             >
               {REASON_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {option.label}
+                  {t(option.tKey)}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Notes */}
           <div>
             <label htmlFor="notes" className="mb-1 block text-sm font-medium text-gray-700">
-              Notes (optional)
+              {t('common.noteOptional')}
             </label>
             <textarea
               id="notes"
               value={formData.notes}
-              onChange={(e) => handleChange('notes', e.target.value)}
+              onChange={(e) => {
+                handleChange('notes', e.target.value);
+              }}
               placeholder="e.g., Found damaged during inventory check"
               rows={2}
               className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
@@ -315,26 +341,26 @@ export function UseBoxModal({ supply, onClose, onSuccess }: UseBoxModalProps) {
           )}
 
           {/* Actions */}
-          <div className="flex gap-3 pt-2">
+          <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+              className="w-full rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 sm:w-auto"
             >
-              Cancel
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
               disabled={isSubmitting || formData.boxes <= 0 || isInvalidQuantity}
-              className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50 sm:w-auto"
             >
               {isSubmitting ? (
                 <>
                   <LoadingSpinner size="sm" />
-                  Processing...
+                  {t('inventory.processingDots')}
                 </>
               ) : (
-                <>Use {formData.boxes} {supply.unit}{formData.boxes !== 1 ? 's' : ''}</>
+                <>{t('inventory.useConfirmBtn', { count: formData.boxes, unit: supply.unit })}</>
               )}
             </button>
           </div>

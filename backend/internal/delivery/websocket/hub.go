@@ -17,20 +17,20 @@ type MessageType string
 
 const (
 	// Message types
-	MessageTypeOrderCreated       MessageType = "order.created"
-	MessageTypeOrderUpdated       MessageType = "order.updated"
-	MessageTypeOrderStatusChanged MessageType = "order.status_changed"
-	MessageTypeItemStatusChanged  MessageType = "item.status_changed"
-	MessageTypeTableStatusChanged MessageType = "table.status_changed"
-	MessageTypeStockUpdated           MessageType = "stock.updated"
-	MessageTypeNotificationCreated    MessageType = "notification.created"
-	MessageTypeNotificationRead       MessageType = "notification.read"
-	MessageTypeBillRequested          MessageType = "bill_requested"
-	MessageTypeBillAcknowledged       MessageType = "bill_acknowledged"
-	MessageTypeWaiterRequested        MessageType = "waiter.requested"
-	MessageTypeWaiterAcknowledged     MessageType = "waiter.acknowledged"
-	MessageTypePing                   MessageType = "ping"
-	MessageTypePong                   MessageType = "pong"
+	MessageTypeOrderCreated        MessageType = "order.created"
+	MessageTypeOrderUpdated        MessageType = "order.updated"
+	MessageTypeOrderStatusChanged  MessageType = "order.status_changed"
+	MessageTypeItemStatusChanged   MessageType = "item.status_changed"
+	MessageTypeTableStatusChanged  MessageType = "table.status_changed"
+	MessageTypeStockUpdated        MessageType = "stock.updated"
+	MessageTypeNotificationCreated MessageType = "notification.created"
+	MessageTypeNotificationRead    MessageType = "notification.read"
+	MessageTypeBillRequested       MessageType = "bill_requested"
+	MessageTypeBillAcknowledged    MessageType = "bill_acknowledged"
+	MessageTypeWaiterRequested     MessageType = "waiter.requested"
+	MessageTypeWaiterAcknowledged  MessageType = "waiter.acknowledged"
+	MessageTypePing                MessageType = "ping"
+	MessageTypePong                MessageType = "pong"
 )
 
 // Message represents a WebSocket message.
@@ -71,6 +71,9 @@ type Hub struct {
 	// Shutdown channel
 	shutdown chan struct{}
 
+	// Heartbeat ticker (30-second ping to keep connections alive)
+	pingTicker *time.Ticker
+
 	// Logger
 	log *zap.Logger
 
@@ -80,8 +83,8 @@ type Hub struct {
 
 // BroadcastMessage represents a message to be broadcast.
 type BroadcastMessage struct {
-	RestaurantID string
-	Message      []byte
+	RestaurantID  string
+	Message       []byte
 	ExcludeClient *Client
 }
 
@@ -94,12 +97,15 @@ func NewHub(log *zap.Logger) *Hub {
 		register:    make(chan *Client),
 		unregister:  make(chan *Client),
 		shutdown:    make(chan struct{}),
+		pingTicker:  time.NewTicker(30 * time.Second),
 		log:         log,
 	}
 }
 
 // Run starts the hub's main loop.
 func (h *Hub) Run() {
+	defer h.pingTicker.Stop()
+
 	for {
 		select {
 		case <-h.shutdown:
@@ -115,6 +121,39 @@ func (h *Hub) Run() {
 
 		case message := <-h.broadcast:
 			h.broadcastMessage(message)
+
+		case <-h.pingTicker.C:
+			h.pingAllClients()
+		}
+	}
+}
+
+// pingAllClients sends a ping message to every connected client to keep connections alive.
+func (h *Hub) pingAllClients() {
+	pingMsg := Message{
+		Type:      MessageTypePing,
+		Payload:   json.RawMessage(`{}`),
+		Timestamp: time.Now().UTC(),
+	}
+
+	msgBytes, err := json.Marshal(pingMsg)
+	if err != nil {
+		h.log.Error("failed to marshal ping message", zap.Error(err))
+		return
+	}
+
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+
+	for _, clients := range h.clients {
+		for client := range clients {
+			select {
+			case client.Send <- msgBytes:
+			default:
+				go func(c *Client) {
+					h.unregister <- c
+				}(client)
+			}
 		}
 	}
 }
@@ -333,6 +372,7 @@ func (h *Hub) unregisterClient(client *Client) {
 	}
 }
 
+//nolint:gocognit // complex broadcast routing requires many checks
 func (h *Hub) broadcastMessage(message *BroadcastMessage) {
 	h.mu.RLock()
 	defer h.mu.RUnlock()

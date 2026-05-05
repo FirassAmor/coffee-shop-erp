@@ -4,6 +4,7 @@ import {
   getDashboardAnalytics,
   exportOrders,
   type DashboardAnalytics,
+  type CsvTranslations,
 } from '@/services/analyticsService';
 import { startOfDay, endOfDay, subDays } from 'date-fns';
 
@@ -23,7 +24,7 @@ interface AnalyticsState {
   setRestaurantId: (id: string | null) => void;
   fetchAnalytics: () => Promise<void>;
   setDateRange: (startDate: Date, endDate: Date) => void;
-  exportOrders: () => Promise<void>;
+  exportOrders: (filePrefix?: string, translations?: CsvTranslations) => Promise<void>;
 }
 
 export const useAnalyticsStore = create<AnalyticsState>()(
@@ -45,23 +46,18 @@ export const useAnalyticsStore = create<AnalyticsState>()(
 
       fetchAnalytics: async () => {
         const { restaurantId, startDate, endDate } = get();
-        if (!restaurantId) return;
+        if (!restaurantId) {
+          return;
+        }
 
         set({ loading: true, error: null });
 
         try {
-          const analytics = await getDashboardAnalytics(
-            restaurantId,
-            startDate,
-            endDate
-          );
+          const analytics = await getDashboardAnalytics(restaurantId, startDate, endDate);
           set({ analytics, loading: false });
         } catch (error) {
           set({
-            error:
-              error instanceof Error
-                ? error.message
-                : 'Failed to fetch analytics',
+            error: error instanceof Error ? error.message : 'Failed to fetch analytics',
             loading: false,
           });
         }
@@ -69,16 +65,16 @@ export const useAnalyticsStore = create<AnalyticsState>()(
 
       setDateRange: (startDate, endDate) => {
         set({ startDate, endDate });
-        get().fetchAnalytics();
+        void get().fetchAnalytics();
       },
 
-      exportOrders: async () => {
+      exportOrders: async (filePrefix?: string, translations?: CsvTranslations) => {
         const { restaurantId, startDate, endDate } = get();
         if (!restaurantId) {
           throw new Error('No restaurant selected');
         }
 
-        await exportOrders(restaurantId, startDate, endDate);
+        await exportOrders(restaurantId, startDate, endDate, filePrefix, translations);
       },
     }),
     { name: 'analytics-store' }

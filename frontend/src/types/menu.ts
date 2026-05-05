@@ -156,8 +156,11 @@ export interface UpdateOptionInput {
 // ============================================================================
 
 export interface RecipeIngredient {
-  ingredientId: string;
-  ingredientName: string;
+  ingredient: {
+    id: string;
+    name: string;
+    currentPortions: number;
+  };
   portionsRequired: number;
   isOptional: boolean;
 }

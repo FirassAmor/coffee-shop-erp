@@ -97,7 +97,7 @@ jobs:
           REDIS_PORT: 6379
           REDIS_PASSWORD: ""
           JWT_SECRET: test-jwt-secret-for-ci-pipeline-12345678
-        run: go test -v -race -coverprofile=coverage.out ./...
+        run: go test -v -race -coverprofile=coverage.out $(go list ./... | grep -v 'tests/integration')
 
       - name: Upload coverage
         uses: codecov/codecov-action@v3

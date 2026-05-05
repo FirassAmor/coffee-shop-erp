@@ -16,15 +16,8 @@ interface UseQRCodeResult {
   copyToClipboard: () => Promise<void>;
 }
 
-export function useQRCode(
-  data: string | null,
-  options: UseQRCodeOptions = {}
-): UseQRCodeResult {
-  const {
-    size = 300,
-    color = '#1a1a1a',
-    backgroundColor = '#ffffff',
-  } = options;
+export function useQRCode(data: string | null, options: UseQRCodeOptions = {}): UseQRCodeResult {
+  const { size = 300, color = '#1a1a1a', backgroundColor = '#ffffff' } = options;
 
   const [dataUrl, setDataUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -57,7 +50,7 @@ export function useQRCode(
     } finally {
       setLoading(false);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- version triggers manual regeneration
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- version triggers manual regeneration
   }, [data, size, color, backgroundColor, version]);
 
   useEffect(() => {
@@ -88,9 +81,7 @@ export function useQRCode(
 
     const response = await fetch(dataUrl);
     const blob = await response.blob();
-    await navigator.clipboard.write([
-      new ClipboardItem({ 'image/png': blob }),
-    ]);
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
   };
 
   return { dataUrl, loading, error, regenerate, download, copyToClipboard };
