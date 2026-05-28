@@ -58,11 +58,13 @@ func (c *DatabaseConfig) DSN() string {
 
 // RedisConfig holds Redis connection settings.
 type RedisConfig struct {
+	URL      string
 	Host     string
 	Port     int
 	Password string
 	DB       int
 	PoolSize int
+	UseTLS   bool
 }
 
 // Addr returns the Redis address.
@@ -135,11 +137,13 @@ func Load() (*Config, error) {
 			QueryTimeout:    getEnvDuration("DB_QUERY_TIMEOUT", 5*time.Second),
 		},
 		Redis: RedisConfig{
+			URL:      getEnv("REDIS_URL", ""),
 			Host:     getEnv("REDIS_HOST", "localhost"),
 			Port:     getEnvInt("REDIS_PORT", 6379),
 			Password: getEnv("REDIS_PASSWORD", ""),
 			DB:       getEnvInt("REDIS_DB", 0),
 			PoolSize: getEnvInt("REDIS_POOL_SIZE", 10),
+			UseTLS:   getEnvBool("REDIS_TLS", false),
 		},
 		JWT: JWTConfig{
 			Secret:            getEnv("JWT_SECRET", ""),

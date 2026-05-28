@@ -1,7 +1,7 @@
 # Coffee Shop ERP - Makefile
 # Common commands for development, testing, and deployment
 
-.PHONY: help setup dev dev-backend dev-frontend stop clean test test-backend test-frontend lint lint-backend lint-frontend migrate-up migrate-down migrate-create seed build docker-build docker-up docker-down logs check-local-deps dev-local dev-local-stop
+.PHONY: help setup dev dev-backend dev-frontend stop clean test test-backend test-frontend lint lint-backend lint-frontend migrate-up migrate-down migrate-create seed build docker-build docker-up docker-down logs check-local-deps dev-local dev-local-stop test-e2e test-e2e-headed test-e2e-demo-fr
 
 # Default target
 .DEFAULT_GOAL := help
@@ -143,6 +143,14 @@ test-frontend-coverage: ## Run frontend tests with coverage
 test-e2e: ## Run end-to-end tests
 	@echo "${CYAN}Running E2E tests...${NC}"
 	@cd $(FRONTEND_DIR) && npm run test:e2e
+
+test-e2e-headed: ## Run end-to-end tests in headed mode (visible browser)
+	@echo "${CYAN}Running E2E tests in headed mode...${NC}"
+	@cd $(FRONTEND_DIR) && npm run test:e2e:headed
+
+test-e2e-demo-fr: ## Run French menu creation demo test in headed mode
+	@echo "${CYAN}Running French demo E2E test in headed mode...${NC}"
+	@cd $(FRONTEND_DIR) && npm run test:e2e:demo:fr
 
 test-integration: ## Run integration tests
 	@echo "${CYAN}Running integration tests...${NC}"
