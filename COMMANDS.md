@@ -136,6 +136,21 @@ docker compose exec frontend npm run type-check
 docker compose exec frontend npm run build
 ```
 
+### E2E (Visible Browser Demo)
+
+```bash
+# From repo root (recommended)
+make test-e2e-headed
+make test-e2e-demo-fr
+
+# Or from frontend/
+npm run test:e2e:headed
+npm run test:e2e:demo:fr
+
+# Interactive Playwright debug mode (step through)
+npm run test:e2e:demo:fr:debug
+```
+
 ## Troubleshooting
 
 ### Port already in use

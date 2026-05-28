@@ -1,0 +1,80 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e2]:
+  - link "Skip to main content" [ref=e3] [cursor=pointer]:
+    - /url: "#main-content"
+  - main [ref=e4]:
+    - generic [ref=e5]:
+      - complementary [ref=e7]:
+        - generic [ref=e8]:
+          - generic [ref=e9]:
+            - img [ref=e11]
+            - generic [ref=e13]:
+              - heading "Super Admin" [level=1] [ref=e14]
+              - paragraph [ref=e15]: Platform
+          - generic [ref=e16]:
+            - generic [ref=e18]: A
+            - paragraph [ref=e19]: admin@yourplatform.com
+        - navigation [ref=e20]:
+          - link "Tableau de bord" [ref=e21] [cursor=pointer]:
+            - /url: /admin/dashboard
+            - img [ref=e23]
+            - text: Tableau de bord
+          - link "Restaurants" [ref=e25] [cursor=pointer]:
+            - /url: /admin/restaurants
+            - img [ref=e28]
+            - text: Restaurants
+          - link "Utilisateurs" [ref=e30] [cursor=pointer]:
+            - /url: /admin/users
+            - img [ref=e32]
+            - text: Utilisateurs
+          - link "Journaux d'audit" [ref=e34] [cursor=pointer]:
+            - /url: /admin/audit-logs
+            - img [ref=e36]
+            - text: Journaux d'audit
+        - button "Se déconnecter" [ref=e39] [cursor=pointer]:
+          - img [ref=e41]
+          - text: Se déconnecter
+      - generic [ref=e43]:
+        - generic [ref=e44]:
+          - generic [ref=e45]:
+            - img [ref=e47]
+            - generic [ref=e49]: Super Admin
+          - generic [ref=e50]:
+            - generic [ref=e52]: A
+            - generic [ref=e53]: admin@yourplatform.com
+          - button "FR" [ref=e55] [cursor=pointer]:
+            - generic [ref=e56]: 🇫🇷
+            - generic [ref=e57]: FR
+        - main [ref=e58]:
+          - generic [ref=e59]:
+            - generic [ref=e60]:
+              - generic [ref=e61]:
+                - heading "Restaurants" [level=1] [ref=e62]
+                - paragraph [ref=e63]: Gérer tous les restaurants de la plateforme
+              - button "Créer un restaurant" [ref=e64] [cursor=pointer]
+            - generic [ref=e65]:
+              - textbox "Rechercher des restaurants..." [active] [ref=e66]: Maison du Cafe
+              - generic [ref=e67]:
+                - button "Tous les statuts" [ref=e68] [cursor=pointer]
+                - img
+                - combobox [ref=e69]
+            - table [ref=e72]:
+              - rowgroup [ref=e73]:
+                - row "Nom Propriétaire Statut Accès Forfait Créé" [ref=e74]:
+                  - columnheader "Nom" [ref=e75]
+                  - columnheader "Propriétaire" [ref=e76]
+                  - columnheader "Statut" [ref=e77]
+                  - columnheader "Accès" [ref=e78]
+                  - columnheader "Forfait" [ref=e79]
+                  - columnheader "Créé" [ref=e80]
+                  - columnheader [ref=e81]
+              - rowgroup [ref=e82]:
+                - row "Aucun restaurant trouvé" [ref=e83]:
+                  - cell "Aucun restaurant trouvé" [ref=e84]
+  - generic [ref=e85]:
+    - img [ref=e87]
+    - button "Open Tanstack query devtools" [ref=e135] [cursor=pointer]:
+      - img [ref=e136]
+```
