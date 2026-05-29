@@ -219,7 +219,7 @@ function IngredientRow({
                     setShowMenu(false);
                   }}
                 />
-                <div className="absolute right-0 z-20 mt-1 w-32 rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
+                <div className="absolute right-0 bottom-full z-20 mb-1 w-32 rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
                   <button
                     onClick={() => {
                       onEdit(ingredient);

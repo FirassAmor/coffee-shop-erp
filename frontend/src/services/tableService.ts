@@ -165,8 +165,13 @@ export const tableService = {
     return response.data;
   },
 
-  async getStats(): Promise<OccupancyStats> {
-    const response = await api.get<{ stats: OccupancyStats }>('/tables/stats');
+  async getStats(restaurantId?: string): Promise<OccupancyStats> {
+    const params = new URLSearchParams();
+    if (restaurantId) {
+      params.append('restaurant_id', restaurantId);
+    }
+    const query = params.toString() ? `?${params.toString()}` : '';
+    const response = await api.get<{ stats: OccupancyStats }>(`/tables/stats${query}`);
     return response.data.stats;
   },
 

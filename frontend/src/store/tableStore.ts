@@ -34,6 +34,7 @@ interface TableState {
   isDownloading: boolean;
   error: string | null;
   total: number;
+  restaurantId: string | null;
 
   // CRUD Actions
   fetchTables: (restaurantId: string) => Promise<void>;
@@ -97,21 +98,22 @@ export const useTableStore = create<TableState>()(
       isDownloading: false,
       error: null,
       total: 0,
+      restaurantId: null,
 
       // ======================================================================
       // CRUD Actions
       // ======================================================================
 
       fetchTables: async (restaurantId: string) => {
-        set({ isLoading: true, error: null });
+        // Set restaurantId synchronously so fetchStats() called immediately after has access to it
+        set({ isLoading: true, error: null, restaurantId });
         try {
           const response = await tableService.list({
             restaurantId,
           });
           set({
             tables: response.tables,
-            // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-            total: response.total ?? 0,
+            total: response.tables.length,
             isLoading: false,
           });
         } catch (error) {
@@ -384,7 +386,8 @@ export const useTableStore = create<TableState>()(
       fetchStats: async () => {
         set({ statsLoading: true });
         try {
-          const stats = await tableService.getStats();
+          const restaurantId = get().restaurantId ?? undefined;
+          const stats = await tableService.getStats(restaurantId);
           set({ occupancyStats: stats, statsLoading: false });
         } catch (error) {
           const message = error instanceof Error ? error.message : 'Failed to fetch stats';

@@ -188,7 +188,8 @@ export const useInventoryStore = create<InventoryState>()(
         }));
 
         try {
-          await ingredientService.delete(id);
+          const restaurantId = get().restaurantId;
+          await ingredientService.delete(id, restaurantId ?? undefined);
         } catch (error) {
           set({ ingredients: previousIngredients });
           const message = error instanceof Error ? error.message : 'Failed to delete ingredient';
@@ -358,7 +359,8 @@ export const useInventoryStore = create<InventoryState>()(
         }));
 
         try {
-          await supplyService.delete(id);
+          const restaurantId = get().restaurantId;
+          await supplyService.delete(id, restaurantId ?? undefined);
         } catch (error) {
           set({ supplies: previousSupplies });
           const message = error instanceof Error ? error.message : 'Failed to delete supply';

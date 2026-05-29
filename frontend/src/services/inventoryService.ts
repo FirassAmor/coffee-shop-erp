@@ -69,8 +69,14 @@ class IngredientService {
     return response.data.data;
   }
 
-  async delete(id: string): Promise<void> {
-    await api.delete(`${this.basePath}/${id}`);
+  async delete(id: string, restaurantId?: string): Promise<void> {
+    const params = new URLSearchParams();
+    if (restaurantId) {
+      params.append('restaurantId', restaurantId);
+    }
+    const query = params.toString();
+    const url = query ? `${this.basePath}/${id}?${query}` : `${this.basePath}/${id}`;
+    await api.delete(url);
   }
 
   async addStock(id: string, input: AddStockInput): Promise<Ingredient> {
@@ -142,8 +148,14 @@ class SupplyService {
     return response.data.data;
   }
 
-  async delete(id: string): Promise<void> {
-    await api.delete(`${this.basePath}/${id}`);
+  async delete(id: string, restaurantId?: string): Promise<void> {
+    const params = new URLSearchParams();
+    if (restaurantId) {
+      params.append('restaurantId', restaurantId);
+    }
+    const query = params.toString();
+    const url = query ? `${this.basePath}/${id}?${query}` : `${this.basePath}/${id}`;
+    await api.delete(url);
   }
 
   async addBoxes(id: string, input: AddBoxesInput): Promise<Supply> {

@@ -32,6 +32,7 @@
     "noUncheckedIndexedAccess": true,
     "noImplicitOverride": true,
     "noPropertyAccessFromIndexSignature": true,
+    "ignoreDeprecations": "6.0",
 
     /* Path Aliases */
     "baseUrl": ".",

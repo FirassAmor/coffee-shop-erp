@@ -1202,6 +1202,25 @@ func (h *InventoryDashboardHandler) Get(c *gin.Context) {
 
 // getRestaurantIDFromContext extracts restaurant ID from context.
 func getRestaurantIDFromContext(c *gin.Context) (uuid.UUID, error) {
+	// Prefer explicit request scope (query or header) so UI restaurant switch works.
+	if id := c.Query("restaurant_id"); id != "" {
+		if restaurantID, err := uuid.Parse(id); err == nil {
+			return restaurantID, nil
+		}
+	}
+
+	if id := c.Query("restaurantId"); id != "" {
+		if restaurantID, err := uuid.Parse(id); err == nil {
+			return restaurantID, nil
+		}
+	}
+
+	if id := c.GetHeader("X-Restaurant-ID"); id != "" {
+		if restaurantID, err := uuid.Parse(id); err == nil {
+			return restaurantID, nil
+		}
+	}
+
 	// Get from context (set by auth/tenant middleware from JWT claims)
 	if id, exists := c.Get("restaurant_id"); exists {
 		if restaurantID, ok := id.(uuid.UUID); ok {

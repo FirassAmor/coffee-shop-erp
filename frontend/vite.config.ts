@@ -23,7 +23,7 @@ export default defineConfig({
 
   // Development server
   server: {
-    port: 5173,
+    port: 3003,
     host: true, // Listen on all addresses (needed for Docker)
     watch: {
       // Required for HMR inside Docker on Windows — native fs events don't work

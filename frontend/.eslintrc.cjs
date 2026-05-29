@@ -1,7 +1,7 @@
 // @ts-check
-const path = require('path');
+/// <reference types="node" />
 
-/** @type {import('eslint').Linter.Config} */
+/** @type {import('@typescript-eslint/utils').TSESLint.Linter.Config} */
 module.exports = {
   root: true,
   env: {
@@ -18,18 +18,12 @@ module.exports = {
     'plugin:react-hooks/recommended',
     'prettier',
   ],
-  ignorePatterns: [
-    'dist',
-    'node_modules',
-    '*.config.js',
-    '*.config.ts',
-    'src/locales/**',
-  ],
+  ignorePatterns: ['dist', 'node_modules', '*.config.js', '*.config.ts', 'src/locales/**'],
   parser: '@typescript-eslint/parser',
   parserOptions: {
     ecmaVersion: 'latest',
     sourceType: 'module',
-    project: ['./tsconfig.json', './tsconfig.node.json'],
+    project: ['./tsconfig.json', './tsconfig.node.json', './tsconfig.e2e.json'],
     tsconfigRootDir: __dirname,
   },
   plugins: ['react-refresh', '@typescript-eslint', 'react', 'react-hooks'],
@@ -46,13 +40,19 @@ module.exports = {
         '@typescript-eslint/no-non-null-assertion': 'off',
       },
     },
+    {
+      // Playwright E2E specs
+      files: ['e2e/**/*.spec.ts', 'e2e/**/*.ts'],
+      rules: {
+        'no-console': 'off',
+        '@typescript-eslint/no-non-null-assertion': 'off',
+        '@typescript-eslint/no-floating-promises': 'off',
+      },
+    },
   ],
   rules: {
     // React rules
-    'react-refresh/only-export-components': [
-      'warn',
-      { allowConstantExport: true },
-    ],
+    'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
     'react/prop-types': 'off',
     'react/display-name': 'off',
 
@@ -64,10 +64,7 @@ module.exports = {
         varsIgnorePattern: '^_',
       },
     ],
-    '@typescript-eslint/consistent-type-imports': [
-      'error',
-      { prefer: 'type-imports' },
-    ],
+    '@typescript-eslint/consistent-type-imports': ['error', { prefer: 'type-imports' }],
     '@typescript-eslint/no-explicit-any': 'error',
     '@typescript-eslint/explicit-function-return-type': 'off',
     '@typescript-eslint/explicit-module-boundary-types': 'off',
