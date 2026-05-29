@@ -286,6 +286,7 @@ Notes:
 - Do not use `flyctl auth token` for GitHub Actions. That token can require interactive discharge and fail in CI.
 - App-scoped deploy tokens (`fly tokens create deploy --app ...`) only work for one app and will fail with `unauthorized` on the other app.
 - After creating the new token, update the repository secret `FLY_API_TOKEN` and re-run the workflow.
+- Optional (least privilege): use two secrets, `FLY_API_TOKEN_BACKEND` and `FLY_API_TOKEN_FRONTEND`, each created with `fly tokens create deploy --app ...` for its own app.
 
 ### 2) Use the Deploy Button
 
