@@ -275,15 +275,16 @@ After first setup, you can deploy from GitHub UI with one click.
 Repository -> Settings -> Secrets and variables -> Actions -> New repository secret
 
 - Name: `FLY_API_TOKEN`
-- Value: output of a CI deploy token command:
+- Value: output of an org-scoped CI token command:
 
 ```bash
-fly tokens create deploy -x 720h
+fly tokens create org --org personal -x 720h
 ```
 
 Notes:
 
 - Do not use `flyctl auth token` for GitHub Actions. That token can require interactive discharge and fail in CI.
+- App-scoped deploy tokens (`fly tokens create deploy --app ...`) only work for one app and will fail with `unauthorized` on the other app.
 - After creating the new token, update the repository secret `FLY_API_TOKEN` and re-run the workflow.
 
 ### 2) Use the Deploy Button
