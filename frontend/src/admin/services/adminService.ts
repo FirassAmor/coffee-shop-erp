@@ -219,6 +219,11 @@ export interface UserDetail {
   restaurants: UserRestaurantAssignment[];
 }
 
+interface RawUserDetail {
+  user: UserDetail['user'];
+  restaurants: UserRestaurantAssignment[] | null;
+}
+
 export interface UserRestaurantAssignment {
   restaurantId: string;
   restaurantName: string;
@@ -343,7 +348,14 @@ export const adminService = {
   listUsers: (params: { page?: number; pageSize?: number; search?: string; role?: string }) =>
     adminApi.get<PaginatedResponse<AdminUserListItem>>('/users', { params }).then(extract),
 
-  getUser: (id: string) => adminApi.get<UserDetail>(`/users/${id}`).then(extract),
+  getUser: (id: string) =>
+    adminApi.get<RawUserDetail>(`/users/${id}`).then((res): UserDetail => {
+      const data = res.data;
+      return {
+        ...data,
+        restaurants: data.restaurants ?? [],
+      };
+    }),
 
   createUser: (data: CreateUserData) =>
     adminApi.post<{ user: UserDetail['user'] }>('/users', data).then(extract),
