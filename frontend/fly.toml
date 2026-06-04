@@ -9,6 +9,7 @@ primary_region = 'yyz'
 [build]
   [build.args]
     VITE_API_URL = "https://coffee-shop-erp-api.fly.dev"
+    VITE_WS_URL = "wss://coffee-shop-erp-api.fly.dev"
 
 [http_service]
   internal_port = 8080

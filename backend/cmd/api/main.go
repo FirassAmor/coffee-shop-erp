@@ -22,6 +22,7 @@ import (
 	"github.com/coffee-shop-erp/backend/internal/usecase"
 	"github.com/coffee-shop-erp/backend/pkg/logger"
 	"github.com/coffee-shop-erp/backend/pkg/security"
+	"golang.org/x/crypto/bcrypt"
 	"go.uber.org/zap"
 )
 
@@ -72,6 +73,12 @@ func main() {
 		}
 	}()
 	log.Info("database connection established")
+
+	bootstrapCtx, bootstrapCancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer bootstrapCancel()
+	if err := ensureDefaultSuperAdmin(bootstrapCtx, db, log); err != nil {
+		log.Warn("failed to ensure default super admin", zap.Error(err))
+	}
 
 	// Initialize Redis connection
 	redisClient, err := redis.NewClient(cfg.Redis)
@@ -297,4 +304,64 @@ func main() {
 	}
 
 	log.Info("server stopped gracefully")
+}
+
+func ensureDefaultSuperAdmin(ctx context.Context, db *postgres.DB, log *zap.Logger) error {
+	var hasAdminTable bool
+	checkTableQuery := `
+		SELECT EXISTS (
+			SELECT 1
+			FROM information_schema.tables
+			WHERE table_schema = 'public' AND table_name = 'admin_users'
+		)`
+
+	if err := db.GetContext(ctx, &hasAdminTable, checkTableQuery); err != nil {
+		return fmt.Errorf("check admin_users table: %w", err)
+	}
+
+	if !hasAdminTable {
+		log.Info("admin_users table not found, skipping default super admin bootstrap")
+		return nil
+	}
+
+	email := os.Getenv("DEFAULT_SUPER_ADMIN_EMAIL")
+	if email == "" {
+		email = "admin@yourplatform.com"
+	}
+
+	password := os.Getenv("DEFAULT_SUPER_ADMIN_PASSWORD")
+	if password == "" {
+		password = "ChangeMe123!"
+	}
+
+	fullName := os.Getenv("DEFAULT_SUPER_ADMIN_FULL_NAME")
+	if fullName == "" {
+		fullName = "Platform Admin"
+	}
+
+	var exists bool
+	if err := db.GetContext(ctx, &exists, `SELECT EXISTS(SELECT 1 FROM admin_users WHERE email = $1)`, email); err != nil {
+		return fmt.Errorf("check default super admin: %w", err)
+	}
+
+	if exists {
+		return nil
+	}
+
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), 12)
+	if err != nil {
+		return fmt.Errorf("hash default super admin password: %w", err)
+	}
+
+	insertQuery := `
+		INSERT INTO admin_users (email, password_hash, full_name)
+		VALUES ($1, $2, $3)
+		ON CONFLICT (email) DO NOTHING`
+
+	if _, err := db.ExecContext(ctx, insertQuery, email, string(hashedPassword), fullName); err != nil {
+		return fmt.Errorf("insert default super admin: %w", err)
+	}
+
+	log.Info("default super admin ensured", zap.String("email", email))
+	return nil
 }

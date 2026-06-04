@@ -68,7 +68,23 @@ class WebSocketService {
     }
 
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const host = import.meta.env.VITE_WS_URL || `${protocol}//${window.location.host}`;
+    const configuredWsUrl = import.meta.env.VITE_WS_URL.trim();
+    const configuredApiUrl = import.meta.env.VITE_API_URL.trim();
+
+    let host = configuredWsUrl;
+    if (!host && configuredApiUrl.startsWith('http')) {
+      // If API is cross-origin, derive a ws/wss origin from VITE_API_URL.
+      host = configuredApiUrl
+        .replace(/^http:/, 'ws:')
+        .replace(/^https:/, 'wss:')
+        .replace(/\/api\/v1\/?$/, '')
+        .replace(/\/$/, '');
+    }
+
+    if (!host) {
+      host = `${protocol}//${window.location.host}`;
+    }
+
     const url = `${host}/ws?token=${encodeURIComponent(this.token)}`;
 
     this.ws = new WebSocket(url);
