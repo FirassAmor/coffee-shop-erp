@@ -55,10 +55,10 @@ func (r *IngredientRepository) Create(ctx context.Context, ingredient *domain.In
 	query := `
 		INSERT INTO ingredients (
 			id, restaurant_id, name, category, purchase_unit, portions_per_unit,
-			current_portions, minimum_alert_portions, cost_per_unit, is_active,
+			current_portions, minimum_alert_portions, max_portions, cost_per_unit, is_active,
 			created_at, updated_at
 		) VALUES (
-			$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12
+			$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13
 		)
 	`
 
@@ -75,6 +75,7 @@ func (r *IngredientRepository) Create(ctx context.Context, ingredient *domain.In
 		ingredient.PortionsPerUnit,
 		ingredient.CurrentPortions,
 		ingredient.MinimumAlertPortions,
+		ingredient.MaxPortions,
 		ingredient.CostPerUnit,
 		ingredient.IsActive,
 		ingredient.CreatedAt,
@@ -97,7 +98,7 @@ func (r *IngredientRepository) GetByID(ctx context.Context, id uuid.UUID) (*doma
 
 	query := `
 		SELECT id, restaurant_id, name, category, purchase_unit, portions_per_unit,
-			   current_portions, minimum_alert_portions, cost_per_unit, is_active,
+			   current_portions, minimum_alert_portions, max_portions, cost_per_unit, is_active,
 			   created_at, updated_at, deleted_at
 		FROM ingredients
 		WHERE id = $1 AND deleted_at IS NULL
@@ -122,7 +123,7 @@ func (r *IngredientRepository) GetByName(ctx context.Context, restaurantID uuid.
 
 	query := `
 		SELECT id, restaurant_id, name, category, purchase_unit, portions_per_unit,
-			   current_portions, minimum_alert_portions, cost_per_unit, is_active,
+			   current_portions, minimum_alert_portions, max_portions, cost_per_unit, is_active,
 			   created_at, updated_at, deleted_at
 		FROM ingredients
 		WHERE restaurant_id = $1 AND LOWER(name) = LOWER($2) AND deleted_at IS NULL
@@ -186,7 +187,7 @@ func (r *IngredientRepository) List(ctx context.Context, restaurantID uuid.UUID,
 
 	query := fmt.Sprintf(`
 		SELECT id, restaurant_id, name, category, purchase_unit, portions_per_unit,
-			   current_portions, minimum_alert_portions, cost_per_unit, is_active,
+			   current_portions, minimum_alert_portions, max_portions, cost_per_unit, is_active,
 			   created_at, updated_at, deleted_at
 		FROM ingredients
 		WHERE %s
@@ -313,6 +314,16 @@ func (r *IngredientRepository) UpdateStock(ctx context.Context, id uuid.UUID, po
 	return nil
 }
 
+// UpdateMaxPortions sets max_portions when the new value exceeds the current recorded max.
+func (r *IngredientRepository) UpdateMaxPortions(ctx context.Context, id uuid.UUID, newMax int) error {
+	ctx, cancel := r.db.QueryContext(ctx)
+	defer cancel()
+	_, err := r.exec.ExecContext(ctx,
+		`UPDATE ingredients SET max_portions = $2, updated_at = NOW() WHERE id = $1 AND max_portions < $2`,
+		id, newMax)
+	return err
+}
+
 // GetLowStock retrieves all ingredients below their alert threshold.
 func (r *IngredientRepository) GetLowStock(ctx context.Context, restaurantID uuid.UUID) ([]*domain.Ingredient, error) {
 	ctx, cancel := r.db.QueryContext(ctx)
@@ -320,7 +331,7 @@ func (r *IngredientRepository) GetLowStock(ctx context.Context, restaurantID uui
 
 	query := `
 		SELECT id, restaurant_id, name, category, purchase_unit, portions_per_unit,
-			   current_portions, minimum_alert_portions, cost_per_unit, is_active,
+			   current_portions, minimum_alert_portions, max_portions, cost_per_unit, is_active,
 			   created_at, updated_at, deleted_at
 		FROM ingredients
 		WHERE restaurant_id = $1 
@@ -356,7 +367,7 @@ func (r *IngredientRepository) GetOutOfStock(ctx context.Context, restaurantID u
 
 	query := `
 		SELECT id, restaurant_id, name, category, purchase_unit, portions_per_unit,
-			   current_portions, minimum_alert_portions, cost_per_unit, is_active,
+			   current_portions, minimum_alert_portions, max_portions, cost_per_unit, is_active,
 			   created_at, updated_at, deleted_at
 		FROM ingredients
 		WHERE restaurant_id = $1 

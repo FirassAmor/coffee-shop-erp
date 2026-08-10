@@ -59,6 +59,9 @@ type IngredientRepository interface {
 	// Returns ErrInsufficientStock if the resulting stock would be negative.
 	UpdateStock(ctx context.Context, id uuid.UUID, portionsDelta int) error
 
+	// UpdateMaxPortions updates the recorded peak stock level if newMax is higher.
+	UpdateMaxPortions(ctx context.Context, id uuid.UUID, newMax int) error
+
 	// GetLowStock retrieves all active ingredients that are below their minimum alert threshold.
 	// Excludes out-of-stock items (use GetOutOfStock for those).
 	GetLowStock(ctx context.Context, restaurantID uuid.UUID) ([]*Ingredient, error)

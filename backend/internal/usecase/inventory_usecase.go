@@ -59,7 +59,10 @@ func (uc *IngredientUseCase) checkAndNotifyStockLevel(ctx context.Context, ingre
 		return
 	}
 
-	if ingredient.CurrentPortions > ingredient.MinimumAlertPortions {
+	// Skip alert when stock is healthy (above manual threshold AND above 30% of max)
+	aboveManual := ingredient.MinimumAlertPortions <= 0 || ingredient.CurrentPortions > ingredient.MinimumAlertPortions
+	abovePercent := ingredient.MaxPortions <= 0 || ingredient.StockPercent() > 30
+	if aboveManual && abovePercent {
 		return
 	}
 
@@ -89,7 +92,7 @@ func (uc *IngredientUseCase) checkAndNotifyStockLevel(ctx context.Context, ingre
 			RestaurantID:  ingredient.RestaurantID,
 			Type:          notifType,
 			Title:         title,
-			Message:       fmt.Sprintf("%s: %d portions remaining (min: %d)", ingredient.Name, ingredient.CurrentPortions, ingredient.MinimumAlertPortions),
+			Message:       fmt.Sprintf("%s: %d portions remaining (%.0f%% of max)", ingredient.Name, ingredient.CurrentPortions, ingredient.StockPercent()),
 			Severity:      severity,
 			TargetRoles:   []string{"MANAGER", "OWNER"},
 			ReferenceType: &refType,
@@ -135,6 +138,7 @@ func (uc *IngredientUseCase) Create(ctx context.Context, input CreateIngredientI
 		PortionsPerUnit:      input.PortionsPerUnit,
 		CurrentPortions:      input.CurrentPortions,
 		MinimumAlertPortions: input.MinimumAlertPortions,
+		MaxPortions:          input.CurrentPortions, // seed max from initial stock
 		CostPerUnit:          input.CostPerUnit,
 		IsActive:             true,
 	}
@@ -293,6 +297,12 @@ func (uc *IngredientUseCase) AddStock(ctx context.Context, input AddStockInput) 
 	// Update stock
 	if err := uc.ingredientRepo.UpdateStock(ctx, input.IngredientID, totalPortions); err != nil {
 		return nil, err
+	}
+
+	// Track max_portions so percentage-based alerts work correctly
+	newTotal := ingredient.CurrentPortions + totalPortions
+	if newTotal > ingredient.MaxPortions {
+		_ = uc.ingredientRepo.UpdateMaxPortions(ctx, input.IngredientID, newTotal)
 	}
 
 	// Log movement

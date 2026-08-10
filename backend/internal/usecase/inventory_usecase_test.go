@@ -62,6 +62,10 @@ func (m *MockIngredientRepository) UpdateStock(ctx context.Context, id uuid.UUID
 	return args.Error(0)
 }
 
+func (m *MockIngredientRepository) UpdateMaxPortions(ctx context.Context, id uuid.UUID, newMax int) error {
+	return nil // no-op in tests
+}
+
 func (m *MockIngredientRepository) GetLowStock(ctx context.Context, restaurantID uuid.UUID) ([]*domain.Ingredient, error) {
 	args := m.Called(ctx, restaurantID)
 	return args.Get(0).([]*domain.Ingredient), args.Error(1)

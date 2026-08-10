@@ -155,10 +155,13 @@ func (uc *KitchenUseCase) MarkItemReady(_ context.Context, restaurantID, itemID 
 		uc.log.Warn("failed to check/promote order to ready", zap.Error(err))
 	} else if promotedOrderID != nil {
 		if uc.wsHub != nil {
-			uc.wsHub.Broadcast(restaurantID.String(), websocket.MessageTypeOrderStatusChanged, map[string]interface{}{
+			payload := map[string]interface{}{
 				"orderId": promotedOrderID.String(),
 				"status":  string(domain.OrderStatusReady),
-			})
+			}
+			uc.wsHub.Broadcast(restaurantID.String(), websocket.MessageTypeOrderStatusChanged, payload)
+			// Targeted alert so staff phones light up immediately
+			uc.wsHub.BroadcastToRoles(restaurantID.String(), []string{"STAFF", "MANAGER", "OWNER"}, websocket.MessageTypeOrderStatusChanged, payload)
 		}
 	}
 

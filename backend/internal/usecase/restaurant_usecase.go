@@ -403,6 +403,22 @@ func (uc *RestaurantUseCase) AssignStaff(ctx context.Context, restaurantID uuid.
 		return err
 	}
 
+	// Security: verify the caller is the owner or a manager of THIS restaurant
+	callerIsOwner := restaurant.OwnerID != nil && *restaurant.OwnerID == assignedBy
+	if !callerIsOwner {
+		callerStaff, _ := uc.restaurantRepo.GetStaffByUserID(ctx, restaurantID, assignedBy) //nolint:errcheck // checking membership
+		if callerStaff == nil {
+			return errors.Forbidden("you do not have access to manage staff for this restaurant")
+		}
+		// Managers cannot assign other managers (privilege escalation guard)
+		if callerStaff.Role != domain.StaffRoleManager {
+			return errors.Forbidden("only managers and owners can assign staff")
+		}
+		if input.Role == string(domain.StaffRoleManager) {
+			return errors.Forbidden("managers cannot assign the MANAGER role; only owners can")
+		}
+	}
+
 	// Check staff limit
 	currentCount, err := uc.restaurantRepo.CountStaff(ctx, restaurantID)
 	if err != nil {

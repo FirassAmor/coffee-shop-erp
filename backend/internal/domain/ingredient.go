@@ -100,6 +100,8 @@ type Ingredient struct {
 	CurrentPortions int `json:"currentPortions" db:"current_portions"`
 	// MinimumAlertPortions triggers low stock alerts when reached.
 	MinimumAlertPortions int `json:"minimumAlertPortions" db:"minimum_alert_portions"`
+	// MaxPortions is the highest stock level ever recorded; used to compute the 30% threshold.
+	MaxPortions int `json:"maxPortions" db:"max_portions"`
 	// CostPerUnit is the purchase cost per unit for cost tracking.
 	CostPerUnit float64 `json:"costPerUnit" db:"cost_per_unit"`
 	// IsActive indicates whether the ingredient is currently in use.
@@ -160,10 +162,23 @@ func (i *Ingredient) GetRemainingPortions() int {
 	return i.CurrentPortions % i.PortionsPerUnit
 }
 
-// IsLowStock checks if the ingredient is below the minimum alert threshold but not out of stock.
-// Low stock triggers alerts to prompt reordering.
+// StockPercent returns current stock as a percentage of MaxPortions (0-100).
+// Returns 100 when MaxPortions is not yet tracked.
+func (i *Ingredient) StockPercent() float64 {
+	if i.MaxPortions <= 0 {
+		return 100
+	}
+	return float64(i.CurrentPortions) / float64(i.MaxPortions) * 100
+}
+
+// IsLowStock checks if the ingredient is below the minimum alert threshold or below 30% of max.
 func (i *Ingredient) IsLowStock() bool {
-	return i.CurrentPortions <= i.MinimumAlertPortions && i.CurrentPortions > 0
+	if i.CurrentPortions == 0 {
+		return false
+	}
+	belowManualThreshold := i.MinimumAlertPortions > 0 && i.CurrentPortions <= i.MinimumAlertPortions
+	belowPercentThreshold := i.MaxPortions > 0 && i.StockPercent() <= 30
+	return belowManualThreshold || belowPercentThreshold
 }
 
 // IsOutOfStock checks if the ingredient has zero stock.
